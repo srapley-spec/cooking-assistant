@@ -35,7 +35,7 @@ One pull request holds the scaffold, the checks and the workflows, so that Sam m
 | Workflow | Runs on | Does |
 |---|---|---|
 | `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything, and when that passes on `main` starts `deploy` and `merge-when-green`. Reads no secrets. |
-| `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and squash-merges the first that is ready, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
+| `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and merges the first that is ready, with a merge commit, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
 | `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. Reads no secrets. |
 | `deploy.yml` | when `checks` passes on `main`, and a request from the data repository after new data | Deploys only a commit of `main` whose `checks` run passed, and refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
 
@@ -72,7 +72,7 @@ A new build is needed only when `app/**` changes, and at least every 90 days bec
 Listed here so the workflow pull request can name them. An agent does not change repository settings.
 
 1. Protect `main`: require a pull request with no approvals needed, require the `checks` status, block force pushes. Leave "require branches to be up to date" off.
-2. Allow squash merging. Once the first stacked pull requests are in, make it the only merge method. GitHub's automatic merge is not used.
+2. Allow merge commits, and turn squash and rebase merging off. Squashing breaks branches stacked on the one merged. GitHub's automatic merge is not used.
 3. Create the public data repository and a token for the Worker limited to its contents.
 4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set `DATA_REPOSITORY` (owner/name) when the data repository exists; until then the site is built from this repository's `recipes/`. None is a secret. Before the first deploy an agent empties the list in `tools/config/compatibility.json`; until then the deploy stops and says so.
 5a. In his Apple developer account: the app's identifier with push notifications enabled, a push key for the Worker, the TestFlight app, and Laura as a tester.
