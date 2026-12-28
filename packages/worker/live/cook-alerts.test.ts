@@ -12,6 +12,7 @@ import { seedFor } from './seeds.ts';
 import { later, MINUTE, SECOND } from './time.ts';
 
 const START = '2027-01-03T12:00:00.000Z';
+const seed = await seedFor(env, { plan: 'example', mode: 'away', now: START });
 const at = (minutes: number) => later(START, minutes * MINUTE);
 
 const joint: LiveStep = {
@@ -23,8 +24,6 @@ const joint: LiveStep = {
   ],
 };
 const second: LiveStep = { ...joint, id: 'second', after: ['joint'], start: at(60), end: at(90) };
-
-const seed = await seedFor(env, { plan: 'example', mode: 'away', now: START });
 
 /** The times people would be asked to check, given the last thing each probe said. */
 function checks(
