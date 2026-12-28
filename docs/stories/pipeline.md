@@ -35,7 +35,7 @@ Two pull requests. First the scaffold: workspaces, one trivial test in each pack
 | Workflow | Runs on | Does |
 |---|---|---|
 | `checks.yml` | every pull request, pushes to `main`, nightly | Works out which checks the changed paths need (`docs/test-plan.md` section 5) and runs them. Nightly runs everything. Reads no secrets. |
-| `merge-when-green.yml` | pull requests from `claude/` and `codex/` branches | Turns on GitHub's automatic merge (squash) once the pull request is ready. Refuses drafts, forks, and any pull request touching `.github/workflows`. Refuses a pull request touching a path in `docs/review-paths.json` until a comment `9.1 PASS <head commit>` exists from someone other than the author (rule 9.5). |
+| `merge-when-green.yml` | pull requests from `claude/` and `codex/` branches | Turns on GitHub's automatic merge (squash) once the pull request is ready. Refuses drafts, forks, and any pull request touching `.github/workflows`. Refuses a pull request touching a path in `docs/review-paths.json` until a comment `9.1 PASS <head commit>` naming the exact head commit exists from an account with write access (rule 9.5, D62). |
 | `app-checks.yml` | pull requests and pushes to `main` that change `app/**` | Builds the frame for the simulator and runs its unit tests on a Mac runner, unsigned. Reads no secrets. |
 | `deploy.yml` | pushes to `main`, and a request from the data repository after new data | Builds the site, generates the recipe pages from the data repository, and deploys the Worker with the site as its static files, using Wrangler. Reads `CLOUDFLARE_API_TOKEN` from a GitHub Environment named `production` that only `main` may use. |
 
@@ -46,6 +46,7 @@ Rules for every workflow:
 - Third-party actions pinned to a full commit, not a tag.
 - A queued, cancelled or unavailable check blocks the merge (rule 4.3).
 - **Unverified, check GitHub's documentation when building:** a merge performed with the built-in token may not start workflows that run on a push to `main`. If so, have the merge workflow start the deploys directly (`workflow_run` or `workflow_call`), and prove a merged change deploys.
+- A test in `checks.yml` fails if any pattern in `docs/review-paths.json` matches no file, once the area it names exists.
 - `9.1 PASS` counts only from accounts with write access to the repository, never from an outside commenter. Agents here act through Sam's account, so this gate proves that a review was recorded for the exact commit, not who did it; the pull request must link the reviewer's findings (D62, Proposed; Sam had no preference).
 - `deploy.yml` applies database migrations from `packages/worker/migrations/` before deploying.
 
@@ -59,7 +60,7 @@ A new build is needed only when `app/**` changes, and at least every 90 days bec
 
 Listed here so the workflow pull request can name them. An agent does not change repository settings.
 
-1. Protect `main`: require a pull request, require the `checks` status, block force pushes. Allow the data bot (below) to push to data paths only, using a ruleset.
+1. Protect `main`: require a pull request, require the `checks` status, block force pushes.
 2. Allow automatic merge. Set squash as the only merge method.
 3. Create the public data repository and a token for the Worker limited to its contents.
 4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker.
