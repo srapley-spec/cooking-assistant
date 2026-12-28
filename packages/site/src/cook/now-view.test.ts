@@ -83,7 +83,11 @@ test('an old state is never shown as if it were live', () => {
 });
 
 test.each([
-  ['a forecast', { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1 } }, 'About'],
+  [
+    'a forecast',
+    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'low' as const } },
+    'About',
+  ],
   ['no forecast', {}, 'Check by hand'],
   ['target reached', { value: 48 }, 'Reached 48°C'],
   ['an old reading', { stale: true }, 'No reading since'],

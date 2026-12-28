@@ -28,7 +28,7 @@ export const cookRoutes = [
     access: 'device',
     shape: shapes.newCook,
     async handle({ env, body }) {
-      const seed = seedFor(body.plan, body.mode, new Date().toISOString());
+      const seed = await seedFor(env, { ...body, now: new Date().toISOString() });
       await addActiveCook(env, seed.id, seed.mode);
       try {
         unwrap(await cookObject(env, seed.id).start(seed));

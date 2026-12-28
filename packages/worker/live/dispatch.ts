@@ -1,27 +1,24 @@
 /** Decides what has to be announced now, and when to look again. */
-import { pendingAlerts, type Alert } from '@cooking-assistant/core';
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
-import type { AlertLog } from './alert-log.ts';
 import { isOpen, repeatsOf, speakerPlan, type Announcement } from './announcements.ts';
+import { cookAlerts } from './cook-alerts.ts';
 import type { LiveRecord } from './record.ts';
-import { isDegraded } from './state.ts';
+import { isDegraded, type Stores } from './state.ts';
 import { isAfter, later, SECOND } from './time.ts';
 
-function alertsOf(record: LiveRecord): Alert[] {
-  return record.finishedAt ? [] : pendingAlerts(record.steps, record.marks, timings);
-}
-
 /** Alerts a device could not have scheduled for itself: unpredictable ones, and the repeats. */
-function pushPlan(record: LiveRecord): Announcement[] {
-  return alertsOf(record).flatMap((alert) => [
+function pushPlan(record: LiveRecord, { readings }: Stores): Announcement[] {
+  return cookAlerts(record, readings).flatMap((alert) => [
     ...(alert.unpredictable ? [{ ...alert, repeat: false }] : []),
     ...repeatsOf(alert, timings),
   ]);
 }
 
-export function pushesDue(record: LiveRecord, log: AlertLog, now: string): Announcement[] {
-  return pushPlan(record).filter((item) => isOpen(item, now) && !log.has(item.id, 'pushed'));
+export function pushesDue(record: LiveRecord, stores: Stores, now: string): Announcement[] {
+  return pushPlan(record, stores).filter(
+    (item) => isOpen(item, now) && !stores.log.has(item.id, 'pushed'),
+  );
 }
 
 function houseCanSpeak(record: LiveRecord, now: string): boolean {
@@ -29,9 +26,13 @@ function houseCanSpeak(record: LiveRecord, now: string): boolean {
 }
 
 /** What the kitchen speaker should say now, oldest first. A device speaking first cancels it. */
-export function speakerQueue(record: LiveRecord, log: AlertLog, now: string): Announcement[] {
+export function speakerQueue(
+  record: LiveRecord,
+  { readings, log }: Stores,
+  now: string,
+): Announcement[] {
   if (!houseCanSpeak(record, now)) return [];
-  return alertsOf(record)
+  return cookAlerts(record, readings)
     .flatMap((alert) => speakerPlan(alert, timings))
     .filter((item) => isOpen(item, now) && !log.has(item.id, 'speaker-spoke'))
     .filter((item) => item.repeat || !log.has(item.id, 'device-spoke'))
@@ -41,10 +42,11 @@ export function speakerQueue(record: LiveRecord, log: AlertLog, now: string): An
 /** The next moment something could change by itself, or null when nothing will. */
 export function nextLook(
   record: LiveRecord,
+  { readings }: Stores,
   { watching, retry, now }: { watching: boolean; retry: boolean; now: string },
 ): string | null {
   if (record.finishedAt) return null;
-  const moments = alertsOf(record).flatMap((alert) => [
+  const moments = cookAlerts(record, readings).flatMap((alert) => [
     ...speakerPlan(alert, timings).map(({ at }) => at),
     alert.at,
   ]);

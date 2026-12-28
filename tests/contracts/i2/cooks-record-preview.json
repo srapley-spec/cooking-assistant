@@ -39,8 +39,7 @@
             {
               "id": "starter",
               "name": "Starter",
-              "plannedServeAt": "2031-01-05T12:30:00+00:00",
-              "servedAt": "2031-01-05T12:34:00+00:00"
+              "plannedServeAt": "2031-01-05T12:30:00+00:00"
             }
           ],
           "steps": [
@@ -103,15 +102,6 @@
                 "id": "example-soup/simmer"
               },
               "text": "Five minutes less."
-            }
-          ],
-          "hearts": [
-            {
-              "by": "example-cook",
-              "target": {
-                "level": "menu",
-                "id": "example-lunch"
-              }
             }
           ],
           "headCount": 6

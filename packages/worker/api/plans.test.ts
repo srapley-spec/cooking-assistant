@@ -47,7 +47,14 @@ test('a new plan is given its own id, and is otherwise kept as sent', async () =
 
 test('plans are listed soonest first, and each can be read and removed', async () => {
   const sooner = await client.get<SavedPlan>('POST', '/plans', {
-    plan: { ...newPlan, date: '2030-01-05' },
+    plan: {
+      ...newPlan,
+      date: '2030-01-05',
+      courses: newPlan.courses.map((course) => ({
+        ...course,
+        serveAt: course.serveAt.replace(newPlan.date, '2030-01-05'),
+      })),
+    },
   });
   const { plans } = await client.get<{ plans: SavedPlan[] }>('GET', '/plans');
   expect(plans.map(({ plan }) => plan.id)).toEqual([sooner.plan.id, saved.plan.id]);
@@ -168,11 +175,11 @@ test('needs are on every timeline, for everyone until it is known who is coming'
 });
 
 test('a cook starts from the timeline and the commit of each recipe in it', async () => {
-  const planned = await plannedTimeline(env, saved.plan.id);
+  const planned = await plannedTimeline(env, saved.plan.id, 'home');
   expect(planned.plan).toEqual(saved.plan);
   expect(planned.timeline.steps).toEqual((await timeline()).timeline.steps);
   expect(Object.keys(planned.pins)).toContain(CARROTS);
-  await expect(plannedTimeline(env, 'gone')).rejects.toMatchObject({ code: 'not-found' });
+  await expect(plannedTimeline(env, 'gone', 'home')).rejects.toMatchObject({ code: 'not-found' });
 });
 
 test('what someone already has stays said when the plan is rebuilt', async () => {

@@ -4,7 +4,7 @@
 
 ## Method
 
-A straight line through the last 30 minutes of readings, carried on from the latest reading to the target. No forecast is given until the probe has made 40% of its climb from the first reading to the target. From 80% it is marked high confidence. Nothing is given while the last 10 minutes are not climbing.
+A straight line through the last 30 minutes of readings, carried on from the latest reading to the target. No forecast is given until the probe has made 40% of its climb from the first reading to the target. From 80% it is marked high confidence. Nothing is given while it is climbing slower than 0.05°C a minute, over the 30 minutes or over the last 10. That is a stall or a flicker of the probe, and a line through it would finish hours or weeks away.
 
 ## Why
 
@@ -25,12 +25,14 @@ At each recorded reading, each method forecast the finish from only the readings
 | Bird, breast | 98% | 3 | -1 | 0 | -2 |
 
 - Every method is badly wrong early, because the centre stays cold and then speeds up. So nothing is shown early.
-- After 40%, the straight line was within 17 minutes, and within 2 minutes after 80%.
+- After 40%, the straight line was within 17 minutes, and within 2 minutes after 80%, at the recorded readings. See "Limits" for frequent ones.
 - The curve towards the oven's temperature did better for the bird and worse for the joints. It also needs the oven's temperature, which is not known away from home. Neither was clearly better, so the simpler one is used.
 
 ## Limits
 
-- Four curves from one day, written down by hand 7 to 41 minutes apart. Real probes report every few seconds. This has not been tested on such readings.
+- Four curves from one day, written down by hand 7 to 41 minutes apart. Real probes report every few seconds, and no such curve has been recorded yet.
+- Expect frequent readings to do worse than the table. The reviewer filled in the curves to one reading every 10 seconds, with straight lines between the recorded points. High confidence was then up to 7 minutes too early for the bird and within 1 for the joints, and low confidence was out by up to 18. The points between are made up, so this is an indication only.
+- Meat that climbs slower than 3°C an hour gets no forecast.
 - It tends to be too early for a bird, whose climb slows near the end.
 - A change of oven temperature is noticed only as the readings change.
 - It forecasts the climb to target only. The rise after taking food out (10.8°C for the rare joint) is plotted, not forecast.

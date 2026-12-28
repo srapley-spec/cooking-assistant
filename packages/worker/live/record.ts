@@ -11,11 +11,13 @@ export interface Change {
   before: LiveStep | null;
 }
 
-/** What a cook starts from. Later built from a plan's timeline; today from an example. */
+/** What a cook starts from: a plan's timeline, or an invented example. */
 export interface CookSeed {
   id: string;
   /** The plan it was started from. Null for an invented example. */
   plan: string | null;
+  /** By recipe id: the commit of the recipe as it was cooked. */
+  pins: Record<string, string>;
   mode: CookMode;
   courses: CookState['courses'];
   steps: LiveStep[];
@@ -57,10 +59,10 @@ export interface CookHistory extends ReturnType<typeof lastingPart> {
 
 /** The part of a record worth keeping once nobody is watching the cook. */
 export function lastingPart(record: LiveRecord) {
-  const { id, plan, mode, startedAt, finishedAt } = record;
+  const { id, plan, pins, mode, startedAt, finishedAt } = record;
   const { courses, shiftMinutes, steps, marks, planned } = record;
   return {
-    ...{ id, plan, mode, startedAt, finishedAt },
+    ...{ id, plan, pins, mode, startedAt, finishedAt },
     ...{ courses, shiftMinutes, steps, marks, planned },
   };
 }

@@ -101,6 +101,21 @@ test('signing a device out closes its connection and nobody else’s', async () 
   expect(staying.socket.readyState).toBe(WebSocket.OPEN);
 });
 
+test('a signed-out device cannot use a ticket it already had', async () => {
+  const kept = await ticket();
+  const other = await signIn('Tablet');
+  const response = await call('POST', `/cooks/${client.cook}/ticket`, { token: other.token });
+  const theirs = (await response.json<{ ticket: string }>()).ticket;
+  await call('DELETE', `/devices/${client.id}`, { token: other.token });
+  expect(await (await connect(kept)).closed).toBe(4401);
+  await settled(await connect(theirs), 1);
+});
+
+test('one screen too many is told so', async () => {
+  for (let n = 0; n < live.maxConnections; n += 1) await connect(await ticket());
+  expect(await (await connect(await ticket())).closed).toBe(4429);
+});
+
 test('ending the cook shows it as finished, then closes', async () => {
   const page = await connect(await ticket());
   await client.post('/finish');
