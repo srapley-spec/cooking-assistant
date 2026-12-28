@@ -9,10 +9,12 @@ import {
 } from '@cooking-assistant/core';
 import { MINUTE } from '../live/time.ts';
 
+const spell = (minutes: number) => `${minutes} minute${minutes === 1 ? '' : 's'}`;
+
 function fromNow(time: string, now: string): string {
   const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);
   if (minutes === 0) return 'now';
-  const size = `${Math.abs(minutes)} minute${Math.abs(minutes) === 1 ? '' : 's'}`;
+  const size = spell(Math.abs(minutes));
   return minutes > 0 ? `in ${size}` : `${size} ago`;
 }
 
@@ -21,10 +23,24 @@ function ending(step: CookStep, now: string): string {
   return `ends ${fromNow(step.end, now)}`;
 }
 
-function describeProbe({ number, label, value, target, stale }: ProbeState): string {
+function describeForecast({ forecast, stale }: ProbeState, now: string): string {
+  if (stale && !forecast) return ' This reading is old: check by hand.';
+  if (!forecast) return '';
+  const sure = forecast.confidence === 'high' ? '' : ' That is a rough forecast.';
+  return ` Expected at target ${fromNow(forecast.eta, now)}.${sure}`;
+}
+
+function describeProbe(probe: ProbeState, now: string): string {
+  const { number, label, value, target, holdSafety } = probe;
   if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
-  const age = stale ? ' This reading is old: check by hand.' : '';
-  return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${age}`;
+  const outlook = describeForecast(probe, now);
+  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.` : '';
+  return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${outlook}${danger}`;
+}
+
+function describeLateness({ behindMinutes, problems }: CookState): string[] {
+  const late = `The meal is running ${spell(behindMinutes)} late.`;
+  return [...(behindMinutes > 0 ? [late] : []), ...problems.map(({ message }) => `${message}.`)];
 }
 
 export function describeCook(state: CookState): string {
@@ -38,13 +54,14 @@ export function describeCook(state: CookState): string {
   return [
     ...(state.finished ? ['This cook has ended.'] : []),
     ...unconfirmed,
+    ...describeLateness(state),
     ...(state.degraded ? ['The house has stopped sending temperatures. Check by hand.'] : []),
     ...steps.filter(({ status }) => status === 'due').map(({ text }) => `To do now: ${text}.`),
     ...steps
       .filter(({ status }) => status === 'under-way')
       .map((step) => `Under way: ${step.text}, ${ending(step, now)}.`),
     ...(next ? [`Next: ${next.text}, ${fromNow(next.start, now)}.`] : []),
-    ...state.probes.map(describeProbe),
+    ...state.probes.map((probe) => describeProbe(probe, now)),
     ...state.ovens
       .filter(({ matches }) => matches === false)
       .map(({ id }) => `The ${id} is not set to what the step needs.`),

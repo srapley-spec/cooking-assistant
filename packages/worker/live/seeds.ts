@@ -1,4 +1,4 @@
-import type { CookMode, LiveStep } from '@cooking-assistant/core';
+import { genericKitchen, type CookMode, type LiveStep } from '@cooking-assistant/core';
 import example from '../data/example-cook.json';
 import type { Env } from '../env.ts';
 import { newMealId } from '../meals/plans.ts';
@@ -7,7 +7,11 @@ import { liveStep } from './planned-step.ts';
 import type { CookSeed } from './record.ts';
 import { later, MINUTE, SECOND } from './time.ts';
 
-type Timed<T> = Omit<T, 'start' | 'end'> & { start: number; end: number };
+type Timed<T> = Omit<T, 'start' | 'end' | 'dueBy'> & {
+  start: number;
+  end: number;
+  dueBy?: number;
+};
 
 const EXAMPLES: Record<string, { courses: { name: string; serveAt: number }[]; steps: unknown }> = {
   example,
@@ -27,11 +31,14 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
     prep: [],
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
-    steps: (found.steps as Timed<LiveStep>[]).map((step) => ({
+    steps: (found.steps as Timed<LiveStep>[]).map(({ dueBy, ...step }) => ({
       ...step,
       start: at(step.start),
       end: at(step.end),
+      ...(dueBy !== undefined && { dueBy: at(dueBy) }),
     })),
+    kitchen: genericKitchen,
+    hotHolding: example.hotHolding,
   };
 }
 
@@ -40,7 +47,11 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
  * have no time, so they are marked on the plan and only recorded in the cook.
  */
 async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<CookSeed> {
-  const { plan, timeline, pins, marks } = await plannedTimeline(env, planId, mode);
+  const { plan, timeline, pins, marks, kitchenList, hotHolding } = await plannedTimeline(
+    env,
+    planId,
+    mode,
+  );
   return {
     // Not made from the plan's id, because a cook's record is public and a plan is private.
     id: newMealId(plan),
@@ -51,6 +62,8 @@ async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<Co
       return { id, recipeId, text, ...(marked && { marked }) };
     }),
     steps: timeline.steps.map(liveStep),
+    kitchen: kitchenList,
+    hotHolding,
   };
 }
 
