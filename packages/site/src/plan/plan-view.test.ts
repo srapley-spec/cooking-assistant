@@ -5,7 +5,7 @@ import { plan, recipes } from '../../../../tests/fixtures/index.ts';
 import people from '../../../../tests/private-examples/household.json';
 import { needsInWords } from '../meal/needs-in-words.ts';
 import { stepNeeds } from '../meal/step-needs.ts';
-import { toPlanView } from './plan-view.ts';
+import { toPlanView, type PlanView } from './plan-view.ts';
 
 const timeline = contract.responses.ok.body as unknown as PlanTimeline;
 const household = people as Household;
@@ -19,10 +19,14 @@ const view = (over: Partial<PlanTimeline> = {}) =>
     neededFor: stepNeeds(plan, recipes),
     needLines: [],
   });
-const rowsOf = (label: string) => view().groups.find((group) => group.label === label)?.rows ?? [];
+const rowsIn = ({ groups }: PlanView, label?: string) =>
+  groups
+    .filter((group) => label === undefined || group.label === label)
+    .flatMap(({ blocks }) => blocks.flatMap(({ rows }) => rows));
+const rowsOf = (label: string) => rowsIn(view(), label);
 
 test('every step the Worker sent is on the plan, each once', () => {
-  const ids = view().groups.flatMap(({ rows }) => rows.map(({ row }) => row.id));
+  const ids = rowsIn(view()).map(({ row }) => row.id);
   expect(ids).toHaveLength(timeline.timeline.prep.length + timeline.timeline.steps.length);
   expect(new Set(ids).size).toBe(ids.length);
 });
@@ -42,7 +46,7 @@ test('only steps before the day can be marked here, and a mark shows on its row'
   const [early] = timeline.timeline.prep;
   const id = early?.id ?? '';
   const marked = view({ marks: { [id]: { mark: 'skipped', at: plan.date, by: 'one' } } });
-  const rows = marked.groups.flatMap((group) => group.rows);
+  const rows = rowsIn(marked);
   expect(rows.filter((step) => step.marked)).toHaveLength(timeline.timeline.prep.length);
   expect(rows.find(({ row }) => row.id === id)).toMatchObject({
     row: { flag: { text: 'Skipped' } },

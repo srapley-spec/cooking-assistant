@@ -10,6 +10,7 @@ import {
   type Mark,
   type Marks,
   type Plan,
+  type PlanTimeline,
 } from '@cooking-assistant/core';
 import type { Page } from '@playwright/test';
 import people from '../contracts/i2/people-read.json' with { type: 'json' };
@@ -38,6 +39,8 @@ export interface InventedStore {
   have: Set<string>;
   /** Early steps said to be done or skipped. */
   marks: Marks;
+  /** Early blocks whose timers are running. */
+  started: PlanTimeline['started'];
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
   /** While set, every change is refused this way. */
@@ -97,6 +100,17 @@ function saveKitchen(home: InventedStore, body: StoreAsked['body']): Answer {
   return { json: { v: 1, revision: 1, kitchen: home.kitchen } };
 }
 
+const timelineOf = ({ marks, started }: InventedStore) => ({
+  ...timeline.responses.ok.body,
+  ...{ marks, started },
+});
+
+function startPrep(home: InventedStore, { path }: StoreAsked): Answer {
+  const block = decodeURIComponent(path.split('/').at(-1) ?? '');
+  home.started = { [block]: { cook: 'example-cook', at: '2031-01-05T08:00:00+00:00' } };
+  return { json: { v: 1, cook: 'example-cook' } };
+}
+
 const shoppingOf = ({ have }: InventedStore) => ({
   v: 1,
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
@@ -112,8 +126,9 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],
   ['GET', /\/kitchen$/, ({ kitchen }) => ({ json: { v: 1, revision: 1, kitchen } })],
   ['PUT', /\/kitchen$/, (home, { body }) => saveKitchen(home, body)],
-  ['GET', /\/timeline$/, ({ marks }) => ({ json: { ...timeline.responses.ok.body, marks } })],
+  ['GET', /\/timeline$/, (home) => ({ json: timelineOf(home) })],
   ['POST', /\/plans\/[^/]+\/steps\//, markStep],
+  ['POST', /\/prep\//, startPrep],
   ['GET', /\/shopping$/, (home) => ({ json: shoppingOf(home) })],
   ['PUT', /\/shopping\//, saveHave],
   ['PUT', /\/coming$/, (home, { body }) => saveComing(home, body)],
@@ -140,6 +155,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     revision: 1,
     have: new Set(),
     marks: {},
+    started: {},
     changes: [],
     refuseWith: null,
   };

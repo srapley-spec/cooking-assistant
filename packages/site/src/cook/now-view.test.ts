@@ -41,6 +41,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     mode: 'home',
     degraded: false,
     finished: false,
+    prepOnly: false,
     now: '2027-01-03T14:00:00Z',
     courses: [],
     shiftMinutes: 0,
@@ -107,6 +108,12 @@ test.each<[string, Partial<ProbeState>, string]>([
 ])('a probe with %s says what it means', (_, over, meaning) => {
   const [tile] = stepsOf(live({ probes: [probe(over)] })).probes;
   expect(tile?.meaning).toContain(meaning);
+});
+
+test('what is done beforehand says so, and that the meal is still to come', () => {
+  expect(stepsOf(live({ prepOnly: true, courses: [] })).serving).toBe('Before the meal');
+  const over = toNowView(live({ prepOnly: true, finished: true }), 0);
+  expect(over).toMatchObject({ text: 'Everything started beforehand is done.' });
 });
 
 test('every way of having no steps has its own words', () => {

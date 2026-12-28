@@ -57,11 +57,14 @@ function useChanges({ change }: LiveCookControl) {
   };
 }
 
-/** The Worker stops sending a finished cook after a moment, so its id is held here. */
+/**
+ * The Worker stops sending a finished cook after a moment, so its id is held here. There is nothing
+ * to say about one that was only prep: the meal is still to come.
+ */
 function useFinished(cook: CookState | null): string | null {
   const [finished, setFinished] = useState<string | null>(null);
   useEffect(() => {
-    if (cook) setFinished(cook.finished ? cook.id : null);
+    if (cook) setFinished(cook.finished && !cook.prepOnly ? cook.id : null);
   }, [cook]);
   return finished;
 }

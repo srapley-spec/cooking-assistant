@@ -25,6 +25,7 @@ export const inventCook = (): CookState => ({
   mode: 'home',
   degraded: false,
   finished: false,
+  prepOnly: false,
   now: '2027-01-03T14:47:00+00:00',
   courses: [{ name: 'Main', serveAt: '2027-01-03T15:50:00+00:00' }],
   shiftMinutes: 0,

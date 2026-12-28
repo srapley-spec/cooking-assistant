@@ -2,7 +2,7 @@ import type { Household, Mark, PlanTimeline, SavedPlan } from '@cooking-assistan
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { getPlan, getTimeline, markEarlyStep, savePlan } from '../api/plans.ts';
-import { useStartCook } from '../cook/use-start-cook.ts';
+import { useStartCook, useStartPrep } from '../cook/use-start-cook.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
@@ -36,6 +36,8 @@ export interface PlanPage {
   moved: number;
   move: (minutes: number) => void;
   start: () => void;
+  /** Starts the timers of one block of what is done beforehand. */
+  startPrep: (block: string) => void;
   /** Says an early step is done or skipped, or takes that back. */
   mark: (step: string, mark: Mark | 'undo') => void;
 }
@@ -92,10 +94,15 @@ export function usePlanPage(id: string): PlanPage {
     if (state.kind === 'ready') startCook(state.value.saved.plan);
   };
 
+  const beginPrep = useStartPrep(run);
+  const startPrep = (block: string): void => {
+    if (state.kind === 'ready') beginPrep(state.value.saved.plan, block);
+  };
+
   const ready = useMemo(
     (): Loaded<ReadyPlan> =>
       state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value) } : state,
     [state],
   );
-  return { state: ready, saving, problem, moved, move, start, mark };
+  return { state: ready, saving, problem, moved, move, start, startPrep, mark };
 }

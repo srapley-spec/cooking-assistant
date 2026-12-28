@@ -4,6 +4,8 @@ import { CONFLICT, inventStore, PLAN } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
+/** The first step of what is done beforehand for the puddings. */
+const PUDDINGS = 'example-batch-puddings/batter';
 const isPad = () => test.info().project.name.endsWith('ipad');
 
 test.use({ timezoneId: 'Europe/London' });
@@ -75,6 +77,38 @@ test('an early step can be marked done and taken back, and a timed one is left t
   await expect(batter).toContainText('Skipped');
   await page.getByRole('button', { name: /Simmer the leeks/ }).click();
   await expect(page.getByRole('button', { name: 'Mark as done' })).toHaveCount(0);
+});
+
+test('what is done beforehand starts with one tap, and says why when it cannot', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const start = page.getByRole('button', { name: 'Start with timers: Example batch puddings' });
+  const refusal = 'A cook is already in progress.';
+  home.refuseWith = {
+    status: 409,
+    json: { v: 1, error: { code: 'conflict', message: refusal } },
+  };
+  await start.click();
+  await expect(page.getByText(refusal)).toBeVisible();
+  home.refuseWith = null;
+  await expectSoundScreen(page);
+  await start.click();
+  await page.waitForURL(/\/cook\//);
+  expect(Object.keys(home.started)).toEqual([PUDDINGS]);
+});
+
+test('what is under way beforehand leads to the cook, and is not offered again', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  home.started = { [PUDDINGS]: { cook: 'example-cook', at: '2031-01-05T08:00:00+00:00' } };
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByRole('link', { name: 'Timers are running: open the cook' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start with timers: .*puddings/ })).toHaveCount(0);
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {

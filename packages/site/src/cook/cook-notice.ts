@@ -13,11 +13,13 @@ const MESSAGES: Record<LiveCook['link'], string> = {
 };
 
 export const FINISHED = 'This cook has finished.';
+const PREP_FINISHED = 'Everything started beforehand is done.';
 
 /** Set when there are no steps to show. */
 export function insteadOfSteps({ link, cook }: LiveCook): string | null {
   if (!cook) return MESSAGES[link];
-  return cook.finished ? FINISHED : null;
+  if (!cook.finished) return null;
+  return cook.prepOnly ? PREP_FINISHED : FINISHED;
 }
 
 const waitingText = (waiting: number): string =>
@@ -35,5 +37,7 @@ export function noticeFor(
   return cook.degraded ? 'No readings from the kitchen. Check temperatures by hand.' : null;
 }
 
-export const servingText = (cook: CookState): string =>
-  cook.courses.map(({ name, serveAt }) => `${name} at ${formatClock(serveAt)}`).join(' · ');
+export const servingText = ({ prepOnly, courses }: CookState): string =>
+  prepOnly
+    ? 'Before the meal'
+    : courses.map(({ name, serveAt }) => `${name} at ${formatClock(serveAt)}`).join(' · ');

@@ -24,6 +24,7 @@ Items 12, 15 and 17 of [the build](slice-1.md). Status: built, not reviewed, not
 
 - One time to eat for each course, picked with the device's own clock, in place of the prototype's five-minute buttons.
 - Steps for the day before and that morning are marked done or skipped on the plan. Timed steps are marked in the cook (D120).
+- Steps that belong together before the day can be started with timers in one tap, and the plan then leads to the cook until they are all marked (D123).
 - Shopping is grouped by dish, not by aisle (D121).
 - Equipment is one list with no headings, because the kitchen format has no groups.
 - Kitchen offers the equipment recipes ask for that is not listed, so that names match.
