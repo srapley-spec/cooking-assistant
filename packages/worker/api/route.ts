@@ -26,6 +26,8 @@ export interface Route {
   path: string;
   access: Access;
   shape?: z.ZodType;
+  /** For a body that may be larger than usual, such as one with a photo. */
+  maxBodyBytes?: number;
   handle: (call: Call<never>) => Promise<Response>;
 }
 
