@@ -1,0 +1,12 @@
+{
+  "codeAttempts": {
+    "perAddress": { "max": 5, "windowMinutes": 15 },
+    "overall": { "max": 20, "windowMinutes": 60 }
+  },
+  "minimumCodeLength": 20,
+  "ticketSeconds": 30,
+  "heartbeatSeconds": 15,
+  "maxBodyBytes": 65536,
+  "maxLiveConnections": 20,
+  "ingest": { "maxRequests": 12, "windowSeconds": 60, "maxReadings": 50, "futureToleranceSeconds": 60 }
+}
