@@ -280,7 +280,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 ## 10. I10: speech and staying awake
 
 - The frame speaks an alert with the system voice, then posts `/spoken` itself (section 13). During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
-- The frame keeps the screen awake during a cook (I13 `keepAwake`).
+- The frame keeps the screen awake during a cook (I13 `cook.active`).
 - In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis while on screen and a wake lock where one exists.
 
 ## 11. I11: recipe pages

@@ -1,6 +1,6 @@
 # Story: the app frame
 
-Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: built, in review. Not on any device yet.
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for Sam's signing workflow (issue 6).
 
 ## Acceptance criteria
 
