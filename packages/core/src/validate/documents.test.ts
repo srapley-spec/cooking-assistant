@@ -48,6 +48,7 @@ test.each<[string, Partial<Plan>, string]>([
   ['an unknown choice', carrots({ size: 'big' }), 'no choice "size"'],
   ['a head count for a choice made once', carrots({ glaze: { plain: 6 } }), 'choose one'],
   ['a choice for an unknown recipe', { choices: { gone: { size: 'big' } } }, 'no recipe "gone"'],
+  ['a date that is not the day of the first course', { date: '2031-01-06' }, 'first course is on'],
   [
     'a row pinned to an unknown course',
     { extraRows: [{ id: 'row', text: 'Row', anchor: { to: 'serve', course: 'pudding' } }] },

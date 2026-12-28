@@ -1,0 +1,61 @@
+/** Hundreds of invented meals, the same ones every run, to try combinations nobody thought of. */
+import { expect, test } from 'vitest';
+import { kitchen } from '../../../../tests/fixtures/index.ts';
+import { recipe, served } from '../../../../tests/fixtures/invent.ts';
+import type { Recipe, Step } from '../types.ts';
+import { findClashes, type ClashKind } from './clashes.ts';
+
+const MEALS = 600;
+
+/** The planner may leave these for a person. Anything else means that it broke its own rules. */
+const EXPECTED: readonly ClashKind[] = [
+  'gap',
+  'equipment-setting',
+  'equipment-mode',
+  'no-probe-free',
+  'too-many-hands',
+];
+
+/** Numbers that look random and are the same for the same seed (the "mulberry32" method). */
+function randomFrom(seed: number) {
+  let state = seed;
+  return (below: number) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) % below;
+  };
+}
+type Random = ReturnType<typeof randomFrom>;
+
+const EQUIPMENT = ['small-oven', 'small-oven', 'main-oven'] as const;
+
+function inventStep(random: Random, index: number): Step {
+  const minutes = 5 * (1 + random(8));
+  const step: Step = { id: `s${index}`, text: `s${index}`, kind: 'fixed', minutes };
+  const equipment = EQUIPMENT[random(4)];
+  const isHold = random(3) === 0;
+  return {
+    ...step,
+    ...(isHold ? { kind: 'hold', maxMinutes: minutes + 5 * random(12) } : {}),
+    ...(equipment ? { equipment, setting: { temperature: 150 + 50 * random(2) } } : {}),
+    ...(index > 1 && random(3) === 0 ? { after: [`s${random(index)}`, `s${random(index)}`] } : {}),
+  };
+}
+
+const inventDish = (random: Random, id: string): Recipe =>
+  recipe(
+    id,
+    Array.from({ length: 2 + random(5) }, (_, index) => inventStep(random, index)),
+  );
+
+test('no invented meal loses a step, overfills equipment, breaks an order or a hold', () => {
+  const random = randomFrom(20310105);
+  for (let meal = 0; meal < MEALS; meal += 1) {
+    const dishes = ['a', 'b', 'c'].slice(0, 2 + random(2)).map((id) => inventDish(random, id));
+    const { steps } = served(dishes);
+    expect(steps).toHaveLength(dishes.flatMap((dish) => dish.steps).length);
+    const broken = findClashes(steps, kitchen).filter(({ kind }) => !EXPECTED.includes(kind));
+    expect(broken, `meal ${meal}`).toEqual([]);
+  }
+});

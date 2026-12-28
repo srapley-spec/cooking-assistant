@@ -2,7 +2,7 @@ export * from './api-error.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export * from './meal/ingredients.ts';
 export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
-export type { Notice } from './meal/meal.ts';
+export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
 export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
