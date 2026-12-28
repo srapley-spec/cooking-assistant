@@ -20,7 +20,7 @@ export async function cookedMeal(env: Env, cook: string): Promise<CookedMeal> {
   const history = unwrap(await cookObject(env, cook).history());
   const saved = history.plan ? await getPlan(env, history.plan) : null;
   // A step is named by the recipes it was reached through: dish/part/step.
-  const recipeIds = history.steps
+  const recipeIds = [...history.prep, ...history.steps]
     .filter(({ recipeId }) => recipeId !== null)
     .flatMap(({ id, recipeId }) => [...id.split('/').slice(0, -1), recipeId ?? '']);
   return { history, plan: saved?.plan ?? null, recipeIds: [...new Set(recipeIds)] };
@@ -42,7 +42,7 @@ export const targetsOf = ({ history, plan, recipeIds }: CookedMeal): Target[] =>
   ...(plan?.menu ? [{ level: 'menu' as const, id: plan.menu }] : []),
   ...(plan?.courses ?? []).map(({ id }) => ({ level: 'course' as const, id })),
   ...recipeIds.map((id) => ({ level: 'recipe' as const, id })),
-  ...history.steps.map(({ id }) => ({ level: 'step' as const, id })),
+  ...[...history.prep, ...history.steps].map(({ id }) => ({ level: 'step' as const, id })),
 ];
 
 export function requireTarget(meal: CookedMeal, target: Target): void {

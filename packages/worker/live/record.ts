@@ -4,6 +4,7 @@ import type {
   HoldRule,
   Kitchen,
   LiveStep,
+  MarkRecord,
   Marks,
   PlannedTimes,
   ProbeCurve,
@@ -21,12 +22,21 @@ export interface Change {
   before: LiveStep | null;
 }
 
-/** What a cook starts from. Later built from a plan's timeline; today from an example. */
+/** A step for the day before or that morning, and what had been said about it when the cook began. */
+export interface PrepRow extends Pick<LiveStep, 'id' | 'recipeId' | 'text'> {
+  marked?: MarkRecord;
+}
+
+/** What a cook starts from: a plan's timeline, or an invented example. */
 export interface CookSeed {
   id: string;
   /** The plan it was started from. Null for an invented example. */
   plan: string | null;
+  /** By recipe id: the commit of the recipe as it was cooked. */
+  pins: Record<string, string>;
   mode: CookMode;
+  /** Has no times, so nothing announces it. Kept for the record of the cook. */
+  prep: PrepRow[];
   courses: CookState['courses'];
   steps: LiveStep[];
   /** What it is cooked in, so that re-timing knows what is busy. Private: never sent out. */
@@ -71,10 +81,10 @@ export interface CookHistory extends ReturnType<typeof lastingPart> {
 
 /** The part worth keeping once nobody is watching the cook, with steps when they happened. */
 export function lastingPart({ record, steps }: RunningCook) {
-  const { id, plan, mode, startedAt, finishedAt } = record;
-  const { courses, shiftMinutes, marks, planned } = record;
+  const { id, plan, pins, mode, startedAt, finishedAt } = record;
+  const { courses, prep, shiftMinutes, marks, planned } = record;
   return {
-    ...{ id, plan, mode, startedAt, finishedAt },
-    ...{ courses, shiftMinutes, steps, marks, planned },
+    ...{ id, plan, pins, mode, startedAt, finishedAt },
+    ...{ courses, prep, shiftMinutes, steps, marks, planned },
   };
 }

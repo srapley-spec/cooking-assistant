@@ -47,7 +47,10 @@ test('a cook that fails to start does not stand in the way of the next', async (
     call('POST', '/cooks', { token: client.token, body: { plan: 'example', mode: 'away' } });
   const taken = '00000000-0000-4000-8000-000000000000';
   const sameId = vi.spyOn(crypto, 'randomUUID').mockReturnValue(taken);
-  const seed = seedFor('example', 'away', new Date().toISOString());
+  const seed = await seedFor(env, {
+    ...{ plan: 'example', mode: 'away' },
+    now: new Date().toISOString(),
+  });
   await cookObject(env, seed.id).start(seed);
   expect((await start()).status).toBe(409);
   sameId.mockRestore();
@@ -108,7 +111,13 @@ test.each([
   ],
   ['a probe that does not exist', 'POST', '/readings', { probe: 9, value: 20 }, 422],
   ['a change that does not exist', 'POST', '/undo/none', undefined, 404],
-  ['publishing, which is not built', 'POST', '/finish', { publish: { notes: true } }, 503],
+  [
+    'publishing a cook that has no plan',
+    'POST',
+    '/finish',
+    { publish: { notes: true, feedback: false, photos: [] } },
+    409,
+  ],
 ] as const)('refuses %s', async (_name, method, path, body, status) => {
   const response = await (method === 'PUT' ? client.put(path, body) : client.post(path, body));
   expect(response.status).toBe(status);
