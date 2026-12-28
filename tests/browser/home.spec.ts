@@ -17,6 +17,7 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(planned.getByRole('link')).toHaveAttribute('href', `/plan/?id=${plan.id}`);
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
   await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
 });

@@ -14,6 +14,7 @@ import type {
   Proposal,
   PublishChoice,
   Target,
+  UnpublishedCook,
 } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
@@ -82,6 +83,11 @@ export const decideProposal = (
 export async function getHearts(api: Asker): Promise<Heart[]> {
   const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
   return hearts;
+}
+
+export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
+  const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
+  return cooks;
 }
 
 export const setHeart = (api: Asker, heart: Heart, on: boolean): Promise<void> =>

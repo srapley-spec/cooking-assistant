@@ -39,13 +39,6 @@ export { usedIn, type Library, type Uses } from './library/library.ts';
 export * from './library/up-next.ts';
 export { writeAmount, writeQuantity } from './shopping/quantity.ts';
 export * from './shopping/shopping-list.ts';
-export {
-  forecast,
-  FORECAST,
-  scheduleDrift,
-  type Forecast as ProbeForecast,
-  type Reading,
-} from './probes/forecast.ts';
 export { goAheadOfChecks, losesSafety } from './meal/safety.ts';
 export * from './probes/forecast.ts';
 export * from './probes/hold-safety.ts';

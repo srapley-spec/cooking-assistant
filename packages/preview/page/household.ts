@@ -13,6 +13,8 @@ import type { Ask } from './requests.ts';
 /** The Worker's own name for a cook that needs no plan. */
 const EXAMPLE_COOK = { plan: 'example', mode: 'home' };
 
+const NOTHING_PRIVATE = { notes: false, feedback: false, photos: [] };
+
 async function planMeal(ask: Ask, day: string): Promise<string> {
   // The server gives a new plan its id.
   const meal = { ...onDay(plan, plan.date, day), id: undefined };
@@ -28,7 +30,9 @@ async function cookLastMeal(ask: Ask): Promise<CookRecord> {
   const { id } = await ask<{ id: string }>('POST', '/cooks', { plan: planId, mode: 'home' });
   const path = `/cooks/${encodeURIComponent(id)}`;
   await ask('POST', `${path}/finish`, {});
-  return (await ask<{ record: CookRecord }>('GET', `${path}/record-preview`)).record;
+  const { record } = await ask<{ record: CookRecord }>('GET', `${path}/record-preview`);
+  await ask('POST', `${path}/publish`, NOTHING_PRIVATE);
+  return record;
 }
 
 /** Answers with the record of the last meal, for the list of finished cooks. */

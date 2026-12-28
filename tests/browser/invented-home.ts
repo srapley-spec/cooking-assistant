@@ -20,6 +20,7 @@ const ANSWERS: Record<string, object> = {
   '/drafts': recorded('drafts-list'),
   '/proposals': recorded('proposals-list'),
   '/hearts': recorded('hearts-list'),
+  '/cooks/unpublished': recorded('cooks-unpublished'),
 };
 
 /** Read from the build, because fetching it through the page can outlive a test that has ended. */
