@@ -1,0 +1,19 @@
+.oven {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+}
+
+.oven__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  width: 100%;
+}
+
+.oven__name {
+  font: var(--type-body-strong);
+}

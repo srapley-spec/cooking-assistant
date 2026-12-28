@@ -5,7 +5,9 @@ import './styles/base.css';
 import { ApiClient } from './api/client.ts';
 import { SCREENS } from './app.tsx';
 import './components/recipe-details.tsx';
+import { LocalCook } from './live/local-cook.ts';
 import { openLiveSocket } from './live/live-socket.ts';
+import { createOffline, startServiceWorker } from './offline/offline.ts';
 import { createPlatform } from './platform/index.ts';
 import { routeAt } from './routes.ts';
 import { ServicesContext, type Services } from './services.ts';
@@ -13,8 +15,15 @@ import { Session } from './session/session.ts';
 
 const platform = createPlatform(window);
 const session = new Session(localStorage, platform);
+const api = new ApiClient((path, init) => fetch(path, init), session);
+const local = new LocalCook(localStorage, api);
+session.token.subscribe((token) => {
+  if (token === null) local.clear();
+});
 const services: Services = {
-  api: new ApiClient((path, init) => fetch(path, init), session),
+  api,
+  local,
+  offline: createOffline('caches' in window ? caches : undefined),
   session,
   platform,
   openSocket: openLiveSocket,
@@ -30,3 +39,4 @@ render(
   root,
 );
 void platform.ready();
+startServiceWorker('serviceWorker' in navigator ? navigator.serviceWorker : undefined);

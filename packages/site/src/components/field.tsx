@@ -10,6 +10,8 @@ interface FieldProps {
   autocomplete?: string;
   /** Brings up a search key on the keyboard and a way to clear the box. */
   search?: boolean;
+  /** Brings up the number keys. */
+  numeric?: boolean;
 }
 
 export function Field({
@@ -20,6 +22,7 @@ export function Field({
   placeholder,
   autocomplete,
   search,
+  numeric,
 }: FieldProps) {
   return (
     <label class="field">
@@ -27,6 +30,7 @@ export function Field({
       <input
         {...(search ? { type: 'search' as const } : { type: 'text' as const })}
         class="field__input"
+        inputMode={numeric ? 'decimal' : undefined}
         value={value}
         placeholder={placeholder}
         autocomplete={autocomplete}

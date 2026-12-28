@@ -118,6 +118,8 @@ export interface CookState {
   alerts: AlertState[];
   speaker: { on: boolean };
   changes: PendingChange[];
+  /** What a device needs to carry the statuses on by itself while it has no signal. */
+  rules?: OverdueRule;
 }
 
 /** One alert as a device schedules it (GET /cooks/active/alerts, and the bridge). */

@@ -7,7 +7,7 @@ import { Label } from './text.tsx';
 const NAVIGATION: { route: RouteName; label: string }[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
-  { route: 'now', label: 'Cook' },
+  { route: 'cook', label: 'Cook' },
 ];
 
 /** One set of links: a bar along the bottom on a phone, a sidebar on an iPad. */

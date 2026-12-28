@@ -1,0 +1,47 @@
+.cook__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cook__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cook__columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--list-width) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.cook__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cook__columns > .cook__column:last-child {
+  grid-column: 1 / -1;
+}
+
+/* An iPad on its side: three columns that scroll by themselves, so the step stays in sight. */
+@media (min-width: 1100px) {
+  .cook__columns {
+    grid-template-columns: var(--list-width) minmax(0, 1fr) var(--live-width);
+    height: 0;
+    min-height: 0;
+  }
+
+  .cook__columns > .cook__column:last-child {
+    grid-column: auto;
+  }
+
+  .cook__column {
+    overflow-y: auto;
+  }
+}

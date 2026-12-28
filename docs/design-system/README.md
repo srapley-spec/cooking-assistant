@@ -29,7 +29,7 @@ Status: the tokens were made on 28 Dec 2026 and Sam has reviewed the prototype b
 | `herb` / `herb-tint` | #2E6A4C / #DDEDE3 | #7FC29B / #1C3327 | Confirmed and done, always with a word or tick |
 | `saffron` / `saffron-tint` | #8A5A00 / #F6E9C8 | #E3B341 / #3A2E10 | Planned but never confirmed, always with "planned" or a tilde |
 | `safety` / `safety-tint` | #A3261E / #F7DEDA | #F08A80 / #3D1A17 | Food safety only |
-| `plot-1`, `plot-2` | #B4411C, #2B6CB0 | #E8754A, #5B9BE6 | Temperature plot lines, always with a legend |
+| `plot-1` to `plot-4` | #B4411C, #2B6CB0, #45A15D, #C179D2 | #E8754A, #5B9BE6, #4F7326, #A347D1 | Temperature plot lines, one per probe, always with a legend and the probe's number at the end of its line |
 
 Text contrast must be at least 4.5 to 1, and control borders 3 to 1, in both themes. Test it from the tokens.
 

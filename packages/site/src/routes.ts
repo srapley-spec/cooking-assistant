@@ -2,6 +2,7 @@
 export const ROUTES = {
   home: '/',
   recipes: '/recipes/',
+  cook: '/cook/',
   now: '/now/',
   signIn: '/sign-in/',
 } as const;

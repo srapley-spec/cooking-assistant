@@ -1,0 +1,42 @@
+import { Card } from '../../components/card.tsx';
+import { OvenLines } from '../../components/oven-line.tsx';
+import { ProbeTiles } from '../../components/probe-tile.tsx';
+import { ReadingForm } from '../../components/reading-form.tsx';
+import { TemperaturePlot } from '../../components/temperature-plot.tsx';
+import { Label } from '../../components/text.tsx';
+import type { CookView } from '../../cook/cook-view.ts';
+import type { CookPage } from '../../cook/use-cook-page.ts';
+
+interface Props {
+  view: CookView;
+  page: CookPage;
+}
+
+function ByHand({ view, page }: Props) {
+  if (view.byHand.length === 0) return null;
+  return (
+    <Card>
+      <Label>Temperatures</Label>
+      {view.byHand.map(({ number, label }) => (
+        <ReadingForm
+          key={number}
+          label={`${label}, °C`}
+          disabled={page.saving}
+          onReading={(value) => page.read(number, value)}
+        />
+      ))}
+    </Card>
+  );
+}
+
+/** Everything measured: probes, their plot, and the ovens. */
+export function LiveData({ view, page }: Props) {
+  return (
+    <>
+      <TemperaturePlot view={view.plot} />
+      <ProbeTiles probes={view.probes} />
+      <ByHand view={view} page={page} />
+      <OvenLines ovens={view.ovens} />
+    </>
+  );
+}

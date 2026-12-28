@@ -5,5 +5,8 @@
   "timersShown": 6,
   "finishedStepsShown": 2,
   "speakWithinSeconds": 45,
-  "exampleCook": "example"
+  "exampleCook": "example",
+  "keepCookHours": 24,
+  "device": "browser",
+  "wideFrom": 768
 }
