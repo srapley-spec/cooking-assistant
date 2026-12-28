@@ -23,7 +23,9 @@ export async function cookedMeal(env: Env, cook: string): Promise<CookedMeal> {
   const recipeIds = history.steps
     .filter(({ recipeId }) => recipeId !== null)
     .flatMap(({ id, recipeId }) => [...id.split('/').slice(0, -1), recipeId ?? '']);
-  return { history, plan: saved?.plan ?? null, recipeIds: [...new Set(recipeIds)] };
+  // Parts made the day before have no step in the cook, but were pinned with the rest.
+  const cooked = [...recipeIds, ...Object.keys(history.pins)];
+  return { history, plan: saved?.plan ?? null, recipeIds: [...new Set(cooked)] };
 }
 
 /** The dishes, in the order of the meal. Without a plan, in the order they were started. */

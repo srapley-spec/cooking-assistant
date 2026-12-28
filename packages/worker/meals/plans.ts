@@ -38,11 +38,14 @@ function checkedPlan(json: unknown, { recipes, menus, foodSafety }: Library): Pl
   return plan;
 }
 
+/** An id that says which meal, for whoever reads the store, and that nobody could guess. */
+export const newMealId = ({ menu = WITHOUT_A_MENU, date }: Plan): string =>
+  [menu, date, crypto.randomUUID()].join('-');
+
 /** Saves a new plan and gives it its id. */
 export async function createPlan(env: Env, draft: object): Promise<SavedPlan> {
   const plan = checkedPlan({ ...draft, id: DRAFT_ID }, await library(env));
-  const id = [plan.menu ?? WITHOUT_A_MENU, plan.date, crypto.randomUUID()].join('-');
-  return insertPlan(env, { ...plan, id });
+  return insertPlan(env, { ...plan, id: newMealId(plan) });
 }
 
 /** Replaces a plan, and counts any choice it leaves open from who is coming. */

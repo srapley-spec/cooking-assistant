@@ -24,7 +24,8 @@ export interface PreferenceChange {
 
 export interface FeedbackChange extends Pick<Feedback, 'cook' | 'by' | 'text' | 'verdict'> {
   kind: 'feedback';
-  target: Target;
+  /** Null for a note about the cook as a whole. */
+  target: Target | null;
 }
 
 /** Everything an assistant can ask for. Each needs a person's yes. */

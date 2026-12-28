@@ -1,0 +1,91 @@
+/** A cook started from a stored plan, through the same endpoints as any other. */
+import type { CookState, SavedPlan } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { plannedTimeline } from '../meals/timeline.ts';
+import { cookObject } from '../store/cooks.ts';
+import { unwrap } from './outcome.ts';
+import { newPlan, privateClient, type PrivateClient } from '../test/private.ts';
+
+const MIX = 'example-roast/example-butter/mix';
+let client: PrivateClient;
+let plan: string;
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2031-01-05T09:00:00Z') });
+  client = await privateClient();
+  const saved = await client.get<SavedPlan>('POST', '/plans', { plan: newPlan });
+  plan = saved.plan.id;
+});
+afterEach(() => vi.useRealTimers());
+
+async function start(mode = 'home') {
+  const { id } = await client.get<{ id: string }>('POST', '/cooks', { plan, mode });
+  return { id, state: await client.get<CookState>('GET', `/cooks/${id}/state`) };
+}
+
+test('the cook has every timed step of the plan, with the same ids and times', async () => {
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  const { state } = await start();
+  const times = (steps: { id: string; start: string; end: string }[]) =>
+    steps.map(({ id, start: from, end }) => [id, Date.parse(from), Date.parse(end)]);
+  expect(times(state.steps)).toEqual(times(timeline.steps));
+  expect(state.steps.every(({ start: from }) => from.endsWith('Z'))).toBe(true);
+  expect(state.courses.map(({ name }) => name)).toEqual(['Starter', 'Main']);
+});
+
+test('a step keeps what the kitchen needs to know about it', async () => {
+  const { state } = await start();
+  const step = (id: string) => state.steps.find((item) => item.id.endsWith(id));
+  expect(step('/heat')).toMatchObject({
+    equipment: 'main-oven',
+    setting: { mode: 'fan', temperature: 160 },
+    after: ['example-roast/prep'],
+  });
+  expect(step('/roast')?.probes?.[0]).toHaveProperty('number', 1);
+  expect(step('/steam-soft')?.method).toContain('Soft: for 2.');
+});
+
+test('a step keeps how long it may take, so that re-timing can protect it', async () => {
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  const { state } = await start();
+  const limits = (steps: { id: string; minutes?: unknown; maxMinutes?: number }[]) =>
+    steps.map(({ id, minutes, maxMinutes }) => ({ id, minutes, maxMinutes }));
+  expect(limits(state.steps)).toEqual(limits(timeline.steps));
+  expect(state.steps.some(({ maxMinutes }) => maxMinutes !== undefined)).toBe(true);
+});
+
+test('the cook does not carry the plan’s id where it could become public', async () => {
+  const { id } = await start();
+  expect(id).not.toContain(plan);
+  expect(id).toMatch(/^example-lunch-2031-01-05-/);
+});
+
+test('its history names the plan and the recipes as they were', async () => {
+  const { id } = await start();
+  const history = await cookObject(env, id).history();
+  expect(history).toMatchObject({ ok: true, value: { plan } });
+  const { pins } = await plannedTimeline(env, plan, 'home');
+  expect(history).toMatchObject({ value: { pins } });
+});
+
+test('its history has what was done beforehand', async () => {
+  const at = `/plans/${plan}/steps/${encodeURIComponent(MIX)}`;
+  await client.get('POST', at, { mark: 'done' });
+  const { id } = await start();
+  const history = unwrap(await cookObject(env, id).history());
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  expect(history.prep.map((row) => row.id)).toEqual(timeline.prep.map((row) => row.id));
+  expect(history.prep.find((row) => row.id === MIX)?.marked).toMatchObject({ mark: 'done' });
+});
+
+test('a plan for home can be cooked somewhere else', async () => {
+  const { state } = await start('away');
+  expect(state.mode).toBe('away');
+  expect(state.steps.length).toBeGreaterThan(0);
+});
+
+test('a plan that does not exist starts nothing', async () => {
+  const response = await client.ask('POST', '/cooks', { plan: 'gone', mode: 'home' });
+  expect(response.status).toBe(404);
+  expect((await client.ask('GET', '/cooks/active')).status).toBe(204);
+});

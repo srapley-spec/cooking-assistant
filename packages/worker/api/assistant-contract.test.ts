@@ -1,0 +1,138 @@
+/** The assistant and what comes after a meal, against the examples the screens are built from. */
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, test, vi } from 'vitest';
+import { recipes } from '../../../tests/fixtures/index.ts';
+import { propose } from '../proposals/propose.ts';
+import { addDraft } from '../store/drafts.ts';
+import { contract, expectKept } from '../test/contracts.ts';
+import { cooking, type CookedClient } from '../test/cooked.ts';
+
+let client: CookedClient;
+beforeEach(async () => {
+  client = await cooking();
+});
+afterEach(() => vi.useRealTimers());
+
+/** Swaps the ids in an example for the ones made for this test. */
+function own(value: unknown): unknown {
+  const text = JSON.stringify(value)
+    .replaceAll('"example-lunch-plan"', JSON.stringify(client.plan))
+    .replaceAll('"example-1"', JSON.stringify(client.cook));
+  return JSON.parse(text) as unknown;
+}
+
+function send(name: string, id = client.cook) {
+  const { method, path, body } = contract(name).request;
+  return client.ask(method, path.replace(':id', id), body === undefined ? undefined : own(body));
+}
+
+const newDraft = (isExample = false) =>
+  addDraft(env, {
+    recipe: { ...recipes['example-soup'], id: 'example-new-soup' } as never,
+    ...{ parts: [], flags: [{ path: 'serves', text: 'Check.' }] },
+    ...{ source: { link: 'https://recipes.example.test/soup', text: 'Soup.' }, isExample },
+  });
+
+async function newProposal(value = 20): Promise<string> {
+  const change = { recipe: 'example-roast', path: 'steps/crisp/minutes', value };
+  const [stored] = await propose(
+    env,
+    { kind: 'recipe', cook: client.cook, ...change },
+    { reason: 'Said so.', from: 'app' },
+  );
+  return stored?.id ?? '';
+}
+
+test.each(['adjust', 'capture', 'debrief', 'preference', 'ask-step'])(
+  'asking the assistant to %s answers as agreed',
+  async (job) => {
+    if (job === 'capture') {
+      client.github.elsewhere = () =>
+        new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
+    }
+    await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
+  },
+);
+
+test('the assistant refuses as agreed', async () => {
+  const { path, body } = contract('assistant-adjust').request;
+  const gone = { ...(body as object), context: { plan: 'gone' } };
+  await expectKept(await client.ask('POST', path, gone), 'assistant-adjust', 'not-found');
+  await env.DB.prepare(
+    "INSERT INTO model_usage VALUES ('x', '2031-01', 'adjust', 'x', 1, 1, 1, 1)",
+  ).run();
+  await expectKept(await send('assistant-adjust'), 'assistant-adjust', 'cap-reached');
+  client.github.isDown = true;
+  await env.DB.prepare('DELETE FROM data_head').run();
+  await expectKept(await send('assistant-adjust'), 'assistant-adjust', 'unavailable');
+});
+
+test('drafts answer as agreed', async () => {
+  const [example, first, second] = [await newDraft(true), await newDraft(), await newDraft()];
+  await expectKept(await send('drafts-read', example), 'drafts-read', 'ok');
+  await expectKept(await send('drafts-reject', example), 'drafts-reject', 'ok');
+  await expectKept(await send('drafts-list'), 'drafts-list', 'ok');
+  await expectKept(await send('drafts-confirm', first), 'drafts-confirm', 'ok');
+  await expectKept(await send('drafts-confirm', second), 'drafts-confirm', 'conflict');
+  client.github.isDown = true;
+  await env.DB.prepare('DELETE FROM data_head').run();
+  await expectKept(await send('drafts-confirm', second), 'drafts-confirm', 'unavailable');
+  await expectKept(await send('drafts-reject', second), 'drafts-reject', 'ok');
+});
+
+test('proposals answer as agreed', async () => {
+  const [first, second, third] = [await newProposal(), await newProposal(25), await newProposal()];
+  await expectKept(await send('proposals-list'), 'proposals-list', 'ok');
+  await expectKept(await send('proposals-accept', first), 'proposals-accept', 'ok');
+  await expectKept(await send('proposals-accept', second), 'proposals-accept', 'conflict');
+  await expectKept(await send('proposals-reject', third), 'proposals-reject', 'ok');
+});
+
+test('hearts, feedback and notes answer as agreed', async () => {
+  for (const name of ['hearts-set', 'hearts-list', 'cooks-feedback', 'cooks-notes']) {
+    await expectKept(await send(name), name, 'ok');
+  }
+  await expectKept(await send('feedback-list'), 'feedback-list', 'ok');
+});
+
+test('photos, the debrief and the record answer as agreed', async () => {
+  const added = await send('photos-add');
+  const { id } = await added.clone().json<{ id: string }>();
+  await expectKept(added, 'photos-add', 'ok');
+  await expectKept(await send('cooks-debrief'), 'cooks-debrief', 'ok');
+  await expectKept(await send('cooks-publish'), 'cooks-publish', 'conflict');
+  await client.ask('POST', `/cooks/${client.cook}/finish`);
+  await send('cooks-feedback');
+  const everything = `/cooks/${client.cook}/record-preview?feedback=true&photos=${id}`;
+  await expectKept(await client.ask('GET', everything), 'cooks-record-preview', 'ok');
+  await expectKept(await send('cooks-publish'), 'cooks-publish', 'ok');
+  await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
+});
+
+test('saving recipes and menus answers as agreed', async () => {
+  for (const what of ['recipes', 'menus']) {
+    await expectKept(await send(`${what}-add`), `${what}-add`, 'ok');
+    await expectKept(await send(`${what}-add`), `${what}-add`, 'conflict');
+    const { body } = contract(`${what}-change`).request;
+    const { id } = body as { id: string };
+    await expectKept(await send(`${what}-change`, id), `${what}-change`, 'ok');
+  }
+});
+
+const aboutOneThing = [
+  ...['drafts-read', 'drafts-confirm', 'drafts-reject', 'proposals-accept', 'proposals-reject'],
+  ...['photos-read', 'photos-remove', 'cooks-debrief', 'cooks-record-preview', 'cooks-publish'],
+];
+test.each(aboutOneThing)('%s about nothing answers as agreed', async (name) => {
+  await expectKept(await send(name, 'gone'), name, 'not-found');
+});
+
+test.each(['recipes-change', 'menus-change'])(
+  '%s about nothing answers as agreed',
+  async (name) => {
+    const { method, path, body } = contract(name).request;
+    const gone = { ...(body as object), id: 'gone' };
+    const response = await client.ask(method, path.replace(':id', 'gone'), gone);
+    await expectKept(response, name, 'not-found');
+  },
+);

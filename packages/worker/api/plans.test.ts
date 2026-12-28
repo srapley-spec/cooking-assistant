@@ -47,7 +47,14 @@ test('a new plan is given its own id, and is otherwise kept as sent', async () =
 
 test('plans are listed soonest first, and each can be read and removed', async () => {
   const sooner = await client.get<SavedPlan>('POST', '/plans', {
-    plan: { ...newPlan, date: '2030-01-05' },
+    plan: {
+      ...newPlan,
+      date: '2030-01-05',
+      courses: newPlan.courses.map((course) => ({
+        ...course,
+        serveAt: course.serveAt.replace(newPlan.date, '2030-01-05'),
+      })),
+    },
   });
   const { plans } = await client.get<{ plans: SavedPlan[] }>('GET', '/plans');
   expect(plans.map(({ plan }) => plan.id)).toEqual([sooner.plan.id, saved.plan.id]);
@@ -168,11 +175,11 @@ test('needs are on every timeline, for everyone until it is known who is coming'
 });
 
 test('a cook starts from the timeline and the commit of each recipe in it', async () => {
-  const planned = await plannedTimeline(env, saved.plan.id);
+  const planned = await plannedTimeline(env, saved.plan.id, 'home');
   expect(planned.plan).toEqual(saved.plan);
   expect(planned.timeline.steps).toEqual((await timeline()).timeline.steps);
   expect(Object.keys(planned.pins)).toContain(CARROTS);
-  await expect(plannedTimeline(env, 'gone')).rejects.toMatchObject({ code: 'not-found' });
+  await expect(plannedTimeline(env, 'gone', 'home')).rejects.toMatchObject({ code: 'not-found' });
 });
 
 test('what someone already has stays said when the plan is rebuilt', async () => {
@@ -215,4 +222,35 @@ test('nothing private is ever sent to the data repository', async () => {
   await client.get('PUT', '/private/kitchen', { revision: 0, kitchen });
   await invite(coming);
   expect(client.github.asked.filter((what) => !what.startsWith('GET'))).toEqual([]);
+});
+
+const MIX = 'example-roast/example-butter/mix';
+const mark = (body: object, step = MIX) =>
+  client.ask('POST', `${at}/steps/${encodeURIComponent(step)}`, body);
+const marksNow = async () => (await client.get<PlanTimeline>('GET', `${at}/timeline`)).marks;
+
+test('a step for the day before is marked once, keeps its time, and can be undone', async () => {
+  expect(await marksNow()).toEqual({});
+  expect((await mark({ mark: 'done' })).status).toBe(200);
+  const first = await marksNow();
+  expect(first[MIX]).toMatchObject({ mark: 'done', by: 'shared' });
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+  await mark({ mark: 'done' });
+  expect(await marksNow()).toEqual(first);
+  await mark({ mark: 'skipped' });
+  expect((await marksNow())[MIX]).toMatchObject({ mark: 'skipped' });
+  vi.useRealTimers();
+  expect(await (await mark({ mark: 'undo' })).json()).toMatchObject({ marks: {} });
+  expect(await marksNow()).toEqual({});
+});
+
+test('what was done beforehand stays done when the plan changes', async () => {
+  await mark({ mark: 'done' });
+  expect((await change({ headCount: 6 })).status).toBe(200);
+  expect(Object.keys(await marksNow())).toEqual([MIX]);
+});
+
+test('a timed step cannot be marked on the plan', async () => {
+  expect((await mark({ mark: 'done' }, 'example-roast/prep')).status).toBe(404);
+  expect(await marksNow()).toEqual({});
 });

@@ -8,7 +8,7 @@ None exist yet. These are the ones the design needs; each is added to the table 
 |---|---|---|---|---|---|---|---|
 | `HOUSEHOLD_CODE` | The code typed once into each device to sign it in; the device then holds its own token, not the code. Lets a device write, read private data and use the assistant | Worker secret; typed into each device by Sam | Worker auth | not created | none | At least 20 random characters. Set a new value; devices already signed in stay signed in, so also remove any you no longer trust | Nobody can sign in a new device or voice assistant |
 | `MODEL_API_KEY` | Key for the model provider | Worker secret | `packages/worker/assistant/` | not created | per provider | New key at the provider; update the secret | In-app assistant returns unavailable |
-| `GITHUB_DATA_TOKEN` | Fine-grained token limited to the contents of the separate data repository (D61). It must have no access to this repository | Worker secret | `packages/worker/store/` commits | not created | set at creation | New fine-grained token; update the secret | Confirmed data is not saved to the data repository |
+| `GITHUB_DATA_TOKEN` | Fine-grained token limited to the contents of the separate data repository (D61). It must have no access to this repository | Worker secret | `packages/worker/adapters/github.ts` | not created | set at creation | New fine-grained token; update the secret | Confirmed data is not saved to the data repository |
 | `HA_INGEST_SECRET` | What Home Assistant presents when pushing readings and fetching the sentence to speak | Worker secret; Home Assistant's secrets | The four house endpoints only (`interfaces.md` section 4) | not created | none | New value in both places | No live readings; no speaker fallback |
 | `HA_NUDGE_URL` | The Home Assistant Cloud webhook address the Worker calls with an empty body | Worker secret | Speaker fallback | not created | none | Recreate the webhook; update the secret | No speaker fallback |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | Apple push key and its identifiers | Worker secrets | `adapters/push` | not created | none | New key in the Apple developer account; update the secrets | No pushed notifications; local ones still fire |
@@ -17,6 +17,8 @@ None exist yet. These are the ones the design needs; each is added to the table 
 
 ## Change log
 
+28 Dec 2026: the Worker now reads `GITHUB_DATA_TOKEN` to save recipes, menus, cook records and photos. It has not been created. It needs "Contents: read and write" on the data repository and nothing else. `MODEL_API_KEY` is still not read by anything: no provider is chosen.
+
 28 Dec 2026: the Worker now reads `HOUSEHOLD_CODE`, `HA_INGEST_SECRET`, `HA_NUDGE_URL`, `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID`. None has been created. `MCP_SIGNING_KEY` is no longer needed: the sign-in library keeps hashed tokens instead of signing them.
 
-Settings that are not secrets: `PUBLIC_ORIGIN` (the app's own address) and `APNS_TOPIC` (the app's bundle identifier), both variables of the Worker.
+Settings that are not secrets: `PUBLIC_ORIGIN` (the app's own address), `DATA_REPOSITORY` (the data repository, as `owner/name`) and `APNS_TOPIC` (the app's bundle identifier), all variables of the Worker.

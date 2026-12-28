@@ -38,6 +38,8 @@ export class FakeGitHub {
   readonly asked: string[] = [];
   /** Set to make every request fail, as in an outage. */
   isDown = false;
+  /** Answers for everywhere that is not GitHub. */
+  elsewhere: (request: Request) => Response = () => new Response();
   /** Called just before the branch moves, to let somebody else's commit in first. */
   beforeMove: (() => Promise<void>) | undefined;
   head = '';
@@ -52,9 +54,10 @@ export class FakeGitHub {
     return github;
   }
 
-  private name(kind: string): string {
+  /** Names look like git's, because records are checked for them. */
+  private name(): string {
     this.count += 1;
-    return `${kind}${this.count}`;
+    return this.count.toString(16).padStart(40, '0');
   }
 
   private async keep(bytes: Uint8Array): Promise<string> {
@@ -76,13 +79,13 @@ export class FakeGitHub {
   }
 
   private addTree(tree: Tree): string {
-    const name = this.name('tree');
+    const name = this.name();
     this.trees.set(name, tree);
     return name;
   }
 
   private moveTo(commit: Commit) {
-    this.head = this.name('commit');
+    this.head = this.name();
     this.commits.set(this.head, commit);
   }
 
@@ -142,7 +145,7 @@ export class FakeGitHub {
     if (what === 'POST trees') return this.writeTree(body as NewTree);
     if (what === 'POST commits') {
       const commit = body as Commit;
-      const sha = this.name('commit');
+      const sha = this.name();
       this.commits.set(sha, commit);
       return Response.json({ sha }, { status: 201 });
     }
@@ -170,14 +173,11 @@ export class FakeGitHub {
   }
 }
 
-/** Puts a fake GitHub in the outside world, with whatever else a test needs out there. */
-export async function fakeGitHub(
-  files?: Record<string, string>,
-  elsewhere?: (request: Request) => Response,
-) {
+/** Puts a fake GitHub in the outside world, where everything else answers with nothing. */
+export async function fakeGitHub(files?: Record<string, string>) {
   const github = await FakeGitHub.with(files);
   const outside = fakeOutside(
-    async (_, request) => (await github.answer(request)) ?? elsewhere?.(request) ?? new Response(),
+    async (_, request) => (await github.answer(request)) ?? github.elsewhere(request),
   );
   return Object.assign(github, { sent: outside.sent });
 }

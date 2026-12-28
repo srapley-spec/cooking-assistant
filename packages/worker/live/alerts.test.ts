@@ -56,6 +56,8 @@ test('the speaker says it when no device has, and the nudge carries nothing', as
   await nudged(1);
   const [nudge] = outside.nudges();
   expect(nudge?.method).toBe('POST');
+  // Following a redirect would send the request somewhere nobody agreed to.
+  expect(nudge?.redirect).toBe('manual');
   expect(await nudge?.body).toBe('');
   expect(new URL(nudge?.url ?? '').search).toBe('');
   expect([...(nudge?.headers.keys() ?? [])]).toEqual([]);
@@ -153,9 +155,11 @@ test('an away cook never touches the house', async () => {
   outside.sent.length = 0;
   client = await startCook('away');
   await passSeconds(client.cook, FIRST_TIMER + 10);
-  await passSeconds(client.cook, 120);
-  await client.post('/finish');
-  expect(outside.nudges()).toHaveLength(0);
+  // The house asks anyway, while something is due. It is told nothing.
+  expect((await client.state()).alerts[0]?.text).toBe(SENTENCE);
+  expect((await nextToSpeak()).status).toBe(204);
   expect((await heartbeat()).status).toBe(409);
   expect(await (await house('GET', '/ingest/status')).json()).toEqual({ v: 1, active: false });
+  await client.post('/finish');
+  expect(outside.nudges()).toHaveLength(0);
 });

@@ -81,6 +81,31 @@ describe('early', () => {
     ]);
   });
 
+  const dish = recipe('d', [
+    timer('bake', 30),
+    timer('glaze', 5),
+    { id: 'rest', text: 'rest', kind: 'hold', minutes: 5 },
+  ]);
+  const { steps: rows } = served([dish]);
+  const endBake = (all: TimelineStep[], time: string, marks = {}) =>
+    changes(
+      all,
+      endStepAt(all, kitchen, { stepId: 'd/bake', at: `2031-01-05T${time}:00+01:00`, marks }),
+    );
+
+  test('a step that is marked, or due at a set time, is not brought forward', () => {
+    expect(Object.keys(endBake(rows, '11:40'))).toEqual(['d/bake', 'd/glaze', 'd/rest']);
+    expect(Object.keys(endBake(rows, '11:40', { 'd/glaze': { mark: 'done' } }))).toEqual([
+      'd/bake',
+    ]);
+    const due = rows.map((step) => (step.id === 'd/glaze' ? { ...step, dueBy: step.end } : step));
+    expect(Object.keys(endBake(due, '11:40'))).toEqual(['d/bake']);
+  });
+
+  test('a step marked done before it was due to start takes no time, rather than less', () => {
+    expect(endBake(rows, '11:00')).toMatchObject({ 'd/bake': ['11:00:00', '11:00:00'] });
+  });
+
   test('a step is not brought forward into a busy oven', () => {
     const oven: Partial<Step> = { equipment: 'small-oven' };
     const rest: Step = { id: 'rest', text: 'rest', kind: 'hold', minutes: 5 };

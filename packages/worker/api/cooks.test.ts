@@ -1,5 +1,8 @@
-import { beforeEach, expect, test } from 'vitest';
+import { env } from 'cloudflare:workers';
+import { beforeEach, expect, test, vi } from 'vitest';
 import type { CookState } from '@cooking-assistant/core';
+import { seedFor } from '../live/seeds.ts';
+import { cookObject } from '../store/cooks.ts';
 import { call, fakeOutside, freshStore, startCook, type Client } from '../test/app.ts';
 
 const STEP = 'example-vegetables/chop';
@@ -36,6 +39,23 @@ test('two cooks started at the same moment give one cook', async () => {
     call('POST', '/cooks', { token: client.token, body: { plan: 'example', mode: 'away' } });
   const statuses = (await Promise.all([start(), start()])).map(({ status }) => status);
   expect(statuses.sort()).toEqual([201, 409]);
+});
+
+test('a cook that fails to start does not stand in the way of the next', async () => {
+  await client.post('/finish');
+  const start = () =>
+    call('POST', '/cooks', { token: client.token, body: { plan: 'example', mode: 'away' } });
+  const taken = '00000000-0000-4000-8000-000000000000';
+  const sameId = vi.spyOn(crypto, 'randomUUID').mockReturnValue(taken);
+  const seed = await seedFor(env, {
+    ...{ plan: 'example', mode: 'away' },
+    now: new Date().toISOString(),
+  });
+  await cookObject(env, seed.id).start(seed);
+  expect((await start()).status).toBe(409);
+  sameId.mockRestore();
+  expect((await call('GET', '/cooks/active', { token: client.token })).status).toBe(204);
+  expect((await start()).status).toBe(201);
 });
 
 test('a step can be marked twice, keeps the first time, and can be undone', async () => {
@@ -91,7 +111,13 @@ test.each([
   ],
   ['a probe that does not exist', 'POST', '/readings', { probe: 9, value: 20 }, 422],
   ['a change that does not exist', 'POST', '/undo/none', undefined, 404],
-  ['publishing, which is not built', 'POST', '/finish', { publish: { notes: true } }, 503],
+  [
+    'publishing a cook that has no plan',
+    'POST',
+    '/finish',
+    { publish: { notes: true, feedback: false, photos: [] } },
+    409,
+  ],
 ] as const)('refuses %s', async (_name, method, path, body, status) => {
   const response = await (method === 'PUT' ? client.put(path, body) : client.post(path, body));
   expect(response.status).toBe(status);

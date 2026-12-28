@@ -4,6 +4,7 @@ import type { Undecided } from '../people/preferences.ts';
 import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
 import type { Timeline } from '../timeline/types.ts';
+import type { Marks } from '../live/types.ts';
 import type { Coming, Household, Kitchen, Plan } from '../types.ts';
 
 /** Goes up by one with each save. A save has to name the one it started from. 0: never saved. */
@@ -39,6 +40,8 @@ export interface PlanTimeline {
   equipmentLabels: Record<string, string>;
   /** `generic` when cooking away, or when no kitchen list has been saved yet. */
   kitchen: 'home' | 'generic';
+  /** Steps of `timeline.prep` that someone has dealt with. Timed steps are marked on the cook. */
+  marks: Marks;
 }
 
 export interface PlannedShoppingLine extends ShoppingLine {
