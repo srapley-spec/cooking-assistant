@@ -5,9 +5,12 @@ import {
   type Debrief,
   type Plan,
   type PublishChoice,
+  type PublishRequest,
+  type RecordPreview,
   type UnpublishedCook,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
+import { hash } from '../auth/tokens.ts';
 import { copiedLibrary, library } from '../data/library.ts';
 import { privacyProblems } from '../data/privacy.ts';
 import { asFile, save } from '../data/save.ts';
@@ -41,10 +44,10 @@ export async function previewRecord(
   env: Env,
   cook: string,
   choice: PublishChoice,
-): Promise<CookRecord> {
+): Promise<RecordPreview> {
   const record = await recordOf(env, cook, choice);
   const errors = [...validateCook(record).errors, ...privacyProblems(record)];
-  if (errors.length === 0) return record;
+  if (errors.length === 0) return { record, fingerprint: await hash(JSON.stringify(record)) };
   throw new ApiError('invalid', 'This cannot be published as it is.', errors);
 }
 
@@ -60,13 +63,16 @@ async function photoFiles(env: Env, record: CookRecord, ids: string[]) {
 export async function publishCook(
   env: Env,
   cook: string,
-  choice: PublishChoice,
+  asked: PublishRequest,
   by: string,
 ): Promise<string> {
   const { history } = await cookedMeal(env, cook);
   if (!history.finishedAt) throw new ApiError('conflict', 'This cook has not ended yet.');
-  const record = await previewRecord(env, cook, choice);
-  const photos = await photoFiles(env, record, choice.photos);
+  const { record, fingerprint } = await previewRecord(env, cook, asked);
+  if (fingerprint !== asked.fingerprint) {
+    throw new ApiError('conflict', 'This has changed since you looked at it. Look again first.');
+  }
+  const photos = await photoFiles(env, record, asked.photos);
   const commit = await save(env, by, () => ({
     summary: `Record cook: ${record.name ?? record.date}`,
     files: [asFile(`cooks/${cook}.json`, record), ...photos],

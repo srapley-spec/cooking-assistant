@@ -91,6 +91,14 @@ test('an equipment make or a private field never reaches the public repository',
   expect((await send('POST', '/recipes', { ...soup, id: 'x', needs: [] })).status).toBe(422);
 });
 
+test('a menu that names an equipment make is refused too', async () => {
+  const [make = ''] = privacyRules.equipmentMakes;
+  const response = await send('POST', '/menus', { ...menu, id: 'x', name: `Lunch, ${make}` });
+  expect(await detailsOf(response)).toEqual([
+    { path: 'name', message: `names an equipment make: ${make}` },
+  ]);
+});
+
 test('when somebody else commits first, it checks again and saves on top', async () => {
   github.beforeMove = () => github.commitElsewhere({ 'recipes/theirs.json': JSON.stringify(soup) });
   expect((await send('POST', '/recipes', { ...soup, id: 'mine' })).status).toBe(201);

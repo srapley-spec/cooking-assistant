@@ -13,6 +13,7 @@ const states = import.meta.glob<CookState>('../../../tests/contracts/i2/states/*
   eager: true,
 });
 
+const HEAT = 'example-roast/heat';
 const ROAST = 'example-roast/roast';
 const REST = 'example-roast/rest';
 const SERVE = 'example-roast/serve';
@@ -76,6 +77,37 @@ test('what waits for a late probe starts when it gets there', async () => {
   expect(step(await client.state(), REST)?.status).toBe('not-started');
   await reads(31, 60);
   expect(step(await client.state(), REST)).toMatchObject({ status: 'under-way', start: at(31) });
+});
+
+test('a probe that has got there gives no forecast, even if it cools again', async () => {
+  await runLate();
+  await reads(27, 60);
+  expect((await client.state()).probes[0]?.forecast).toBeNull();
+  await reads(28, 59);
+  expect((await client.state()).probes[0]).toMatchObject({ value: 59, forecast: null });
+});
+
+test('a probe whose step someone has ended gives no forecast', async () => {
+  await runLate();
+  expect((await client.state()).probes[0]?.forecast).not.toBeNull();
+  await mark(ROAST, { mark: 'done' });
+  expect((await client.state()).probes[0]?.forecast).toBeNull();
+});
+
+test('a probe step starts when it really does, not when it was planned to', async () => {
+  await client.put(`/timers/${encodeURIComponent(HEAT)}`, { minutes: 10 });
+  await reads(3, 61);
+  expect(step(await client.state(), ROAST)).toMatchObject({ status: 'not-started', start: at(10) });
+  await reads(11, 20);
+  expect(step(await client.state(), ROAST)?.status).toBe('under-way');
+});
+
+test('nothing in a cook moves once it has ended', async () => {
+  await runLate();
+  await client.post('/finish');
+  await until(40);
+  const { steps } = unwrap(await cookObject(env, client.cook).history());
+  expect(steps.find(({ id }) => id === ROAST)?.end).toBe(at(27));
 });
 
 test('a probe that goes quiet gives no forecast, and its check comes when it was planned to end', async () => {
