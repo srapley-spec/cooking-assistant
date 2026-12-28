@@ -7,6 +7,8 @@ export interface ShiftOptions {
   fromStepId?: string | undefined;
   /** What has been marked, by step id. A marked step never moves. */
   marks?: Readonly<Record<string, unknown>> | undefined;
+  /** Steps already under way, which stay, when their planned times do not say so. */
+  underWay?: ReadonlySet<string> | undefined;
 }
 
 /** As much of a step as moving it needs, so that a step in a live cook can be moved too. */
@@ -39,13 +41,14 @@ function heldUntil<S extends Movable>(hold: S, all: readonly S[]): S {
 export function shift<S extends Movable>(
   steps: readonly S[],
   minutes: number,
-  { fromStepId, marks }: ShiftOptions = {},
+  { fromStepId, marks, underWay }: ShiftOptions = {},
 ): S[] {
   const from = steps.find(({ id }) => id === fromStepId);
   if (fromStepId !== undefined && !from) throw new RangeError(`There is no step "${fromStepId}"`);
   const earliest = from ? toMs(from.start) : -Infinity;
   const isMarked = ({ id }: Movable) => lookup(marks, id) !== undefined;
-  const moves = (step: Movable) => !isMarked(step) && toMs(step.start) >= earliest;
+  const moves = (step: Movable) =>
+    !isMarked(step) && !underWay?.has(step.id) && toMs(step.start) >= earliest;
 
   const shifted = steps.map((step) => (moves(step) ? moved(step, minutes) : step));
   return shifted.map((step, index) => {

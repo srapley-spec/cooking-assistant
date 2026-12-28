@@ -11,8 +11,10 @@ import type { Point } from './readings.ts';
 const ROAST = 'example-roast/roast';
 const CHECK = 'Check the temperature. Example roast, centre: it should reach 60 degrees.';
 const CARVE = 'The example roast has rested. Carve it.';
-// The example's roast is planned to end after 18 minutes, and to rest for 8.
+// The example's roast is planned to end after 18 minutes, and to rest for 8. Late, it rests for 5,
+// the least it can, because a hold gives up its spare time first.
 const ROAST_ENDS = 18 * 60;
+const SHORTEST_REST = 5 * 60_000;
 
 let client: Client;
 let outside: ReturnType<typeof fakeOutside>;
@@ -56,7 +58,7 @@ test('when a late roast is done, its rest starts then', async () => {
   await pass(30 * 60, 40);
   await pass(60, 60);
   const carve = (await planned()).find(({ body }) => body.startsWith(CARVE));
-  expect(Date.parse(carve?.at ?? '') - Date.now()).toBe(8 * 60_000);
+  expect(Date.parse(carve?.at ?? '') - Date.now()).toBe(SHORTEST_REST);
 });
 
 test('a late roast someone checked by hand moves its rest too', async () => {
@@ -64,7 +66,7 @@ test('a late roast someone checked by hand moves its rest too', async () => {
   await passSeconds(client.cook, 30 * 60);
   await client.post(`/steps/${encodeURIComponent(ROAST)}`, { mark: 'done' });
   const carve = (await planned()).find(({ body }) => body.startsWith(CARVE));
-  expect(Date.parse(carve?.at ?? '') - Date.now()).toBe(8 * 60_000);
+  expect(Date.parse(carve?.at ?? '') - Date.now()).toBe(SHORTEST_REST);
 });
 
 test('away, a phone can schedule the check, and a low reading asks again later', async () => {
