@@ -1,5 +1,5 @@
 /** Which probe is in what, and whether it has got there. */
-import type { LiveStep, Marks, ProbeState, StepProbe } from '@cooking-assistant/core';
+import type { LiveStep, Marks, ProbeCurve, ProbeState, StepProbe } from '@cooking-assistant/core';
 import live from '../config/live.json';
 import { forecast } from './pending-core.ts';
 import type { Point } from './readings.ts';
@@ -40,20 +40,49 @@ function probeState(step: LiveStep, probe: StepProbe, curves: Curves, now: strin
   };
 }
 
-/** Each probe once, for the first unfinished step that uses it. */
+interface Use {
+  step: LiveStep;
+  probe: StepProbe;
+}
+
+/** Every step each probe is used in, in time order. A skipped step never used its probe. */
+function usesByProbe(steps: LiveStep[], marks: Marks): Map<number, Use[]> {
+  const uses = steps
+    .filter(({ id }) => marks[id]?.mark !== 'skipped')
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .flatMap((step) => (step.probes ?? []).map((probe) => ({ step, probe })));
+  return Map.groupBy(uses, ({ probe }) => probe.number);
+}
+
+/**
+ * Each probe once. It belongs to the last step that has started, even when that step is done, so
+ * a resting joint keeps its reading until another step takes the probe.
+ */
 export function probeStates(
-  steps: LiveStep[],
-  marks: Marks,
+  { steps, marks }: { steps: LiveStep[]; marks: Marks },
   curves: Curves,
   now: string,
 ): ProbeState[] {
-  const states = new Map<number, ProbeState>();
-  for (const step of steps.filter(({ id }) => !marks[id])) {
-    for (const probe of step.probes ?? []) {
-      if (!states.has(probe.number)) {
-        states.set(probe.number, probeState(step, probe, curves, now));
-      }
-    }
-  }
-  return [...states.values()].sort((a, b) => a.number - b.number);
+  return [...usesByProbe(steps, marks).values()]
+    .map((uses) => uses.findLast(({ step }) => !isAfter(step.start, now)) ?? uses[0])
+    .filter((use) => use !== undefined)
+    .map(({ step, probe }) => probeState(step, probe, curves, now))
+    .sort((a, b) => a.number - b.number);
+}
+
+/** What each probe measured in each step, up to when the next step took it. */
+export function probeCurves(
+  { steps, marks }: { steps: LiveStep[]; marks: Marks },
+  thinned: (probe: number, since: string, until: string) => Point[],
+  now: string,
+): ProbeCurve[] {
+  return [...usesByProbe(steps, marks).values()].flatMap((uses) =>
+    uses.flatMap(({ step, probe }, index) => {
+      if (isAfter(step.start, now)) return [];
+      const { number, label, target } = probe;
+      const taken = uses[index + 1]?.step.start ?? now;
+      const until = isAfter(taken, now) ? now : taken;
+      return { number, label, target, readings: thinned(number, step.start, until) };
+    }),
+  );
 }

@@ -1,6 +1,9 @@
-import type { CookState } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
+import type { CookState, ProbeCurves } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import live from '../config/live.json';
+import { unwrap } from './outcome.ts';
+import { cookObject } from '../store/cooks.ts';
 import { fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
 
@@ -59,6 +62,37 @@ test('a typed temperature counts like a probe’s', async () => {
   await passSeconds(client.cook, ROASTING);
   const response = await client.post('/readings', { probe: 1, value: 61 });
   expect(roast(await response.json())?.status).toBe('due');
+});
+
+test('a joint that is out and resting keeps its reading', async () => {
+  await passSeconds(client.cook, ROASTING);
+  await send(core(60));
+  await client.post(`/steps/${encodeURIComponent('example-roast/roast')}`, { mark: 'done' });
+  await passSeconds(client.cook, 10);
+  await send(core(63));
+  expect((await client.state()).probes[0]).toMatchObject({ number: 1, value: 63 });
+});
+
+test('a curve has one point a minute, and starts when the step does', async () => {
+  await send(core(20));
+  await passSeconds(client.cook, ROASTING);
+  for (let n = 0; n < 7; n += 1) {
+    await send(core(30 + n));
+    await passSeconds(client.cook, 20);
+  }
+  const { curves } = await (await client.get('/curves')).json<ProbeCurves>();
+  expect(curves).toMatchObject([{ number: 1, target: 60, label: 'Example roast, centre' }]);
+  expect(curves[0]?.readings.map(({ value }) => value)).toEqual([32, 35, 36]);
+});
+
+test('the record of a cook has planned times, marks, curves and what was announced', async () => {
+  await client.post('/shift', { minutes: 5 });
+  await client.post('/finish');
+  const history = unwrap(await cookObject(env, client.cook).history());
+  const serve = 'example-roast/serve';
+  const moved = history.steps.find(({ id }) => id === serve)?.start ?? '';
+  expect(Date.parse(moved) - Date.parse(history.planned[serve]?.start ?? '')).toBe(300_000);
+  expect(history).toMatchObject({ mode: 'home', shiftMinutes: 5, probes: [], announcements: [] });
 });
 
 test('a probe that has gone quiet is shown as stale', async () => {

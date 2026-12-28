@@ -35,3 +35,18 @@ jobs:
             exit 0
           fi
           bash app/check.sh
+
+  # Runs started by the built-in token are only certain to start others through this request.
+  after:
+    needs: app-checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WORKFLOWS: repos/${{ github.repository }}/actions/workflows
+    steps:
+      - name: Look for the next pull request to merge
+        run: gh api -X POST "$WORKFLOWS/merge-when-green.yml/dispatches" -f ref=main

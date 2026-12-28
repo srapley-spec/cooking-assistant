@@ -65,6 +65,13 @@ export const cookRoutes = [
       json(unwrap(await (await knownCook(env, param('id'))).state())),
   }),
   route({
+    method: 'GET',
+    path: '/cooks/:id/curves',
+    access: 'device',
+    handle: async ({ env, param }) =>
+      json(unwrap(await (await knownCook(env, param('id'))).curves())),
+  }),
+  route({
     method: 'POST',
     path: '/cooks/:id/ticket',
     access: 'device',

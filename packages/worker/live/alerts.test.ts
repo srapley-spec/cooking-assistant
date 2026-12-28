@@ -52,7 +52,7 @@ test('the speaker says it when no device has, and the nudge carries nothing', as
   await nudged(1);
   const [nudge] = outside.nudges();
   expect(nudge?.method).toBe('POST');
-  expect(await nudge?.text()).toBe('');
+  expect(await nudge?.body).toBe('');
   expect(new URL(nudge?.url ?? '').search).toBe('');
   expect([...(nudge?.headers.keys() ?? [])]).toEqual([]);
 

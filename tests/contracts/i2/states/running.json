@@ -204,5 +204,8 @@
       "text": "Turn the example vegetables",
       "at": "2027-01-03T12:06:00.000Z"
     }
-  ]
+  ],
+  "rules": {
+    "overdueAfterMinutes": 2
+  }
 }

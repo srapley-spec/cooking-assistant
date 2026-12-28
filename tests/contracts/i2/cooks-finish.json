@@ -194,7 +194,10 @@
           "speaker": {
             "on": true
           },
-          "changes": []
+          "changes": [],
+          "rules": {
+            "overdueAfterMinutes": 2
+          }
         }
       }
     },

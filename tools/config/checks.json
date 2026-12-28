@@ -57,7 +57,7 @@
       "checks": ["data", "structure"]
     },
     {
-      "paths": ["docs/design-system/tokens.json"],
+      "paths": ["docs/design-system/tokens.json", "docs/review-paths.json"],
       "checks": ["unit", "browser"]
     },
     {

@@ -48,12 +48,16 @@ export const touches = (paths: string[], globs: string[]): boolean =>
   globs.includes('**') || paths.some((path) => matchesAny(path, globs));
 
 /** Only the newest run of each name counts: a re-run replaces the one before. */
-function newestByName(runs: CheckRun[]): Map<string, CheckRun> {
+export function newestByName(runs: CheckRun[]): Map<string, CheckRun> {
   const oldestFirst = [...runs].sort((left, right) => left.id - right.id);
   return new Map(oldestFirst.map((run) => [run.name, run]));
 }
 
-function checkProblem(name: string, run: CheckRun | undefined, where: string): string | null {
+export function checkProblem(
+  name: string,
+  run: CheckRun | undefined,
+  where: string,
+): string | null {
   if (!run) return `${name} has not run on ${where}`;
   if (run.status !== 'completed') return `${name} is still running on ${where}`;
   return run.conclusion === 'success' ? null : `${name} ended as ${run.conclusion} on ${where}`;
@@ -70,7 +74,10 @@ function refusals({ repository, pullRequest, rules }: Facts): string[] {
       !rules.branchPrefixes.some((prefix) => headBranch.startsWith(prefix)),
       `its branch does not start with ${rules.branchPrefixes.join(' or ')}`,
     ],
-    [touches(paths, rules.neverMerges), 'it changes a workflow, which only Sam merges'],
+    [
+      touches(paths, rules.neverMerges),
+      'it changes the rules of the pipeline, which only Sam merges',
+    ],
     [
       pullRequest.listedFiles !== pullRequest.changedFiles,
       'GitHub did not list every file it changes',

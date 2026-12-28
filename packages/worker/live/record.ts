@@ -1,4 +1,5 @@
-import type { CookMode, CookState, LiveStep, Marks } from '@cooking-assistant/core';
+import type { CookMode, CookState, LiveStep, Marks, ProbeCurve } from '@cooking-assistant/core';
+import type { LoggedAnnouncement } from './alert-log.ts';
 
 /** A change the assistant made, with what is needed to put it back. */
 export interface Change {
@@ -27,6 +28,8 @@ export interface LiveRecord extends CookSeed {
   shiftMinutes: number;
   speakerOn: boolean;
   marks: Marks;
+  /** When each step was first meant to happen, kept for the record of the cook. */
+  planned: Record<string, { start: string; end: string }>;
   changes: Change[];
 }
 
@@ -39,6 +42,24 @@ export function newRecord(seed: CookSeed, now: string): LiveRecord {
     shiftMinutes: 0,
     speakerOn: true,
     marks: {},
+    planned: Object.fromEntries(seed.steps.map(({ id, start, end }) => [id, { start, end }])),
     changes: [],
   };
+}
+
+/** What happened in a cook, for the lasting record. */
+export interface CookHistory extends Pick<
+  LiveRecord,
+  | 'id'
+  | 'mode'
+  | 'startedAt'
+  | 'finishedAt'
+  | 'courses'
+  | 'shiftMinutes'
+  | 'steps'
+  | 'marks'
+  | 'planned'
+> {
+  probes: ProbeCurve[];
+  announcements: LoggedAnnouncement[];
 }

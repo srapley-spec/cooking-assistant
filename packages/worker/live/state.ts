@@ -65,7 +65,7 @@ export function buildState(record: LiveRecord, { readings, log }: Stores, now: s
     shiftMinutes: record.shiftMinutes,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
-    probes: probeStates(steps, record.marks, (...args) => readings.curve(...args), now),
+    probes: probeStates(record, (...args) => readings.curve(...args), now),
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings)) : [],
     alerts: pendingAlerts(record.steps, record.marks, timings).map(({ id, text, at }) => ({
       id,
@@ -75,5 +75,6 @@ export function buildState(record: LiveRecord, { readings, log }: Stores, now: s
     })),
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),
+    rules: { overdueAfterMinutes: live.overdueAfterMinutes },
   };
 }
