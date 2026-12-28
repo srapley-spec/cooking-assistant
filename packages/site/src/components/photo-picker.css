@@ -1,0 +1,9 @@
+.photo-picker {
+  position: relative;
+  align-self: flex-start;
+}
+
+.photo-picker:focus-within {
+  outline: var(--focus-ring) solid var(--color-line-strong);
+  outline-offset: var(--hairline);
+}

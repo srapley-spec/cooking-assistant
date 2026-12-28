@@ -89,11 +89,6 @@ export interface Draft extends Versioned, DraftSummary, DraftContent {
   source?: { link?: string; text?: string };
 }
 
-export interface Heart {
-  by: string;
-  target: Target;
-}
-
 export type Verdict = 'keep' | 'change' | 'note';
 
 export interface NewFeedback {

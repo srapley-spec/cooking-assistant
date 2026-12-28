@@ -1,6 +1,8 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
 import type { Heart, Plan } from '@cooking-assistant/core';
+import { getDrafts, getHearts, getProposals } from './assistant.ts';
 import type { ApiClient } from './client.ts';
+import { getPlans } from './plans.ts';
 
 export interface Household {
   /** The cook under way. */
@@ -13,8 +15,6 @@ export interface Household {
   incomplete: boolean;
 }
 
-const WAITING = 'waiting';
-
 export async function getHousehold(api: ApiClient): Promise<Household> {
   let incomplete = false;
   /** One request failing must not hide what the others found. */
@@ -24,18 +24,18 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
       return missing;
     });
 
-  const [cook, { plans }, { drafts }, { proposals }, { hearts }] = await Promise.all([
+  const [cook, plans, drafts, proposals, hearts] = await Promise.all([
     orElse(api.activeCook(), null),
-    orElse(api.ask<{ plans: { plan: Plan }[] }>('GET', '/plans'), { plans: [] }),
-    orElse(api.ask<{ drafts: unknown[] }>('GET', '/drafts'), { drafts: [] }),
-    orElse(api.ask<{ proposals: { status: string }[] }>('GET', '/proposals'), { proposals: [] }),
-    orElse(api.ask<{ hearts: Heart[] }>('GET', '/hearts'), { hearts: [] }),
+    orElse(getPlans(api), []),
+    orElse(getDrafts(api), []),
+    orElse(getProposals(api), []),
+    orElse(getHearts(api), []),
   ]);
   return {
     cook,
     plans: plans.map(({ plan }) => plan),
     draftsToCheck: drafts.length,
-    proposedChanges: proposals.filter(({ status }) => status === WAITING).length,
+    proposedChanges: proposals.filter(({ status }) => status === 'waiting').length,
     hearts,
     incomplete,
   };

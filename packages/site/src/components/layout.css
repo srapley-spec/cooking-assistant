@@ -18,3 +18,22 @@
   gap: var(--space-4);
   min-width: 0;
 }
+
+.side-by-side {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* An iPad on its side, as in use-detail-fits.ts. */
+@media (min-width: 1000px) {
+  .side-by-side {
+    grid-template-columns: minmax(var(--list-width), 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
