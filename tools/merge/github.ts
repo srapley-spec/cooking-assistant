@@ -151,8 +151,8 @@ export class GitHub {
   }
 
   /** GitHub refuses if the pull request has moved past `headSha`. */
-  async merge({ number, headSha }: PullRequest): Promise<void> {
-    await this.#call('PUT', `pulls/${number}/merge`, { merge_method: 'squash', sha: headSha });
+  async merge({ number, headSha }: PullRequest, method: string): Promise<void> {
+    await this.#call('PUT', `pulls/${number}/merge`, { merge_method: method, sha: headSha });
   }
 
   async startWorkflow(workflow: string, ref: string): Promise<void> {
