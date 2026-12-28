@@ -104,15 +104,6 @@
               "text": "Five minutes less."
             }
           ],
-          "hearts": [
-            {
-              "by": "example-cook",
-              "target": {
-                "level": "menu",
-                "id": "example-lunch"
-              }
-            }
-          ],
           "headCount": 6
         }
       }

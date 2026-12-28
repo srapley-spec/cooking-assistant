@@ -18,10 +18,10 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts` `packages/worker/adapters/push/push.test.ts`. Screens: none yet |
 | F11 | Away mode | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts#an away cook never touches the house` `packages/worker/live/alerts.test.ts#a home cook that loses the house goes quiet, says so, and recovers`. Screens: none yet |
 | F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | `packages/core/src/shopping/shopping-list.test.ts`, `packages/worker/api/plans.test.ts#what someone already has stays said when the plan is rebuilt`. Screens and Reminders: none yet |
-| F14 | Add a recipe from a page, photo or voice note, confirmed before saving | Sam, 28 Dec 2026 | none yet |
-| F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
-| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | `packages/core/src/people/people.test.ts`, `packages/core/src/people/needs.test.ts`, `packages/worker/api/household.test.ts`. Screens: none yet |
-| F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
+| F14 | Add a recipe from a page, photo or voice note, confirmed before saving | Sam, 28 Dec 2026 | `packages/worker/assistant/capture.test.ts`, `packages/worker/adapters/web-page.test.ts`, `packages/worker/photos/jpeg.test.ts`. With a stand-in for the model. Screens: none yet |
+| F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | `packages/worker/proposals/proposals.test.ts`, `packages/worker/proposals/describe.test.ts`, `packages/worker/assistant/jobs.test.ts`. With a stand-in for the model. Screens: none yet |
+| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | `packages/core/src/people/people.test.ts`, `packages/core/src/people/needs.test.ts`, `packages/worker/api/household.test.ts`, `packages/worker/assistant/jobs.test.ts#a preference is worked out without the model hearing a name`. Screens: none yet |
+| F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | `packages/worker/api/memories.test.ts`, `packages/worker/proposals/proposals.test.ts#feedback said aloud waits, then is kept as said`. Screens: none yet |
 | F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | `packages/core/src/library/library.test.ts` (the ideas only) |
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
 | F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | none yet |

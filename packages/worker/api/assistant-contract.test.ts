@@ -100,11 +100,13 @@ test('photos, the debrief and the record answer as agreed', async () => {
   const { id } = await added.clone().json<{ id: string }>();
   await expectKept(added, 'photos-add', 'ok');
   await expectKept(await send('cooks-debrief'), 'cooks-debrief', 'ok');
-  await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
   await expectKept(await send('cooks-publish'), 'cooks-publish', 'conflict');
   await client.ask('POST', `/cooks/${client.cook}/finish`);
-  await expectKept(await send('cooks-record-preview'), 'cooks-record-preview', 'ok');
+  await send('cooks-feedback');
+  const everything = `/cooks/${client.cook}/record-preview?feedback=true&photos=${id}`;
+  await expectKept(await client.ask('GET', everything), 'cooks-record-preview', 'ok');
   await expectKept(await send('cooks-publish'), 'cooks-publish', 'ok');
+  await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {
