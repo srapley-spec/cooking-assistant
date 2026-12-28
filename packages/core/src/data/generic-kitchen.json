@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "name": "Somewhere else",
+  "probes": 4,
+  "unlisted": "assume-one",
+  "equipment": [
+    {
+      "id": "main-oven",
+      "label": "Oven",
+      "alsoFor": ["small-oven"],
+      "capacity": 2,
+      "modes": ["conventional", "fan"]
+    },
+    {
+      "id": "hob",
+      "label": "Hob",
+      "capacity": 4
+    }
+  ]
+}

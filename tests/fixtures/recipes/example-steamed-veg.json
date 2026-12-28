@@ -24,7 +24,8 @@
       "kind": "action",
       "activeMinutes": 2,
       "after": [
-        "example-steamed-carrots/steam"
+        "example-steamed-carrots/steam",
+        "example-steamed-carrots/steam-soft"
       ],
       "anchor": {
         "to": "serve"

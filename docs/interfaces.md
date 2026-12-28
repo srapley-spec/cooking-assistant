@@ -33,7 +33,7 @@ Rules for every contract here (development rule 11.6):
 
 | Function | In | Out |
 |---|---|---|
-| `validateRecipe(json)` | any | `{ ok, errors[] }` against `schemas/recipe.schema.json`, plus: no recipe contains itself; every `parts` id exists; every step `option` and `stage` exists |
+| `validateRecipe(json, context)` | any; `context` is optional, `{ recipes, foodSafety }`: a map of the other recipes and the contents of `config/food-safety.json`, passed in because core reads no files. Without it the checks that need them are skipped | `{ ok, errors[] }` against `schemas/recipe.schema.json`, plus the rules the schema cannot express, each with an invalid fixture: with `context.recipes`: every `parts` id exists, every `part-id/step-id` reference exists, and no recipe contains itself (`resolveRecipe` refuses a cycle too); step ids are unique; every `after`, `uses`, `repeat.with` and `when` names something that exists; a `fixed` step has `minutes`; a `probe` step has at least one probe with a `target`; no probe `target` is below its `safeMinimum`; where a probe names its `food` (a key of `config/food-safety.json`; the field is added to the schema by the recipe formats work), its `target` and `safeMinimum` are not below that food's minimum, and an unknown `food` is an error; a probe with neither `food` nor `safeMinimum` is an error; a range has `min` no greater than `max`; a hold's `maxMinutes` is no less than its `minutes`; an ingredient has `quantity` or `amount`, not both; `source.url` is `https` or `http` only. The schema itself requires `serves` of at least 1, at least one step, and no negative quantity |
 | `resolveRecipe(id, recipes)` | id, map | the recipe with parts expanded in order, or a cycle error |
 | `buildTimeline(plan, recipes, kitchen)` | plan, map, kitchen or the generic kitchen | `steps[]`, each `{ id, recipeId, stepId, text, start, end, kind, equipment, setting, option, probe, changed }`, worked back from each course's serve time, with adaptations applied. Method: `docs/timeline.md` |
 | `findClashes(steps, kitchen)` | steps, kitchen | `clashes[]`: two steps needing one piece of equipment at once, or a setting conflict |
@@ -142,7 +142,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 
 ## 3. I3: MCP server for the voice assistant
 
-Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are, and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
+Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are (this page shares the attempt limits of `POST /devices`, counted together), and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
 
 | Tool | Arguments | Returns |
 |---|---|---|

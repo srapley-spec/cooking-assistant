@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "common.schema.json",
+  "title": "Common",
+  "description": "Definitions shared by the other schemas. Nothing is stored in this shape on its own.",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "description": "Lower-case words joined by hyphens.",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "date": {
+      "type": "string",
+      "description": "A calendar date.",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dateTime": {
+      "type": "string",
+      "description": "ISO 8601 with an offset.",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "minutes": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      ],
+      "description": "A duration in minutes, or a range. The planner uses the midpoint of a range and shows both ends."
+    },
+    "when": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "Applies only when this choice is made. Keys are choice ids, values are option ids."
+    },
+    "stepId": {
+      "type": "string",
+      "description": "A step in a plan: the path of recipe ids by which it was reached, then the step id, then the batch number if it is repeated. Example: dish/part/step.2",
+      "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)+(\\.[1-9][0-9]*)?$"
+    },
+    "choices": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "For a choice split across people: how many people have each option. Numbers only, never names."
+            }
+          ]
+        }
+      },
+      "description": "By recipe id, then choice id: the option chosen, or a head count per option."
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What a heart, photo or piece of feedback is about.",
+      "required": [
+        "level",
+        "id"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "menu",
+            "course",
+            "recipe",
+            "step"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "description": "A menu, course or recipe id, or a planned step id.",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

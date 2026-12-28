@@ -63,7 +63,10 @@
       "item": "sherry",
       "quantity": 100,
       "unit": "ml",
-      "optional": true
+      "optional": true,
+      "when": {
+        "sherry": "with-sherry"
+      }
     },
     {
       "id": "ratafia-or-almond-biscuits",

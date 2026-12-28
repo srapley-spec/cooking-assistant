@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "menu.schema.json",
+  "title": "Menu",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "A menu: courses in the order they are served, each a list of dishes in display order. Dishes are recipe ids, never copies.",
+  "required": [
+    "v",
+    "id",
+    "name",
+    "courses"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "Same as the file name without .json."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string"
+    },
+    "typeOfMeal": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeOfYear": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "dishes"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            }
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

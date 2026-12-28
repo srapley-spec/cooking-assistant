@@ -73,7 +73,7 @@
     },
     {
       "id": "steam",
-      "text": "Steam the carrots.",
+      "text": "Steam the crunchy portion.",
       "kind": "fixed",
       "minutes": 10,
       "equipment": "steamer",
@@ -87,7 +87,7 @@
     },
     {
       "id": "steam-soft",
-      "text": "Keep steaming the soft portion.",
+      "text": "Steam the soft portion.",
       "kind": "fixed",
       "minutes": 17,
       "equipment": "steamer",

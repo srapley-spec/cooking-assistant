@@ -1,6 +1,6 @@
 # How a plan's timeline is built
 
-**Proposed** (Claude, 28 Dec 2026), written after an independent review found the recipe format could not express a real meal and the timeline builder had no stated method. Not reviewed by Sam. This specifies `buildTimeline`, `findClashes` and `shift` in `src/core/`. No worked output is included yet: the first pull request that implements this adds one as a fixture, computed by the code and checked by hand against the example recipes in `tests/fixtures/recipes/`.
+**Proposed** (Claude, 28 Dec 2026), written after an independent review found the recipe format could not express a real meal and the timeline builder had no stated method. Not reviewed by Sam. This specifies `buildTimeline`, `findClashes` and `shift` in `packages/core/`. No worked output is included yet: the first pull request that implements this adds one as a fixture, computed by the code and checked by hand against the example recipes in `tests/fixtures/recipes/`.
 
 ## What a recipe gives the planner
 
