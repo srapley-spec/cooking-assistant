@@ -42,6 +42,10 @@ test('a cook with no menu is still about its dishes', () => {
   expect(subjects[0]?.name).toBe(soup.name);
 });
 
+test('a cook without a name is still called something', () => {
+  expect(toDebriefView(debrief({ name: '' }), library).title).toBe('Your meal');
+});
+
 test('a step is named by the dish or part it belongs to', () => {
   expect(nameOf({ level: 'step', id: `outer-dish/${soup.id}/stir` }, library)).toBe(soup.name);
   expect(toDebriefView(debrief(), library).gaps.map(({ about }) => about)).toEqual([

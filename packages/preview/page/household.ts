@@ -1,5 +1,5 @@
 /** Fills an empty server with an invented household, through the same requests the screens send. */
-import type { CookRecord, SavedPlan } from '@cooking-assistant/core';
+import type { CookRecord, CookState, SavedPlan } from '@cooking-assistant/core';
 import kitchen from '../../../tests/contracts/i2/kitchen-read.json' with { type: 'json' };
 import people from '../../../tests/contracts/i2/people-read.json' with { type: 'json' };
 import heart from '../../../tests/contracts/i2/hearts-set.json' with { type: 'json' };
@@ -24,11 +24,20 @@ async function planMeal(ask: Ask, day: string): Promise<string> {
   return saved.plan.id;
 }
 
+/** All but the last few, which leaves the record some gaps to ask about. */
+async function confirmSteps(ask: Ask, path: string): Promise<void> {
+  const { steps } = await ask<CookState>('GET', `${path}/state`);
+  for (const { id } of steps.slice(0, -invented.stepsNobodyConfirmed)) {
+    await ask('POST', `${path}/steps/${encodeURIComponent(id)}`, { mark: 'done' });
+  }
+}
+
 /** A meal cooked lately, and the record the household would have published of it. */
 async function cookLastMeal(ask: Ask): Promise<CookRecord> {
   const planId = await planMeal(ask, dayFromNow(-invented.lastCookDaysAgo));
   const { id } = await ask<{ id: string }>('POST', '/cooks', { plan: planId, mode: 'home' });
   const path = `/cooks/${encodeURIComponent(id)}`;
+  await confirmSteps(ask, path);
   await ask('POST', `${path}/finish`, {});
   const { record } = await ask<{ record: CookRecord }>('GET', `${path}/record-preview`);
   await ask('POST', `${path}/publish`, NOTHING_PRIVATE);

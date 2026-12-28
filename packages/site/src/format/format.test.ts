@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { formatMinutes, formatSetting } from './measures.ts';
 import { formatIngredient, formatQuantity } from './quantity.ts';
+import { formatAway } from './time.ts';
 import { count, inWords, readable } from './words.ts';
 
 test.each([
@@ -33,6 +34,17 @@ test.each([
   [{ min: 15, max: 20 }, '15 min to 20 min'],
 ])('%j minutes reads as "%s"', (minutes, text) => {
   expect(formatMinutes(minutes)).toBe(text);
+});
+
+test.each([
+  [0, 'Now'],
+  [1, 'In 1 minute'],
+  [-3, '3 minutes ago'],
+  [90, 'In 90 minutes'],
+  [125, 'In 2 hr 5 min'],
+])('%i minutes away reads as "%s"', (minutes, text) => {
+  const now = Date.parse('2031-01-05T12:00:00Z');
+  expect(formatAway(new Date(now + minutes * 60_000).toISOString(), now)).toBe(text);
 });
 
 test('a setting names only what the recipe states', () => {

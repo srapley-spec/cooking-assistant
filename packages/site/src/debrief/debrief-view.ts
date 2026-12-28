@@ -79,7 +79,8 @@ function subjectsOf({ cook: { menu: id, dishes } }: Debrief, library: Library): 
 export function toDebriefView(debrief: Debrief, library: Library): DebriefView {
   const { cook, feedback, photos, gaps } = debrief;
   return {
-    title: cook.name,
+    // The server has no name for a meal that was not planned from a menu.
+    title: cook.name || 'Your meal',
     day: formatDay(cook.date),
     subjects: subjectsOf(debrief, library),
     said: feedback.map((one) => toSaid(one, library)),
