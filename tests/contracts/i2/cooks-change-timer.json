@@ -25,6 +25,8 @@
           }
         ],
         "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
         "unconfirmed": [],
         "steps": [
           {
@@ -47,7 +49,13 @@
               "mark": "done",
               "at": "2027-01-03T12:02:10.000Z",
               "by": "shared"
-            }
+            },
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "estimated": false
           },
           {
             "id": "example-roast/roast",
@@ -56,7 +64,7 @@
             "endText": "Take the example roast out of the main oven",
             "kind": "probe",
             "start": "2027-01-03T12:02:00.000Z",
-            "end": "2027-01-03T12:18:00.000Z",
+            "end": "2027-01-03T12:19:00.000Z",
             "equipment": "main-oven",
             "setting": {
               "mode": "fan",
@@ -72,7 +80,13 @@
             "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
             "changed": false,
             "status": "under-way",
-            "after": ["example-roast/heat"]
+            "after": ["example-roast/heat"],
+            "minutes": {
+              "planned": 16,
+              "min": 16,
+              "max": 16
+            },
+            "estimated": true
           },
           {
             "id": "example-vegetables/chop",
@@ -83,7 +97,8 @@
             "end": "2027-01-03T12:10:00.000Z",
             "method": ["Cut everything to the same size."],
             "changed": true,
-            "status": "due"
+            "status": "due",
+            "estimated": false
           },
           {
             "id": "timer-1",
@@ -96,7 +111,8 @@
             "changed": false,
             "status": "under-way",
             "changedBy": "assistant",
-            "changeId": "change-1"
+            "changeId": "change-1",
+            "estimated": false
           },
           {
             "id": "example-vegetables/put-on",
@@ -108,7 +124,8 @@
             "method": ["Wait for the water to boil first."],
             "changed": false,
             "status": "not-started",
-            "after": ["example-vegetables/chop"]
+            "after": ["example-vegetables/chop"],
+            "estimated": false
           },
           {
             "id": "example-vegetables/steam",
@@ -122,7 +139,13 @@
             "method": ["Start timing when the steam is steady."],
             "changed": false,
             "status": "not-started",
-            "after": ["example-vegetables/put-on"]
+            "after": ["example-vegetables/put-on"],
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "estimated": false
           },
           {
             "id": "example-roast/rest",
@@ -130,12 +153,19 @@
             "text": "Rest under foil",
             "endText": "The example roast has rested. Carve it",
             "kind": "hold",
-            "start": "2027-01-03T12:18:00.000Z",
+            "start": "2027-01-03T12:19:00.000Z",
             "end": "2027-01-03T12:26:00.000Z",
             "method": ["Cover loosely with foil."],
             "changed": false,
             "status": "not-started",
-            "after": ["example-roast/roast"]
+            "after": ["example-roast/roast"],
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "maxMinutes": 20,
+            "estimated": false
           },
           {
             "id": "example-roast/serve",
@@ -147,7 +177,9 @@
             "method": [],
             "changed": false,
             "status": "not-started",
-            "after": ["example-roast/rest", "example-vegetables/steam"]
+            "after": ["example-roast/rest", "example-vegetables/steam"],
+            "dueBy": "2027-01-03T12:30:00.000Z",
+            "estimated": false
           }
         ],
         "probes": [
@@ -155,12 +187,16 @@
             "number": 1,
             "label": "Example roast, centre",
             "target": 60,
+            "stepId": "example-roast/roast",
             "value": 42.1,
             "at": "2027-01-03T12:06:00.000Z",
             "forecast": {
               "eta": "2027-01-03T12:19:00.000Z",
-              "ratePerMinute": 1.4
+              "ratePerMinute": 1.4,
+              "confidence": "low"
             },
+            "behindMinutes": 1,
+            "holdSafety": null,
             "stale": false
           }
         ],
@@ -206,15 +242,9 @@
             "spokenBy": null
           },
           {
-            "id": "a-f4efc12d9fa7d6a2",
-            "text": "The example roast has rested. Carve it. Take the example vegetables off the heat.",
+            "id": "a-0403b02c79f215a1",
+            "text": "Take the example vegetables off the heat.",
             "due": "2027-01-03T12:26:00.000Z",
-            "spokenBy": null
-          },
-          {
-            "id": "a-aa5b14c198fe35ed",
-            "text": "Bring everything to the table.",
-            "due": "2027-01-03T12:28:00.000Z",
             "spokenBy": null
           }
         ],
@@ -230,7 +260,10 @@
           }
         ],
         "rules": {
-          "overdueAfterMinutes": 2
+          "overdueAfterMinutes": 2,
+          "hotHolding": {
+            "minimum": 50
+          }
         }
       }
     },

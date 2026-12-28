@@ -7,7 +7,7 @@ import type { Env } from '../env.ts';
 import type { AlertLog } from './alert-log.ts';
 import type { Announcement } from './announcements.ts';
 import { pushesDue, speakerQueue } from './dispatch.ts';
-import type { LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
 
 export function deviceAlert({ id, text, repeat }: Omit<Announcement, 'at'>): AlertPush {
   const title = repeat ? wording.unconfirmedTitle : wording.alertTitle;
@@ -23,12 +23,12 @@ export class Announcer {
     this.#log = log;
   }
 
-  async pushDue(record: LiveRecord, now: string): Promise<void> {
-    const due = pushesDue(record, this.#log, now);
+  async pushDue(cook: RunningCook, now: string): Promise<void> {
+    const due = pushesDue(cook, this.#log, now);
     // Logged before sending, so nothing arriving meanwhile sends a second one.
     for (const { id } of due) this.#log.add(id, 'pushed', now);
     await Promise.all(
-      due.map((item) => pushToAll(this.#env, alertPush(record.id, deviceAlert(item)))),
+      due.map((item) => pushToAll(this.#env, alertPush(cook.record.id, deviceAlert(item)))),
     );
   }
 
@@ -38,8 +38,8 @@ export class Announcer {
   }
 
   /** Asks the house to come and fetch a sentence. False when it did not answer. */
-  async nudgeIfNeeded(record: LiveRecord, now: string): Promise<boolean> {
-    const waiting = speakerQueue(record, this.#log, now).filter(
+  async nudgeIfNeeded(cook: RunningCook, now: string): Promise<boolean> {
+    const waiting = speakerQueue(cook, this.#log, now).filter(
       ({ id }) => !this.#log.has(id, 'nudged'),
     );
     if (waiting.length === 0) return true;

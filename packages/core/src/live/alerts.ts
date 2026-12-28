@@ -64,14 +64,17 @@ function joinSentences(moments: Moment[]): string {
 
 /**
  * Every alert of a cook that nobody has dealt with, earliest first, including those already due.
- * Those within the merge window of the first in a group become one.
+ * Those within the merge window of the first in a group become one. A step that is `held` waits
+ * for a probe, so when to announce it is not known yet.
  */
 export function pendingAlerts(
   steps: LiveStep[],
   marks: Marks,
   timings: Pick<AlertTimings, 'mergeWindowSeconds'>,
+  held: ReadonlySet<string> = new Set(),
 ): Alert[] {
   const moments = steps
+    .filter(({ id }) => !held.has(id))
     .flatMap((step) => momentsOf(step, steps))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || nameOf(a).localeCompare(nameOf(b)));
 

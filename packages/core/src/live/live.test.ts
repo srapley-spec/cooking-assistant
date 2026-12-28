@@ -113,6 +113,7 @@ describe('pendingAlerts', () => {
 const shown = (id: string, status: StepStatus, over: Partial<LiveStep> = {}): CookStep => ({
   ...step(id, over),
   status,
+  estimated: false,
 });
 
 describe('currentAndNext', () => {
