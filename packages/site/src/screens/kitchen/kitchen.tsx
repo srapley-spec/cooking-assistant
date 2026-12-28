@@ -65,6 +65,7 @@ function Lists({ view, page }: ReadyProps) {
           max={limits.mostProbes}
           onChange={(probes) => void page.save((kitchen) => setProbes(kitchen, probes))}
         />
+        <Caption>With too few, a plan warns about steps that wait for a temperature.</Caption>
       </Card>
     </>
   );

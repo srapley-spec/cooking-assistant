@@ -19,6 +19,14 @@ export function withComing(draft: MealDraft, id: string, on: boolean): MealDraft
   return { ...draft, coming: { ...coming, ids: on ? [...ids, id] : ids } };
 }
 
+/** Leaves out anyone taken off the list since, whom nobody could now unpick. */
+export function onlyListed(draft: MealDraft, household: Household): MealDraft {
+  const { coming } = draft;
+  if (!coming) return draft;
+  const listed = invitable(household).map(({ id }) => id);
+  return { ...draft, coming: { ...coming, ids: coming.ids.filter((id) => listed.includes(id)) } };
+}
+
 export const withOthers = (draft: MealDraft, others: number): MealDraft => ({
   ...draft,
   coming: { ...(draft.coming ?? NOBODY), others },
@@ -29,8 +37,8 @@ export const invitable = ({ groups, people }: Household): Option[] =>
   [...groups, ...people].map(({ id, name }) => ({ id, label: name }));
 
 const REASONS: Record<UndecidedReason, string> = {
-  'no-preference': 'has no preference recorded',
-  'preferences-disagree': 'is in groups that disagree',
+  'no-preference': 'with no preference recorded',
+  'preferences-disagree': 'in groups that disagree',
 };
 
 export interface Counted {
@@ -73,8 +81,8 @@ export function countNamed({ menu, draft, recipes, household }: Meal): Counted |
     ),
     undecided: undecided.map(({ recipeId, choiceId, headCount, reason }) => {
       const { about, options } = describe(recipeId, choiceId);
-      const who = headCount === 1 ? '1 person' : `${count(headCount, 'person', 'people')} each`;
-      return `${about}: ${who} ${REASONS[reason]}, so counted as ${options[0]?.label ?? 'the first option'}.`;
+      const who = count(headCount, 'person', 'people');
+      return `${about}: ${who} ${REASONS[reason]}, counted as ${options[0]?.label ?? 'the first option'}.`;
     }),
   };
 }

@@ -74,7 +74,7 @@ function tagsOf(step: PlannedStep, { equipmentLabels }: Context): string[] {
   const { equipment, options, batch } = step;
   return [
     equipment && (equipmentLabels[equipment] ?? readable(equipment)),
-    batch?.label,
+    batch && `${batch.label} ${batch.number} of ${batch.of}`,
     ...options.map(({ label, headCount }) => `${label}, for ${headCount}`),
   ].filter((tag): tag is string => Boolean(tag));
 }

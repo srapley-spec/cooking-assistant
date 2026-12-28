@@ -1,0 +1,71 @@
+import type { BrokenNeed, Household, PlanTimeline } from '@cooking-assistant/core';
+import { expect, test } from 'vitest';
+import contract from '../../../../tests/contracts/i2/plans-timeline.json';
+import { plan, recipes } from '../../../../tests/fixtures/index.ts';
+import people from '../../../../tests/private-examples/household.json';
+import { needsInWords } from '../meal/needs-in-words.ts';
+import { stepNeeds } from '../meal/step-needs.ts';
+import { toPlanView } from './plan-view.ts';
+
+const timeline = contract.responses.ok.body as unknown as PlanTimeline;
+const household = people as Household;
+const view = (over: Partial<PlanTimeline> = {}) =>
+  toPlanView({
+    ...timeline,
+    ...over,
+    plan,
+    name: 'Example lunch',
+    recipes,
+    neededFor: stepNeeds(plan, recipes),
+    needLines: [],
+  });
+const rowsOf = (label: string) => view().groups.find((group) => group.label === label)?.rows ?? [];
+
+test('every step the Worker sent is on the plan, each once', () => {
+  const ids = view().groups.flatMap(({ rows }) => rows.map(({ row }) => row.id));
+  expect(ids).toHaveLength(timeline.timeline.prep.length + timeline.timeline.steps.length);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test('a step says what it needs, what it uses, and what to do when it ends', () => {
+  const simmer = rowsOf('On the day').find(({ row }) => row.id === 'example-soup/simmer');
+  expect(simmer?.row.tags).toEqual(['Hob']);
+  expect(simmer?.details).toMatchObject({
+    dish: 'Example soup',
+    facts: ['20 min'],
+    then: 'Take the soup off the hob.',
+  });
+  expect(simmer?.details.needs.join()).toContain('leeks');
+});
+
+test('a time that is only an estimate looks like one', () => {
+  const roast = rowsOf('On the day').find(({ row }) => row.id === 'example-roast/roast');
+  expect(roast?.row.clock).toMatch(/^~/);
+});
+
+test('what does not work is kept apart from what is worth knowing', () => {
+  const clash = { stepIds: [], kind: 'capacity', message: 'Two at once' };
+  const clashes = [
+    { ...clash, severity: 'clash' },
+    { ...clash, severity: 'warning', message: 'A gap' },
+  ] as unknown as PlanTimeline['clashes'];
+  expect(view({ clashes })).toMatchObject({ clashes: ['Two at once'], warnings: ['A gap'] });
+});
+
+test('a known danger comes first, and recipes that do not say are gathered but all named', () => {
+  const danger: BrokenNeed = {
+    needId: 'robin-celery',
+    who: 'robin',
+    recipeId: 'example-soup',
+    kind: 'contains',
+    term: 'celery',
+    message: 'Example soup contains celery. Robin can’t have it.',
+  };
+  const lines = needsInWords([...timeline.needs, danger], household, recipes);
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toBe(danger.message);
+  for (const { recipeId } of timeline.needs) {
+    expect(lines[1]).toContain(recipes[recipeId]?.name);
+  }
+  expect(lines[2]).toMatch(/^Book club, vegetarian:/);
+});

@@ -163,13 +163,12 @@ export function choicesIn(menu: Menu, draft: MealDraft, recipes: RecipeMap): Rec
   });
 }
 
-/** Only what this meal still uses, and only counts that still fit the number eating. */
+/** What the screen shows for every choice this meal still uses, whether or not it was touched. */
 function choicesToSave(menu: Menu, draft: MealDraft, recipes: RecipeMap): Choices {
   const saved: Choices = {};
-  for (const { recipe, choice } of choicesIn(menu, draft, recipes)) {
-    const made = draft.choices[recipe]?.[choice.id];
-    if (made === undefined) continue;
-    const chosen = choice.split ? countsFor(draft, recipe, choice) : made;
+  for (const found of choicesIn(menu, draft, recipes)) {
+    const { recipe, choice } = found;
+    const chosen = choice.split ? countsFor(draft, recipe, choice) : chosenOption(draft, found);
     saved[recipe] = { ...saved[recipe], [choice.id]: chosen };
   }
   return saved;
