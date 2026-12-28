@@ -144,6 +144,19 @@ test('finishing asks first, then leads to saying how it went', async ({ page }) 
   await expect(debrief).toHaveAttribute('href', '/debrief/?id=example-cook');
 });
 
+test('a cook that is only prep has no time to eat, and ends without asking how it went', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  worker.cook = { ...inventMeal(), courses: [] };
+  worker.tell();
+  await expect(page.getByText(/(^|· )Prep$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Finish the cook' }).click();
+  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('This cook has finished.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Say how it went' })).toHaveCount(0);
+});
+
 test('with no signal timers carry on, and marks are sent when it is back', async ({ page }) => {
   const worker = await open(page);
   worker.online = false;

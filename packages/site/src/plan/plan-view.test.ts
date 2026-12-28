@@ -9,11 +9,11 @@ import { toPlanView } from './plan-view.ts';
 
 const timeline = contract.responses.ok.body as unknown as PlanTimeline;
 const household = people as Household;
-const view = (over: Partial<PlanTimeline> = {}) =>
+const view = (over: Partial<PlanTimeline> = {}, eaten = plan) =>
   toPlanView({
     ...timeline,
     ...over,
-    plan,
+    plan: eaten,
     name: 'Example lunch',
     recipes,
     neededFor: stepNeeds(plan, recipes),
@@ -80,4 +80,11 @@ test('a known danger comes first, and recipes that do not say are gathered but a
     expect(lines[1]).toContain(recipes[recipeId]?.name);
   }
   expect(lines[2]).toMatch(/^Book club, vegetarian:/);
+});
+
+test('a course eaten after midnight says which day that is', () => {
+  const serveAt = new Date('2031-01-06T00:15').toISOString();
+  const courses = plan.courses.map((course, at) => (at === 0 ? course : { ...course, serveAt }));
+  expect(view({}, { ...plan, courses }).title).toBe('Eat at 00:15 on Monday 6 January');
+  expect(view().title).not.toContain('January');
 });

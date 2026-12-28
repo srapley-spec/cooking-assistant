@@ -1,6 +1,7 @@
 /** What the menu screen says about the menu and its dishes, whatever has been chosen so far. */
 import type { Menu, Recipe, RecipeMap } from '@cooking-assistant/core';
 import { count, inWords } from '../format/words.ts';
+import { addDays, formatDay, zonedTime } from '../format/time.ts';
 import { recipePath } from '../routes.ts';
 import { dishesChosen, type MealDraft } from './meal-draft.ts';
 
@@ -16,6 +17,8 @@ export interface CourseView {
   id: string;
   name: string;
   serveAt: string;
+  /** The day it is eaten, when that is after midnight and so not the meal's own. */
+  day: string | null;
   dishes: DishRow[];
 }
 
@@ -32,6 +35,12 @@ const detailOf = ({ serves, parts = [] }: Recipe): string =>
     .filter(Boolean)
     .join(', ');
 
+function laterDay({ date, daysLater, serveAt }: MealDraft, course: string): string | null {
+  const days = daysLater[course] ?? 0;
+  if (days === 0 || date === '' || !serveAt[course]) return null;
+  return formatDay(zonedTime(addDays(date, days), serveAt[course]));
+}
+
 export function toMenuView(menu: Menu, draft: MealDraft, recipes: RecipeMap): MenuView {
   const total = menu.courses.flatMap(({ dishes }) => dishes).length;
   const chosen = dishesChosen(menu, draft);
@@ -45,6 +54,7 @@ export function toMenuView(menu: Menu, draft: MealDraft, recipes: RecipeMap): Me
       id,
       name,
       serveAt: draft.serveAt[id] ?? '',
+      day: laterDay(draft, id),
       dishes: dishes.map((dish) => {
         const recipe = recipes[dish];
         return {

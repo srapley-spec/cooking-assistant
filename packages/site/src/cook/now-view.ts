@@ -5,7 +5,7 @@ import { formatClock } from '../format/time.ts';
 import type { LiveCook } from '../live/cook-connection.ts';
 import { insteadOfSteps, noticeFor, servingText } from './cook-notice.ts';
 import { toProbeTile } from './probe-view.ts';
-import { toStepView, type StepView } from './step-view.ts';
+import { formatStepClock, stepTime, toStepView, type StepView } from './step-view.ts';
 
 export type NowView =
   | { kind: 'message'; text: string }
@@ -21,7 +21,9 @@ export type NowView =
     };
 
 function quietText(next: CookStep | null): string {
-  return next ? `Nothing to do until ${formatClock(next.start)}.` : 'Every step is finished.';
+  return next
+    ? `Nothing to do until ${formatStepClock(stepTime(next))}.`
+    : 'Every step is finished.';
 }
 
 /** `waiting` is how many marks made on this device have still to be sent. */

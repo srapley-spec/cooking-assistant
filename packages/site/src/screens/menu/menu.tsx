@@ -104,10 +104,10 @@ function WhereAndWhen({ open, change }: MealProps) {
       <Label>When to eat</Label>
       {courses
         .filter(({ dishes }) => dishes.some(({ included }) => included))
-        .map(({ id, name, serveAt }) => (
+        .map(({ id, name, serveAt, day }) => (
           <Field
             key={id}
-            label={name}
+            label={day === null ? name : `${name}, on ${day}`}
             pick="time"
             value={serveAt}
             onInput={(time) => change(withServeAt(draft, id, time))}
