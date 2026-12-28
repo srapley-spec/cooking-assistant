@@ -18,11 +18,12 @@ Build items 2 (the core part), 9 and 10 of `slice-1.md`, and the core functions 
 - One shopping list for a plan, adding up what several dishes need (F13, in part).
 - A probe's finish is forecast from its readings, and tested on the four recorded curves (F8, in part). Food kept hot that drops below the line is reported (N5, in part).
 - When a step ends at a different time from the plan, the rest is re-timed around it.
+- Day-before and morning prep is split into blocks, and starting one gives its steps times (third pull request).
 
 ## Not in this story
 
 - Recipe pages, which the site builds.
-- Starting a prep block, which gives its steps times.
+- The button and the server route that start a prep block. The calculation, `startPrep`, is here.
 - Scaling durations with quantity, and working out the number of batches.
 - The values in `config/food-safety.json`.
 

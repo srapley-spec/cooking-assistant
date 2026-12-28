@@ -1,6 +1,7 @@
 import { createPlan, requirePlan, savePlan, setComing } from '../meals/plans.ts';
 import { markPrep } from '../meals/prep.ts';
 import { shoppingFor } from '../meals/shopping.ts';
+import { startPrepBlock } from '../meals/start.ts';
 import { timelineOf } from '../meals/timeline.ts';
 import { listPlans, removePlan } from '../store/plans.ts';
 import { setInHouse } from '../store/shopping.ts';
@@ -76,6 +77,16 @@ export const planRoutes = [
       const { mark, by = device.person } = body;
       const marks = await markPrep(env, param('id'), { stepId: param('stepId'), mark, by });
       return json({ marks });
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/plans/:id/prep/:blockId',
+    access: 'device',
+    shape: shapes.startPrep,
+    async handle({ env, param, body }) {
+      const blockId = param('blockId');
+      return json({ cook: await startPrepBlock(env, param('id'), { blockId, ...body }) });
     },
   }),
   route({

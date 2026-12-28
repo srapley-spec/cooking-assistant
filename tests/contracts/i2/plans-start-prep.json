@@ -1,0 +1,90 @@
+{
+  "name": "plans-start-prep",
+  "request": {
+    "method": "POST",
+    "path": "/plans/:id/prep/:blockId",
+    "access": "device",
+    "body": {
+      "mode": "home"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "cook": "example-lunch-2031-01-05-x7k2"
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "mode: Invalid option: expected one of \"home\"|\"away\""
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "no-block": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such block to do beforehand."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "A cook is already in progress."
+        }
+      }
+    },
+    "done": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "All of that is already done."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The recipe store is not set up yet."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
