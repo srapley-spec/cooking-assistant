@@ -14,6 +14,7 @@
   "scripts": {
     "dev": "npm run build && npm run dev -w @cooking-assistant/worker",
     "build": "npm run build -w @cooking-assistant/site",
+    "deploy": "npm run deploy -w @cooking-assistant/worker",
     "check": "node tools/run-checks.ts --all",
     "check:changed": "node tools/run-checks.ts --changed",
     "check:one": "node tools/run-checks.ts",
