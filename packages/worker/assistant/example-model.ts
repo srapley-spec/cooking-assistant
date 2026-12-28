@@ -15,8 +15,21 @@ const ANSWERS: Readonly<Record<AssistantJob, unknown>> = {
   preference,
 };
 
+/** The first recipe the job was told about, so that the example is about something real. */
+function firstRecipe(input: string): string {
+  const { facts } = JSON.parse(input) as { facts: { recipes?: { id: string }[] } };
+  return facts.recipes?.[0]?.id ?? '';
+}
+
 export const exampleModel: Model = {
   isExample: true,
-  ask: (_, { job }) =>
-    Promise.resolve({ answer: ANSWERS[job], usage: { inputTokens: 0, outputTokens: 0 } }),
+  ask(_, { job, input }) {
+    const text = JSON.stringify(ANSWERS[job])
+      .replaceAll('$first', firstRecipe(input))
+      .replaceAll('$new', crypto.randomUUID().slice(0, 8));
+    return Promise.resolve({
+      answer: JSON.parse(text) as unknown,
+      usage: { inputTokens: 0, outputTokens: 0 },
+    });
+  },
 };

@@ -1,7 +1,7 @@
 {
   "recipe": {
     "v": 1,
-    "id": "made-up-example",
+    "id": "made-up-example-$new",
     "name": "Made-up example",
     "summary": "A fixed example. No assistant is connected yet, so this is not what you sent.",
     "source": { "title": "Made up" },
