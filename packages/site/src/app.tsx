@@ -1,5 +1,12 @@
 import { useEffect } from 'preact/hooks';
 import site from '../site.config.json';
+import {
+  AddScreen,
+  AdjustScreen,
+  AskScreen,
+  DebriefRoute,
+  DraftsRoute,
+} from './assistant/screens.tsx';
 import { useNowPage } from './cook/use-now-page.ts';
 import { ROUTES, type RouteName } from './routes.ts';
 import { Home } from './screens/home/home.tsx';
@@ -37,9 +44,13 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   recipes: HomeScreen,
   now: NowScreen,
   signIn: SignInRoute,
+  adjust: AdjustScreen,
+  add: AddScreen,
+  drafts: DraftsRoute,
+  ask: AskScreen,
+  debrief: DebriefRoute,
   // Each is replaced by its screen as it is built.
   menu: HomeScreen,
-  adjust: HomeScreen,
   plan: HomeScreen,
   shop: HomeScreen,
   cook: HomeScreen,

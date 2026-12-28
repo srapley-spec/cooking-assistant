@@ -120,6 +120,8 @@ export interface Debrief extends Versioned {
     name: string;
     date: string;
     menu?: string;
+    /** The recipes that were cooked, in the order of the meal. */
+    dishes?: string[];
     finished: boolean;
     published: boolean;
   };

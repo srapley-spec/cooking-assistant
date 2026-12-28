@@ -10,6 +10,8 @@ interface FieldProps {
   autocomplete?: string;
   /** Brings up a search key on the keyboard and a way to clear the box. */
   search?: boolean;
+  /** Brings up the number keys. */
+  decimal?: boolean;
 }
 
 export function Field({
@@ -20,6 +22,7 @@ export function Field({
   placeholder,
   autocomplete,
   search,
+  decimal,
 }: FieldProps) {
   return (
     <label class="field">
@@ -30,6 +33,7 @@ export function Field({
         value={value}
         placeholder={placeholder}
         autocomplete={autocomplete}
+        inputMode={decimal ? 'decimal' : undefined}
         onInput={(event) => onInput(event.currentTarget.value)}
       />
     </label>

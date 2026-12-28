@@ -62,7 +62,7 @@ function groupIngredients(recipe: Recipe): IngredientGroup[] {
   }));
 }
 
-function stepFacts(recipe: Recipe, step: Step): string[] {
+export function stepFacts(recipe: Recipe, step: Step): string[] {
   const length = step.minutes ?? step.activeMinutes;
   return [
     ...conditions(recipe, step.when),
@@ -114,7 +114,7 @@ const toSection = (recipe: Recipe, note?: string): RecipeSection => ({
 });
 
 /** Only a web address may become a link: this page shares its origin with the sign-in token. */
-const webAddress = (url: string | undefined): string | undefined =>
+export const webAddress = (url: string | undefined): string | undefined =>
   url && /^https?:\/\//i.test(url) ? url : undefined;
 
 function toSource({ source }: Recipe): RecipeViewModel['source'] {

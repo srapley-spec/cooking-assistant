@@ -72,6 +72,10 @@ export class ApiClient {
     return ticket;
   }
 
+  cookState(cook: string): Promise<CookState> {
+    return this.ask('GET', `${cookPath(cook)}/state`);
+  }
+
   markStep(cook: string, step: string, mark: Mark | 'undo'): Promise<CookState> {
     return this.ask('POST', `${cookPath(cook)}/steps/${encodeURIComponent(step)}`, { mark });
   }

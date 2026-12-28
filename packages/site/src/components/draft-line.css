@@ -1,0 +1,38 @@
+.draft-line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.draft-line__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.draft-line__head > .button {
+  flex: none;
+}
+
+.draft-line__said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.draft-line__note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-saffron-tint);
+}
+
+.draft-line__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

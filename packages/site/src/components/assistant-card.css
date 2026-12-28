@@ -30,3 +30,9 @@
   border-radius: var(--radius-md);
   background: var(--color-saffron-tint);
 }
+
+.assistant__next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
