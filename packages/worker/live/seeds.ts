@@ -22,6 +22,7 @@ export function seedFor(plan: string, mode: CookMode, now: string): CookSeed {
   const at = (minutes: number) => later(begin, minutes * MINUTE);
   return {
     id: `${plan}-${crypto.randomUUID()}`,
+    plan: null,
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
     steps: (found.steps as Timed<LiveStep>[]).map((step) => ({

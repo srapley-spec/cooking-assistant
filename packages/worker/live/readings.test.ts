@@ -92,7 +92,13 @@ test('the record of a cook has planned times, marks, curves and what was announc
   const serve = 'example-roast/serve';
   const moved = history.steps.find(({ id }) => id === serve)?.start ?? '';
   expect(Date.parse(moved) - Date.parse(history.planned[serve]?.start ?? '')).toBe(300_000);
-  expect(history).toMatchObject({ mode: 'home', shiftMinutes: 5, probes: [], announcements: [] });
+  expect(history).toMatchObject({
+    plan: null,
+    mode: 'home',
+    shiftMinutes: 5,
+    probes: [],
+    announcements: [],
+  });
 });
 
 test('a probe that has gone quiet is shown as stale', async () => {

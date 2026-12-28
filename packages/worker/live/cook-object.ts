@@ -23,7 +23,13 @@ import { isKnownSource, probeSource } from './house.ts';
 import { outcome, type Outcome } from './outcome.ts';
 import { noticeTargets, probeCurves } from './probes.ts';
 import { ReadingStore, type Reading } from './readings.ts';
-import { newRecord, type CookHistory, type CookSeed, type LiveRecord } from './record.ts';
+import {
+  lastingPart,
+  newRecord,
+  type CookHistory,
+  type CookSeed,
+  type LiveRecord,
+} from './record.ts';
 import { RequestLimit } from './request-limit.ts';
 import { buildState } from './state.ts';
 import { isAfter, later, SECOND } from './time.ts';
@@ -135,13 +141,8 @@ export class CookObject extends DurableObject<Env> {
   history(): Promise<Outcome<CookHistory>> {
     return outcome(() => {
       const record = this.#record();
-      const { id, mode, startedAt, finishedAt, courses, shiftMinutes, steps, marks, planned } =
-        record;
-      return {
-        ...{ id, mode, startedAt, finishedAt, courses, shiftMinutes, steps, marks, planned },
-        probes: this.#curves(record),
-        announcements: this.#log.all(),
-      };
+      const announcements = this.#log.all();
+      return { ...lastingPart(record), probes: this.#curves(record), announcements };
     });
   }
 
