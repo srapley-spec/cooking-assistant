@@ -1,4 +1,5 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
+import type { Forecast } from '../probes/forecast.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Setting, StepKind } from '../types.ts';
 
@@ -56,11 +57,6 @@ export interface CookStep extends LiveStep {
   /** Present until a person confirms or undoes what the assistant did. */
   changedBy?: 'assistant';
   changeId?: string;
-}
-
-export interface Forecast {
-  eta: string;
-  ratePerMinute: number;
 }
 
 export interface ProbeState {

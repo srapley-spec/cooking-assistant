@@ -40,12 +40,6 @@ export * from './library/up-next.ts';
 export { writeAmount, writeQuantity } from './shopping/quantity.ts';
 export * from './shopping/shopping-list.ts';
 export { losesSafety } from './meal/safety.ts';
-export {
-  forecast,
-  FORECAST,
-  scheduleDrift,
-  type Forecast as ProbeForecast,
-  type Reading,
-} from './probes/forecast.ts';
+export * from './probes/forecast.ts';
 export * from './probes/hold-safety.ts';
 export { endStepAt, type Ending, type Retimable } from './timeline/retime.ts';
