@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 2860px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MONDAY 28 DECEMBER</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">What are we cooking?</h1>
+</div>
+
+<input type="search" aria-label="Search recipes" placeholder="Search dishes, menus and ingredients" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 16px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%">
+
+<div style="background: #FBEDE5; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #B4411C">CARRY ON</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Christmas dinner</div>
+<div style="font-size: 15px; line-height: 22px">Cooked on 25 December. You haven't talked it over yet, and 19 details are still open.</div>
+<a href="After.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Finish the debrief</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">This card always shows the one thing in progress: a plan being built, a cook under way, or a debrief not finished. With nothing in progress it disappears.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">WAITING FOR YOU</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 0 16px">
+<a href="Library.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid #E3DACB; text-decoration: none; color: #1F1A14"><span style="font-size: 17px; line-height: 24px">Drafts to check</span><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: #5C5346">None</span></a>
+<a href="After.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid #E3DACB; text-decoration: none; color: #1F1A14"><span style="font-size: 17px; line-height: 24px">Proposed recipe changes</span><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: #8A5A00">2 to review</span></a>
+<a href="After.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid #E3DACB; text-decoration: none; color: #1F1A14"><span style="font-size: 17px; line-height: 24px">Gaps in a cook record</span><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: #5C5346">19 open</span></a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<button aria-expanded="{{addExpanded}}" onClick="{{toggleAdd}}" style="height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">{{addLabel}}</button>
+<sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">WHAT ARE YOU ADDING?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{kind}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-left: 4px solid #B4411C; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">ASSISTANT · IN THIS APP</div>
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Add a recipe</div>
+<sc-if value="{{askIdle}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px; color: #5C5346">Type it, or use the microphone on your keyboard
+<textarea rows="3" placeholder="Paste a link, or describe the recipe. You can add a photo." onChange="{{askChange}}" style="border-radius: 12px; border: 1px solid #8A7F70; padding: 12px; font-size: 17px; line-height: 24px; background: #FFFFFF; color: #1F1A14; width: 100%; box-sizing: border-box; font-family: inherit; resize: vertical"></textarea></label>
+<button onClick="{{askSend}}" style="height: 56px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; font-family: inherit">Send</button>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">You stay on this screen. It already has the recipes, last time's notes and your kitchen list.</div>
+</div>
+</sc-if>
+<sc-if value="{{askSent}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="align-self: flex-end; max-width: 90%; background: #F1EBE0; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">{{askText}}</div>
+<div style="background: #DDEBDD; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">Draft ready. It would now be under Waiting for you, in Drafts to check. Nothing is saved until you have checked it.</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Example reply, to show the screen. Nothing changes until you accept it.</div>
+<button onClick="{{askAgain}}" style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; font-family: inherit">Ask something else</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Up next</h2>
+<a href="Library.dc.html" style="font-size: 15px; line-height: 22px; font-weight: 600; text-decoration: none; white-space: nowrap">See all</a>
+</div>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">PLANNED</div>
+<a href="Timeline.dc.html" style="background: #FFFFFF; border: 1px solid #E3DACB; border-left: 4px solid #B4411C; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: #1F1A14">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">SUNDAY 3 JANUARY · EXAMPLE</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">Sunday roast for 6</span>
+<span style="font-size: 15px; line-height: 22px">Plan built. Shopping list not sent yet.</span>
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; color: #B4411C">Open the plan</span>
+</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding-top: 4px">IDEAS FOR THIS TIME OF YEAR</div>
+<div style="display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; min-width: 0"><a href="Main.dc.html" style="flex: none; width: 240px; scroll-snap-align: start; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 10; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU · 3 COURSES</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">Christmas dinner</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Christmas. Last cooked 25 Dec 2026.</span>
+</a><a href="Main.dc.html" style="flex: none; width: 240px; scroll-snap-align: start; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 10; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">Roast parsnips and onions in goose fat</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Winter, Christmas.</span>
+</a><a href="Dish.dc.html" style="flex: none; width: 240px; scroll-snap-align: start; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 10; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">Roast cockerel</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Christmas. Last time: excellent.</span>
+</a></div><div style="font-size: 13px; line-height: 18px; color: #5C5346">Planned shows every meal with a plan and a date, soonest first. Ideas are filled in by the app from the date: recipes tagged for this time of year, your favourites first. Nothing here is chosen by an assistant.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Favourites</h2>
+<a href="Library.dc.html" style="font-size: 15px; line-height: 22px; font-weight: 600; text-decoration: none; white-space: nowrap">See all</a>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; font-size: 15px; line-height: 22px; color: #5C5346">None yet. Anything you or Laura give a heart to appears here.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Cooked recently</h2>
+<a href="Library.dc.html" style="font-size: 15px; line-height: 22px; font-weight: 600; text-decoration: none; white-space: nowrap">See all</a>
+</div>
+<div style="display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; min-width: 0"><a href="Main.dc.html" style="flex: none; width: 240px; scroll-snap-align: start; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 10; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">25 DECEMBER 2026</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">Christmas dinner</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Served at 15:50 to 8 adults and 1 child.</span>
+</a></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Browse</h2>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TYPE OF MEAL</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Sunday roast</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Weeknight supper</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Celebration</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Baking</a></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TIME OF YEAR</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Christmas</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Winter</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Spring</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Summer</a><a href="Library.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Autumn</a></div>
+</div>
+<a href="Library.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">All recipes: 1 menu, 12 dishes, 5 parts</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Home never lists everything. It shows a few of each and sends you to Recipes for the rest, so it stays the same length with 10 menus or 300.</div>
+</div>
+
+<div style="display: flex; gap: 8px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 6px"><a href="Home.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: #1F1A14; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Home</a><a href="Library.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Recipes</a><a href="Kitchen.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Kitchen</a><a href="People.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">People</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2860}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { adding: false, kind: 'Web page' };
+}
+renderVals() {
+const v = this.baseVals() || {};
+const s = this.state || {};
+const set = (o) => this.setState(o);
+v.askSent = !!s.askSent; v.askIdle = !s.askSent;
+v.askText = (s.askText || '').trim() || "https://www.bbc.co.uk/food/recipes/mary_berrys_trifle_83764";
+v.askChange = (e) => set({ askText: e.target.value });
+v.askSend = () => set({ askSent: true });
+v.askAgain = () => set({ askSent: false, askText: '' });
+v.hoOpen = !!s.ho && !s.hoBack;
+v.hoBack = !!s.hoBack;
+v.hoWho = s.ho || 'Claude';
+v.hoClaude = () => set({ ho: 'Claude', hoBack: false });
+v.hoGpt = () => set({ ho: 'ChatGPT', hoBack: false });
+v.hoReturn = () => set({ hoBack: true });
+return v;
+}
+baseVals() {
+const seg = (key, opts) => opts.map((o) => { const on = this.state[key] === o; return { label: o, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => this.setState({ [key]: o }) }; });
+const adding = this.state.adding;
+const words = { 'Web page': 'link', 'Photo': 'photo', 'Voice note': 'voice note' };
+return { adding: adding, addExpanded: adding ? 'true' : 'false', addLabel: adding ? 'Close' : 'Add a recipe',
+toggleAdd: () => this.setState({ adding: !adding }),
+kind: seg('kind', ['Web page', 'Photo', 'Voice note']), kindWord: words[this.state.kind] };
+}
+}
+</script>
+</body>
+</html>

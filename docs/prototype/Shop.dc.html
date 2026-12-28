@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shopping list: Christmas dinner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3320px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Timeline.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to the plan</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">CHRISTMAS DINNER · SHOPPING</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">To buy</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Built from the plan you confirmed, for 9 people, including any changes you accepted. Untick what you already have.</div>
+</div>
+
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 8px 0 4px">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="5">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 8px 0; border-top: 1px solid #E3DACB; cursor: pointer">
+<input type="checkbox" checked="{{it.on}}" onChange="{{it.toggle}}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #1F1A14">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-size: 17px; line-height: 24px; color: {{it.ink}}">{{it.name}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{it.qty}}</span>
+</span>
+<sc-if value="{{it.flag}}" hint-placeholder-val="{{ false }}">
+<span style="flex: none; font-size: 12px; line-height: 16px; font-weight: 600; background: {{it.flagBg}}; color: {{it.flagInk}}; border-radius: 8px; padding: 3px 6px; white-space: nowrap">{{it.flag}}</span>
+</sc-if>
+</label>
+</sc-for>
+</div>
+</sc-for>
+
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Reminders list</div>
+<div style="font-size: 17px; line-height: 24px; color: #5C5346">Shopping</div>
+</div>
+<button onClick="{{send}}" style="height: 56px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600">{{sendLabel}}</button>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div style="background: #DDEDE3; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">✓ {{sentText}} This is a prototype, so nothing was really sent.</div>
+</sc-if>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Each item becomes its own reminder, with its quantity. The app adds them directly.</div>
+</div>
+
+<a href="Live.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Next: start the cook</a>
+<a href="Timeline.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Back to the plan</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3320}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { off: {}, sent: 0 };
+}
+renderVals() {
+const P = 'planned', N = 'not recorded';
+const data = [
+['MEAT', [['Whole cockerel', '5.36kg'], ['Boneless rib of beef', '3.044kg'], ['Extra beef fat from the butcher', 'Enough to cover both joints'], ['Pigs in blankets', '', N], ['Cockerel giblets', 'Neck, heart and gizzard']]],
+['VEGETABLES', [['Roasting potatoes', '35 prepared pieces'], ['Potatoes for mash', '1.2kg', P], ['Parsnips', '1kg', P], ['Carrots for steaming', '800g', P], ['Green beans', '400g', P], ['Sweetheart cabbage', '2 medium', P], ['Broccoli', '2 large heads', P], ['Frozen petit pois', '', N], ['Red onion for roasting', '1'], ['White onions for roasting', '2', P], ['Brown onions for the meat trivets', 'About 5'], ['Extra carrots for the trivets', '4'], ['Garlic', 'About 12 cloves'], ['Lemon', '1'], ['Fresh mint', 'Small handful']]],
+['DAIRY, EGGS AND FATS', [['Large eggs', '12'], ['Milk for Yorkshire puddings', '600ml'], ['Extra milk for mash', 'To taste'], ['Unsalted butter for the cockerel', '100g'], ['Butter for mash', 'To taste'], ['Butter for peas', 'About 20g'], ['Beef dripping for roast potatoes', '180g'], ['Beef dripping for Yorkshires', 'About 1 tsp per pudding'], ['Goose fat for parsnips and onions', 'About 80g'], ['Olive oil', 'For seasoning and searing']]],
+['STORE CUPBOARD', [['Cornflour', '400g'], ['Sea salt', ''], ['Freshly ground black pepper', ''], ['Greek herb blend', ''], ['Herbes de Provence', ''], ['Thyme', ''], ['McGuigan Reserve Sauvignon Blanc', '150ml'], ['Knorr Stock Pots', '', N], ['Packet stuffing', '']]]
+];
+const off = this.state.off;
+let total = 0, chosen = 0;
+const groups = data.map((g, gi) => ({
+name: g[0],
+items: g[1].map((r, ri) => {
+const key = gi + '-' + ri;
+const on = !off[key];
+total += 1; if (on) chosen += 1;
+return {
+name: r[0], qty: r[1], on: on, ink: on ? '#1F1A14' : '#5C5346',
+flag: r[2] === P ? '~ planned' : (r[2] === N ? '– not recorded' : ''),
+flagBg: r[2] === P ? '#F6E9C8' : '#F1EBE0', flagInk: r[2] === P ? '#8A5A00' : '#5C5346',
+toggle: () => { const n = Object.assign({}, this.state.off); n[key] = on; this.setState({ off: n, sent: 0 }); }
+};
+})
+}));
+return {
+groups: groups,
+sendLabel: 'Add ' + chosen + ' of ' + total + ' to Reminders',
+sent: this.state.sent > 0,
+sentText: this.state.sent + ' items added to Shopping.',
+send: () => this.setState({ sent: chosen })
+};
+}
+}
+</script>
+</body>
+</html>

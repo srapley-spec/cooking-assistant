@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iPad: the kitchen display</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; padding: 16px 20px 20px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+
+<div style="flex: none; display: flex; align-items: center; gap: 16px">
+<a href="PadHome.dc.html" style="flex: none; display: flex; align-items: center; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">All of the app</a>
+<div style="flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 14px">
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 30px; line-height: 36px; font-weight: 700; white-space: nowrap">Christmas dinner</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; white-space: nowrap">Eat at {{serve}} · {{doneCount}} of {{total}} done</div>
+</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #DDEDE3; color: #2E6A4C; border-radius: 8px; padding: 6px 10px">✓ Voice: through your own assistant</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 6px 10px">Same meal as the phone</div>
+<div style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-radius: 14px; padding: 4px 6px">
+<button onClick="{{earlier}}" aria-label="Earlier" style="width: 64px; height: 44px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Earlier</button>
+<div style="display: flex; flex-direction: column; align-items: center; width: 108px">
+<div style="font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">REPLAY · 25 DEC</div>
+<div style="font-size: 28px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums">{{now}}</div>
+</div>
+<button onClick="{{later}}" aria-label="Later" style="width: 64px; height: 44px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Later</button>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 16px">
+
+<div style="flex: none; width: 356px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: none; padding: 14px 16px 10px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #E3DACB">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 600">The whole meal</h2>
+<button onClick="{{toggleEarlier}}" style="height: 44px; padding: 0; border: none; background: transparent; color: #B4411C; font-size: 15px; font-weight: 600">{{earlierLabel}}</button>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<button onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="display: flex; width: 100%; text-align: left; gap: 10px; padding: 10px 14px 10px 10px; border: none; border-bottom: 1px solid #E3DACB; border-left: 4px solid {{r.bar}}; background: {{r.bg}}; color: {{r.ink}}; min-height: 60px; align-items: center">
+<span style="flex: none; width: 62px; font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; line-height: 20px; font-weight: 600">{{r.text}}</span>
+<span style="display: flex; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: {{r.stBg}}; color: {{r.stInk}}; border-radius: 6px; padding: 2px 6px">{{r.status}}</span>
+<span style="font-size: 12px; line-height: 16px; color: #5C5346; padding: 2px 0">{{r.tag}}</span>
+</span>
+</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{sel.dish}}</div>
+<div style="flex: none; font-size: 13px; line-height: 18px; font-weight: 600; background: {{sel.stBg}}; color: {{sel.stInk}}; border-radius: 8px; padding: 4px 8px">{{sel.status}}</div>
+</div>
+<div style="display: flex; align-items: baseline; gap: 14px">
+<div style="flex: none; font-size: 34px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums">{{sel.time}}</div>
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 30px; line-height: 36px; font-weight: 700">{{sel.text}}</h2>
+</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{sel.away}}</div>
+<sc-if value="{{sel.hasNeed}}" hint-placeholder-val="{{ true }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px 14px; font-size: 17px; line-height: 24px">{{sel.need}}</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{sel.method}}" as="m" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; font-size: 22px; line-height: 30px"><span style="flex: none; width: 30px; font-weight: 700; color: #B4411C">{{m.n}}</span><span>{{m.t}}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="flex: none; border-top: 1px solid #E3DACB; padding: 12px 24px; display: flex; gap: 12px; align-items: center">
+<button onClick="{{sel.done}}" style="flex: 2; height: 60px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 19px; font-weight: 600">{{sel.doneLabel}}</button>
+<button onClick="{{sel.skip}}" style="flex: 1; height: 60px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">{{sel.skipLabel}}</button>
+<button onClick="{{goNext}}" style="flex: 1; height: 60px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Show what's next</button>
+</div>
+</div>
+
+<div style="flex: none; width: 320px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto">
+<div style="display: flex; gap: 10px">
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; color: #5C5346"><span style="display: block; width: 10px; height: 10px; border-radius: 999px; background: #B4411C"></span>RARE · P4</div>
+<div style="font-size: 36px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums">{{v4}}</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{s4}}</div>
+</div>
+<div style="flex: 1; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; color: #5C5346"><span style="display: block; width: 10px; height: 10px; border-radius: 999px; background: #2B6CB0"></span>MED-WELL · P3</div>
+<div style="font-size: 36px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums">{{v3}}</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{s3}}</div>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-radius: 16px; padding: 10px 8px 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 4px">
+<div style="font-size: 15px; line-height: 20px; font-weight: 600">Core temperature, °C</div>
+<div style="font-size: 12px; line-height: 16px; color: #5C5346">Dashed: forecast</div>
+</div>
+<svg viewBox="0 0 358 226" role="img" aria-label="Line chart of the two beef probes from 13:03 to 15:21" style="width: 100%; height: auto; display: block">
+<line x1="34" y1="145.7" x2="350" y2="145.7" stroke="#E3DACB" stroke-width="1"></line>
+<line x1="34" y1="91.4" x2="350" y2="91.4" stroke="#E3DACB" stroke-width="1"></line>
+<line x1="34" y1="37.1" x2="350" y2="37.1" stroke="#E3DACB" stroke-width="1"></line>
+<line x1="34" y1="200" x2="350" y2="200" stroke="#8A7F70" stroke-width="1"></line>
+<text x="28" y="204" text-anchor="end" font-size="11" fill="#5C5346">0</text>
+<text x="28" y="149.7" text-anchor="end" font-size="11" fill="#5C5346">20</text>
+<text x="28" y="95.4" text-anchor="end" font-size="11" fill="#5C5346">40</text>
+<text x="28" y="41.1" text-anchor="end" font-size="11" fill="#5C5346">60</text>
+<text x="34" y="218" text-anchor="start" font-size="11" fill="#5C5346">13:03</text>
+<text x="164.5" y="218" text-anchor="middle" font-size="11" fill="#5C5346">14:00</text>
+<text x="301.9" y="218" text-anchor="middle" font-size="11" fill="#5C5346">15:00</text>
+<line x1="34" y1="31.7" x2="350" y2="31.7" stroke="#2B6CB0" stroke-width="1" stroke-dasharray="2 4"></line>
+<text x="36" y="27" font-size="11" fill="#5C5346">62 · medium-well target</text>
+<line x1="34" y1="69.4" x2="350" y2="69.4" stroke="#B4411C" stroke-width="1" stroke-dasharray="2 4"></line>
+<text x="36" y="64.7" font-size="11" fill="#5C5346">48.1 · rare came out last time</text>
+<line x1="{{nowX}}" y1="10" x2="{{nowX}}" y2="200" stroke="#1F1A14" stroke-width="1"></line>
+<line x1="{{f3x1}}" y1="{{f3y1}}" x2="{{f3x2}}" y2="{{f3y2}}" stroke="#2B6CB0" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"></line>
+<line x1="{{f4x1}}" y1="{{f4y1}}" x2="{{f4x2}}" y2="{{f4y2}}" stroke="#B4411C" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"></line>
+<polyline points="{{pts3}}" fill="none" stroke="#2B6CB0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<polyline points="{{pts4}}" fill="none" stroke="#B4411C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle cx="{{d3x}}" cy="{{d3y}}" r="5" fill="#2B6CB0" stroke="#FFFFFF" stroke-width="2"></circle>
+<circle cx="{{d4x}}" cy="{{d4y}}" r="5" fill="#B4411C" stroke="#FFFFFF" stroke-width="2"></circle>
+</svg>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">OVENS · FROM HOME ASSISTANT</div>
+<div style="display: flex; justify-content: space-between; font-size: 15px; line-height: 22px"><span style="font-weight: 600">Small oven</span><span>130°C fan · beef</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px; line-height: 22px"><span style="font-weight: 600">Main oven</span><span>{{mainOven}}</span></div>
+</div>
+<div style="background: #1F1A14; color: #FFFFFF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #E3DACB">VOICE STAYS ON THE PHONE</div>
+<div style="font-size: 15px; line-height: 22px">Talk to the assistant on the iPhone. What it changes shows here within a few seconds, marked until you confirm it.</div>
+<div style="font-size: 13px; line-height: 18px; color: #E3DACB">{{lastHeard}}</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { i: 7, sel: null, mark: {}, showEarlier: false };
+}
+renderVals() {
+const data = [
+[null, 0, 'Prepare batter and vegetables', 'Prep'],
+[632, 0, 'First Yorkshire pudding batch into oven', 'Small oven'],
+[655, 0, 'Second Yorkshire pudding batch cooking', 'Small oven'],
+[663, 0, 'Cockerel into main oven at 160°C', 'Main oven'],
+[675, 0, 'Second Yorkshire batch removed', 'Small oven'],
+[704, 0, 'Fourth Yorkshire batch into oven', 'Small oven'],
+[720, 0, 'Starter', 'Table'],
+[725, 1, 'Beef divided and prepared', 'Prep'],
+[767, 1, 'Beef searing underway', 'Hob'],
+[779, 0, 'Cockerel oven increased to 200°C', 'Main oven'],
+[781, 0, 'Cockerel removed', 'Main oven'],
+[783, 0, 'Both beef joints into small oven at 130°C', 'Small oven'],
+[786, 0, 'Cockerel returned to warming oven', 'Main oven'],
+[835, 1, 'Roast potatoes put on hob', 'Hob'],
+[849, 0, 'Cockerel removed from warming oven', 'Resting'],
+[850, 1, 'Parsnips added to boiling potatoes', 'Hob'],
+[853, 0, 'Main oven heating to 220°C', 'Main oven'],
+[869, 1, 'Roast potatoes into oven at 200°C', 'Main oven'],
+[876, 0, 'Dishwasher cycle scheduled to finish', 'Kitchen'],
+[887, 1, 'Parsnips and onions into oven', 'Oven'],
+[888, 0, 'Rare beef removed at 48.1°C', 'Small oven'],
+[899, 0, 'Medium-well beef reached 62°C', 'Small oven'],
+[900, 1, 'Stuffing cooking', 'Oven'],
+[915, 0, 'Mash potatoes boiling', 'Hob'],
+[920, 0, 'Carrots steaming', 'Hob'],
+[921, 0, 'Final recorded meat temperatures', 'Probes'],
+[935, 1, 'Final cooking, reheating, carving and serving', 'Kitchen'],
+[950, 0, 'Christmas dinner served', 'Table']
+];
+const detail = {
+0: ['GLUTEN-FREE YORKSHIRE PUDDINGS · BATTER', 'Per batch of 6: 100g cornflour, 3 large eggs, 150ml milk, 1 pinch of salt. Four batches make 24. Stand mixer with the balloon whisk.', ['Fit the balloon whisk to the stand mixer.', 'Add the cornflour and eggs.', 'Whisk slowly, then at medium speed until smooth.', 'Gradually pour in the milk while whisking.', 'Add the salt and whisk until free from lumps.', 'Transfer to a pouring jug, cover and refrigerate to rest.']],
+1: ['GLUTEN-FREE YORKSHIRE PUDDINGS · BATCH 1', 'Six-hole tin, about 1 tsp beef dripping per well. Small oven at 200°C fan.', ['Heat the tin with the dripping for about 10 minutes until the fat is extremely hot.', 'Gently whisk the rested batter again.', 'Quickly fill each well about halfway and return to the oven.', 'Cook for 15 to 20 minutes. Keep the door closed for the first 15.', 'Remove when well risen, golden and firm. Cool on wire racks.']],
+8: ['ROAST RIB OF BEEF · SEAR', 'Both joints, a large frying pan, very hot.', ['Place the first joint fat-side down.', 'Sear for about 60 to 90 seconds on each broad surface.', 'Sear the narrower sides and the cut ends until browned.', 'Repeat for the second joint.']],
+10: ['ROAST COCKEREL', '', ['Take the cockerel out of the main oven.', 'It goes back to the warming oven at 13:06 to hold.']],
+11: ['ROAST RIB OF BEEF · ROAST', 'Small oven at 130°C fan. Probe 3 in the medium-well joint, probe 4 in the rare joint.', ['Place both joints on the vegetable trivet, fat-side up, with a gap between them.', 'Lay the flattened extra beef fat over the joints.', 'Insert probe 3 into the centre of the medium-well joint.', 'Insert probe 4 into the centre of the rare joint.']],
+17: ['ROAST POTATOES IN BEEF DRIPPING', '35 parboiled pieces, about 180g beef dripping. Main oven.', ['Heat the dripping in the roasting tray at 220°C fan until shimmering.', 'Add the potatoes and turn them until coated.', 'Reduce the oven to 200°C fan and spread into a single layer.', 'Turn after about 15 minutes. Roast until deeply golden and crisp.']],
+20: ['ROAST RIB OF BEEF · RARE JOINT', '', ['Take the rare joint out of the small oven and rest it.', 'Changed for this meal if you accept the proposal: out at 45°C, not 48°C.']]
+};
+Object.assign(detail, {
+19: ['ROAST PARSNIPS AND ONIONS', 'Goose fat. The record does not say which oven was used.', ['Parsnips and onions go into the oven in goose fat.', 'Turn them when the roast potatoes are turned.']],
+22: ['STUFFING', 'Packet stuffing, cooked separately from the bird.', ['Put the stuffing in to cook.', 'A 25-minute timer starts when you mark this done.']],
+23: ['MASH POTATOES', '', ['Put the potatoes on to boil.', 'Butter and milk go in by eye when you mash.']],
+24: ['STEAMED VEGETABLES · CARROTS', 'Large steamer. Two ways for this table: crunchy and soft.', ['Carrots into the large steamer.', 'Take the crunchy portions out after 10 minutes.', 'Take the soft portions out after 17 minutes.']],
+27: ['THE TABLE', '', ['Carve and plate.', 'Mark the meal as served. Then open the debrief.']]
+});
+const T = [0, 14, 28, 33, 48, 64, 70, 94, 105, 116, 127, 138];
+const P3 = [11.7, 13.1, 16.4, 17.6, 23.3, 31.7, 35.7, 49.9, 56.5, 62, 64.6, 61.9];
+const P4 = [11.7, 12.9, 15.4, 16.2, 20.4, 26.7, 29.8, 42.1, 48.1, null, 58, 58.9];
+const s = this.state;
+const i = s.i;
+const nowT = T[i], nowM = 783 + nowT;
+const X = (t) => Math.round((34 + t / 138 * 316) * 10) / 10;
+const Y = (v) => Math.round((200 - v / 70 * 190) * 10) / 10;
+const two = (v) => (v < 10 ? '0' + v : '' + v);
+const fmt = (m) => two(Math.floor(m / 60)) + ':' + two(m % 60);
+const clock = (t) => fmt(783 + Math.round(t));
+const seen = (arr) => T.map((t, k) => [t, arr[k]]).filter((p, k) => k <= i && p[1] !== null);
+const a3 = seen(P3), a4 = seen(P4);
+const l3 = a3[a3.length - 1], l4 = a4[a4.length - 1];
+const rate = (a) => a.length < 2 ? 0 : (a[a.length - 1][1] - a[a.length - 2][1]) / (a[a.length - 1][0] - a[a.length - 2][0]);
+const eta = (a, target) => { const r = rate(a); const l = a[a.length - 1]; return r > 0 ? l[0] + (target - l[1]) / r : null; };
+const out4 = i >= 8, done3 = i >= 9;
+const e4 = out4 ? null : eta(a4, 48.1);
+const e3 = done3 ? null : eta(a3, 62);
+const one = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const fx = (e, l, target) => e === null ? [X(l[0]), Y(l[1]), X(l[0]), Y(l[1])] : [X(l[0]), Y(l[1]), X(Math.min(e, 138)), Y(l[1] + (target - l[1]) * (Math.min(e, 138) - l[0]) / (e - l[0]))];
+const f3 = fx(e3, l3, 62), f4 = fx(e4, l4, 48.1);
+const looks = {
+done: ['✓ Done', '#DDEDE3', '#2E6A4C'], next: ['Next', '#B4411C', '#FFFFFF'],
+over: ['! Time passed, not confirmed', '#F7DEDA', '#A3261E'], skip: ['– Skipped', '#F1EBE0', '#5C5346'], todo: ['Not started', '#F1EBE0', '#1F1A14']
+};
+const times = data.map((d, k) => {
+if (k === 20 && e4 !== null) return 783 + e4;
+if (k === 21 && e3 !== null) return 783 + e3;
+return d[0];
+});
+let nextIdx = -1;
+data.forEach((d, k) => { if (nextIdx < 0 && times[k] !== null && times[k] >= nowM && !s.mark[k]) nextIdx = k; });
+if (nextIdx < 0) nextIdx = data.length - 1;
+const selIdx = s.sel === null ? nextIdx : s.sel;
+const setMark = (k, val) => { const n = Object.assign({}, s.mark); n[k] = n[k] === val ? undefined : val; this.setState({ mark: n }); };
+const all = data.map((d, k) => {
+const m = times[k];
+const passed = m === null || m < nowM;
+const st = s.mark[k] || (k === nextIdx ? 'next' : passed ? (k === 19 ? 'over' : 'done') : 'todo');
+const lk = looks[st];
+const dt = detail[k] || [d[3].toUpperCase(), '', [d[2] + '.', 'The full method for this step comes from its dish.']];
+const mins = m === null ? null : Math.round(m - nowM);
+const picked = k === selIdx;
+return {
+k: k, st: st,
+time: m === null ? 'Morning' : (d[1] || ((k === 20 || k === 21) && m !== d[0]) ? '~' : '') + fmt(Math.round(m)),
+text: d[2], tag: d[3], status: lk[0], stBg: lk[1], stInk: lk[2],
+bar: picked ? '#B4411C' : 'transparent', bg: picked ? '#FBEDE5' : '#FFFFFF',
+ink: st === 'done' || st === 'skip' ? '#5C5346' : '#1F1A14',
+pressed: picked ? 'true' : 'false',
+pick: () => this.setState({ sel: k }),
+away: mins === null ? 'Any time in the morning.' : mins > 0 ? 'In ' + mins + ' minutes.' : mins === 0 ? 'Now.' : (-mins) + ' minutes ago.',
+dish: dt[0], need: dt[1], hasNeed: dt[1] !== '', method: dt[2].map((t, n) => ({ n: (n + 1) + '.', t: t })),
+done: () => setMark(k, 'done'), skip: () => setMark(k, 'skip'),
+doneLabel: st === 'done' && s.mark[k] ? 'Undo done' : 'Mark as done', skipLabel: st === 'skip' ? 'Unskip' : 'Skip'
+};
+});
+const firstShown = Math.max(0, nextIdx - 2);
+const rows = s.showEarlier ? all : all.filter((r) => r.k >= firstShown || r.k === selIdx);
+const doneCount = all.filter((r) => r.st === 'done' || r.st === 'skip').length;
+return {
+rows: rows, sel: all[selIdx], cur: all[nextIdx], nxt: all[Math.min(nextIdx + 1, all.length - 1)], total: data.length, doneCount: doneCount, serve: '15:50',
+earlierLabel: s.showEarlier ? 'Hide earlier steps' : 'Show ' + firstShown + ' earlier',
+toggleEarlier: () => this.setState({ showEarlier: !s.showEarlier }),
+goNext: () => this.setState({ sel: null }),
+now: clock(nowT), nowX: X(nowT),
+pts3: a3.map((p) => X(p[0]) + ',' + Y(p[1])).join(' '),
+pts4: a4.map((p) => X(p[0]) + ',' + Y(p[1])).join(' '),
+d3x: X(l3[0]), d3y: Y(l3[1]), d4x: X(l4[0]), d4y: Y(l4[1]),
+f3x1: f3[0], f3y1: f3[1], f3x2: f3[2], f3y2: f3[3],
+f4x1: f4[0], f4y1: f4[1], f4x2: f4[2], f4y2: f4[3],
+v4: one(l4[1]) + '°', v3: one(l3[1]) + '°',
+s4: out4 ? 'Out at 14:48. Resting.' : 'About ' + clock(e4) + ' to reach 48.1°C.',
+s3: done3 ? 'Reached 62°C at 14:59.' : 'About ' + clock(e3) + ' to reach 62°C.',
+mainOven: nowM >= 869 ? '200°C fan · potatoes' : nowM >= 853 ? 'Heating to 220°C' : 'Warming · cockerel',
+lastHeard: 'Example: "We\'re running ten minutes late" moves every later step on this screen.',
+earlier: () => this.setState({ i: Math.max(1, s.i - 1), sel: null }),
+later: () => this.setState({ i: Math.min(T.length - 1, s.i + 1), sel: null })
+};
+}
+}
+</script>
+</body>
+</html>

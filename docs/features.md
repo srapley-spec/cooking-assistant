@@ -1,0 +1,37 @@
+# Feature register
+
+What Sam or Laura asked for, and the tests that prove each still works (development rule 11.3). The gate fails if a listed test disappears. Removing a feature needs `Removes feature: <id> — Sam approved <date>`.
+
+Nothing is built, so no feature has a proving test yet. Each pull request that builds one fills in its row. Ids match `test-plan.md` section 2.
+
+| Id | Feature | Asked for | Proving tests |
+|---|---|---|---|
+| F1 | One recipe format for every source | Sam, 28 Dec 2026 | none yet |
+| F2 | Menu, course, dish, part, with reuse | Sam, 28 Dec 2026 | none yet |
+| F3 | One merged timeline worked back from the eat-at time, with per-meal adaptations | Sam, 28 Dec 2026 | none yet |
+| F4 | Clashes between dishes are flagged | Sam, 28 Dec 2026 | none yet |
+| F5 | "Running late" moves everything after | Sam, 28 Dec 2026 | none yet |
+| F6 | Every step can be opened, closed, marked done, with status always clear | Sam, 28 Dec 2026 | none yet |
+| F7 | Built-in timers that say what they mean | Sam, 28 Dec 2026 | none yet |
+| F8 | Probe temperatures plotted with a forecast | Sam, 28 Dec 2026 | none yet |
+| F9 | Ovens compared with what the step needs; never controlled | Sam, 28 Dec 2026 | none yet |
+| F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | none yet |
+| F11 | Away mode | Sam, 28 Dec 2026 | none yet |
+| F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | none yet |
+| F14 | Add a recipe from a page, photo or voice note, confirmed before saving | Sam, 28 Dec 2026 | none yet |
+| F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
+| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | none yet |
+| F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
+| F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | none yet |
+| F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
+| F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | none yet |
+| — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | none yet |
+| — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | none yet |
+
+## Agreements that must not be reversed (rule 11.1)
+
+- The app never controls an appliance.
+- Nothing from an AI is saved without a person confirming it.
+- The kitchen list, preferences, needs and a child's name never reach the public repo.
+- Master recipes are not changed by a single meal's adaptations.
+- A recorded gap is shown as a gap, never filled with a guess.

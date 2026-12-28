@@ -1,0 +1,45 @@
+# Documents
+
+Everything needed to build this app is in this repository. Start with `spec.md`.
+
+| You want | Read |
+|---|---|
+| What to build: requirements, behaviour, architecture, data, build order, open items | `spec.md` |
+| Why each decision was made, and what it replaced | `decisions.md` |
+| What changed on the way to the spec, and what was learned about the platforms (background; do not build from it) | `design-history.md` |
+| The pipeline, the toolchain, and the settings only Sam can make | `stories/pipeline.md` |
+| The build, in order | `stories/slice-1.md` |
+| How a person uses it, stage by stage | `user-journey.md` |
+| Every interface, internal and external, with payloads | `interfaces.md` |
+| How a plan becomes a timeline | `timeline.md` |
+| What must be tested: functional, interface, non-functional, device; and what gates a merge | `test-plan.md` |
+| The rules for working here | `development-rules.md` |
+| Colours, type, spacing, components, wording | `design-system/` |
+| What every screen looks like and says | `prototype/` |
+| The first piece of work | `stories/slice-1.md` |
+| The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
+| Features Sam or Laura asked for and the tests that prove them | `features.md` |
+| Every secret, by name | `secrets-and-keys.md` |
+| Paths that need independent review | `review-paths.json` |
+| Tests only a person can run | `physical-tests.md` |
+| What each release changed | `release-notes.md` |
+
+Also: `../schemas/` (data schemas), `../recipes/` (recipes in the format).
+
+## Where rule 7.1's documents live
+
+Architecture and interfaces: `spec.md` sections 5 to 8 and `interfaces.md`. Design and user journey: `design-system/`, `prototype/`, `user-journey.md`. Stories: `stories/`. Decisions: `decisions.md`. Test plan: `test-plan.md`. Release records: `release-notes.md`.
+
+## What is not here, on purpose
+
+The kitchen equipment list, people's preferences and needs, and the Kitchen and People prototype screens. They are private. The spec describes their shape; the content lives behind the Worker. The canonical copy of the development rules is also private; `development-rules.md` restates everything that applies here.
+
+## Known gaps in these documents
+
+- An independent review on 28 Dec 2026 found four blockers. All four have been addressed in the documents (privacy, pipeline and toolchain, sign-in, recipe format and timeline), but the fixes have not themselves been reviewed, and the sign-in design needs independent review before it is built. The test plan is larger than a two-person app warrants; treat its required core as the gate.
+- Only the recipe has a schema. Menu, plan, cook and configuration schemas are described in `spec.md` section 6 but not written.
+- Interfaces and the test plan were written by Claude from the design and have not been reviewed by Sam or by an independent reviewer.
+- No screen has been signed off as a baseline (development rule 17). The prototype has been reviewed and commented on.
+- Seven iPad layouts and the portrait iPad are not drawn.
+- The component list in `design-system/` was derived from the prototype; there are no built components.
+- The Kitchen and People screens can only be seen in the live prototype, which is private to Sam.

@@ -1,0 +1,178 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-28T16:00:00Z"
+ },
+ "title": "Cartref Recipes prototype: Christmas dinner 2026",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Library.dc.html": {
+   "x": -470,
+   "y": 0,
+   "w": 390,
+   "h": 2300,
+   "title": "1 Recipes: menus, courses, dishes, parts",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Main.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 3240,
+   "title": "2 Menu: choose the meal",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Adjust.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 2390,
+   "title": "3 Adjust this meal",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Timeline.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 3980,
+   "title": "4 The plan: steps and status",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Shop.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 3320,
+   "title": "5 Shopping list to Reminders",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Dish.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 3300,
+   "title": "6 Dish: roast cockerel",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Live.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 2890,
+   "title": "7 The cook: everything at once",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "After.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 3290,
+   "title": "8 After: debrief and feedback",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Home.dc.html": {
+   "x": -940,
+   "y": 0,
+   "w": 390,
+   "h": 2860,
+   "title": "Home (new)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Part.dc.html": {
+   "x": 4700,
+   "y": 0,
+   "w": 390,
+   "h": 2500,
+   "title": "10 Dish made of parts: steamed vegetables (new)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Trifle.dc.html": {
+   "x": 5640,
+   "y": 0,
+   "w": 390,
+   "h": 3550,
+   "title": "12 Dish: trifle, in Puddings (new)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Pad.dc.html": {
+   "x": -940,
+   "y": 6200,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad: the kitchen display",
+   "is_interactive": true
+  },
+  "PadHome.dc.html": {
+   "x": 380,
+   "y": 6200,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad: home, recipes and the rest (new)",
+   "is_interactive": true
+  },
+  "HomeView.dc.html": {
+   "x": 1700,
+   "y": 6200,
+   "w": 1024,
+   "h": 640,
+   "title": "HomeView: current and next step (new)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Library.dc.html",
+  "Adjust.dc.html",
+  "Timeline.dc.html",
+  "Shop.dc.html",
+  "Dish.dc.html",
+  "Live.dc.html",
+  "After.dc.html",
+  "Home.dc.html",
+  "Part.dc.html",
+  "Trifle.dc.html",
+  "Pad.dc.html",
+  "PadHome.dc.html",
+  "HomeView.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -940,
+   "y": -300,
+   "text": "Christmas dinner 2026: choose, adjust, plan, shop, cook, debrief",
+   "kind": "title1",
+   "maxW": 5560
+  },
+  "t2": {
+   "x": -940,
+   "y": 6050,
+   "text": "iPad and HomeView: same app, laid out for the bigger screen",
+   "kind": "title1",
+   "maxW": 3000
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Cartref Recipes design system",
+   "namespace": "cartrefrecipes",
+   "artifact": "https://claude.ai/artifact/U8nB2qCYRzCsC6dEGUHBoy",
+   "version": null,
+   "copiedAt": "2026-12-28T16:00:00Z"
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipes: menus, courses, dishes and parts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 2300px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Recipes</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{shown}}</div>
+</div>
+
+<input type="search" aria-label="Search recipes" placeholder="Search by name or ingredient" value="{{q}}" onChange="{{setQ}}" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 16px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">SHOW</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{view}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TYPE OF MEAL</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{meal}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TIME OF YEAR</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{season}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{byMenu}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{menus}}" as="m" hint-placeholder-count="1">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{m.label}}</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">{{m.name}}</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{m.cats}}</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Open the menu</a>
+<sc-for list="{{m.courses}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; margin-top: 8px">
+<button aria-expanded="{{c.expanded}}" onClick="{{c.toggle}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: none; border-radius: 12px; background: #F1EBE0; color: #1F1A14; text-align: left">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{c.count}}</span>
+</button>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; margin-left: 12px; padding-left: 12px; border-left: 3px solid #E3DACB">
+<sc-for list="{{c.dishes}}" as="d" hint-placeholder-count="4">
+<a href="{{d.href}}" style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 0; border-top: 1px solid #E3DACB; text-decoration: none; color: #1F1A14">
+<span style="font-size: 17px; line-height: 24px">{{d.name}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{d.cats}}</span>
+</a>
+</sc-for>
+<sc-if value="{{c.none}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 0; font-size: 15px; line-height: 22px; color: #5C5346">{{c.noneText}}</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISHES NOT IN ANY MENU</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">None yet. A recipe you add by itself appears here until you put it in a menu.</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{byFlat}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 0 16px">
+<sc-for list="{{flat}}" as="d" hint-placeholder-count="6">
+<a href="{{d.href}}" style="display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 0; border-top: 1px solid #E3DACB; text-decoration: none; color: #1F1A14">
+<span style="font-size: 17px; line-height: 24px">{{d.name}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{d.cats}}</span>
+</a>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Nothing matches. Clear a filter or change the search.</div>
+</sc-if>
+
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Four levels: a menu has courses, a course has dishes, and a dish can be made of parts. Every dish and part is its own recipe, so it can be improved once and reused in any menu. Categories here are samples.</div>
+
+<div style="display: flex; gap: 8px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 6px"><a href="Home.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Home</a><a href="Library.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: #1F1A14; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Recipes</a><a href="Kitchen.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Kitchen</a><a href="People.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: transparent; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">People</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2300}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { q: '', view: 'By menu', meal: 'All', season: 'All', shut: { 0: true } };
+}
+renderVals() {
+const seg = (key, opts) => opts.map((o) => { const on = this.state[key] === o; return { label: o, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => this.setState({ [key]: o }) }; });
+const R = 'Sunday roast', C = 'Celebration', W = 'Weeknight supper';
+const list = [
+['Roast cockerel', [C, R], ['Christmas'], 'butter garlic lemon', 1], ['Roast rib of beef', [C, R], ['Christmas'], 'beef', 0],
+['Gluten-free Yorkshire puddings', [R], ['Any time'], 'cornflour eggs milk', 0], ['Roast potatoes in beef dripping', [R], ['Any time'], 'potatoes dripping', 0],
+['Roast parsnips and onions in goose fat', [R], ['Winter', 'Christmas'], 'parsnips onions', 0], ['Mashed potatoes', [W, R], ['Any time'], 'potatoes butter milk', 0],
+['Steamed vegetables', [W, R], ['Any time'], 'carrots beans cabbage broccoli', 4], ['Buttered petit pois with fresh mint', [W], ['Any time'], 'peas mint butter', 0],
+['Pigs in blankets', [C], ['Christmas'], '', 0], ['Stuffing', [C, R], ['Christmas'], 'apple onion butter', 0], ['Beef and cockerel gravy', [R], ['Christmas'], 'stock', 0]
+];
+const parts = [['Carrots, steamed', 'Steamed vegetables', 'carrots'], ['Green beans, steamed', 'Steamed vegetables', 'beans'], ['Sweetheart cabbage, steamed', 'Steamed vegetables', 'cabbage'], ['Broccoli, steamed', 'Steamed vegetables', 'broccoli'], ['Garlic, lemon and herb butter', 'Roast cockerel', 'butter garlic lemon']];
+const s = this.state, q = s.q.trim().toLowerCase();
+const filtering = q !== '' || s.meal !== 'All' || s.season !== 'All';
+const hit = (d) => (s.meal === 'All' || d[1].indexOf(s.meal) >= 0) && (s.season === 'All' || d[2].indexOf(s.season) >= 0)
+&& (q === '' || (d[0] + ' ' + d[3]).toLowerCase().indexOf(q) >= 0);
+const href = (n) => n === 'Roast cockerel' ? 'Dish.dc.html' : n === 'Steamed vegetables' ? 'Part.dc.html' : n === 'Trifle' ? 'Trifle.dc.html' : 'Main.dc.html';
+const row = (d, where) => ({ name: d[0], cats: d[1].join(', ') + ' · ' + d[2].join(', ') + (d[4] ? ' · ' + d[4] + (d[4] === 1 ? ' part' : ' parts') : '') + (where ? ' · in Christmas dinner, ' + where : ''), href: href(d[0]) });
+const hits = list.filter(hit);
+const puds = [['Trifle', [C], ['Christmas'], 'sponge jam pears sherry custard cream almonds', 0]].filter(hit);
+const courseDefs = [['Starter', [], 'Served at 12:00. What it was is not in the record yet.'], ['Main course', hits, 'No dish in this course matches.'], ['Puddings', puds, 'No dish in this course matches.']];
+const courses = courseDefs.map((c, i) => { const open = filtering ? c[1].length > 0 : !s.shut[i]; return {
+name: c[0], count: c[1].length ? c[1].length + (c[1].length === 1 ? ' dish' : ' dishes') + (i === 2 ? ' · others not recorded' : '') : (i === 0 ? 'Not recorded' : 'No match'),
+open: open, expanded: open ? 'true' : 'false',
+toggle: () => { const n = Object.assign({}, s.shut); n[i] = open; this.setState({ shut: n }); },
+dishes: c[1].map((d) => row(d, false)), none: c[1].length === 0, noneText: c[2] }; });
+const view = s.view;
+const partHits = parts.filter((p) => q === '' || (p[0] + ' ' + p[2]).toLowerCase().indexOf(q) >= 0);
+const flat = view === 'All parts' ? partHits.map((p) => ({ name: p[0], cats: 'Part of ' + p[1], href: p[1] === 'Roast cockerel' ? 'Dish.dc.html' : 'Part.dc.html' }))
+: hits.map((d) => row(d, 'main course')).concat(puds.map((d) => row(d, 'puddings'))).sort((a, b) => a.name.localeCompare(b.name));
+return {
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+view: seg('view', ['By menu', 'All dishes', 'All parts']),
+meal: seg('meal', ['All', R, W, C, 'Baking']),
+season: seg('season', ['All', 'Christmas', 'Winter', 'Summer', 'Any time']),
+byMenu: view === 'By menu', byFlat: view !== 'By menu' && flat.length > 0,
+menus: [{ name: 'Christmas dinner', label: 'MENU · 3 COURSES · LAST COOKED 25 DEC 2026', cats: 'Celebration · Christmas', courses: courses }],
+flat: flat, empty: view === 'By menu' ? false : flat.length === 0,
+shown: '1 menu, 3 courses, 12 dishes and 5 parts'
+};
+}
+}
+</script>
+</body>
+</html>
