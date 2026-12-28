@@ -30,6 +30,10 @@ export interface AlertTimings {
    */
   repeatAfterMinutes: number[];
   /**
+   * After a reading that is still short of the target, when to ask someone to check again if no more arrive.
+   */
+  recheckAfterMinutes: number;
+  /**
    * No reading for this long and a home cook behaves as away.
    */
   degradedAfterSeconds: number;

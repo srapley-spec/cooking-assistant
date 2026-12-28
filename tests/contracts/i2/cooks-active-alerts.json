@@ -27,18 +27,11 @@
             "at": "2027-01-03T12:16:00.000Z"
           },
           {
-            "alertId": "a-f4efc12d9fa7d6a2",
+            "alertId": "a-0403b02c79f215a1",
             "title": "Time to act",
-            "body": "The example roast has rested. Carve it. Take the example vegetables off the heat.",
-            "speak": "The example roast has rested. Carve it. Take the example vegetables off the heat.",
+            "body": "Take the example vegetables off the heat.",
+            "speak": "Take the example vegetables off the heat.",
             "at": "2027-01-03T12:26:00.000Z"
-          },
-          {
-            "alertId": "a-aa5b14c198fe35ed",
-            "title": "Time to act",
-            "body": "Bring everything to the table.",
-            "speak": "Bring everything to the table.",
-            "at": "2027-01-03T12:28:00.000Z"
           }
         ]
       }

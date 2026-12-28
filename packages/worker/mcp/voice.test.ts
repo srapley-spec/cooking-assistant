@@ -6,7 +6,7 @@ import { fakeGitHub } from '../test/github.ts';
 import { ask, assistantsPage, connect, openPage, RESOURCE, rpc, use } from '../test/voice.ts';
 
 beforeEach(async () => {
-  await fakeGitHub(undefined, assistantsPage);
+  (await fakeGitHub()).elsewhere = assistantsPage;
   await freshStore();
 });
 
@@ -48,6 +48,13 @@ test('a wrong code gives nothing, and counts towards the one shared limit', asyn
     body: { code: TEST_BINDINGS.HOUSEHOLD_CODE, name: 'Phone' },
   });
   expect(signInToo.status).toBe(429);
+});
+
+test.each(['shared', 'stranger', ''])('it is not let in as "%s"', async (person) => {
+  const { answer } = await openPage();
+  const refused = await answer({ person, code: TEST_BINDINGS.HOUSEHOLD_CODE });
+  expect(refused.status).toBe(403);
+  expect(refused.headers.get('location')).toBeNull();
 });
 
 test('saying no sends the person back with no access', async () => {

@@ -20,6 +20,8 @@ export interface Before {
   step?: LiveStep | null;
   /** The step's mark as it was, or null if it had none. */
   mark?: MarkRecord | null;
+  /** How much later marking it made the steps that waited for it, in milliseconds, by step id. */
+  pushedBy?: Record<string, number>;
   /** How far the schedule was moved. */
   movedMinutes?: number;
 }

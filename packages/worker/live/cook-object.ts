@@ -1,7 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
   CONTRACT_VERSION,
-  pendingAlerts,
   type Actor,
   type CookState,
   type DeviceAlerts,
@@ -11,11 +10,10 @@ import {
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nudgeHouse } from '../adapters/house.ts';
-import timings from '../config/alerts.json';
 import live from '../config/live.json';
 import type { Env } from '../env.ts';
 import { AlertLog } from './alert-log.ts';
-import { Announcer, deviceAlert } from './announcer.ts';
+import { Announcer, deviceAlerts } from './announcer.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { nextLook, speakerQueue } from './dispatch.ts';
@@ -31,7 +29,7 @@ import {
   type LiveRecord,
 } from './record.ts';
 import { RequestLimit } from './request-limit.ts';
-import { buildState } from './state.ts';
+import { buildState, type Stores } from './state.ts';
 import { isAfter, later, SECOND } from './time.ts';
 
 const RECORD = 'record';
@@ -41,18 +39,17 @@ const RECORD = 'record';
  * can never disagree about what happened. It survives restarts: nothing lives only in memory.
  */
 export class CookObject extends DurableObject<Env> {
-  readonly #readings: ReadingStore;
-  readonly #log: AlertLog;
+  readonly #stores: Stores;
   readonly #connections: Connections;
   readonly #announcer: Announcer;
   readonly #ingestLimit = new RequestLimit(live.ingest);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.#readings = new ReadingStore(ctx.storage.sql);
-    this.#log = new AlertLog(ctx.storage.sql);
+    const { sql } = ctx.storage;
+    this.#stores = { readings: new ReadingStore(sql), log: new AlertLog(sql) };
     this.#connections = new Connections(ctx);
-    this.#announcer = new Announcer(env, this.#log);
+    this.#announcer = new Announcer(env, this.#stores);
   }
 
   // --- What the API and the assistant call ---
@@ -141,25 +138,19 @@ export class CookObject extends DurableObject<Env> {
   history(): Promise<Outcome<CookHistory>> {
     return outcome(() => {
       const record = this.#record();
-      const announcements = this.#log.all();
+      const announcements = this.#stores.log.all();
       return { ...lastingPart(record), probes: this.#curves(record), announcements };
     });
   }
 
   alerts(): Promise<Outcome<DeviceAlerts>> {
-    return outcome(() => {
-      const { id, steps, marks } = this.#running();
-      const alerts = pendingAlerts(steps, marks, timings)
-        .filter(({ at }) => isAfter(at, now()))
-        .map((alert) => ({ ...deviceAlert({ ...alert, repeat: false }), at: alert.at }));
-      return { v: CONTRACT_VERSION, cook: id, alerts };
-    });
+    return outcome(() => deviceAlerts(this.#running(), this.#stores, now()));
   }
 
   deviceSpoke(alertId: string, device: string): Promise<Outcome<null>> {
     return outcome(async () => {
       const record = this.#running();
-      this.#log.add(alertId, 'device-spoke', now(), device);
+      this.#stores.log.add(alertId, 'device-spoke', now(), device);
       await this.#save(record);
       return null;
     });
@@ -168,7 +159,7 @@ export class CookObject extends DurableObject<Env> {
   /** The sentence the kitchen speaker should say now. The same answer until it is said or lapses. */
   nextToSpeak(): Promise<Outcome<{ id: string; text: string } | null>> {
     return outcome(() => {
-      const [next] = speakerQueue(this.#running(), this.#log, now());
+      const [next] = speakerQueue(this.#running(), this.#stores, now());
       return next ? { id: next.id, text: next.text } : null;
     });
   }
@@ -176,7 +167,7 @@ export class CookObject extends DurableObject<Env> {
   speakerSpoke(announcementId: string, by: string): Promise<Outcome<null>> {
     return outcome(async () => {
       const record = this.#running();
-      this.#log.add(announcementId, 'speaker-spoke', now(), by);
+      this.#stores.log.add(announcementId, 'speaker-spoke', now(), by);
       await this.#save(record);
       return null;
     });
@@ -200,8 +191,8 @@ export class CookObject extends DurableObject<Env> {
     });
   }
 
-  signOut(deviceId: string) {
-    this.#connections.closeDevice(deviceId);
+  async signOut(deviceId: string) {
+    await this.#connections.closeDevice(deviceId);
   }
 
   // --- What the platform calls ---
@@ -244,16 +235,16 @@ export class CookObject extends DurableObject<Env> {
   }
 
   #state(record: LiveRecord): CookState {
-    return buildState(record, { readings: this.#readings, log: this.#log }, now());
+    return buildState(record, this.#stores, now());
   }
 
   #curves(record: Pick<LiveRecord, 'steps' | 'marks'>): ProbeCurve[] {
-    return probeCurves(record, this.#readings.thinned.bind(this.#readings), now());
+    return probeCurves(record, this.#stores.readings.thinned.bind(this.#stores.readings), now());
   }
 
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
-    this.#readings.add(readings);
-    const curves = this.#readings.curve.bind(this.#readings);
+    this.#stores.readings.add(readings);
+    const curves = this.#stores.readings.curve.bind(this.#stores.readings);
     return { ...record, steps: noticeTargets(record.steps, record.marks, curves, now()) };
   }
 
@@ -287,7 +278,7 @@ export class CookObject extends DurableObject<Env> {
 
   async #schedule(record: LiveRecord, retry = false) {
     const watching = this.#connections.watching;
-    const next = nextLook(record, { watching, retry, now: now() });
+    const next = nextLook(record, this.#stores, { watching, retry, now: now() });
     if (next) await this.ctx.storage.setAlarm(Date.parse(next));
     else await this.ctx.storage.deleteAlarm();
   }

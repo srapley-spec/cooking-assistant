@@ -10,7 +10,8 @@ let token: string;
 let client: Client;
 let github: FakeGitHub;
 beforeEach(async () => {
-  github = await fakeGitHub(undefined, assistantsPage);
+  github = await fakeGitHub();
+  github.elsewhere = assistantsPage;
   await freshStore();
   token = await connect();
   client = await startCook('away');
