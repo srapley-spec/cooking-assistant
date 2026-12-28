@@ -1,0 +1,119 @@
+{
+  "v": 1,
+  "id": "example-steamed-carrots",
+  "name": "Example steamed carrots",
+  "summary": "Invented. A part with a doneness choice split across people, and a second independent choice.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "equipment": [
+    "steamer"
+  ],
+  "choices": [
+    {
+      "id": "doneness",
+      "label": "How cooked",
+      "split": true,
+      "kind": "vegetable-doneness",
+      "options": [
+        {
+          "id": "crunchy",
+          "label": "Crunchy"
+        },
+        {
+          "id": "soft",
+          "label": "Soft"
+        }
+      ]
+    },
+    {
+      "id": "glaze",
+      "label": "Glaze",
+      "split": false,
+      "options": [
+        {
+          "id": "plain",
+          "label": "Plain"
+        },
+        {
+          "id": "honey",
+          "label": "Honey"
+        }
+      ]
+    }
+  ],
+  "ingredients": [
+    {
+      "id": "carrots",
+      "item": "carrots",
+      "quantity": 600,
+      "unit": "g"
+    },
+    {
+      "id": "honey",
+      "item": "honey",
+      "quantity": 1,
+      "unit": "tbsp",
+      "when": {
+        "glaze": "honey"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "cut",
+      "text": "Peel and cut the carrots into batons.",
+      "kind": "action",
+      "activeMinutes": 8,
+      "uses": [
+        "carrots"
+      ]
+    },
+    {
+      "id": "steam",
+      "text": "Steam the carrots.",
+      "kind": "fixed",
+      "minutes": 10,
+      "equipment": "steamer",
+      "when": {
+        "doneness": "crunchy"
+      },
+      "endText": "Take the crunchy carrots out of the steamer.",
+      "after": [
+        "cut"
+      ]
+    },
+    {
+      "id": "steam-soft",
+      "text": "Keep steaming the soft portion.",
+      "kind": "fixed",
+      "minutes": 17,
+      "equipment": "steamer",
+      "after": [
+        "cut"
+      ],
+      "when": {
+        "doneness": "soft"
+      },
+      "endText": "Take the soft carrots out of the steamer."
+    },
+    {
+      "id": "glaze",
+      "text": "Toss in honey.",
+      "kind": "action",
+      "activeMinutes": 2,
+      "when": {
+        "glaze": "honey"
+      },
+      "uses": [
+        "honey"
+      ],
+      "after": [
+        "steam",
+        "steam-soft"
+      ]
+    }
+  ]
+}

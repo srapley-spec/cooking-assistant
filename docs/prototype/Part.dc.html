@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dish made of parts: steamed vegetables</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 2500px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Main.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to the menu</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH · 4 PARTS</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Steamed vegetables</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Soft for five, crunchier for four. Each vegetable is its own part with its own timing, so it can be perfected and used again.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">WHERE THIS SITS</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; gap: 8px; padding-left: 0px"><span style="flex: none; width: 64px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU</span><span style="font-size: 15px; line-height: 22px; font-weight: 400; background: transparent; border-radius: 8px; padding: 2px 6px">Christmas dinner</span></div><div style="display: flex; align-items: center; gap: 8px; padding-left: 16px"><span style="flex: none; width: 64px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">COURSE</span><span style="font-size: 15px; line-height: 22px; font-weight: 400; background: transparent; border-radius: 8px; padding: 2px 6px">Main course</span></div><div style="display: flex; align-items: center; gap: 8px; padding-left: 32px"><span style="flex: none; width: 64px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH</span><span style="font-size: 15px; line-height: 22px; font-weight: 600; background: #FBEDE5; border-radius: 8px; padding: 2px 6px">Steamed vegetables</span></div><div style="display: flex; align-items: center; gap: 8px; padding-left: 48px"><span style="flex: none; width: 64px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">PARTS</span><span style="font-size: 15px; line-height: 22px; font-weight: 400; background: transparent; border-radius: 8px; padding: 2px 6px">Carrots, green beans, cabbage, broccoli</span></div></div>
+</div>
+
+<div style="display: flex; gap: 12px">
+<sc-for list="{{hearts}}" as="h" hint-placeholder-count="2">
+<button aria-pressed="{{h.pressed}}" onClick="{{h.toggle}}" style="flex: 1; height: 44px; border-radius: 999px; border: 1px solid #8A7F70; background: {{h.bg}}; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{h.fill}}" stroke="{{h.stroke}}" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5 4.2 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.8.8.8-.8a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z"/></svg><span>{{h.label}}</span></button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Parts</h2><div style="font-size: 13px; line-height: 18px; color: #5C5346">4</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Carrots, steamed</div>
+<div style="flex: none; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 3px 6px">Large steamer</div>
+</div>
+<div style="font-size: 15px; line-height: 22px">Peel and slice into rounds.</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">IN</div><div style="font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">15:20</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">CRUNCHY</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">10 min</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">SOFT</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">17 min</div></div>
+</div>
+<div style="align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 4px 8px">~ Planned. The time it came off was not recorded.</div>
+<a href="Live.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Cook only this part</a>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Green beans, steamed</div>
+<div style="flex: none; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 3px 6px">Small steamer</div>
+</div>
+<div style="font-size: 15px; line-height: 22px">Remove the ends and chop into suitable lengths.</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">IN</div><div style="font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">15:25</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">CRUNCHY</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">5 min</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">SOFT</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">12 min</div></div>
+</div>
+<div style="align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 4px 8px">~ Planned. The time it came off was not recorded.</div>
+<a href="Live.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Cook only this part</a>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Sweetheart cabbage, steamed</div>
+<div style="flex: none; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 3px 6px">Both steamers</div>
+</div>
+<div style="font-size: 15px; line-height: 22px">Remove damaged outer leaves, quarter lengthways, remove the core and slice into strips.</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">IN</div><div style="font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">15:27</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">CRUNCHY</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">5 min</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">SOFT</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">10 min</div></div>
+</div>
+<div style="align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 4px 8px">~ Planned. The time it came off was not recorded.</div>
+<a href="Live.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Cook only this part</a>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Broccoli, steamed</div>
+<div style="flex: none; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 3px 6px">Small steamer</div>
+</div>
+<div style="font-size: 15px; line-height: 22px">Separate into evenly sized florets.</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">IN</div><div style="font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">15:27</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">CRUNCHY</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">5 min</div></div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 8px"><div style="font-size: 12px; line-height: 16px; font-weight: 600; color: #5C5346">SOFT</div><div style="font-size: 17px; line-height: 24px; font-weight: 600">10 min</div></div>
+</div>
+<div style="align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 4px 8px">~ Planned. The time it came off was not recorded.</div>
+<a href="Live.dc.html" style="height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Cook only this part</a>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Times are from the schedule agreed on the day: crunchy portions out first, soft portions at 15:37.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Used in</h2>
+</div>
+<a href="Main.dc.html" style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: #1F1A14">
+<span style="font-size: 17px; line-height: 24px; font-weight: 600">Christmas dinner</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Main course · cooked 25 December 2026</span>
+</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Improve the carrots here and every dish and menu that uses them gets the better version. Feedback can be given on a part, a dish, a course or the whole meal, and is kept at that level.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="Live.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Cook the whole dish</a>
+<a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Add this dish to another menu</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2500}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { heart: {} }; }
+renderVals() {
+const hearts = ['Sam', 'Laura'].map((n) => { const on = !!(this.state.heart || {})[n]; return {
+label: on ? n + ' loves this' : n, pressed: on ? 'true' : 'false', bg: on ? '#FBEDE5' : '#FFFFFF', fill: on ? '#B4411C' : 'none', stroke: on ? '#B4411C' : '#5C5346',
+toggle: () => { const h = Object.assign({}, this.state.heart); h[n] = !on; this.setState({ heart: h }); } }; });
+return { hearts: hearts };
+}
+}
+</script>
+</body>
+</html>

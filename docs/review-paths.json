@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "note": "Paths that need an independent review (development rules 9.1 and 9.5) before merge. Proposed; extend as the code takes shape.",
+  "paths": [
+    "packages/worker/auth/**",
+    "packages/worker/store/**",
+    "packages/worker/assistant/**",
+    "packages/worker/mcp/**",
+    "packages/worker/live/**",
+    "packages/worker/api/ingest*",
+    "packages/worker/api/speak*",
+    "packages/worker/api/private*",
+    "packages/worker/adapters/**",
+    "packages/site/src/platform/**",
+    "app/**",
+    "schemas/**",
+    "tests/contracts/**",
+    ".github/workflows/**"
+  ]
+}

@@ -1,0 +1,287 @@
+# Cooking assistant: build spec
+
+Version 1, 28 Dec 2026. Status: design complete enough to start building; nothing is built.
+
+**This is the document to build from.** It states the current design only. `docs/design-history.md` is the history of how each decision was reached, with Sam's words; where the two differ, this file wins. Decision numbers in brackets (D41) point into that history.
+
+Every statement here is one of three kinds:
+
+- **Decided**: Sam said it or signed it off.
+- **Proposed**: written by Claude to make the design buildable, not yet reviewed by Sam. Build to it, but treat it as changeable and say so in the pull request.
+- **Unverified**: depends on a device or service behaving a certain way that nobody has tested. Section 13 lists the tests.
+
+Unless marked, a statement is Decided.
+
+## 1. What it is
+
+A recipe app for Sam and Laura. It collects recipes from any source into one format, plans a meal of several dishes as one timeline worked back from the time they want to eat, runs the cook with timers and live probe temperatures, and feeds what was learned into the next time.
+
+It runs on iPhone, iPad and an Apple HomeView in the kitchen. On iPhone and iPad it is a native Swift app that is a thin frame around web screens (D57). On the HomeView, and anywhere else, it is the same screens in a browser.
+
+The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`), which is also the test case for every feature.
+
+## 2. Rules that cannot be broken
+
+1. **The repo is public.** Never commit: the kitchen equipment list, any person's preferences or dietary needs, the name of any child, photos of people, a plan for a future meal, a cook in progress, or any secret (D26, D40, D47).
+2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
+3. **The app never controls an oven or any other appliance.** It reads; it does not act (D27).
+4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
+5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). The one exception is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
+6. **Food-safety temperatures and all arithmetic come from the app and the recipe data, never from an AI** (D30).
+7. **Recipes are stored rewritten in our own words with a link to the source.** The original text is not stored (D5).
+8. **Photos are of food only.** The add-photo step says so.
+9. **Code structure** (D35): split into modules by job; nothing in one large file; no logic in screens; nothing hard coded. Recipe names, equipment names, categories, alert timings and list names are data. Core logic is written once and shared by the app, the Worker and the assistant's tools. The pipeline enforces a file-size limit and fails on recipe or equipment names in code.
+10. **Development rules** are in `docs/development-rules.md`.
+
+## 3. People and devices
+
+- **Sam and Laura.** Either can do everything.
+- **iPhone and iPad have the same functionality** (D45). Nothing is phone-only or iPad-only. Layout follows screen width: one column on a phone; on an iPad a sidebar for navigation, then a list on the left and the detail on the right.
+- **Expected use** (not a restriction): choosing and voice on the phone; the iPad on a stand as the kitchen display. The iPad matters most for complex meals.
+- **On iPhone and iPad the app is a native Swift app that is a thin frame around the web screens** (D57). The frame adds what a web page cannot do reliably: notifications on a locked phone, speech in the background, writing to Reminders, keeping the screen awake. It is released through TestFlight. Screens change by merging to the repo, with no new app build.
+- **HomeView** shows only the current step and the next step (D46). It opens the site in Safari; there is no way to install an app on it. Unverified: its screen size, and whether its Safari keeps a page updating.
+
+## 4. What it does
+
+### 4.1 Structure: menu, course, dish, part (D39)
+
+A menu has ordered courses. A course has ordered dishes. A dish can be made of parts. Dishes and parts are the same thing underneath: a **recipe**, the one reusable unit. A part is simply a recipe that another recipe lists. Everything above a recipe refers to it by id and never copies it.
+
+The interface always shows a menu as the parent of its courses and dishes, never as a peer in a flat list.
+
+### 4.2 The flow for a meal (D37, D42)
+
+Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tapped in any order. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
+
+| Step | What happens |
+|---|---|
+| **Choose** | Open a menu. See last time's feedback first. Choose: at home or somewhere else, who is coming, which dishes in which courses, the eat-at time. |
+| **Adjust** | Type a change for this occasion to the assistant card. It returns proposals as before and after, each with a reason, to accept or reject. Master recipes are not changed. |
+| **Plan** | One merged timeline for every dish, worked back from the eat-at time. Each row has a time, the appliance, and a status: not started, due now, under way, done, time passed and not confirmed, skipped. A row opens to show what is needed and the method, and can be marked done or skipped. Rows changed by an adjustment are marked. "Running late" moves every later row. |
+| **Shop** | One merged list from the plan. Untick what you have. Send the rest to the Reminders list named "Shopping", one reminder per item with its quantity (D33). The app writes them directly; there is no Shortcut to install. |
+| **Cook** | One screen for everything going on (D43): every timer for every dish in time order, both ovens, all probes with a plot and a forecast. Things with no probe (vegetables) appear as timers. Each timer opens its steps in place. |
+| **Debrief** | A heart each, a one-line note, food photos. Then talk it over with the assistant, typed or by voice. It saves what was said against the cook and proposes recipe changes as before and after. Accepted changes are saved to the master recipe with the reason (D33). |
+
+### 4.3 Home and Recipes (D38, D44)
+
+**Home** stays the same length however many recipes exist: search; one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); add a recipe; "Up next" (planned meals soonest first, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
+
+**Recipes** is the full list: menus with courses and dishes nested, or all dishes, or all parts; search by name or ingredient; filter by type of meal and time of year.
+
+Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
+
+### 4.4 Adding a recipe (D31, D41)
+
+From Home: paste a link, add a photo, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+
+### 4.5 People and how they like things (D40)
+
+People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.
+
+**Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
+
+Proposed: all of this is private, stored behind the Worker, never in the repo.
+
+### 4.6 The kitchen (D21, D26)
+
+A list of equipment: each piece with its model, settings, the short name used on timelines, and notes on how it behaves. The planner uses it to spot two things needing one oven. The assistant reads it to adapt a recipe written for other equipment. Stored behind the Worker, never committed.
+
+### 4.7 Timers and alerts (D16, D17, D19, D28)
+
+Every timed action is a timer that says what to do and where when it ends ("Take the rare joint out of the small oven"). Each shows the clock time it ends. Three kinds: fixed duration, probe target (forecast, moves as readings arrive), rest or hold. All are tied to the eat-at time.
+
+When a timer ends:
+
+1. Each phone and iPad shows a notification with the instruction in its text. Timers with a known end are scheduled on the device itself, so they fire without signal; anything unpredictable, such as a probe reaching target, is pushed by the Worker.
+2. Any device with a cook active speaks the instruction, locked or not, and reports to the Worker that it spoke.
+3. At home only: if no device reports having spoken within 10 seconds, the kitchen speaker says it once, over the music (section 8).
+4. A timer nobody confirms is chased: the app asks, the speaker repeats at 2 and 5 minutes then stops, and the assistant is told about unconfirmed steps first in every answer (D24).
+
+Speaker rules: kitchen speaker only; action timers only; timers within 30 seconds of each other are merged into one announcement; a per-cook off switch; every announcement logged so the timings can be tuned. All of these numbers are configuration data.
+
+### 4.8 Live data (D14, D15, D27)
+
+Four numbered wireless probes and both ovens report to Home Assistant, which pushes readings to the Worker during a cook. Each probe is plotted under the name of what it is in, with its target as a line, last time's curve behind it, and a forecast of when it reaches target. The app compares each oven with what the current step calls for and says when they differ. Readings and the real time of each step are saved into the cook record automatically.
+
+### 4.9 Away mode (D29)
+
+Starting a cook asks "Home" or "Somewhere else". Somewhere else: a generic kitchen (one ordinary oven, no steam); probe timers become "check the temperature" prompts where the reading is typed in; no oven checks; phone alerts only; nothing is sent to the house; a loaded cook keeps working on patchy signal; the cook record is marked away. A home cook that loses house data for two minutes drops to the same behaviour and says so.
+
+### 4.10 The two assistants (D41, D24)
+
+- **In the app, for text.** Adjusting a meal, adding a recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
+- **By voice, while cooking.** Sam's or Laura's own Claude or ChatGPT app in voice mode, connected to the Worker's MCP server (section 7). Reached through one hand-off card that always says: where you are going, what the assistant already has, what you come back to (D36). Anything it changed stays marked until confirmed.
+
+Every step can be completed without either assistant. With no assistant, the app builds a mechanical timeline and flags clashes.
+
+### 4.11 Not in version 1
+
+Camera use while cooking, an AI changing anything without confirmation, a built-in voice assistant, meal planning across days, controlling appliances, native SwiftUI screens (the frame is native; the screens are web until one needs to be otherwise).
+
+## 5. Architecture
+
+| Part | What | Where |
+|---|---|---|
+| **Site** | Static pages, built with Vite and Preact. No sign-in to read recipes. All the screens. | Served by the Worker as static files, so screens and API share one origin (D60). Deployed from `main` |
+| **App** | A Swift frame around the site for iPhone and iPad, with a small versioned bridge for notifications, speech, Reminders and keep-awake (`interfaces.md` section 13). No screens or recipe logic of its own. | `app/` in this repo; TestFlight |
+| **Worker** | Everything live or private: the cook state, timers, notifications, the private store (kitchen, people), the in-app assistant, the MCP server, plans, and commits of confirmed data. | Cloudflare Worker, with a Durable Object per cook holding WebSocket connections (Proposed) and D1 for the private store (Proposed) |
+| **Data** | Recipes, menus and finished cook records as JSON files. Plans and live cooks are private, in the Worker's store (D47). | A separate public data repository, committed by the Worker (D61). This repo holds code, schemas and docs only |
+| **Home Assistant** | Pushes probe and oven readings out; speaks on the kitchen speaker when nudged. | Sam's house. Its automations live in the Home Assistant repos under their own rules, not here. |
+| **Model API** | Called only by the Worker, with a key only the Worker holds and a monthly spending cap. | Provider and cap not yet chosen (section 14) |
+
+Built so the Worker's job could move to a machine in the house later (D25): keep Cloudflare-specific code behind a thin adapter (Proposed).
+
+Built so a screen can become native later (Proposed): every calculation in the core library is also offered by the Worker as a request (`GET /plans/:id/timeline` and the like), so a SwiftUI screen need not reimplement it. The site must remain for the HomeView, which runs no third-party apps.
+
+Each recipe also gets a generated plain HTML page with schema.org Recipe markup, and a plain-text copy, so HomeView's cooking mode and any assistant can read it from a link.
+
+### Who can do what (Proposed, needs security review under rule 9.1)
+
+The full design is in `docs/interfaces.md` section 2.
+
+| Action | Who |
+|---|---|
+| Read recipes, menus, finished cook records | Anyone |
+| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). |
+| The voice connector | Its own sign-in, one per person, approved with the household code. It can read and change the live cook and save drafts and proposals. It cannot confirm a draft, delete anything, read a secret, or reach Home Assistant. |
+| Home Assistant | A separate secret held in Home Assistant, valid for exactly four requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken. |
+
+## 6. Data
+
+### 6.1 Files in the data repository (D61)
+
+| Path | What |
+|---|---|
+| `recipes/<id>.json` | One recipe. Schema: `schemas/recipe.schema.json`. Real example: `recipes/trifle.json`. Invented examples that use every field (a probe roast, a part, a dish of parts with a split choice, a batch bake; between them they use the fields the planner depends on, not every optional field): `tests/fixtures/recipes/`. |
+| `menus/<id>.json` | A menu: `id`, `name`, `typeOfMeal[]`, `timeOfYear[]`, `courses[]`, each `{ name, order, dishes: [recipeId] }`. |
+| A plan (private store, not a file in the repo; D47) | One occasion: `menu`, `date`, a serve time per course, `kitchen` (`home` or `away`), `included` (recipe ids), `people` (a number), `choices` (the option chosen, or head counts per option for a split choice; numbers only, never names), `adaptations[]` (each an override: recipe id, path, value, reason), `extraRows[]`, `pins` (recipe id to commit). How a plan becomes a timeline is in `docs/timeline.md`. |
+| `cooks/<id>.json` | What happened: `plan`, `pins`, `away`, `steps[]` with real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts`. |
+| `config/categories.json` | The two editable lists. |
+| `config/alerts.json` | Every alert timing in section 4.7. |
+
+Only the recipe has a schema file so far. Menus, plans and cooks need schemas written before they are built (Proposed shapes above). A plan has a schema even though it is not stored in the repo.
+
+### 6.2 Rules that make reuse work
+
+- **References, never copies.** Improving the carrots changes one file; every dish and menu using them gets it.
+- **"Used in" is computed** from an index built at publish time, never stored.
+- **Adaptations are overrides.** A plan records "in this meal, recipe X, step 3 target is 45, not 48". The master is untouched unless the change is folded back after the debrief.
+- **A cook pins versions.** It names the commit of each recipe it used, so an old record still describes the recipe as it was.
+- **Feedback has a target**: the menu, a course, a recipe, or one step.
+- **A part exists only where it has its own timing or would be reused.** Carrots, yes. Salt, no.
+- **The app refuses a recipe that contains itself**, directly or through another.
+- **A course is not reusable by itself.** Reusing one means copying its list of references.
+
+### 6.3 Private store (behind the Worker, never committed)
+
+- `kitchen`: equipment list.
+- `people`, `groups`, `preferences` (person or group, kind of food or recipe id, option, where it came from), `needs`.
+- `drafts` and `proposals` awaiting confirmation.
+- `plans`: every plan, before and after its meal (D47).
+- Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
+- `devices`: signed-in devices, for revoking.
+
+## 7. Interfaces (all Proposed)
+
+The full contracts, with payloads, for every internal and external boundary are in `docs/interfaces.md`. In outline:
+
+- **Core library** (`packages/core/`): pure functions shared by the site, the Worker and the assistant's tools. No network, clock or storage.
+- **Site to Worker**: HTTP under `/api/v1`, plus a WebSocket for the live cook.
+- **Voice assistant to Worker**: a remote MCP server with tools to read and change the live cook and to save drafts and proposals. No tool confirms, deletes or reaches the house.
+- **Home Assistant to Worker**: readings pushed in, with their own secret.
+- **Worker to Home Assistant**: one empty webhook call; Home Assistant then fetches the sentence to say.
+- **Worker to the model API, to GitHub, and to phones through Apple's push service.**
+- **Web screens to the Swift frame**: a small versioned bridge for notifications, speech, Reminders and keep-awake.
+- **Recipe pages** with schema.org markup, and plain text.
+- **Data files**, each with a JSON Schema.
+
+## 8. Home Assistant (outside this repo)
+
+- **Out:** during a cook, an automation posts each probe and oven reading to `POST /ingest/readings`, and at least once a minute while a cook is active so the Worker can tell silence from a fault.
+- **In:** the Worker calls one Home Assistant Cloud webhook with an empty body, when a home cook starts or ends and when there is something to say. The automation then asks the Worker what is going on (`GET /ingest/status`, `GET /speak/next`) and says the returned sentence on the kitchen speaker using its announce feature. Unverified: that Sam's subscription provides this webhook.
+- Not yet in place when this was written: a local integration that reads the probes into Home Assistant. It must be installed first.
+
+## 9. Screens
+
+The prototype is the reference for layout and wording: `docs/prototype/` (source) and the live version linked from its README. None of its code is reused.
+
+| Screen | Prototype file | Notes |
+|---|---|---|
+| Home | `Home.dc.html`, iPad `PadHome.dc.html` | |
+| Recipes | `Library.dc.html`, iPad `PadHome.dc.html` (Recipes tab) | |
+| Menu, choose | `Main.dc.html` | |
+| Adjust | `Adjust.dc.html` | |
+| Plan | `Timeline.dc.html` | |
+| Shop | `Shop.dc.html` | |
+| Cook | `Live.dc.html`, iPad `Pad.dc.html`, HomeView `HomeView.dc.html` | On iPad, plan and cook are one screen. |
+| Debrief | `After.dc.html` | |
+| Dish | `Dish.dc.html`, `Trifle.dc.html` | |
+| Dish made of parts | `Part.dc.html` | |
+| Kitchen, People | Not in the repo | Private. Live prototype only. |
+
+Not designed: iPad layouts for People, Kitchen, Menu, Adjust, Plan (before a cook), Shopping, Debrief and Add a recipe. Apply the list-and-detail rule. Portrait iPad is not designed.
+
+## 10. Look
+
+Tokens: `docs/design-system/tokens.json` (colour for light and dark, type, spacing, radii). Generate CSS variables from this file; do not copy values into components. The prototype uses the light values directly.
+
+Principles: warm paper ground so a kitchen screen never glares; one accent colour for the primary action and the "now" marker; serif for titles, system sans for everything else; touch targets at least 44px, and at least 64px on cook screens for wet or floury hands; status is never shown by colour alone.
+
+Patterns to build as shared components: step row with status, timer row with steps, probe tile, temperature plot, assistant card, hand-off card, proposal (before and after, with reason, accept and reject), carry-on card, menu with nested courses and dishes, appliance tag, "not recorded" flag.
+
+## 11. Repo layout and toolchain (Proposed)
+
+```
+packages/core/      pure logic, shared; imports nothing from the other two
+packages/site/      src/components/ (shared pieces), src/screens/ (one folder each, layout only), src/styles/ (generated from the tokens)
+packages/worker/    api/, live/, mcp/, store/, assistant/, adapters/
+app/                the Swift frame: one web view, the bridge, permissions; no screens
+schemas/            JSON Schemas
+tests/              fixtures are invented; tests never read the data folders
+docs/               spec.md, design-history.md, timeline.md, stories/, prototype/, design-system/
+```
+
+TypeScript for the site, Worker and core; Swift for the frame; Vite and Preact for the site; Cloudflare Workers with Wrangler; Vitest and Playwright for tests; npm workspaces. The full list, the reasons, the workflows and what merging to `main` deploys are in `docs/stories/pipeline.md`.
+
+Offline (Proposed): the site registers a service worker that keeps the app's own files and the recipes of the cook in progress. A loaded cook keeps counting its timers and showing its steps without signal; marks made offline are queued and sent on reconnect, and the Worker's order wins if two devices disagree. Notifications and the speaker need the network.
+
+## 12. Build order
+
+Sam, 28 Dec 2026: build the whole design in one go, then show Laura. The order, with device risks first, is in `docs/stories/slice-1.md`:
+
+- **A.** The pipeline.
+- **B.** The parts that might not work on real devices, each as small as lets its device test run: a recipe page, the live connection and sign-in, the current-and-next page, the Swift frame and its bridge, one timer notified and spoken, the Reminders hand-over, the voice connector, the house endpoints.
+- **C.** Everything else: schemas, the timeline, the screens, the assistant, shopping, house integration, people, debrief, voice tools, the Christmas data.
+
+The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
+
+## 13. Unverified, and the test for each
+
+| # | Question | If the answer is no |
+|---|---|---|
+| T1 | Does HomeView's Safari keep a page updating, and what is its screen size? Does recipe markup trigger its cooking mode? | HomeView shows a page that reloads on a timer, or falls back to the built-in cooking mode. |
+| T2 | Does the app speak a timer with the phone locked, throughout a cook of several hours? | The notification, with its sound, and the kitchen speaker carry it; speech only while the app is open. |
+| T3 | Do local and pushed notifications arrive on time on a locked phone and iPad? | Expected to work. If pushed ones lag, lean on local scheduling and the speaker. |
+| T4 | Does the app add a 39-line list to Reminders, in order, with quantities? | Expected to work. Otherwise the list is copied as text. |
+| T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |
+| T6 | Do the probes reach Home Assistant, and is Bluetooth range from the kitchen enough? | A Bluetooth proxy near the kitchen. |
+| T7 | Is the Home Assistant Cloud webhook available on Sam's subscription? | No speaker fallback until another content-free route is found. |
+| T8 | How long does a committed recipe take to appear on the site? | Show confirmed data from the Worker until the site catches up. |
+| T9 | Can the app open Claude or ChatGPT with a request already written, for starting a voice conversation about the cook? | The app shows the sentence to say or paste. |
+| T10 | Does one announcement on the kitchen speaker work over music at a set volume, and is the delay tolerable? | Tune `config/alerts.json`, or drop the speaker fallback. |
+
+## 14. Open items
+
+Needed from Sam before the part that uses them:
+
+- Model provider, API key and monthly cap for the in-app assistant. Until then it returns a fixed example reply behind the same interface.
+- Confirmation that preferences and needs are private (built that way meanwhile).
+- Sam's view on the proposed toolchain and on building device risks first.
+- Kitchen details the planner needs: shelf and tray capacity per oven, hob burner count, tin sizes.
+
+Not recorded, and marked as gaps in the data rather than guessed:
+
+- Christmas 2026: the starter, the puddings other than the trifle, and five details of the trifle (listed in `recipes/trifle.json`). Laura will supply these. Do not ask Sam again.
+- Christmas 2026: the gaps listed in `docs/christmas-dinner-2026.md`.
+
+Small choices left open: one heart each or one shared; the starting contents of the two category lists.

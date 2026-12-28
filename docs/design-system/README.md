@@ -1,0 +1,89 @@
+# Design system: Cartref Recipes
+
+The look and the reusable pieces. `tokens.json` in this folder is the source of every value; generate CSS variables from it and never copy a value into a component. The prototype in `docs/prototype/` shows every pattern in use (it uses the light values directly).
+
+Status: the tokens were made on 28 Dec 2026 and Sam has reviewed the prototype built from them. The component list below was written from the prototype by Claude and has not been reviewed as a list. No built components exist.
+
+## Principles
+
+1. **A kitchen screen, read at arm's length with busy hands.** Large type on cook screens, big targets, nothing that needs precision.
+2. **Warm paper, one accent.** The ground is warm so the screen never glares. `ember` is the only accent: the primary action on a screen and the "now" marker.
+3. **Colour is never the only signal.** Every status has words or a mark with it: "✓ Done", "planned", "! Time passed, not confirmed".
+4. **Honest about what is known.** Anything planned but not confirmed, or not recorded, says so. Nothing is guessed.
+5. **Food safety has its own colour**, used for nothing else.
+6. **Light and dark** both ship. Every token has both values.
+
+## Colour
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `paper` | #FAF6EF | #171411 | Page ground |
+| `surface` | #FFFFFF | #221D18 | Cards, sheets, the current step |
+| `surface-sunken` | #F1EBE0 | #100E0C | Tags, wells, done steps |
+| `ink` | #1F1A14 | #F4EEE5 | All primary text |
+| `ink-muted` | #5C5346 | #B5AA9B | Secondary text, units, captions |
+| `line` | #E3DACB | #3A322A | Hairline dividers only, never a control's edge |
+| `line-strong` | #8A7F70 | #7D7264 | Control borders and the focus ring |
+| `ember` / `on-ember` | #B4411C / #FFFFFF | #E8754A / #1F1206 | The accent, and text on it |
+| `ember-tint` | #FBEDE5 | #3B2217 | The "now" row, the running timer |
+| `herb` / `herb-tint` | #2E6A4C / #DDEDE3 | #7FC29B / #1C3327 | Confirmed and done, always with a word or tick |
+| `saffron` / `saffron-tint` | #8A5A00 / #F6E9C8 | #E3B341 / #3A2E10 | Planned but never confirmed, always with "planned" or a tilde |
+| `safety` / `safety-tint` | #A3261E / #F7DEDA | #F08A80 / #3D1A17 | Food safety only |
+| `plot-1`, `plot-2` | #B4411C, #2B6CB0 | #E8754A, #5B9BE6 | Temperature plot lines, always with a legend |
+
+Text contrast must be at least 4.5 to 1, and control borders 3 to 1, in both themes. Test it from the tokens.
+
+## Type
+
+Serif (`ui-serif, "New York", "Iowan Old Style", Georgia, serif`) for titles. System sans for everything else. No web fonts.
+
+| Style | Size / line | Weight | Use |
+|---|---|---|---|
+| `display` | 34 / 38 | 700 | Screen title |
+| `title` | 24 / 30 | 600 | Section and card titles |
+| `body`, `body-strong` | 17 / 26 | 400, 600 | Reading text |
+| `caption` | 13 / 18 | 500 | Secondary lines |
+| `label` | 12 / 16 | 600 | Small capitals labels, letter-spaced |
+| `step` | 28 / 36 | 500 | A method step on a cook screen |
+| `step-large` | 40 / 50 | 500 | The current step on HomeView and iPad |
+| `clock` | 22 / 26 | 600 | Times on a timeline, tabular figures |
+| `readout` | 48 / 52 | 700 | A probe temperature, tabular figures |
+
+## Space, radius, targets
+
+Spacing steps: 4, 8, 12, 16, 24, 32, 48. Screen edge is 16 on a phone and 24 on iPad and HomeView. Radius: 8 for flags and tags, 12 for buttons and inputs, 20 for cards, pill for chips and toggles. Smallest target 44px anywhere, 64px on cook screens.
+
+## Layout
+
+- **Phone**: one column, maximum width 430, the step row (Choose, Adjust, Plan, Shop, Cook) on every meal screen, a bottom bar for Home, Recipes, Kitchen, People.
+- **iPad** (landscape 1194 by 834 drawn; portrait not designed): a sidebar for navigation, then list on the left and detail on the right. During a cook: three columns, the whole meal, the selected step, live data.
+- **HomeView** (size assumed 1024 by 640): two cards, the current step and the next step.
+- One set of components. Layout changes with width; function does not.
+
+## Components
+
+Each is built once in `packages/site/src/components/` and used everywhere. "See" names the prototype file that shows it.
+
+| Component | What it is | States | See |
+|---|---|---|---|
+| Step row | Time, text, appliance tag, status flag; opens to what is needed and the method; Mark as done, Skip | not started, due now, under way, done, time passed and not confirmed, skipped; changed-for-this-meal mark | `Timeline.dc.html`, `Pad.dc.html` |
+| Timer row | Clock time, how long away, the instruction, its source (clock or probe); opens its steps in place | next (ember bar and tint), later, forecast (tilde before the time) | `Live.dc.html` |
+| Probe tile | Label, readout, one line of what it means | in the oven with forecast, out and resting, stale, below the safe line | `Live.dc.html` |
+| Temperature plot | One line per probe, target lines, "now" marker, dashed forecast, last time's curve behind | | `Live.dc.html` |
+| Oven line | Name, reported setting, whether it matches the step | matches, differs, not reporting | `Pad.dc.html` |
+| Assistant card | Label "Assistant · in this app", a text box, Send, the reply as proposals, "Ask something else" | idle, waiting, reply, error, cap reached | `Adjust.dc.html`, `Home.dc.html` |
+| Hand-off card | Dark card: where you are going, what the assistant already has, what you come back to, the buttons | idle, away, back | `Live.dc.html`, `Dish.dc.html` |
+| Proposal | Before and after, the reason, where it came from, Accept and Reject | waiting, accepted, rejected, "nothing received yet" | `Adjust.dc.html`, `After.dc.html` |
+| Carry-on card | The one thing in progress, with one action | plan being built, cook under way, debrief not finished, absent | `Home.dc.html` |
+| Menu card | A menu with its courses and dishes nested | | `Library.dc.html`, `Main.dc.html` |
+| Recipe tile | Photo, kind, title, one line | | `Home.dc.html` |
+| Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
+| Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
+| Appliance tag | Short equipment name on a sunken ground | | `Timeline.dc.html` |
+| Step row (meal) | Choose, Adjust, Plan, Shop, Cook as tappable steps | current, done, optional | `Main.dc.html` |
+| Segmented choice, toggle, chip | Standard controls, pill shaped | | `Main.dc.html`, `Library.dc.html` |
+| Heart | One per person | on, off | `After.dc.html` |
+
+## Wording
+
+Plain instructions in the imperative ("Take the rare joint out of the small oven"). Sentence case. Times as clock times, with a tilde for a forecast. Temperatures with the degree sign and C. No jargon, no abbreviations a tired cook would have to decode.

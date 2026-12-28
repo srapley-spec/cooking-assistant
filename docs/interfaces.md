@@ -1,0 +1,286 @@
+# Interfaces
+
+Every boundary in the system, internal and external. All of it is **Proposed** (written by Claude on 28 Dec 2026 to make the design buildable; not reviewed by Sam, and the security-sensitive parts need independent review under rule 9.1 before they merge).
+
+Rules for every contract here (development rule 11.6):
+
+- Each JSON payload carries `"v": 1`. A reader ignores fields it does not understand.
+- Within a version, changes are additive only. Anything else is a new version served alongside the old.
+- Each contract has fixtures in `tests/contracts/<id>/` and a contract test on both sides of the boundary.
+- Times are ISO 8601 with offset. Temperatures are degrees Celsius. Durations are minutes unless named otherwise.
+
+## Map
+
+| Id | Boundary | Kind | Section |
+|---|---|---|---|
+| I1 | Screens and components to core library | Internal, function calls | 1 |
+| I2 | Site to Worker | Internal, HTTP and a WebSocket | 2 |
+| I3 | Voice assistant to Worker | External, MCP over HTTP | 3 |
+| I4 | Home Assistant to Worker (readings) | External, HTTP in | 4 |
+| I5 | Worker to Home Assistant (speaker nudge) | External, HTTP out, then in | 5 |
+| I6 | Worker to model API | External, HTTP out | 6 |
+| I7 | Worker to GitHub | External, HTTP out | 7 |
+| I8 | Worker to phones (notifications) | External, Apple push and local notifications | 8 |
+| I9 | App to Reminders | External, EventKit through the bridge | 9 |
+| I13 | Web screens to the Swift frame | Internal, versioned bridge | 13 |
+| I10 | Site to browser speech | External, System speech through the bridge; browser speech elsewhere | 10 |
+| I11 | Recipe pages to HomeView and any reader | External, HTML with schema.org markup, and plain text | 11 |
+| I12 | Data files | Internal, JSON Schema | 12 |
+
+## 1. I1: core library
+
+`packages/core/` is pure: no network, no clock, no storage, no DOM. Time and data are passed in. The site, the Worker and the MCP tools all call the same functions, so a rule is written once.
+
+| Function | In | Out |
+|---|---|---|
+| `validateRecipe(json)` | any | `{ ok, errors[] }` against `schemas/recipe.schema.json`, plus: no recipe contains itself; every `parts` id exists; every step `option` and `stage` exists |
+| `resolveRecipe(id, recipes)` | id, map | the recipe with parts expanded in order, or a cycle error |
+| `buildTimeline(plan, recipes, kitchen)` | plan, map, kitchen or the generic kitchen | `steps[]`, each `{ id, recipeId, stepId, text, start, end, kind, equipment, setting, option, probe, changed }`, worked back from each course's serve time, with adaptations applied. Method: `docs/timeline.md` |
+| `findClashes(steps, kitchen)` | steps, kitchen | `clashes[]`: two steps needing one piece of equipment at once, or a setting conflict |
+| `shift(steps, minutes, fromStepId)` | steps | steps with every later step moved; steps marked done do not move |
+| `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }` or `null` when the rate is not positive. Method: to be chosen from the recorded curves when built (`docs/timeline.md`); a straight line is known to be wrong early in a roast; state it in the docs and test it against the Christmas 2026 curves |
+| `scheduleDrift(forecast, step)` | | minutes ahead or behind |
+| `splitByPreference(recipe, counts)` | recipe, `{ choiceId: { optionId: n } }` | quantities and steps per option |
+| `shoppingList(plan, recipes)` | | merged `[{ item, quantity, unit, fromRecipes[] }]`, same item and unit summed |
+| `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
+| `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
+| `holdSafety(readings, rule)` | | whether food held warm has dropped below the hot-holding line, with the reason |
+| `usedIn(recipes, menus)` | | index of where each recipe is used |
+| `upNext(plans, recipes, today, hearts)` | | planned meals soonest first, then ideas for the time of year, favourites first |
+
+Contract tests: table-driven fixtures in `tests/contracts/core/`, including the Christmas 2026 timeline and probe curves as a worked example with invented names.
+
+## 2. I2: site to Worker
+
+Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "…" } }` with a matching HTTP status. Codes: `unauthorised`, `not-found`, `invalid`, `conflict`, `cap-reached`, `rate-limited`, `unavailable`.
+
+### Signing in (Proposed; independent review required)
+
+- Reads of public data (recipes, menus, finished cook records) need nothing and are served by the static site, not the Worker.
+- **A device signs in once.** `POST /devices` with `{ code, name }` where `code` is the household code and `name` is what the person calls the device ("Kitchen iPad"). The Worker answers `{ token }`: 32 random bytes, shown once, stored by the Worker only as a hash. The site keeps it in `localStorage`. Every other request sends `Authorization: Bearer <token>`.
+- Phones, iPads and the HomeView all sign in this way. T1 checks that the HomeView keeps the token between visits; if it does not, the fallback is a pairing step approved from a phone.
+- The household code is at least 20 random characters, made by Sam, not chosen. Wrong codes: five attempts per address per 15 minutes, and 20 in total per hour from anywhere, then `429 rate-limited`. Comparison is constant-time.
+- **Who is using it.** At sign-in the person also picks who mainly uses the device (`person`), which fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
+- **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
+- `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
+- **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
+- **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
+- The household code is never stored on a device and never sent after sign-in.
+
+### Cook state (the main payload; also what I3 returns)
+
+`GET /cooks/:id/state`
+
+```json
+{
+  "v": 1,
+  "id": "example-2027-01-03",
+  "mode": "home",
+  "degraded": false,
+  "now": "2027-01-03T14:37:00+00:00",
+  "courses": [ { "name": "Main", "serveAt": "2027-01-03T15:50:00+00:00" } ],
+  "shiftMinutes": 0,
+  "unconfirmed": ["step-19"],
+  "steps": [
+    { "id": "step-19", "recipeId": "roast-parsnips", "text": "Parsnips and onions into the oven",
+      "start": "2027-01-03T14:47:00+00:00", "status": "due", "equipment": "main-oven",
+      "kind": "fixed", "changed": false, "method": ["…"] }
+  ],
+  "probes": [
+    { "number": 4, "label": "Rare joint, centre", "value": 42.1, "at": "2027-01-03T14:36:40+00:00",
+      "target": 48.1, "forecast": { "eta": "2027-01-03T14:49:00+00:00", "ratePerMinute": 0.5 }, "stale": false }
+  ],
+  "ovens": [
+    { "id": "small-oven", "reported": { "setting": "fan", "temperature": 130 },
+      "expected": { "setting": "fan", "temperature": 130 }, "matches": true }
+  ],
+  "alerts": [ { "id": "a-12", "text": "Take the rare joint out of the small oven", "due": "…", "spokenBy": null } ]
+}
+```
+
+`/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
+
+Each course has its own serve time (`docs/timeline.md`). Anything changed by the voice assistant carries `"changedBy": "assistant"` until a person confirms or undoes it.
+
+### Other endpoints
+
+| Method and path | Body | Result |
+|---|---|---|
+| `POST /cooks` | `{ plan, mode }` | `{ id }` |
+| `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by }` | state |
+| `POST /cooks/:id/shift` | `{ minutes }` | state |
+| `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
+| `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
+| `POST /cooks/:id/speaker` | `{ on }` | state |
+| `GET /cooks/:id/record-preview` | | The public record exactly as it would be committed |
+| `POST /cooks/:id/finish` | `{ publish: { notes: bool, feedback: bool, photos: [id] } }` | `{ cook }`. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
+| `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[] \| draft \| answer, usage }`; `429 cap-reached` when the monthly cap is spent |
+| `GET /drafts` | | `[{ id, kind, summary, flags[] }]` |
+| `POST /drafts/:id/confirm` | the edited draft | 201 after validation and commit; `422 invalid` with errors otherwise |
+| `POST /drafts/:id/reject` | | 204 |
+| `GET /proposals` | | `[{ id, target, before, after, reason, from }]` |
+| `POST /proposals/:id/accept` or `/reject` | | 204 |
+| `GET`, `PUT /private/kitchen` | kitchen list | |
+| `GET`, `PUT /private/people` | people, groups, preferences, needs | |
+| `POST /plans`, `GET /plans`, `GET`, `PUT`, `DELETE /plans/:id` | a plan | Stored privately by the Worker, never committed (D47). `422 invalid` with errors |
+| `GET /plans/:id/timeline` | | the timeline and clashes, from the core library |
+| `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 after validation and commit. An edit by hand is a person's own change and needs no proposal |
+| `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
+| `POST /cooks/:id/timers` | `{ text, minutes }` | state |
+| `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
+| `POST /cooks/:id/notes`, `/feedback` | `{ text, target?, by }` | 204 |
+| `POST /cooks/:id/confirm/:changeId`, `/undo/:changeId` | | state; for changes made by the voice assistant |
+| `GET /cooks/active` | | `{ id }` or 204 |
+| `POST`, `GET`, `DELETE /devices` | see signing in | |
+| `POST /cooks/:id/ticket` | | `{ ticket }` |
+| `POST /hearts` | `{ target, by, on }` | 204 |
+| `POST /photos` | resized image, `{ target }` | 201; rejects anything over the size limit |
+| `POST /push/register` | `{ deviceToken, environment }` | 204 |
+| `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the next alerts in time order, for the frame |
+
+`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+## 3. I3: MCP server for the voice assistant
+
+Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are, and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
+| `get_probe_history` | `probe` | readings and the forecast |
+| `get_recipe` | `id` | the recipe |
+| `get_kitchen` | none | the equipment list |
+| `start_timer` | `text`, `minutes` | the new timer |
+| `change_timer` | `id`, `minutes` | the timer |
+| `shift_schedule` | `minutes` | the changed steps |
+| `mark_step` | `id`, `mark` | the step |
+| `save_note` | `text` | saved against the cook |
+| `save_feedback` | `target`, `text`, `by` | saved against the cook |
+| `propose_change` | `target`, `after`, `reason` | a proposal, waiting for a person |
+
+No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint; every tool has one. The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). `get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
+
+Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`, a plain-text page of the same state. The key is random, made per cook, shown only to a signed-in device, and stops working when the cook is finished. The page contains step text and temperatures and no private data. Build this only if T5 fails.
+
+## 4. I4: Home Assistant to Worker
+
+`POST /api/v1/ingest/readings`, `Authorization: Bearer <ingest secret>`. The ingest secret is valid for exactly four requests: this one, `GET /ingest/status`, `GET /speak/next` and `POST /speak/:alertId/spoken`. It can read nothing else and write nothing else.
+
+```json
+{ "v": 1, "readings": [
+  { "source": "probe-4", "kind": "core-temperature", "value": 42.1, "at": "2027-01-03T14:36:40+00:00" },
+  { "source": "probe-4", "kind": "ambient-temperature", "value": 128.0, "at": "…" },
+  { "source": "small-oven", "kind": "oven", "setting": "fan", "temperature": 130, "state": "on", "at": "…" }
+] }
+```
+
+- Sources are generic names (`probe-1` to `probe-4`, `main-oven`, `small-oven`). The mapping from Home Assistant entity ids to these names lives in the Home Assistant automation, not here.
+- **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
+- **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
+- Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
+- No reading for 2 minutes sets `degraded: true` and the cook behaves as away.
+
+The automation itself lives in the Home Assistant repositories and is built there under their rules.
+
+## 5. I5: speaker fallback
+
+1. An alert is due and no device has posted `/spoken` for it within `config.speakerDelaySeconds` (10).
+2. The Worker sends `POST` with an empty body to a Home Assistant Cloud webhook address held as a Worker secret. This request carries no content.
+3. The Home Assistant automation calls `GET /api/v1/speak/next` with the ingest secret. The Worker answers `{ "v": 1, "id": "a-12", "text": "Take the rare joint out of the small oven" }`, or `204` if there is nothing. It gives the same answer until step 4 arrives or 60 seconds pass, so a lost reply is not a lost alert.
+4. Home Assistant says it on the kitchen speaker with its announce feature, then calls `POST /api/v1/speak/a-12/spoken`. The automation never needs to know which cook it is.
+
+The nudge is the same empty request whether a cook is starting, ending or has something to say; Home Assistant asks the Worker which. Which voice Home Assistant uses is chosen in its automation, not here.
+
+Rules, all from `config/alerts.json`: home cooks only; action timers only; alerts within 30 seconds merged; repeat at 2 and 5 minutes if still unconfirmed, then stop; off when the per-cook switch is off; every announcement logged with times so the delays can be tuned. Unverified: that the webhook is available on Sam's subscription (T7).
+
+## 6. I6: model API
+
+Called only from `packages/worker/assistant/`, through one adapter so the provider can change. The key is a Worker secret.
+
+- One prompt template per `job`, stored as data in `packages/worker/assistant/prompts/`, not in code.
+- The model is asked for structured output matching a schema per job (a draft recipe; a list of proposals; an answer). Output that fails the schema is retried once, then returned as an error. It is never shown as if it were valid.
+- Every request is logged with job, token counts and cost. A monthly cap from configuration is enforced before the call.
+- The model never sees a secret, and is never given the household code or anyone's sign-in.
+- The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
+
+Provider, model and cap are not chosen (spec section 14). Until they are, the adapter returns fixed example replies.
+
+## 7. I7: GitHub
+
+Confirmed data lives in a **separate public data repository** (D61, Sam: "recipes should sit in a data repo. yes."), not in this one. Its name is configuration. The Worker commits to it through the GitHub contents API with a token limited to that repository's contents, so the token cannot touch code, workflows or anything that deploys.
+
+- One commit per confirmed item, with a message saying what and who.
+- Folders: `recipes/`, `menus/`, `cooks/`, `photos/`, `config/`. The Worker validates against the schema and runs the privacy check first, and strips location and device data from photos.
+- Plans are never committed. A cook record is committed only when the cook is finished and a person has seen what will be public.
+- The data repository holds no code. A small workflow there validates every commit against the schemas published by this repository and, on success, asks this repository to rebuild the recipe pages.
+- This repository keeps `schemas/`, `tests/fixtures/` and one example recipe for documentation. `recipes/trifle.json` moves to the data repository when it exists.
+- Sam creates the data repository, or asks an agent to (an agent can create only a private one, which he then makes public).
+
+## 8. I8: notifications
+
+Two routes, both delivered by iOS to the app (D57). There is no Web Push.
+
+- **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
+- **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
+- A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
+- Sending sits behind one adapter in the Worker (`adapters/push`).
+- Notifications are marked time-sensitive. Unverified until T3: delivery delay on a locked phone.
+
+## 9. I9: Reminders
+
+The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add`): one reminder per item, title `quantity unit item`, in the list named in configuration ("Shopping"), created if missing. The frame asks for permission the first time. It answers with how many were added, so the screen can say "39 added to Shopping". In a plain browser there is no bridge, and the screen offers the list as text to copy.
+
+## 10. I10: speech and staying awake
+
+- The frame speaks an alert with the system speech synthesiser (I13 `speak`), then the screen posts `/spoken`. During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
+- The frame keeps the screen awake during a cook (I13 `keepAwake`).
+- In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis while on screen and a wake lock where one exists.
+
+## 11. I11: recipe pages
+
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1).
+
+## 12. I12: data files
+
+`schemas/recipe.schema.json` exists and `recipes/trifle.json` conforms to it. Schemas for menu, plan, cook, categories and alerts are to be written before the features that use them, from the shapes in spec section 6.1. Every file carries `v`. A schema change is a contract change (rule 11.6) and needs independent review (rule 9.1).
+
+## 13. I13: the bridge between the web screens and the Swift frame
+
+**Proposed** (Claude, 28 Dec 2026, after Sam chose a thin Swift app). Needs independent review, since it is a stored contract between two things released separately.
+
+The app is a Swift frame holding one web view that loads the site. The web screens are the same ones a browser gets. Everything a screen needs from the device goes through `packages/site/src/platform/`, which has two implementations of one interface: `native` (this bridge) and `browser` (web features, or a stated "not available here"). No screen calls the bridge directly.
+
+**Transport.** Web to frame: `window.webkit.messageHandlers.bridge.postMessage({ v: 1, id, method, params })`. Frame to web: it calls `window.__bridge.receive({ v: 1, id, result | error })` for replies and `{ v: 1, event, data }` for events. The site detects the frame by the presence of the handler.
+
+| Method | Params | Result |
+|---|---|---|
+| `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same }` |
+| `notify.requestPermission` | | `{ state }` |
+| `notify.schedule` | `{ replaceAll: true, items: [{ id, at, title, body }] }` | `{ scheduled: n }` |
+| `notify.register` | | `{ deviceToken, environment }` for `POST /push/register` |
+| `speak` | `{ id, text }` | `{ spoke: true }` when finished |
+| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake |
+| `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied` |
+| `openExternal` | `{ url }` | Opens another app (Claude, ChatGPT) or Safari |
+| `session.set` | `{ token }` or `{ token: null }` | Stores or clears the sign-in token in the Keychain |
+| `ready` | | The page can now receive events |
+
+| Event | Data |
+|---|---|
+| `notification.opened` | `{ alertId, cook }`, so the screens go to that step |
+| `push.received` | `{ cook }`, so the screens refresh |
+| `app.foreground` | |
+
+Rules:
+
+- **The frame holds no recipe logic and no screens** except a loading view, a "cannot reach the app" view with retry, and permission prompts. If a thing can be done in the web screens, it is.
+- **The frame loads only the site's own origin.** Any other address opens outside the app. The bridge answers only pages from that origin.
+- **The bridge is versioned.** The web screens are released many times between app builds, so they must work with every bridge version still installed. `info.bridge` says which. A method that an old frame lacks falls back to the browser implementation. Removing or changing a method is a breaking change under rule 11.6.
+- **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
+- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken`. `speak` remains for one-off sentences while the app is open.
+- **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken.
+- **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
+- **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.
+- The message handler answers only the main frame on the site's origin.
+- Unverified: whether a service worker runs inside the web view without extra configuration (Apple's app-bound domains). If not, offline launch shows the retry view until fixed.
+- A new app build is needed only when the frame changes. Everything else ships by merging to `main`.

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iPad: home and recipes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; overflow: hidden">
+<div style="flex: none; width: 230px; box-sizing: border-box; padding: 20px 12px; background: #F1EBE0; border-right: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 2px; overflow-y: auto">
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 700; padding: 0 12px 8px">Cartref Recipes</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+<sc-if value="{{n.head}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 12px 12px 4px">{{n.label}}</div></sc-if>
+<sc-if value="{{n.item}}" hint-placeholder-val="{{ true }}"><button onClick="{{n.pick}}" aria-pressed="{{n.pressed}}" style="display: flex; align-items: center; width: 100%; height: 46px; padding: 0 12px; border: none; border-radius: 10px; background: {{n.bg}}; color: {{n.ink}}; font-size: 17px; font-weight: 600; text-align: left">{{n.label}}</button></sc-if>
+</sc-for>
+<div style="flex: 1"></div>
+<a href="Pad.dc.html" style="display: flex; flex-direction: column; gap: 2px; background: #B4411C; color: #FFFFFF; border-radius: 12px; padding: 10px 12px; text-decoration: none"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em">COOKING NOW</span><span style="font-size: 16px; line-height: 22px; font-weight: 600">Open the kitchen display</span></a>
+</div>
+
+<div style="flex: 1; min-width: 0; padding: 24px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: flex-end; gap: 20px">
+<div style="flex: none"><div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MONDAY 28 DECEMBER</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 40px; font-weight: 700">What are we cooking?</h1></div>
+<input type="search" aria-label="Search recipes" placeholder="Search dishes, menus and ingredients" style="flex: 1; min-width: 0; height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 16px; font-size: 17px; background: #FFFFFF; color: #1F1A14">
+<button onClick="{{goAdd}}" style="flex: none; height: 52px; padding: 0 18px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Add a recipe</button>
+</div>
+<div style="display: flex; gap: 18px">
+<div style="flex: 1; min-width: 0; background: #FBEDE5; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #B4411C">CARRY ON</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Christmas dinner</div>
+<div style="font-size: 15px; line-height: 22px">Cooked on 25 December. You haven't talked it over yet, and 19 details are still open.</div>
+<button onClick="{{goDebrief}}" style="height: 52px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600">Finish the debrief</button>
+</div>
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; border-left: 4px solid #B4411C; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">UP NEXT · SUNDAY 3 JANUARY · EXAMPLE</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Sunday roast for 6</div>
+<div style="font-size: 15px; line-height: 22px">Plan built. Shopping list not sent yet.</div>
+<div style="flex: 1"></div>
+<button onClick="{{goPlan}}" style="height: 52px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Open the plan</button>
+</div>
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 4px 16px; display: flex; flex-direction: column">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 12px 0 4px">WAITING FOR YOU</div>
+<div style="display: flex; justify-content: space-between; min-height: 44px; align-items: center; border-bottom: 1px solid #E3DACB; font-size: 16px"><span>Drafts to check</span><span style="font-weight: 600; color: #5C5346">None</span></div>
+<div style="display: flex; justify-content: space-between; min-height: 44px; align-items: center; border-bottom: 1px solid #E3DACB; font-size: 16px"><span>Proposed recipe changes</span><span style="font-weight: 600; color: #8A5A00">2 to review</span></div>
+<div style="display: flex; justify-content: space-between; min-height: 44px; align-items: center; font-size: 16px"><span>Gaps in a cook record</span><span style="font-weight: 600; color: #5C5346">19 open</span></div>
+</div>
+</div>
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Ideas for this time of year</h2>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px">
+<a  style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 9; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU · 3 COURSES</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 19px; line-height: 24px; font-weight: 600">Christmas dinner</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Christmas. Last cooked 25 Dec 2026.</span>
+</a><a  style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 9; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 19px; line-height: 24px; font-weight: 600">Roast parsnips and onions in goose fat</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Winter, Christmas.</span>
+</a><a  style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 9; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 19px; line-height: 24px; font-weight: 600">Roast cockerel</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Christmas. Last time: excellent.</span>
+</a><a  style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #1F1A14">
+<span data-picture-slot style="display: flex; width: 100%; aspect-ratio: 16 / 9; background: #F1EBE0; border-radius: 12px; align-items: center; justify-content: center; font-size: 13px; color: #5C5346">Photo</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">DISH · PUDDINGS</span>
+<span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 19px; line-height: 24px; font-weight: 600">Trifle</span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">Christmas. Made by Laura.</span>
+</a>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isRecipes}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 18px; min-height: 0; flex: 1">
+<div style="flex: none; width: 330px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; overflow: hidden; align-self: flex-start">
+<div style="padding: 14px 16px 10px; border-bottom: 1px solid #E3DACB"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU · 3 COURSES</div><div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 600">Christmas dinner</div></div>
+<sc-for list="{{dishes}}" as="d" hint-placeholder-count="6">
+<sc-if value="{{d.head}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 10px 16px 4px; background: #FAF6EF">{{d.label}}</div></sc-if>
+<sc-if value="{{d.item}}" hint-placeholder-val="{{ true }}"><button onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="display: flex; align-items: center; width: 100%; min-height: 46px; padding: 6px 16px 6px 12px; border: none; border-left: 4px solid {{d.bar}}; border-bottom: 1px solid #E3DACB; background: {{d.bg}}; color: #1F1A14; font-size: 16px; font-weight: 600; text-align: left">{{d.label}}</button></sc-if>
+</sc-for>
+</div>
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{dish.crumb}}</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 32px; line-height: 38px; font-weight: 700">{{dish.label}}</h1>
+<div style="font-size: 17px; line-height: 24px; color: #5C5346">{{dish.note}}</div>
+<div style="display: flex; gap: 20px">
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding-bottom: 6px">INGREDIENTS</div>
+<sc-for list="{{dish.ing}}" as="g" hint-placeholder-count="4"><div style="font-size: 17px; line-height: 26px; border-bottom: 1px solid #E3DACB; padding: 4px 0">{{g}}</div></sc-for></div>
+<div style="flex: 1.4; min-width: 0"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding-bottom: 6px">METHOD</div>
+<sc-for list="{{dish.steps}}" as="m" hint-placeholder-count="4"><div style="display: flex; gap: 10px; font-size: 17px; line-height: 26px; padding: 4px 0"><span style="flex: none; width: 22px; font-weight: 700; color: #B4411C">{{m.n}}</span><span>{{m.t}}</span></div></sc-for></div>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">On the phone this is two screens: the list, then the dish. On the iPad the list stays on the left while you read.</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px; max-width: 640px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">NOT DRAWN FOR IPAD YET</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 30px; line-height: 36px; font-weight: 700">{{otherTitle}}</h1>
+<div style="font-size: 17px; line-height: 24px">{{otherNote}}</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">It does everything the phone screen does. The iPad version uses the same rule as the rest: a list on the left, the detail on the right.</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 'Home', dish: 'Roast rib of beef' };
+}
+renderVals() {
+const s = this.state;
+const go = (t) => () => this.setState({ tab: t });
+const items = [['Home'], ['Recipes'], ['People'], ['Kitchen'], ['THIS MEAL', 1], ['Menu'], ['Adjust'], ['The plan'], ['Shopping'], ['Debrief']];
+const nav = items.map((x) => { const on = s.tab === x[0]; return { label: x[0], head: !!x[1], item: !x[1], pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : 'transparent', ink: on ? '#FFFFFF' : '#1F1A14', pick: go(x[0]) }; });
+const notes = {
+'People': 'Phone screen 11. Who likes what, and needs such as allergies. On the iPad: people on the left, the selected person on the right.',
+'Kitchen': 'Phone screen 9. The equipment list. On the iPad: equipment by type on the left, the selected item on the right.',
+'Menu': 'Phone screen 2. Courses and dishes, and who is coming. On the iPad: the courses on the left, the selected dish on the right.',
+'Adjust': 'Phone screen 3. Ask the assistant to change this meal. On the iPad: the conversation on the left, what it changes in the plan and shopping list on the right.',
+'The plan': 'Phone screen 4. Before the cook starts, the plan uses the kitchen display layout with the live column replaced by the shopping status.',
+'Shopping': 'Phone screen 5. The list sent to Reminders. On the iPad: the list by dish on the left, by shop aisle on the right.',
+'Debrief': 'Phone screen 8. Feedback, photos and proposed recipe changes. On the iPad: the conversation on the left, before and after for each proposed change on the right.',
+'Add a recipe': 'Opens from Home. Paste a link, a photo or a description, and check the draft. On the iPad: the source on the left, the draft on the right.'
+};
+const D = {
+'Roast rib of beef': ['MAIN COURSE · DISH', 'Two joints, one rare and one medium-well. Small oven at 130°C fan, probes 3 and 4.', ['Rib of beef, two joints', 'Extra beef fat, flattened', 'Vegetable trivet'], ['Sear each joint for 60 to 90 seconds on each broad surface.', 'Place both joints on the trivet, fat-side up, with a gap between them.', 'Insert probe 3 into the medium-well joint and probe 4 into the rare joint.', 'Rare came out at 48.1°C last time. Medium-well target 62°C.', 'Rest with the probes left in.']],
+'Gluten-free Yorkshire puddings': ['MAIN COURSE · DISH', 'Four batches of 6. Small oven at 200°C fan.', ['100g cornflour per batch', '3 large eggs per batch', '150ml milk per batch', '1 pinch of salt', 'Beef dripping, about 1 tsp per well'], ['Whisk the cornflour and eggs until smooth, then add the milk gradually.', 'Rest the batter in the fridge.', 'Heat the tin with the dripping for about 10 minutes.', 'Fill each well about halfway and cook for 15 to 20 minutes.']],
+'Steamed vegetables': ['MAIN COURSE · DISH MADE OF PARTS', 'Each vegetable is its own part with its own timing.', ['Carrots', 'Other vegetables as recorded'], ['Carrots into the large steamer.', 'Crunchy portions out after 10 minutes.', 'Soft portions out after 17 minutes.']],
+'Trifle': ['PUDDINGS · DISH', 'Made by Laura. Five details not recorded yet.', ['See the trifle recipe on the phone screen 12'], ['Build the trifle ahead.', 'Finish just before serving.']]
+};
+const list = [['MAIN COURSE', 1], ['Roast rib of beef'], ['Gluten-free Yorkshire puddings'], ['Steamed vegetables'], ['PUDDINGS', 1], ['Trifle']];
+const dishes = list.map((x) => { const on = s.dish === x[0]; return { label: x[0], head: !!x[1], item: !x[1], pressed: on ? 'true' : 'false', bar: on ? '#B4411C' : 'transparent', bg: on ? '#FBEDE5' : '#FFFFFF', pick: () => this.setState({ dish: x[0] }) }; });
+const d = D[s.dish];
+return {
+nav: nav, isHome: s.tab === 'Home', isRecipes: s.tab === 'Recipes', isOther: s.tab !== 'Home' && s.tab !== 'Recipes',
+otherTitle: s.tab, otherNote: notes[s.tab] || '',
+goAdd: go('Add a recipe'), goDebrief: go('Debrief'), goPlan: go('The plan'),
+dishes: dishes,
+dish: { label: s.dish, crumb: 'CHRISTMAS DINNER › ' + d[0], note: d[1], ing: d[2], steps: d[3].map((t, n) => ({ n: (n + 1) + '.', t: t })) }
+};
+}
+}
+</script>
+</body>
+</html>

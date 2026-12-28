@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "id": "example-steamed-veg",
+  "name": "Example steamed vegetables",
+  "summary": "Invented. A dish made only of parts.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "equipment": [
+    "steamer"
+  ],
+  "parts": [
+    {
+      "recipe": "example-steamed-carrots"
+    }
+  ],
+  "ingredients": [],
+  "steps": [
+    {
+      "id": "serve",
+      "text": "Bring the vegetables to the table together.",
+      "kind": "action",
+      "activeMinutes": 2,
+      "after": [
+        "example-steamed-carrots/steam"
+      ],
+      "anchor": {
+        "to": "serve"
+      }
+    }
+  ]
+}

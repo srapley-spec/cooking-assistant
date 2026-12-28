@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Menu: Christmas dinner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3240px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Home.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Home</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU · 3 COURSES · CHRISTMAS</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Christmas dinner</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">A menu of three courses. Each dish is its own recipe, and you can cook all of them or only some. Last cooked 25 December 2026.</div>
+</div>
+
+<div style="display: flex; gap: 6px"><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #1F1A14; color: #FFFFFF; border-radius: 8px; padding: 6px 2px">Choose</div><a href="Adjust.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Adjust</a><a href="Timeline.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Plan</a><a href="Shop.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Shop</a><a href="Live.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Cook</a></div>
+
+<div style="display: flex; gap: 12px">
+<sc-for list="{{hearts}}" as="h" hint-placeholder-count="2">
+<button aria-pressed="{{h.pressed}}" onClick="{{h.toggle}}" style="flex: 1; height: 44px; border-radius: 999px; border: 1px solid #8A7F70; background: {{h.bg}}; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="{{h.fill}}" stroke="{{h.stroke}}" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5 4.2 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.8.8.8-.8a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z"/></svg><span>{{h.label}}</span></button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Courses and dishes</h2>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">3 courses</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #F1EBE0; margin-top: 12px"><span style="font-size: 15px; line-height: 22px; font-weight: 600">Starter</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">12:00 · not recorded</span></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0 4px 12px"><div style="flex: 1; font-size: 15px; line-height: 22px; color: #5C5346">What it was is not in the record yet.</div><a href="Library.dc.html" style="flex: none; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Add a dish</a></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #F1EBE0; margin-top: 12px"><span style="font-size: 15px; line-height: 22px; font-weight: 600">Main course</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">{{chosen}}</span></div>
+<div style="display: flex; flex-direction: column; padding-left: 12px">
+<sc-for list="{{dishes}}" as="d" hint-placeholder-count="11">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E3DACB">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{d.href}}" hint-placeholder-val="{{ false }}"><a href="{{d.href}}" style="font-size: 17px; line-height: 24px; font-weight: 600; color: #1F1A14; text-decoration: underline; text-decoration-color: #B4411C; text-underline-offset: 3px">{{d.name}}</a></sc-if>
+<sc-if value="{{d.plain}}" hint-placeholder-val="{{ true }}"><div style="font-size: 17px; line-height: 24px; font-weight: 600">{{d.name}}</div></sc-if>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{d.last}}</div>
+</div>
+<button aria-pressed="{{d.pressed}}" aria-label="{{d.label}}" onClick="{{d.toggle}}" style="flex: none; width: 60px; height: 44px; padding: 6px; border-radius: 999px; border: 1px solid #8A7F70; background: {{d.bg}}; display: flex; justify-content: {{d.side}}; align-items: center">
+<span style="display: block; width: 30px; height: 30px; border-radius: 999px; background: {{d.knob}}"></span>
+</button>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #F1EBE0; margin-top: 12px"><span style="font-size: 15px; line-height: 22px; font-weight: 600">Puddings</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">1 dish · others not recorded</span></div>
+<a href="Trifle.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 12px 0 12px 12px; border-bottom: 1px solid #E3DACB; text-decoration: none; color: #1F1A14"><span style="font-size: 17px; line-height: 24px; font-weight: 600; text-decoration: underline; text-decoration-color: #B4411C; text-underline-offset: 3px">Trifle</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">Made ahead, finished just before serving. Serves 6 as written.</span></a>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0 4px 12px"><div style="flex: 1; font-size: 15px; line-height: 22px; color: #5C5346">Other puddings were served. They are not in the record yet.</div><a href="Library.dc.html" style="flex: none; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; display: flex; align-items: center; text-decoration: none">Add a dish</a></div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 17px; line-height: 26px; font-weight: 600">Last time</h2>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">From the record</div>
+</div>
+<div style="background: #F6E9C8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #8A5A00">CHANGE</div>
+<div style="font-size: 15px; line-height: 22px">The rare beef joint came out at 48.1°C and rose to 58.9°C while resting. More cooked than intended.</div>
+</div>
+<div style="background: #F7DEDA; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #A3261E">FOOD SAFETY</div>
+<div style="font-size: 15px; line-height: 22px">The cockerel's thigh had cooled to 62.8°C by 15:21 while it was held. Keep held food at 63°C or above.</div>
+</div>
+<div style="background: #DDEDE3; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #2E6A4C">KEEP</div>
+<div style="font-size: 15px; line-height: 22px">Roast cockerel: excellent. The Yorkshire puddings reheated well.</div>
+</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Your and Laura's feedback has not been added yet. 12 details were never recorded.</div>
+<a href="After.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Fill the gaps and add feedback</a>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 17px; line-height: 26px; font-weight: 600">This meal</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">WHERE ARE YOU COOKING?</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{where}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{whereNote}}</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">PEOPLE</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<button onClick="{{fewer}}" aria-label="One fewer person" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 22px; line-height: 22px">−</button>
+<div style="font-size: 22px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 28px; text-align: center">{{people}}</div>
+<button onClick="{{more}}" aria-label="One more person" style="width: 44px; height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 22px; line-height: 22px">+</button>
+</div>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Quantities scale with the number of people. Times do not.</div>
+<div style="border-top: 1px solid #E3DACB; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">WHO IS COMING</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 4px 8px">Group A</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 4px 8px">Group B</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; border-radius: 8px; padding: 4px 8px">1 child</div>
+</div>
+<div style="font-size: 15px; line-height: 22px">From how they like things: vegetables well cooked for 5, crunchy for 4.</div>
+<a href="People.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">People and preferences</a>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: center">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">EAT AT</div>
+<div style="display: flex; align-items: center; gap: 16px">
+<button onClick="{{earlier}}" aria-label="Five minutes earlier" style="width: 64px; height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 28px; line-height: 28px">−</button>
+<div style="font-size: 48px; line-height: 52px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 140px; text-align: center">{{serve}}</div>
+<button onClick="{{later}}" aria-label="Five minutes later" style="width: 64px; height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 28px; line-height: 28px">+</button>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346; text-align: center">Starter was at 12:00. Changing the time rebuilds the timeline.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="Adjust.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Next: adjust this meal</a>
+<a href="Timeline.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Skip adjusting: build the plan</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">These choices are for this meal only. The master recipes stay as they are.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3240}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { off: {}, serve: 950, where: 'Home', people: 9, heart: {} };
+}
+renderVals() {
+const v = this.baseVals() || {};
+const s = this.state || {};
+const set = (o) => this.setState(o);
+const H = { 'Roast cockerel': 'Dish.dc.html', 'Steamed vegetables': 'Part.dc.html' };
+v.dishes = (v.dishes || []).map((d) => Object.assign({}, d, { href: H[d.name] || '', plain: !H[d.name] }));
+return v;
+}
+baseVals() {
+const list = [
+['Roast cockerel', '5.36kg. Main oven, 160°C fan, about 1h 58m.'],
+['Roast rib of beef', '3.044kg in two joints. Small oven, 130°C fan.'],
+['Gluten-free Yorkshire puddings', '24 in four batches. Made ahead and reheated.'],
+['Roast potatoes in beef dripping', '35 pieces. Into the oven at about 14:29.'],
+['Roast parsnips and onions in goose fat', 'Into the oven at about 14:45 to 14:48.'],
+['Mashed potatoes', 'Boiling from about 15:15. Butter and milk by eye.'],
+['Steamed vegetables', 'Soft for five, crunchier for four.'],
+['Buttered petit pois with fresh mint', 'Cooked from frozen. Quantity not recorded.'],
+['Pigs in blankets', 'Air fryer. Number and time not recorded.'],
+['Stuffing', 'Packet stuffing, cooked separately. 25-minute timer.'],
+['Beef and cockerel gravy', 'From both sets of roasting juices.']
+];
+const seg = (key, opts) => opts.map((o) => { const on = this.state[key] === o; return { label: o, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => this.setState({ [key]: o }) }; });
+const hearts = ['Sam', 'Laura'].map((n) => { const on = !!(this.state.heart || {})[n]; return {
+label: on ? n + ' loves this' : n, pressed: on ? 'true' : 'false', bg: on ? '#FBEDE5' : '#FFFFFF', fill: on ? '#B4411C' : 'none', stroke: on ? '#B4411C' : '#5C5346',
+toggle: () => { const h = Object.assign({}, this.state.heart); h[n] = !on; this.setState({ heart: h }); } }; });
+const off = this.state.off;
+const dishes = list.map((row, i) => {
+const on = !off[i];
+return {
+name: row[0], last: row[1], pressed: on ? 'true' : 'false',
+label: 'Include ' + row[0],
+bg: on ? '#1F1A14' : '#F1EBE0', knob: on ? '#FFFFFF' : '#8A7F70',
+side: on ? 'flex-end' : 'flex-start',
+toggle: () => { const next = Object.assign({}, this.state.off); next[i] = on; this.setState({ off: next }); }
+};
+});
+const n = dishes.filter((d) => d.pressed === 'true').length;
+const m = this.state.serve;
+const two = (v) => (v < 10 ? '0' + v : '' + v);
+return {
+dishes: dishes, hearts: hearts,
+where: seg('where', ['Home', 'Somewhere else']),
+whereNote: this.state.where === 'Home' ? 'Your kitchen list, the probes, both ovens and the kitchen speaker are used.' : 'A generic kitchen: one ordinary oven, no steam. You type in temperatures, and alerts come from your phone only. Nothing is sent to the house.',
+people: this.state.people,
+fewer: () => this.setState({ people: Math.max(1, this.state.people - 1) }),
+more: () => this.setState({ people: Math.min(40, this.state.people + 1) }),
+chosen: n + ' of 11 chosen',
+serve: two(Math.floor(m / 60)) + ':' + two(m % 60),
+earlier: () => this.setState({ serve: Math.max(0, this.state.serve - 5) }),
+later: () => this.setState({ serve: Math.min(1435, this.state.serve + 5) })
+};
+}
+}
+</script>
+</body>
+</html>

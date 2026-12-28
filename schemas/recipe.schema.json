@@ -1,0 +1,492 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recipe.schema.json",
+  "title": "Recipe",
+  "description": "One recipe. A dish and a part are both recipes. Version 1, proposed 28 Dec 2026, not yet reviewed. Hearts, photos and feedback are not stored in the recipe: they live with cooks and in their own files.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "name",
+    "source",
+    "ingredients",
+    "steps"
+  ],
+  "$defs": {
+    "minutes": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      ],
+      "description": "A duration in minutes, or a range. The planner uses the midpoint of a range and shows both ends."
+    },
+    "when": {
+      "type": "object",
+      "description": "Applies only when this choice is made. Keys are choice ids, values are option ids.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Same as the file name without .json."
+    },
+    "name": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "description": "A reference only. The original text is never stored.",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "captured": {
+          "type": "string",
+          "format": "date"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "serves": {
+      "type": "number",
+      "description": "What the quantities as written make. A plan scales from this."
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Human-readable summary only. The planner uses step durations."
+    },
+    "typeOfMeal": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timeOfYear": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "diet": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "contains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Allergens and anything a need could rule out."
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Short generic names, for example main-oven, steamer. Never a make or model."
+    },
+    "parts": {
+      "type": "array",
+      "description": "Other recipes this one is made of, by id. Never a copy. Order is display order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipe"
+        ],
+        "properties": {
+          "recipe": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ingredients": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "item"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "group": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Omit when the amount is not a number; use amount."
+          },
+          "unit": {
+            "type": "string",
+            "description": "A real unit only: g, kg, ml, l, tsp, tbsp. Omit for a count."
+          },
+          "amount": {
+            "type": "string",
+            "description": "For amounts that are not numbers: to taste, enough to cover."
+          },
+          "pack": {
+            "type": "string",
+            "description": "Pack size as bought, for the shopping list: 411g tin."
+          },
+          "scales": {
+            "type": "boolean",
+            "description": "False if the amount does not change with the number of people. Default true."
+          },
+          "note": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "planned",
+              "not-recorded"
+            ],
+            "description": "Omit when confirmed."
+          }
+        }
+      }
+    },
+    "choices": {
+      "type": "array",
+      "description": "Independent ways of making it. Each choice has options. Doneness is a choice that can be split across people; with or without sherry is a choice made once for the dish.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "options"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "split": {
+            "type": "boolean",
+            "description": "True if different people at one meal can have different options. The plan then counts people per option."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What a person's preference is matched on, for example vegetable-doneness."
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "description": "Optional grouping of steps that happen at different times, such as make ahead and finish.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "description": "In method order. Each step is one row on a plan.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "What to do, as an instruction."
+          },
+          "detail": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The method lines shown when the step is opened."
+          },
+          "kind": {
+            "enum": [
+              "action",
+              "fixed",
+              "probe",
+              "hold"
+            ],
+            "description": "action: something you do, taking activeMinutes. fixed: a timer of known length. probe: ends when a probe reaches its target. hold: resting or keeping warm, which can stretch."
+          },
+          "activeMinutes": {
+            "$ref": "#/$defs/minutes",
+            "description": "Hands-on time. Default 0 for timers, 5 for actions."
+          },
+          "minutes": {
+            "$ref": "#/$defs/minutes",
+            "description": "fixed: the timer length. probe: the estimate used for planning until readings arrive. hold: the minimum."
+          },
+          "maxMinutes": {
+            "type": "number",
+            "description": "hold only: the longest it can wait. Omit if it can wait indefinitely."
+          },
+          "endText": {
+            "type": "string",
+            "description": "What the alert says when the timer ends, with the place: Take the joint out of the small oven."
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Step ids that must finish first. A step in a part is written part-id/step-id. Default: the previous step in this recipe."
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "to"
+            ],
+            "description": "Pins the step to the meal instead of to its neighbours.",
+            "properties": {
+              "to": {
+                "enum": [
+                  "serve",
+                  "day-before",
+                  "morning"
+                ]
+              },
+              "offsetMinutes": {
+                "type": "number",
+                "description": "Minutes before serving that this step must END. Default 0."
+              }
+            }
+          },
+          "equipment": {
+            "type": "string",
+            "description": "Short generic name. The planner treats it as busy for the whole step."
+          },
+          "setting": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What the equipment should be set to, compared with what an oven reports.",
+            "properties": {
+              "mode": {
+                "type": "string"
+              },
+              "temperature": {
+                "type": "number"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "probes": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "place"
+              ],
+              "properties": {
+                "place": {
+                  "type": "string",
+                  "description": "Where it goes: thickest part of the thigh."
+                },
+                "target": {
+                  "type": "number",
+                  "description": "Degrees C. On a probe step, the first probe to reach its target ends the step unless the step's allProbes is true."
+                },
+                "safeMinimum": {
+                  "type": "number",
+                  "description": "Degrees C. Must also appear in config/food-safety.json for this kind of food; the lower of the two is never used."
+                }
+              }
+            }
+          },
+          "repeat": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "times"
+            ],
+            "description": "The step, with any steps listed in with, is done this many times in a row: batches.",
+            "properties": {
+              "times": {
+                "type": "integer",
+                "minimum": 2
+              },
+              "with": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ingredient ids used in this step."
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "planned",
+              "not-recorded"
+            ]
+          },
+          "allProbes": {
+            "type": "boolean",
+            "description": "True if every probe on this step must reach its target before the step ends. Default false."
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "description": "Things about the recipe that are not recorded. Shown as gaps, never guessed. Gaps about one occasion belong in that cook record.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

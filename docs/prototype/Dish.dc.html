@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dish: roast cockerel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3300px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Timeline.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to the plan</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">CHRISTMAS DINNER › MAIN COURSE › DISH</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Roast cockerel</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">5.36kg. Main oven at 160°C fan for about 1 hour 58 minutes, then held warm.</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #DDEDE3; color: #2E6A4C; border-radius: 8px; padding: 4px 8px">✓ Last time: excellent</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 4px 8px">Main oven</div>
+<div style="font-size: 13px; line-height: 18px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 4px 8px">2 probes</div>
+</div>
+</div>
+
+<div data-picture-slot style="width: 100%; aspect-ratio: 4 / 3; background: #F1EBE0; border-radius: 20px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 18px; color: #5C5346">Photo of the roast cockerel</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="Live.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Start cooking: open the cook</a>
+<div style="background: #1F1A14; color: #FFFFFF; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #E3DACB">HAND-OFF · LEAVES THIS APP</div>
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Cook this with your assistant, by voice</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 15px; line-height: 22px"><strong style="font-weight: 600">It already has:</strong> this recipe, last time&#39;s notes, the timers and the probes.</div>
+<div style="font-size: 15px; line-height: 22px"><strong style="font-weight: 600">You come back to:</strong> this dish. Anything it changes is marked until you confirm it.</div>
+</div>
+<div style="display: flex; gap: 12px">
+<button onClick="{{hoClaude}}" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none; border: none; font-family: inherit">Open Claude</button>
+<button onClick="{{hoGpt}}" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none; border: none; font-family: inherit">Open ChatGPT</button>
+</div>
+<sc-if value="{{hoOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; color: #1F1A14; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">NOW IN {{hoWho}} · SIMULATED HERE</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Already written for you:</div>
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">Cook the roast cockerel with me, by voice. You have the recipe, the plan and the kitchen list.</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">The real app opens {{hoWho}} with this message ready. You talk, and it saves what you agree.</div>
+<button onClick="{{hoReturn}}" style="height: 48px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 15px; font-weight: 600; font-family: inherit">Come back to the app</button>
+</div>
+</sc-if>
+<sc-if value="{{hoBack}}" hint-placeholder-val="{{ false }}">
+<div style="background: #DDEBDD; color: #1F1A14; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">Back in the app. Anything it changed is marked on this dish until you confirm it.</div>
+</sc-if>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Ingredients</h2>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 8px 0 4px">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; align-items: baseline; min-height: 44px; box-sizing: border-box; padding: 10px 0; border-top: 1px solid #E3DACB">
+<div style="flex: none; width: 76px; font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{it.q}}</div>
+<div style="flex: 1; min-width: 0; font-size: 17px; line-height: 24px">{{it.t}}</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Method</h2>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 0 16px">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid #E3DACB">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">{{s.name}}</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346; white-space: nowrap">{{s.count}}</div>
+</div>
+</sc-for>
+<div style="padding: 12px 0 4px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">ROAST, IN FULL</div>
+<ol style="margin: 0; padding: 0 0 12px 24px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 26px">
+<li>Preheat the main oven to 160°C fan.</li>
+<li>Place the cockerel in the oven uncovered.</li>
+<li>Monitor both temperature probes throughout cooking.</li>
+<li>Increase the temperature to 200°C towards the end to brown the skin.</li>
+<li>Verify that the breast and thigh have reached a safe cooking temperature before removing. We used 70°C for two minutes or 75°C for 30 seconds.</li>
+</ol>
+</div>
+</div>
+
+<div style="background: #F7DEDA; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #A3261E">FOOD SAFETY · HOLDING</div>
+<div style="font-size: 17px; line-height: 26px">Keep the bird itself at 63°C or above while it is held. Last time it came out at 13:01, was held in the oven until 14:09, and the thigh read 62.8°C at 15:21.</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3300}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.baseVals() || {};
+const s = this.state || {};
+const set = (o) => this.setState(o);
+v.hoOpen = !!s.ho && !s.hoBack;
+v.hoBack = !!s.hoBack;
+v.hoWho = s.ho || 'Claude';
+v.hoClaude = () => set({ ho: 'Claude', hoBack: false });
+v.hoGpt = () => set({ ho: 'ChatGPT', hoBack: false });
+v.hoReturn = () => set({ hoBack: true });
+return v;
+}
+baseVals() {
+const g = (name, rows) => ({ name: name, items: rows.map((r) => ({ q: r[0], t: r[1] })) });
+return {
+groups: [
+g('GARLIC, LEMON AND HERB BUTTER', [['100g', 'softened unsalted butter'], ['4 cloves', 'garlic, finely crushed'], ['½ lemon', 'zest only'], ['1½ tsp', 'Greek herbs'], ['½ tsp', 'sea salt'], ['', 'Freshly ground black pepper']]),
+g('CAVITY', [['½ lemon', 'cut into pieces'], ['2 cloves', 'garlic, lightly crushed']]),
+g('EXTERIOR', [['2 tbsp', 'olive oil'], ['1½ tsp', 'Greek herbs'], ['', 'Sea salt'], ['', 'Freshly ground black pepper']]),
+g('ROASTING TIN', [['2', 'brown onions, quartered'], ['2', 'carrots, roughly chopped'], ['2 cloves', 'garlic, lightly crushed'], ['', 'Cockerel neck, heart and gizzard'], ['200ml', 'water'], ['150ml', 'dry white wine']])
+],
+stages: [
+{ name: 'Prepare the butter', count: '5 steps' },
+{ name: 'Prepare the bird', count: '8 steps' },
+{ name: 'Prepare the roasting tin', count: '6 steps' },
+{ name: 'Roast', count: '5 steps' },
+{ name: 'Rest and hold', count: 'Probes stay in' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

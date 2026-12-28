@@ -1,0 +1,127 @@
+{
+  "v": 1,
+  "id": "example-roast",
+  "name": "Example roast bird",
+  "summary": "Invented. Covers a probe step with two probes, a setting change, a hold with a limit and a step pinned to serving.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "equipment": [
+    "main-oven",
+    "roasting-tin"
+  ],
+  "parts": [
+    {
+      "recipe": "example-butter"
+    }
+  ],
+  "ingredients": [
+    {
+      "id": "bird",
+      "item": "bird",
+      "quantity": 2.5,
+      "unit": "kg",
+      "scales": false
+    },
+    {
+      "id": "salt",
+      "item": "salt",
+      "amount": "to taste"
+    },
+    {
+      "id": "stock",
+      "item": "stock",
+      "quantity": 500,
+      "unit": "ml",
+      "pack": "500ml carton"
+    }
+  ],
+  "steps": [
+    {
+      "id": "prep",
+      "text": "Spread the butter under the skin and season.",
+      "kind": "action",
+      "activeMinutes": 15,
+      "after": [
+        "example-butter/mix"
+      ],
+      "uses": [
+        "bird",
+        "salt"
+      ]
+    },
+    {
+      "id": "heat",
+      "text": "Heat the main oven.",
+      "kind": "fixed",
+      "minutes": 15,
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      },
+      "endText": "The main oven is hot. Put the bird in."
+    },
+    {
+      "id": "roast",
+      "text": "Roast until both probes reach target.",
+      "kind": "probe",
+      "minutes": {
+        "min": 100,
+        "max": 130
+      },
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      },
+      "probes": [
+        {
+          "place": "thickest part of the thigh",
+          "target": 75,
+          "safeMinimum": 75
+        },
+        {
+          "place": "thickest part of the breast",
+          "target": 72,
+          "safeMinimum": 70
+        }
+      ],
+      "endText": "Take the bird out of the main oven.",
+      "allProbes": true
+    },
+    {
+      "id": "crisp",
+      "text": "Turn the oven up to crisp the skin.",
+      "kind": "fixed",
+      "minutes": 10,
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 200
+      },
+      "endText": "Take the bird out of the main oven.",
+      "status": "planned"
+    },
+    {
+      "id": "rest",
+      "text": "Rest under foil.",
+      "kind": "hold",
+      "minutes": 30,
+      "maxMinutes": 75,
+      "endText": "The bird has rested. Carve when ready."
+    },
+    {
+      "id": "carve",
+      "text": "Carve.",
+      "kind": "action",
+      "activeMinutes": 10,
+      "anchor": {
+        "to": "serve",
+        "offsetMinutes": 5
+      }
+    }
+  ]
+}

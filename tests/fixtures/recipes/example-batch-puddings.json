@@ -1,0 +1,107 @@
+{
+  "v": 1,
+  "id": "example-batch-puddings",
+  "name": "Example batch puddings",
+  "summary": "Invented. A batch bake: the same tin used four times, with batter made ahead.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 24,
+  "equipment": [
+    "small-oven",
+    "six-hole-tin"
+  ],
+  "ingredients": [
+    {
+      "id": "flour",
+      "item": "flour",
+      "quantity": 400,
+      "unit": "g",
+      "note": "four batches of 6; 100 g per batch"
+    },
+    {
+      "id": "eggs",
+      "item": "eggs",
+      "quantity": 12
+    },
+    {
+      "id": "milk",
+      "item": "milk",
+      "quantity": 600,
+      "unit": "ml"
+    },
+    {
+      "id": "fat",
+      "item": "dripping",
+      "amount": "about 1 tsp per well",
+      "scales": false
+    }
+  ],
+  "steps": [
+    {
+      "id": "batter",
+      "text": "Make the batter and rest it in the fridge.",
+      "kind": "action",
+      "activeMinutes": 10,
+      "anchor": {
+        "to": "morning"
+      },
+      "uses": [
+        "flour",
+        "eggs",
+        "milk"
+      ]
+    },
+    {
+      "id": "heat-tin",
+      "text": "Heat the tin with the fat.",
+      "kind": "fixed",
+      "minutes": 10,
+      "equipment": "small-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 200
+      },
+      "endText": "The fat is hot. Fill the tin and put it back.",
+      "repeat": {
+        "times": 4,
+        "with": [
+          "bake"
+        ],
+        "label": "Batch"
+      },
+      "uses": [
+        "fat"
+      ]
+    },
+    {
+      "id": "bake",
+      "text": "Bake without opening the door.",
+      "kind": "fixed",
+      "minutes": {
+        "min": 15,
+        "max": 20
+      },
+      "equipment": "small-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 200
+      },
+      "endText": "Take the puddings out of the small oven."
+    },
+    {
+      "id": "reheat",
+      "text": "Reheat just before serving.",
+      "kind": "fixed",
+      "minutes": 4,
+      "equipment": "main-oven",
+      "anchor": {
+        "to": "serve",
+        "offsetMinutes": 2
+      },
+      "endText": "Take the puddings out of the main oven.",
+      "status": "planned"
+    }
+  ]
+}

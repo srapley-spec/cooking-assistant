@@ -1,0 +1,42 @@
+# Agents working on this repository
+
+Read these before changing anything, in this order:
+
+1. `docs/README.md`: what every document is.
+2. `docs/development-rules.md`: the rules. They apply to every agent and person.
+3. `docs/spec.md`: what to build. It is the current design. `docs/design-history.md` is background; do not build from it.
+4. `docs/interfaces.md` and `docs/test-plan.md` before writing code.
+5. The story you are building, under `docs/stories/`.
+
+## What this repository is
+
+A recipe and cooking app for two people: a static site with all the screens, a Cloudflare Worker, and a thin Swift app for iPhone and iPad that frames the site and adds notifications, speech and Reminders. Status: design complete, nothing built. Start with `docs/stories/pipeline.md`, then `docs/stories/slice-1.md`.
+
+## Hard rules for this repository
+
+- **It is public.** Never commit the kitchen equipment list or any make or model of equipment, a plan for a future meal, a cook in progress, any person's preferences or dietary needs, a child's name, photos of people, anything about the household's routines, network or security, or any secret. Check every file you add against this list before pushing.
+- **Never control an appliance and never call into Home Assistant**, other than the one empty webhook request described in `docs/interfaces.md`. Home Assistant automations are not built here.
+- **Nothing from an AI is saved without a person confirming it** (the one exception, for spoken requests during a live cook, is in spec section 2, rule 5).
+- **The Swift frame holds no screens and no recipe logic.** If the web screens can do it, they do.
+- **Never register or use a self-hosted runner.** GitHub's hosted runners only.
+- **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).
+- **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service.
+- A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions.md`. A statement marked **Decided** is Sam's and is changed only by him.
+
+## Working here
+
+- Branches: `claude/<short-name>` (or `codex/<short-name>`), one small change each, through a pull request. Never push to `main`.
+- Workflow files under `.github/workflows` are merged by Sam only.
+- **The pipeline does not exist yet.** There is no "Merge when green", no required checks and no deploy. Building it is the first story, `docs/stories/pipeline.md`. An agent writes the workflows, including deploy (Sam, 28 Dec 2026); Sam merges them. Until it exists, open the pull request, run every check locally, report the results by kind, and ask Sam to merge.
+- What merging to `main` deploys, once the pipeline exists: the Worker, which also serves the site. Recipes and other data live in a separate data repository, not here.
+- Every pull request that changes behaviour updates the docs it affects, adds a line to `docs/release-notes.md` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
+- Paths that need independent review before merge: `docs/review-paths.json`.
+- Secrets are entered by Sam. Record every secret by name in `docs/secrets-and-keys.md` in the same pull request that starts using it.
+
+## Things only Sam can do
+
+Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; write the app's signing and TestFlight workflow and release builds; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
+
+## Questions already answered
+
+Do not ask Sam again for: what the starter and other Christmas puddings were, or the open details of the trifle. Laura will supply them; they stay recorded as gaps until then.

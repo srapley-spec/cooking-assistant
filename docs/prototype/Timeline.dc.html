@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The plan: Christmas dinner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3980px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="Adjust.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to adjust</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">CHRISTMAS DINNER · THE PLAN</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Eat at {{serve}}</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Built from 25 December 2026, as cooked. A time with ~ is approximate. This prototype is shown at 13:03. Tap a step to open it.</div>
+</div>
+
+<div style="display: flex; gap: 6px"><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 6px 2px">✓ Choose</div><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 6px 2px">✓ Adjust</div><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #1F1A14; color: #FFFFFF; border-radius: 8px; padding: 6px 2px">Plan</div><a href="Shop.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Shop</a><a href="Live.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Cook</a></div>
+
+<div style="background: #F6E9C8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #8A5A00">ADJUSTED FOR THIS MEAL · 2 CHANGES</div>
+<div style="font-size: 15px; line-height: 22px">Steps that differ from the master recipe are marked "Changed". <a href="Adjust.dc.html" style="font-weight: 600">Review them</a></div>
+</div>
+
+<div style="display: flex; gap: 12px">
+<button onClick="{{late}}" style="flex: 1; height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Running late: +10 min</button>
+<button onClick="{{reset}}" style="width: 96px; height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Reset</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{legend}}" as="l" hint-placeholder-count="6">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; background: {{l.bg}}; color: {{l.ink}}; border-radius: 8px; padding: 4px 8px">{{l.text}}</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; overflow: hidden">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+<div style="border-bottom: 1px solid #E3DACB; border-left: 4px solid {{r.bar}}; background: {{r.bg}}">
+<button aria-expanded="{{r.expanded}}" onClick="{{r.toggle}}" style="width: 100%; display: flex; gap: 12px; padding: 10px 12px 10px 8px; border: none; background: transparent; color: {{r.ink}}; text-align: left">
+<span style="flex: none; width: 84px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start">
+<span style="font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 3px 6px; white-space: nowrap">{{r.tag}}</span>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start">
+<span style="font-size: 15px; line-height: 22px">{{r.text}}</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: {{r.stBg}}; color: {{r.stInk}}; border-radius: 8px; padding: 3px 6px">{{r.status}}</span>
+<sc-if value="{{r.changed}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 3px 6px">~ Changed</span></sc-if>
+</span>
+</span>
+<span aria-hidden="true" style="flex: none; font-size: 15px; line-height: 24px; font-weight: 600; color: #5C5346">{{r.chev}}</span>
+</button>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 12px 16px 12px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{r.dish}}</div>
+<sc-if value="{{r.hasNeed}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">YOU NEED</div>
+<div style="font-size: 15px; line-height: 22px; color: #1F1A14">{{r.need}}</div>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{r.method}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px; font-size: 15px; line-height: 22px; color: #1F1A14"><span style="flex: none; width: 20px; font-weight: 600; color: #5C5346">{{m.n}}</span><span>{{m.t}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{r.done}}" style="flex: 1; height: 48px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 15px; font-weight: 600">{{r.doneLabel}}</button>
+<button onClick="{{r.skip}}" style="width: 84px; height: 48px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{r.skipLabel}}</button>
+</div>
+<button onClick="{{r.ask}}" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 12px; background: #1F1A14; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none; border: none; font-family: inherit; width: 100%">{{r.askLabel}}</button>
+<sc-if value="{{r.askOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-left: 4px solid #B4411C; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">ASSISTANT · IN THIS APP</div>
+<textarea rows="2" placeholder="Ask about this step" style="border-radius: 12px; border: 1px solid #8A7F70; padding: 12px; font-size: 17px; line-height: 24px; background: #FFFFFF; color: #1F1A14; width: 100%; box-sizing: border-box; font-family: inherit"></textarea>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">The answer appears here, on this step. It sees this step, the whole recipe and your kitchen list.</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<a href="Shop.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Next: the shopping list</a>
+<a href="Live.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Skip shopping: start the cook</a>
+<a href="Dish.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Open the roast cockerel</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Every step is complete in the app, so a simple recipe never needs the assistant. The record does not say which oven the parsnips and the stuffing used, so those rows say "Oven".</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3980}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { shift: 0, open: 0, mark: {} };
+}
+renderVals() {
+const v = this.baseVals() || {};
+const s = this.state || {};
+v.rows = (v.rows || []).map((r, i) => Object.assign({}, r, { askOpen: s.askRow === i, askLabel: s.askRow === i ? 'Close the question' : 'Ask about this step', ask: () => this.setState({ askRow: s.askRow === i ? null : i }) }));
+return v;
+}
+baseVals() {
+const data = [
+[null, 0, 'Prepare batter and vegetables', 'Prep'],
+[632, 0, 'First Yorkshire pudding batch into oven', 'Small oven'],
+[655, 0, 'Second Yorkshire pudding batch cooking', 'Small oven'],
+[663, 0, 'Cockerel into main oven at 160°C', 'Main oven'],
+[675, 0, 'Second Yorkshire batch removed', 'Small oven'],
+[704, 0, 'Fourth Yorkshire batch into oven', 'Small oven'],
+[720, 0, 'Starter', 'Table'],
+[725, 1, 'Beef divided and prepared', 'Prep'],
+[767, 1, 'Beef searing underway', 'Hob'],
+[779, 0, 'Cockerel oven increased to 200°C', 'Main oven'],
+[781, 0, 'Cockerel removed', 'Main oven'],
+[783, 0, 'Both beef joints into small oven at 130°C', 'Small oven'],
+[786, 0, 'Cockerel returned to warming oven', 'Main oven'],
+[835, 1, 'Roast potatoes put on hob', 'Hob'],
+[849, 0, 'Cockerel removed from warming oven', 'Resting'],
+[850, 1, 'Parsnips added to boiling potatoes', 'Hob'],
+[853, 0, 'Main oven heating to 220°C', 'Main oven'],
+[869, 1, 'Roast potatoes into oven at 200°C', 'Main oven'],
+[876, 0, 'Dishwasher cycle scheduled to finish', 'Kitchen'],
+[887, 1, 'Parsnips and onions into oven', 'Oven'],
+[888, 0, 'Rare beef removed at 48.1°C', 'Small oven'],
+[899, 0, 'Medium-well beef reached 62°C', 'Small oven'],
+[900, 1, 'Stuffing cooking', 'Oven'],
+[915, 0, 'Mash potatoes boiling', 'Hob'],
+[920, 0, 'Carrots steaming', 'Hob'],
+[921, 0, 'Final recorded meat temperatures', 'Probes'],
+[935, 1, 'Final cooking, reheating, carving and serving', 'Kitchen'],
+[950, 0, 'Christmas dinner served', 'Table']
+];
+const detail = {
+0: ['GLUTEN-FREE YORKSHIRE PUDDINGS · BATTER', 'Per batch of 6: 100g cornflour, 3 large eggs, 150ml milk, 1 pinch of salt. Four batches make 24. Stand mixer with the balloon whisk.', ['Fit the balloon whisk to the stand mixer.', 'Add the cornflour and eggs.', 'Whisk slowly, then at medium speed until smooth.', 'Gradually pour in the milk while whisking.', 'Add the salt and whisk until free from lumps.', 'Transfer to a pouring jug, cover and refrigerate to rest.']],
+1: ['GLUTEN-FREE YORKSHIRE PUDDINGS · BATCH 1', 'Six-hole tin, about 1 tsp beef dripping per well. Small oven at 200°C fan.', ['Heat the tin with the dripping for about 10 minutes until the fat is extremely hot.', 'Gently whisk the rested batter again.', 'Quickly fill each well about halfway and return to the oven.', 'Cook for 15 to 20 minutes. Keep the door closed for the first 15.', 'Remove when well risen, golden and firm. Cool on wire racks.']],
+8: ['ROAST RIB OF BEEF · SEAR', 'Both joints, a large frying pan, very hot.', ['Place the first joint fat-side down.', 'Sear for about 60 to 90 seconds on each broad surface.', 'Sear the narrower sides and the cut ends until browned.', 'Repeat for the second joint.']],
+10: ['ROAST COCKEREL', '', ['Take the cockerel out of the main oven.', 'It goes back to the warming oven at 13:06 to hold.']],
+11: ['ROAST RIB OF BEEF · ROAST', 'Small oven at 130°C fan. Probe 3 in the medium-well joint, probe 4 in the rare joint.', ['Place both joints on the vegetable trivet, fat-side up, with a gap between them.', 'Lay the flattened extra beef fat over the joints.', 'Insert probe 3 into the centre of the medium-well joint.', 'Insert probe 4 into the centre of the rare joint.']],
+17: ['ROAST POTATOES IN BEEF DRIPPING', '35 parboiled pieces, about 180g beef dripping. Main oven.', ['Heat the dripping in the roasting tray at 220°C fan until shimmering.', 'Add the potatoes and turn them until coated.', 'Reduce the oven to 200°C fan and spread into a single layer.', 'Turn after about 15 minutes. Roast until deeply golden and crisp.']],
+20: ['ROAST RIB OF BEEF · RARE JOINT', '', ['Take the rare joint out of the small oven and rest it.', 'Changed for this meal if you accept the proposal: out at 45°C, not 48°C.']]
+};
+const pre = { 8: 'way', 10: 'over' };
+const nowAt = 11;
+const shift = this.state.shift;
+const two = (v) => (v < 10 ? '0' + v : '' + v);
+const fmt = (m) => two(Math.floor(m / 60)) + ':' + two(m % 60);
+const looks = {
+done: ['✓ Done', '#DDEDE3', '#2E6A4C'], now: ['Due now', '#B4411C', '#FFFFFF'], way: ['Under way', '#FBEDE5', '#B4411C'],
+over: ['! Overdue, not confirmed', '#F7DEDA', '#A3261E'], skip: ['– Skipped', '#F1EBE0', '#5C5346'], todo: ['Not started', '#F1EBE0', '#1F1A14']
+};
+const rows = data.map((d, i) => {
+const m = d[0] === null ? null : (i > nowAt ? d[0] + shift : d[0]);
+const marked = this.state.mark[i];
+const st = marked || pre[i] || (i < nowAt ? 'done' : i === nowAt ? 'now' : 'todo');
+const lk = looks[st];
+const dt = detail[i] || [d[3].toUpperCase(), '', [d[2] + '.', 'The full method for this step comes from its dish.']];
+const open = this.state.open === i;
+const set = (v) => { const n = Object.assign({}, this.state.mark); n[i] = n[i] === v ? undefined : v; this.setState({ mark: n, open: v === 'done' && n[i] ? -1 : i }); };
+return {
+time: m === null ? 'Morning' : (d[1] ? '~' : '') + fmt(m),
+text: d[2], tag: d[3], status: lk[0], stBg: lk[1], stInk: lk[2],
+changed: i === 20 || i === 12,
+bar: i === nowAt ? '#B4411C' : 'transparent',
+bg: open ? '#FAF6EF' : '#FFFFFF',
+ink: st === 'done' || st === 'skip' ? '#5C5346' : '#1F1A14',
+open: open, expanded: open ? 'true' : 'false', chev: open ? 'Close' : 'Open',
+toggle: () => this.setState({ open: open ? -1 : i }),
+dish: dt[0], need: dt[1], hasNeed: dt[1] !== '', method: dt[2].map((t, k) => ({ n: (k + 1) + '.', t: t })),
+done: () => set('done'), skip: () => set('skip'),
+doneLabel: st === 'done' ? 'Undo done' : 'Mark as done', skipLabel: st === 'skip' ? 'Unskip' : 'Skip'
+};
+});
+return {
+rows: rows,
+legend: Object.keys(looks).map((k) => ({ text: looks[k][0], bg: looks[k][1], ink: looks[k][2] })),
+serve: fmt(950 + shift),
+late: () => this.setState({ shift: this.state.shift + 10 }),
+reset: () => this.setState({ shift: 0 })
+};
+}
+}
+</script>
+</body>
+</html>
