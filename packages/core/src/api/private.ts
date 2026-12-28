@@ -1,0 +1,41 @@
+/** What the Worker answers with for the private store (docs/interfaces.md section 2). */
+import type { BrokenNeed } from '../people/needs.ts';
+import type { Undecided } from '../people/preferences.ts';
+import type { Clash } from '../timeline/clashes.ts';
+import type { Timeline } from '../timeline/types.ts';
+import type { Coming, Household, Kitchen, Plan } from '../types.ts';
+
+/** Goes up by one with each save. A save has to name the one it started from. 0: never saved. */
+export type Revision = number;
+
+export interface SavedPlan {
+  revision: Revision;
+  plan: Plan;
+  /** Who is coming, or `null` when only a head count was given. */
+  coming: Coming | null;
+}
+
+/** The answer to saying who is coming. */
+export interface CountedSavedPlan extends SavedPlan {
+  undecided: Undecided[];
+}
+
+export interface SavedHousehold {
+  revision: Revision;
+  household: Household | null;
+}
+
+export interface SavedKitchen {
+  revision: Revision;
+  kitchen: Kitchen | null;
+}
+
+export interface PlanTimeline {
+  timeline: Timeline;
+  clashes: Clash[];
+  needs: BrokenNeed[];
+  /** How each piece of equipment on the timeline is written, by its id. */
+  equipmentLabels: Record<string, string>;
+  /** `generic` when cooking away, or when no kitchen list has been saved yet. */
+  kitchen: 'home' | 'generic';
+}

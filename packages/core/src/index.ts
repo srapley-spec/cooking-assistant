@@ -1,12 +1,23 @@
 export * from './api-error.ts';
 export type * from './assistant/types.ts';
-export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
+export type * from './api/private.ts';
+export * from './live/index.ts';
 export { adaptedSafely, adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
 export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/meal.ts';
 export * from './minutes.ts';
+export { comingProblems } from './people/eaters.ts';
+export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
+export {
+  countComing,
+  countMissing,
+  type CountedPlan,
+  type Undecided,
+  type UndecidedReason,
+} from './people/preferences.ts';
+export { recipesIn } from './people/recipes-in.ts';
 export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
 export { buildTimeline } from './timeline/build.ts';

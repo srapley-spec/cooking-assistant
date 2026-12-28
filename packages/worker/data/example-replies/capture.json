@@ -1,0 +1,29 @@
+{
+  "recipe": {
+    "v": 1,
+    "id": "made-up-example",
+    "name": "Made-up example",
+    "summary": "A fixed example. No assistant is connected yet, so this is not what you sent.",
+    "source": { "title": "Made up" },
+    "serves": 4,
+    "contains": [],
+    "ingredients": [
+      { "id": "vegetables", "item": "vegetables", "quantity": 500, "unit": "g" },
+      { "id": "stock", "item": "stock", "quantity": 800, "unit": "ml" }
+    ],
+    "steps": [
+      { "id": "chop", "text": "Chop the vegetables.", "kind": "action", "uses": ["vegetables"] },
+      {
+        "id": "simmer",
+        "text": "Simmer the vegetables in the stock.",
+        "kind": "fixed",
+        "minutes": 20,
+        "equipment": "hob",
+        "uses": ["vegetables", "stock"],
+        "endText": "Take the pan off the hob."
+      }
+    ]
+  },
+  "parts": [],
+  "flags": [{ "path": "steps/simmer/minutes", "text": "An example of something to check." }]
+}
