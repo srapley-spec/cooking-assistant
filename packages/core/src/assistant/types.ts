@@ -48,6 +48,8 @@ export interface Proposal {
   before: string;
   after: string;
   reason: string;
+  /** Whose opinion it is, for feedback. Show it: it may not be who is asked to accept it. */
+  by?: string;
   from: 'app' | 'voice';
   at: string;
   plan?: string;

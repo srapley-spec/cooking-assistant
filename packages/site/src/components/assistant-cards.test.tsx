@@ -44,6 +44,7 @@ const proposal = (over: Partial<ProposalView>): ProposalView => ({
   status: 'waiting',
   example: false,
   from: 'app',
+  saidBy: null,
   ...over,
 });
 

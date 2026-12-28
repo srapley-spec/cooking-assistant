@@ -3,6 +3,7 @@ import { useCallback } from 'preact/hooks';
 import { decideProposal, getProposals, type ProposalsAbout } from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
 import type { ProposalView } from '../components/proposal.tsx';
+import { readable } from '../format/words.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
@@ -66,6 +67,12 @@ export function useProposals({ plan, cook, kind }: Shown, onAccepted?: () => voi
 
 /** The contract writes nothing as an empty string; the card needs to know there was nothing. */
 export const toProposalView = (proposal: Proposal): ProposalView => {
-  const { id, title, before, after, reason, from, status, example = false } = proposal;
-  return { id, title, before: before || null, after: after || null, reason, from, status, example };
+  const { before, after, by, example = false } = proposal;
+  return {
+    ...proposal,
+    before: before || null,
+    after: after || null,
+    saidBy: by === undefined ? null : readable(by),
+    example,
+  };
 };

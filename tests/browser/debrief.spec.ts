@@ -1,4 +1,4 @@
-import type { Debrief } from '@cooking-assistant/core';
+import type { Debrief, Proposal } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -67,6 +67,21 @@ test('talking it over brings back what it heard and what it would change', async
     },
   ]);
   expect(worker.queries('/proposals').at(-1)).toBe(`?cook=${COOK}`);
+});
+
+test('what somebody is reported to have said names them before it is accepted', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const { proposals } = agreed<{ proposals: Proposal[] }>('proposals-list');
+  const heard = proposals
+    .filter(({ kind }) => kind === 'feedback')
+    .map((one) => ({ ...one, by: 'laura', status: 'waiting', example: false }));
+  worker.answer('proposals-list', { status: 200, body: { v: 1, proposals: heard } });
+  await page.goto(DEBRIEF);
+  const card = page.getByRole('listitem').filter({ hasText: 'Keep: the soup' });
+  await expect(card).toContainText('Laura said:');
+  await expect(card.getByRole('button', { name: 'Accept: Keep: the soup' })).toBeEnabled();
 });
 
 test('a gap is answered with a note, and never filled in', async ({ page }) => {
