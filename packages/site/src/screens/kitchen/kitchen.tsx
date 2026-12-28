@@ -8,7 +8,7 @@ import { OpenRows } from '../../components/open-rows.tsx';
 import { Page } from '../../components/page.tsx';
 import { Stepper } from '../../components/stepper.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
-import limits from '../../config/kitchen.json';
+import limits from '../../config/equipment-limits.json';
 import { setProbes } from '../../kitchen/edit-kitchen.ts';
 import type { KitchenView } from '../../kitchen/kitchen-view.ts';
 import type { KitchenPageState } from '../../kitchen/use-kitchen-page.ts';

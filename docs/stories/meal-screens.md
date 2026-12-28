@@ -29,7 +29,7 @@ Items 12, 15 and 17 of [the build](slice-1.md). Status: built, not reviewed, not
 - Kitchen offers the equipment recipes ask for that is not listed, so that names match.
 - Removing a person or a piece of equipment takes a second press. Removing a need or a preference takes one.
 
-Usual times and limits are in `packages/site/src/config/meal.json`, `kitchen.json` and `shopping.json`.
+Usual times and limits are in `packages/site/src/config/meal.json`, `equipment-limits.json` and `shopping.json`.
 
 ## Privacy
 

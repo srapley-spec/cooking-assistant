@@ -8,7 +8,7 @@ import { Form } from '../../components/form.tsx';
 import { Stepper } from '../../components/stepper.tsx';
 import { TextArea } from '../../components/text-area.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
-import limits from '../../config/kitchen.json';
+import limits from '../../config/equipment-limits.json';
 import {
   describeEquipment,
   removeEquipment,
@@ -71,7 +71,7 @@ function InAPlan({ open, page }: DetailsProps) {
           void page.save((kitchen) => setCapacity(kitchen, open.id, capacity))
         }
       />
-      <Caption>Shelves in an oven, or rings on a hob. A plan never asks for more.</Caption>
+      <Caption>Such as how many shelves or rings it has. A plan warns when it needs more.</Caption>
       {open.standsFor.length > 0 && (
         <ManyChoices
           label="Also use it when a recipe asks for"
