@@ -1,0 +1,129 @@
+import type { Categories, Draft, DraftContent, Problem } from '@cooking-assistant/core';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { confirmDraft, getDraft, rejectDraft } from '../api/assistant.ts';
+import { ApiFailure } from '../api/client.ts';
+import type { ProblemWords } from '../loading/problem-text.ts';
+import { useLoaded, type Loading } from '../loading/use-loaded.ts';
+import { useSaving } from '../loading/use-saving.ts';
+import { useServices } from '../services.ts';
+import type { DraftField } from './draft-fields.ts';
+import { toDraftView, type DraftView } from './draft-view.ts';
+import {
+  addIngredient,
+  applyTyped,
+  removeIngredient,
+  type TypedFields,
+  type Where,
+} from './edit-draft.ts';
+
+const PROBLEMS: ProblemWords = {
+  invalid: 'It cannot be saved yet. What to put right is marked below.',
+  conflict: 'There is already a recipe with this name. Change the name and save again.',
+  unavailable: 'The recipe store is not set up yet. The draft is still here.',
+};
+
+export interface DraftEditor {
+  view: DraftView;
+  /** What a field shows: what was typed, or what the draft says. */
+  textOf: (field: DraftField) => string;
+  type: (field: DraftField, text: string) => void;
+  problemWith: (field: DraftField) => string | undefined;
+  add: (where: Where, item: string) => void;
+  remove: (where: Where, id: string) => void;
+  categories: Pick<DraftContent['recipe'], 'typeOfMeal' | 'timeOfYear'>;
+  setCategory: (list: 'typeOfMeal' | 'timeOfYear', name: string, on: boolean) => void;
+  save: () => void;
+  canSave: boolean;
+  /** Made up, because no model is connected. It can be looked at and thrown away. */
+  example: boolean;
+  throwAway: () => void;
+  saving: boolean;
+  problem: string | null;
+}
+
+export type DraftOutcome = { kind: 'saved'; recipe: string } | { kind: 'thrown-away' };
+
+/** Keeps what the person has changed, and saves it only when they say so. */
+export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
+  const { api } = useServices();
+  const [content, setContent] = useState<DraftContent>(() => ({
+    recipe: draft.recipe,
+    parts: draft.parts,
+  }));
+  const [typed, setTyped] = useState<TypedFields>({});
+  const [refused, setRefused] = useState<Problem[]>([]);
+  const { saving, problem, run } = useSaving(undefined, PROBLEMS);
+
+  const edited = useMemo(() => applyTyped(content, typed), [content, typed]);
+  const view = useMemo(
+    () => toDraftView(edited.content, draft.flags, refused),
+    [edited, draft.flags, refused],
+  );
+  const { recipe } = edited.content;
+  const example = draft.example ?? false;
+
+  const save = () =>
+    void run(async () => {
+      setRefused([]);
+      try {
+        finish({ kind: 'saved', recipe: await confirmDraft(api, draft.id, edited.content) });
+      } catch (error) {
+        if (error instanceof ApiFailure) setRefused(error.details);
+        throw error;
+      }
+    });
+
+  return {
+    view,
+    textOf: ({ path, value }) => typed[path]?.text ?? value,
+    type: ({ path, kind }, text) => setTyped((all) => ({ ...all, [path]: { kind, text } })),
+    problemWith: ({ path }) => edited.problems[path],
+    add: (where, item) => setContent((was) => addIngredient(was, where, item)),
+    remove: (where, id) => setContent((was) => removeIngredient(was, where, id)),
+    categories: { typeOfMeal: recipe.typeOfMeal ?? [], timeOfYear: recipe.timeOfYear ?? [] },
+    setCategory: (list, name, on) =>
+      setContent((was) => {
+        const others = (was.recipe[list] ?? []).filter((held) => held !== name);
+        return { ...was, recipe: { ...was.recipe, [list]: on ? [...others, name] : others } };
+      }),
+    save,
+    example,
+    canSave: !saving && !example && Object.keys(edited.problems).length === 0,
+    throwAway: () =>
+      void run(async () => {
+        await rejectDraft(api, draft.id);
+        finish({ kind: 'thrown-away' });
+      }),
+    saving,
+    problem,
+  };
+}
+
+interface ToCheck {
+  draft: Draft;
+  categories: Categories;
+}
+
+export interface DraftPage {
+  loading: Loading<ToCheck>;
+  outcome: DraftOutcome | null;
+  finish: (how: DraftOutcome) => void;
+}
+
+export function useDraftPage(id: string): DraftPage {
+  const { api, loadCatalogue } = useServices();
+  const load = useCallback(async (): Promise<ToCheck> => {
+    const [draft, { categories }] = await Promise.all([getDraft(api, id), loadCatalogue()]);
+    return { draft, categories };
+  }, [api, loadCatalogue, id]);
+  const [outcome, setOutcome] = useState<DraftOutcome | null>(null);
+  // What the draft became is at the top of the page, and the button that did it is at the bottom.
+  useEffect(() => {
+    if (outcome) scrollTo({ top: 0 });
+  }, [outcome]);
+  return {
+    loading: useLoaded(load),
+    outcome,
+    finish: setOutcome,
+  };
+}

@@ -1,5 +1,12 @@
 import { useEffect } from 'preact/hooks';
 import { useCookPage } from './cook/use-cook-page.ts';
+import {
+  AddScreen,
+  AdjustScreen,
+  AskScreen,
+  DebriefRoute,
+  DraftsRoute,
+} from './assistant/screens.tsx';
 import { useNowPage } from './cook/use-now-page.ts';
 import { useWide } from './cook/use-wide.ts';
 import { ROUTES, type RouteName } from './routes.ts';
@@ -65,10 +72,10 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   )),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
-  // Each is replaced by its screen as it is built.
-  adjust: HomeScreen,
-  add: HomeScreen,
-  drafts: HomeScreen,
-  proposals: HomeScreen,
-  debrief: HomeScreen,
+  adjust: AdjustScreen,
+  add: AddScreen,
+  drafts: DraftsRoute,
+  proposals: DraftsRoute,
+  ask: AskScreen,
+  debrief: DebriefRoute,
 };

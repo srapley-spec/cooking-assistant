@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { classes } from './classes.ts';
 import './layout.css';
+import { InSection } from './text.tsx';
 
 /** Cards one under another on a phone, side by side where there is room. */
 export function CardGrid({ children }: { children: ComponentChildren }) {
@@ -43,5 +44,9 @@ export function SideBySide({ first, second }: Record<'first' | 'second', Compone
 
 /** A heading and what belongs under it. */
 export function Section({ children }: { children: ComponentChildren }) {
-  return <section class="section">{children}</section>;
+  return (
+    <section class="section">
+      <InSection.Provider value={true}>{children}</InSection.Provider>
+    </section>
+  );
 }

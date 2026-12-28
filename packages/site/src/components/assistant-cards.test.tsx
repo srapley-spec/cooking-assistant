@@ -42,6 +42,8 @@ const proposal = (over: Partial<ProposalView>): ProposalView => ({
   after: 'Take out at 45°C',
   reason: 'It rose while resting.',
   status: 'waiting',
+  example: false,
+  from: 'app',
   ...over,
 });
 

@@ -22,6 +22,8 @@
 .navigation {
   position: sticky;
   bottom: 0;
+  /* Above anything on the page that is placed for its own reasons. */
+  z-index: 1;
   display: flex;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));

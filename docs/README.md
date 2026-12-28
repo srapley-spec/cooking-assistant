@@ -20,6 +20,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
 | The menu, plan, shopping, people and kitchen screens | `stories/meal-screens.md` |
+| The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |

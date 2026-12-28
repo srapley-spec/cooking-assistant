@@ -13,6 +13,7 @@ export const ROUTES = {
   kitchen: '/kitchen/',
   add: '/add/',
   drafts: '/drafts/',
+  ask: '/ask/',
   proposals: '/proposals/',
   debrief: '/debrief/',
 } as const;

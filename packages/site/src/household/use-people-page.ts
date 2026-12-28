@@ -1,4 +1,4 @@
-import type { Household, Proposal } from '@cooking-assistant/core';
+import type { Household } from '@cooking-assistant/core';
 import { useCallback, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
@@ -28,7 +28,6 @@ export interface PeoplePage {
 }
 
 const ADD = { person: addPerson, group: addGroup };
-const isPreference = ({ kind }: Proposal): boolean => kind === 'preference';
 
 function toReady(
   household: Household,
@@ -46,12 +45,12 @@ export function usePeoplePage(asked: string | undefined): PeoplePage {
   const list = usePrivateList(peopleList);
   const catalogue = useLoaded(loadCatalogue);
   const [picked, open] = useState(asked);
-  const proposals = useProposals(isPreference, list.reload);
+  const proposals = useProposals({ kind: 'preference' }, list.reload);
   const { reload } = proposals.loading;
   const assistant = useAssistant({
     job: 'preference',
     context: () => ({}),
-    inWords: (reply) => describeProposals(reply.proposals),
+    inWords: describeProposals,
     onReply: useCallback(() => reload(), [reload]),
   });
 
