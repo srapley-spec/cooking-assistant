@@ -1,6 +1,9 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
+import type { Heart } from '../library/up-next.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Adaptation, Recipe, Target } from '../types.ts';
+
+export type { Heart };
 
 interface Versioned {
   v: typeof CONTRACT_VERSION;

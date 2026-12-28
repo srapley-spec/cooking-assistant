@@ -14,6 +14,9 @@ export interface Env {
   /** The app's bundle identifier, which Apple calls the topic. */
   APNS_TOPIC?: string;
 
+  /** Where recipes, menus and finished cooks are kept, as owner/name. */
+  DATA_REPOSITORY?: string;
+
   // Secrets, each entered by Sam. Until one exists, what needs it answers "unavailable".
   HOUSEHOLD_CODE?: string;
   HA_INGEST_SECRET?: string;
@@ -21,4 +24,6 @@ export interface Env {
   APNS_KEY?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
+  /** May write to the data repository's contents, and to nothing else. */
+  GITHUB_DATA_TOKEN?: string;
 }

@@ -1,0 +1,9 @@
+{
+  "branch": "main",
+  "api": "https://api.github.com",
+  "apiVersion": "2026-03-10",
+  "timeoutSeconds": 15,
+  "checkEverySeconds": 60,
+  "maxFilesPerRead": 40,
+  "saveAttempts": 3
+}
