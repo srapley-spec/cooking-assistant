@@ -9,7 +9,11 @@ export interface ShiftOptions {
   marks?: Readonly<Record<string, unknown>> | undefined;
 }
 
-function moved(step: TimelineStep, minutes: number): TimelineStep {
+/** As much of a step as moving it needs, so that a step in a live cook can be moved too. */
+export type Movable = Pick<TimelineStep, 'id' | 'kind' | 'start' | 'end'> &
+  Partial<Pick<TimelineStep, 'after' | 'dueBy'>>;
+
+function moved<S extends Movable>(step: S, minutes: number): S {
   return {
     ...step,
     start: addMinutes(step.start, minutes),
@@ -19,9 +23,9 @@ function moved(step: TimelineStep, minutes: number): TimelineStep {
 }
 
 /** A hold under way lasts until the first thing waiting for it, which may have moved. */
-function heldUntil(hold: TimelineStep, all: readonly TimelineStep[]): TimelineStep {
+function heldUntil<S extends Movable>(hold: S, all: readonly S[]): S {
   const [first] = all
-    .filter(({ after }) => after.includes(hold.id))
+    .filter(({ after = [] }) => after.includes(hold.id))
     .sort((a, b) => toMs(a.start) - toMs(b.start));
   if (!first) return hold;
   return { ...hold, end: toMs(first.start) > toMs(hold.start) ? first.start : hold.start };
@@ -32,16 +36,16 @@ function heldUntil(hold: TimelineStep, all: readonly TimelineStep[]): TimelineSt
  * minutes. `findClashes` then says whether anything no longer works, such as a hold that would
  * now last too long. The steps passed in are not changed.
  */
-export function shift(
-  steps: readonly TimelineStep[],
+export function shift<S extends Movable>(
+  steps: readonly S[],
   minutes: number,
   { fromStepId, marks }: ShiftOptions = {},
-): TimelineStep[] {
+): S[] {
   const from = steps.find(({ id }) => id === fromStepId);
   if (fromStepId !== undefined && !from) throw new RangeError(`There is no step "${fromStepId}"`);
   const earliest = from ? toMs(from.start) : -Infinity;
-  const isMarked = ({ id }: TimelineStep) => lookup(marks, id) !== undefined;
-  const moves = (step: TimelineStep) => !isMarked(step) && toMs(step.start) >= earliest;
+  const isMarked = ({ id }: Movable) => lookup(marks, id) !== undefined;
+  const moves = (step: Movable) => !isMarked(step) && toMs(step.start) >= earliest;
 
   const shifted = steps.map((step) => (moves(step) ? moved(step, minutes) : step));
   return shifted.map((step, index) => {

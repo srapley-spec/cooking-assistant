@@ -8,20 +8,17 @@ import menu from '../../../../schemas/menu.schema.json' with { type: 'json' };
 import plan from '../../../../schemas/plan.schema.json' with { type: 'json' };
 import { repeated } from '../lookup.ts';
 import { checked, type Checked, type Problem } from '../problem.ts';
-import type { CookRecord, Kitchen, Menu, Plan, RecipeMap } from '../types.ts';
+import type { CookRecord, Kitchen, Menu, Plan } from '../types.ts';
+import { adaptationProblems } from './adaptations.ts';
 import { choiceProblems, coursesAreClear, recipesExist, rowProblems } from './plan-rules.ts';
+import type { RecipeContext } from './recipe.ts';
 import { schemaCheck } from './schema.ts';
 
-export interface DocumentContext {
-  /** Every recipe. Without them, whether the recipes a document names exist is not checked. */
-  recipes?: RecipeMap | undefined;
-}
-
-type Rule<T> = (document: T, context: DocumentContext) => Problem[];
+type Rule<T> = (document: T, context: RecipeContext) => Problem[];
 
 function validator<T>(schema: unknown, ...rules: Rule<T>[]) {
   const fitsSchema = schemaCheck(schema);
-  return (json: unknown, context: DocumentContext = {}): Checked => {
+  return (json: unknown, context: RecipeContext = {}): Checked => {
     const shape = fitsSchema(json);
     if (shape.length > 0) return checked(shape);
     return checked(rules.flatMap((rule) => rule(json as T, context)));
@@ -47,6 +44,7 @@ export const validatePlan = validator<Plan>(
   recipesExist,
   choiceProblems,
   rowProblems,
+  adaptationProblems,
 );
 export const validateKitchen = validator<Kitchen>(kitchen, namesAreClear);
 export const validateCook = validator<CookRecord>(cook, stepsAreClear);

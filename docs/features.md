@@ -2,15 +2,15 @@
 
 What Sam or Laura asked for, and the tests that prove each still works (development rule 11.3). The gate fails if a listed test disappears. Removing a feature needs `Removes feature: <id> — Sam approved <date>`.
 
-Nothing is built, so no feature has a proving test yet. Each pull request that builds one fills in its row. Ids match `test-plan.md` section 2.
+Each pull request that builds one fills in its row. Ids match `test-plan.md` section 2.
 
 | Id | Feature | Asked for | Proving tests |
 |---|---|---|---|
-| F1 | One recipe format for every source | Sam, 28 Dec 2026 | none yet |
-| F2 | Menu, course, dish, part, with reuse | Sam, 28 Dec 2026 | none yet |
-| F3 | One merged timeline worked back from the eat-at time, with per-meal adaptations | Sam, 28 Dec 2026 | none yet |
-| F4 | Clashes between dishes are flagged | Sam, 28 Dec 2026 | none yet |
-| F5 | "Running late" moves everything after | Sam, 28 Dec 2026 | none yet |
+| F1 | One recipe format for every source | Sam, 28 Dec 2026 | `packages/core/src/validate/recipe.test.ts` |
+| F2 | Menu, course, dish, part, with reuse | Sam, 28 Dec 2026 | `packages/core/src/timeline/order.test.ts#a part used by two dishes appears in both`, `packages/core/src/validate/documents.test.ts#a menu lists dishes that exist`. Screens: none yet |
+| F3 | One merged timeline worked back from the eat-at time, with per-meal adaptations | Sam, 28 Dec 2026 | `packages/core/src/timeline/build.test.ts`, `packages/core/src/timeline/order.test.ts`. Screens: none yet |
+| F4 | Clashes between dishes are flagged | Sam, 28 Dec 2026 | `packages/core/src/timeline/clashes.test.ts`, `packages/core/src/timeline/equipment.test.ts`. Screens: none yet |
+| F5 | "Running late" moves everything after | Sam, 28 Dec 2026 | `packages/core/src/timeline/shift.test.ts`. Screens: none yet |
 | F6 | Every step can be opened, closed, marked done, with status always clear | Sam, 28 Dec 2026 | none yet |
 | F7 | Built-in timers that say what they mean | Sam, 28 Dec 2026 | none yet |
 | F8 | Probe temperatures plotted with a forecast | Sam, 28 Dec 2026 | none yet |

@@ -1,6 +1,6 @@
 # How a plan's timeline is built
 
-**Proposed** (Claude, 28 Dec 2026), written after an independent review found the recipe format could not express a real meal and the timeline builder had no stated method. Not reviewed by Sam. This specifies `buildTimeline`, `findClashes` and `shift` in `packages/core/`. No worked output is included yet: the first pull request that implements this adds one as a fixture, computed by the code and checked by hand against the example recipes in `tests/fixtures/recipes/`.
+**Proposed** (Claude, 28 Dec 2026). Not reviewed by Sam. This specifies `buildTimeline`, `findClashes` and `shift`, built in `packages/core/src/timeline/`. The worked example is at the end.
 
 ## What a recipe gives the planner
 
@@ -65,7 +65,55 @@ Added after a second independent review traced the example recipes through the m
 - **Probes.** The plan assigns physical probes 1 to 4 to probe placements in the order the steps start, and re-uses a probe once its step is done. A fifth probe needed at once is a clash. Whether every probe must reach target is the step's `allProbes`.
 - **Durations of ranges** are planned at the midpoint.
 
-Still needed before the timeline is coded (build item 9): schemas and invented fixtures for the kitchen, a menu with two courses, and a plan with two serve times; then one timeline worked by hand for that plan, which the first implementation must reproduce.
+## Settled while building
+
+These fill gaps found when the method was coded.
+
+- **An implicit "previous step"** that was left out by `when` is replaced by the one before it. Only a step named in `after` is simply dropped.
+- **Options finish together** because whatever waits for the last step of one option waits for the last step of each, unless that step itself comes later.
+- **What a prep step waits for** is prep too, and no later. If that step is pinned to serving, the plan is refused.
+- **Step 6 and step 7 happen together.** Steps are placed latest first. When a busy piece of equipment moves one earlier, the steps between it and the next hold move with it and the hold stretches, up to its maximum. A hold is never planned past its maximum: what is left over is a gap.
+- **Equipment that has room but the wrong setting** does not move the step. Both stay and it is a clash. A full piece of equipment moves the step whatever its setting.
+- **A gap after an `action` is a warning**, because a chopped carrot can wait. After a timer, probe or hold it is a clash.
+- **Batch recipes do not scale by people.** Quantities follow the number of batches. If the plan changes 4 batches to 5, quantities are five quarters of what is written.
+- **A choice the plan does not make** uses the recipe's first option, and a notice says so.
+- **A part used by two parts of one dish** appears twice, under each path. Only the same part listed twice in one recipe is refused.
+- **A dish appears once in a meal**, in one course.
+- **Batches** get ids ending `.1`, `.2`. An extra row's id starts with `extra/`.
+- **An adaptation's path** names items by id, for example `steps/roast/probes/0/target`. `null` removes an item, and an object with a new id adds one. An adapted recipe is validated again. An adaptation cannot lower a safe minimum, set a target below it, or remove the probe or the step that carries it.
+
+## What `findClashes` reports
+
+| Kind | Severity | Means |
+|---|---|---|
+| `equipment-full` | clash | More steps at once than the equipment holds. Only after a shift |
+| `equipment-setting` | clash | Steps sharing equipment need different settings |
+| `equipment-mode` | clash | The equipment has no such setting |
+| `equipment-unknown` | warning | Not in the kitchen list; one is assumed. Not reported for the generic kitchen |
+| `gap` | clash, or warning after an action | It finishes before it is needed and no hold can cover the wait |
+| `out-of-order` | clash | A step starts before one it waits for has finished. Only after a shift |
+| `late` | clash | A step finishes after it is due. Only after a shift |
+| `hold-too-long`, `hold-too-short` | clash | Outside the hold's limits. Only after a shift |
+| `no-probe-free` | clash | Every probe is in use |
+| `too-many-hands` | warning | More actions at once than people cooking |
+| `already-passed` | clash | Given the time now, a step should already have started |
+
+## The worked example
+
+`tests/fixtures/plans/example-lunch-plan.json`: soup at 12:30, then a roast, steamed vegetables and batch puddings at 13:30, for 6. Each time was worked by hand from the method above, with its reason, in `tests/contracts/core/example-lunch-timeline.json`, and the code must reproduce it. In short:
+
+| Step | Start | End | Why |
+|---|---|---|---|
+| Carve | 13:15 | 13:25 | 10 min, pinned 5 min before serving |
+| Rest | 12:45 | 13:15 | its minimum, 30 min |
+| Crisp | 12:30 | 12:45 | 15 min at this meal, not the recipe's 10 |
+| Roast | 10:35 | 12:30 | 100 to 130 min, planned at 115 |
+| Heat the oven | 10:20 | 10:35 | 15 min |
+| Prepare the bird | 10:05 | 10:20 | 15 min |
+| Soft carrots | 13:11 | 13:28 | 17 min, ending with the crunchy ones |
+| Crunchy carrots | 13:18 | 13:28 | 10 min, until the vegetables are served |
+
+In the generic kitchen the steamer holds one thing, so the soft carrots move to 13:01 and `findClashes` reports that they finish 10 minutes early.
 
 ## Known limits
 

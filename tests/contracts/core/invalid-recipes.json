@@ -123,6 +123,14 @@
       "says": "69 is below the safe minimum of 70"
     },
     {
+      "name": "two probes in one place",
+      "recipe": "example-roast",
+      "set": "steps/2/probes/1/place",
+      "to": "thickest part of the thigh",
+      "at": "steps/2/probes",
+      "says": "same place"
+    },
+    {
       "name": "an action with a timer",
       "recipe": "example-roast",
       "set": "steps/0/minutes",
