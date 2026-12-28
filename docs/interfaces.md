@@ -136,7 +136,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /hearts` | `{ target, by, on }` | 204 |
 | `POST /photos` | resized image, `{ target }` | 201; rejects anything over the size limit |
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
-| `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the next alerts in time order, for the frame |
+| `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the next alerts in time order, for the frame. `speak` is a sentence or `null`. `204` when no cook is active |
 
 `job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
@@ -221,7 +221,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 
 - **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
-- **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
+- **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload, beside Apple's own `aps` fields: `{ "v": 1, "alertId", "title", "body", "cook", "speak" }`, where `body` is the instruction itself. Every push sets `content-available`, which wakes the app to refetch its alerts. A change of schedule with nothing to show is a background push with only `v` and `cook`.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).
 - Notifications are marked time-sensitive. Unverified until T3: delivery delay on a locked phone.
@@ -250,20 +250,22 @@ For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe`
 
 The app is a Swift frame holding one web view that loads the site. The web screens are the same ones a browser gets. Everything a screen needs from the device goes through `packages/site/src/platform/`, which has two implementations of one interface: `native` (this bridge) and `browser` (web features, or a stated "not available here"). No screen calls the bridge directly.
 
-**Transport.** Web to frame: `window.webkit.messageHandlers.bridge.postMessage({ v: 1, id, method, params })`. Frame to web: it calls `window.__bridge.receive({ v: 1, id, result | error })` for replies and `{ v: 1, event, data }` for events. The site detects the frame by the presence of the handler.
+**Transport.** Web to frame: `window.webkit.messageHandlers.bridge.postMessage({ v: 1, id, method, params })`, where `id` is a string and `params` is always an object. Frame to web: it calls `window.__bridge.receive(message)` with an object, not text: `{ v: 1, id, result }` or `{ v: 1, id, error: { code, message } }` for replies and `{ v: 1, event, data }` for events. The site detects the frame by the presence of the handler.
+
+**Error codes.** `denied` (the person has refused permission; shown to them, never worked around), `invalid` (bad parameters), `unsupported` (this frame has no such method, or does not speak that `v`), `unavailable` (cannot be done now), `failed`. On `unsupported`, or no answer to `info` within 2 seconds, the site uses its browser implementation.
 
 | Method | Params | Result |
 |---|---|---|
 | `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same }` |
 | `notify.requestPermission` | | `{ state }` |
-| `notify.schedule` | `{ replaceAll: true, items: [{ id, at, title, body }] }` | `{ scheduled: n }` |
-| `notify.register` | | `{ deviceToken, environment }` for `POST /push/register` |
-| `speak` | `{ id, text }` | `{ spoke: true }` when finished |
-| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake |
-| `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied` |
-| `openExternal` | `{ url }` | Opens another app (Claude, ChatGPT) or Safari |
-| `session.set` | `{ token }` or `{ token: null }` | Stores or clears the sign-in token in the Keychain |
-| `ready` | | The page can now receive events |
+| `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
+| `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |
+| `speak` | `{ id, text }` | `{ spoke: true }` when finished, `{ spoke: false }` if it could not be said to the end |
+| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts. `failed` means the audio session did not start; alerts still sound as notifications |
+| `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
+| `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
+| `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |
+| `ready` | | `{}`. Sent once per page load: the page can now receive events |
 
 | Event | Data |
 |---|---|
@@ -277,10 +279,12 @@ Rules:
 - **The frame loads only the site's own origin.** Any other address opens outside the app. The bridge answers only pages from that origin.
 - **The bridge is versioned.** The web screens are released many times between app builds, so they must work with every bridge version still installed. `info.bridge` says which. A method that an old frame lacks falls back to the browser implementation. Removing or changing a method is a breaking change under rule 11.6.
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
-- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken`. `speak` remains for one-off sentences while the app is open.
-- **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken.
+- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
+- **A notification can say its sentence itself** (D71). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
+- **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
 - **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.
 - The message handler answers only the main frame on the site's origin.
-- Unverified: whether a service worker runs inside the web view without extra configuration (Apple's app-bound domains). If not, offline launch shows the retry view until fixed.
+- The site's host is listed in the frame's `WKAppBoundDomains`, which WebKit requires before a page in an app may run a service worker. That it then launches offline is unverified until tried on a device; if it does not, the retry view shows.
+- Fixtures: `tests/contracts/i13/`, read by the site's tests and the frame's.
 - A new app build is needed only when the frame changes. Everything else ships by merging to `main`.

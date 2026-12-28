@@ -1,0 +1,22 @@
+# The iPhone and iPad app
+
+A thin frame around the site: one web view and what a web page cannot do for itself. It has no screens and no recipe logic. The contract with the site is `docs/interfaces.md` section 13.
+
+| Folder | What |
+|---|---|
+| `FrameKit/` | Every decision the frame makes: bridge messages, which alerts to schedule and say, which pages to answer. No Apple interface framework, so it builds and is tested on Linux too |
+| `CookingAssistant/` | The app: the web view, and the device behind FrameKit's protocols |
+| `CookingAssistantTests/` | Tests that need a simulator |
+| `Config/` | Settings. Nothing in code names the site, the bundle or the team |
+
+## Checking it
+
+`bash app/check.sh` on a Mac with Xcode runs everything. Elsewhere, `swift test --package-path app/FrameKit` runs the package's tests; without Swift installed, use the official image:
+
+```
+docker run --rm -v "$PWD":/repo -w /repo swift:6.2-noble swift test --package-path app/FrameKit
+```
+
+## Building a release
+
+Three settings in `Config/Shared.xcconfig` are placeholders. The release passes the real ones to `xcodebuild`: `SITE_HOST` (the host the Worker serves the site from, no `https://`), `PRODUCT_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM`. Also raise `CURRENT_PROJECT_VERSION` each time. Signing and upload are Sam's workflow (rule 3.5).
