@@ -16,6 +16,7 @@
     "try": "node tools/try/start.ts",
     "dev": "npm run build && npm run dev -w @cooking-assistant/worker",
     "build": "npm run build -w @cooking-assistant/site",
+    "build:preview": "npm run build -w @cooking-assistant/preview",
     "deploy": "npm run deploy -w @cooking-assistant/worker",
     "check": "node tools/run-checks.ts --all",
     "check:changed": "node tools/run-checks.ts --changed",
