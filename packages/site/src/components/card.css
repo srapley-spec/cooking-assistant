@@ -14,6 +14,11 @@
   padding-block: var(--space-1);
 }
 
+.card--flush {
+  overflow: hidden;
+  padding: 0;
+}
+
 .card--accent {
   border-left: var(--edge) solid var(--color-ember);
 }
