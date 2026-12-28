@@ -7,6 +7,7 @@ import type {
   ProbeCurve,
   PublishChoice,
 } from '@cooking-assistant/core';
+import { withoutReasons } from '../meals/reasons.ts';
 import type { CookHistory } from '../live/record.ts';
 import type { StoredFeedback } from '../store/feedback.ts';
 
@@ -114,14 +115,13 @@ function sharedPhotos({ photos }: RecordParts, choice: PublishChoice): Pick<Cook
   return shared.length > 0 ? { photos: shared } : {};
 }
 
-/** The reasons for a meal's changes are left out: they can say who is eating and why. */
 function planned({ plan, history }: RecordParts): Partial<CookRecord> {
   const { menu, choices, adaptations } = plan;
   return {
     ...(menu && { menu }),
     ...(choices && { choices }),
     ...(adaptations && {
-      adaptations: adaptations.map(({ recipe, path, value }) => ({ recipe, path, value })),
+      adaptations: withoutReasons(adaptations),
     }),
     pins: history.pins,
   };
