@@ -17,9 +17,9 @@ final class AppSettingsTests: XCTestCase {
     }
 
     /// iOS lets a page keep itself for offline use only when its host is on this list.
-    func testTheSiteIsAnAppBoundDomain() async {
+    func testTheSiteIsAnAppBoundDomain() async throws {
         let domains = Bundle.main.object(forInfoDictionaryKey: "WKAppBoundDomains") as? [String]
-        XCTAssertEqual(domains, [AppSettings(bundle: .main).site.site.host()])
+        XCTAssertEqual(domains, [try XCTUnwrap(AppSettings(bundle: .main).site.site.host())])
     }
 
     func testTheSilentSoundCanBePlayed() async throws {
