@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "people": [{ "id": "robin", "name": "Robin" }],
+  "groups": [],
+  "preferences": [],
+  "needs": [{ "id": "vague", "who": "robin", "label": "Careful" }]
+}
