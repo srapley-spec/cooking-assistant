@@ -1,5 +1,4 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
-import type { Forecast } from '../probes/forecast.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Duration } from '../minutes.ts';
 import type { HoldSafety } from '../probes/hold-safety.ts';

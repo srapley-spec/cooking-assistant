@@ -52,7 +52,7 @@ async function work(
   env: Env,
   { plan, coming }: SavedPlan,
   { data, place }: { data: Library; place: CookMode },
-): Promise<PlanTimeline> {
+): Promise<{ answer: PlanTimeline; list: Kitchen }> {
   const { recipes, foodSafety } = data;
   const { kitchen, list } = await kitchenFor(env, place);
   const built = buildTimeline(plan, recipes, list, { foodSafety });
@@ -62,7 +62,7 @@ async function work(
   }
   const { timeline } = built;
   const { household } = await getHousehold(env);
-  return {
+  const answer: PlanTimeline = {
     timeline,
     clashes: findClashes(timeline.steps, list, {
       cooks: plan.cooks,
@@ -73,20 +73,26 @@ async function work(
     kitchen,
     marks: await prepMarks(env, plan.id, timeline),
   };
+  return { answer, list };
 }
 
 export async function timelineOf(env: Env, planId: string): Promise<PlanTimeline> {
   const saved = await requirePlan(env, planId);
-  return work(env, saved, { data: await library(env), place: saved.plan.kitchen });
+  const { answer } = await work(env, saved, {
+    data: await library(env),
+    place: saved.plan.kitchen,
+  });
+  return answer;
 }
 
 export interface PlannedMeal extends PlanTimeline {
   plan: Plan;
+  /** What the timeline was fitted to. Private: never sent to a device. */
+  kitchenList: Kitchen;
+  /** The lowest temperature for food kept hot. Null when nobody has set one. */
+  hotHolding: HoldRule | null;
   /** The commit of every recipe the timeline was made from. */
   pins: Record<string, string>;
-  /** The list itself. Private: it never leaves the Worker. */
-  cookedIn: Kitchen;
-  hotHolding: HoldRule | null;
 }
 
 /** What a cook starts from. It may be cooked somewhere other than was planned. */
@@ -97,11 +103,10 @@ export async function plannedTimeline(
 ): Promise<PlannedMeal> {
   const saved = await requirePlan(env, planId);
   const data = await library(env);
-  const planned = await work(env, saved, { data, place });
-  const { steps, prep } = planned.timeline;
+  const { answer, list } = await work(env, saved, { data, place });
+  const { steps, prep } = answer.timeline;
   const used = new Set([...steps, ...prep].map(({ recipeId }) => recipeId));
   const pins = Object.fromEntries(Object.entries(data.commits).filter(([id]) => used.has(id)));
-  const { list: cookedIn } = await kitchenFor(env, place);
   const hotHolding = data.foodSafety?.hotHolding ?? null;
-  return { ...planned, plan: saved.plan, pins, cookedIn, hotHolding };
+  return { ...answer, plan: saved.plan, pins, kitchenList: list, hotHolding };
 }

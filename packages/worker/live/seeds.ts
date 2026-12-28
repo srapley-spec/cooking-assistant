@@ -47,7 +47,7 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
  * have no time, so they are marked on the plan and only recorded in the cook.
  */
 async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<CookSeed> {
-  const { plan, timeline, pins, marks, cookedIn, hotHolding } = await plannedTimeline(
+  const { plan, timeline, pins, marks, kitchenList, hotHolding } = await plannedTimeline(
     env,
     planId,
     mode,
@@ -62,7 +62,8 @@ async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<Co
       return { id, recipeId, text, ...(marked && { marked }) };
     }),
     steps: timeline.steps.map(liveStep),
-    ...{ kitchen: cookedIn, hotHolding },
+    kitchen: kitchenList,
+    hotHolding,
   };
 }
 
