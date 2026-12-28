@@ -13,7 +13,8 @@ export interface MealToSave {
 type Asker = Pick<ApiClient, 'ask'>;
 
 /** Who is coming is only worth telling the server when it can look somebody up. */
-const isNamed = (coming: Coming | null): coming is Coming => coming !== null && coming.ids.length > 0;
+const isNamed = (coming: Coming | null): coming is Coming =>
+  coming !== null && coming.ids.length > 0;
 
 /**
  * Saves the plan, then who is coming, which counts every split choice again. When nobody is named

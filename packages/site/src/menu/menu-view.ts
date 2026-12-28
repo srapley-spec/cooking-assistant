@@ -24,8 +24,6 @@ export interface MenuView {
   label: string;
   summary: string | undefined;
   chosen: string;
-  /** Nothing can be planned with no dishes. */
-  canPlan: boolean;
   courses: CourseView[];
 }
 
@@ -43,7 +41,6 @@ export function toMenuView(menu: Menu, draft: MealDraft, recipes: RecipeMap): Me
     label: ['Menu', count(menu.courses.length, 'course'), season].filter(Boolean).join(' · '),
     summary: menu.summary,
     chosen: `${chosen} of ${count(total, 'dish', 'dishes')} chosen`,
-    canPlan: chosen > 0,
     courses: menu.courses.map(({ id, name, dishes }) => ({
       id,
       name,

@@ -4,7 +4,7 @@ import { Label } from './text.tsx';
 
 interface MessagesProps {
   title: string;
-  tone: 'plain' | 'planned' | 'safety';
+  tone: 'plain' | 'sunken' | 'planned' | 'safety';
   lines: string[];
 }
 

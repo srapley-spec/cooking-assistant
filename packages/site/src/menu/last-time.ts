@@ -4,20 +4,21 @@ import { formatDay } from '../format/time.ts';
 import { count } from '../format/words.ts';
 
 export interface LastTime {
-  when: string;
-  feedback: string[];
-  /** Said when something was never recorded, so that silence is not read as success. */
-  gaps: string | null;
+  title: string;
+  lines: string[];
 }
 
-/** `cooks` are newest first. */
+/**
+ * `cooks` are newest first. What was never recorded is said, so that silence is not read as
+ * success.
+ */
 export function lastTime(menu: Menu, cooks: readonly CookRecord[]): LastTime | null {
   const cook = cooks.find((one) => one.menu === menu.id);
   if (!cook) return null;
-  const { feedback = [], gaps = [] } = cook;
+  const { feedback = [], gaps } = cook;
+  const missing = gaps.length === 0 ? [] : [`${count(gaps.length, 'detail')} never recorded.`];
   return {
-    when: formatDay(cook.date),
-    feedback: feedback.map(({ text }) => text),
-    gaps: gaps.length === 0 ? null : `${count(gaps.length, 'detail')} never recorded.`,
+    title: `Last time, ${formatDay(cook.date)}`,
+    lines: [...feedback.map(({ text }) => text), ...missing],
   };
 }

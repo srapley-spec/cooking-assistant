@@ -1,5 +1,13 @@
 /** What has been chosen for one meal, while it is being chosen. It becomes a plan when saved. */
-import type { Choice, Choices, Coming, Menu, Plan, RecipeMap, SavedPlan } from '@cooking-assistant/core';
+import type {
+  Choice,
+  Choices,
+  Coming,
+  Menu,
+  Plan,
+  RecipeMap,
+  SavedPlan,
+} from '@cooking-assistant/core';
 import meal from '../config/meal.json';
 import { addDeviceMinutes, dateOf, timeOf, zonedTime } from '../format/time.ts';
 
@@ -96,6 +104,41 @@ export interface RecipeChoice {
   recipe: string;
   recipeName: string;
   choice: Choice;
+}
+
+/** What everyone is having, when they all have the same. The first option until one is picked. */
+export function chosenOption({ choices }: MealDraft, { recipe, choice }: RecipeChoice): string {
+  const made = choices[recipe]?.[choice.id];
+  return typeof made === 'string' ? made : (choice.options[0]?.id ?? '');
+}
+
+export interface OptionCount {
+  id: string;
+  label: string;
+  people: number;
+  /** As many as could have it without taking from another option that was counted. */
+  most: number;
+}
+
+/** Each option of a split choice with how many are having it. The first has whoever is left. */
+export function optionCounts(draft: MealDraft, { recipe, choice }: RecipeChoice): OptionCount[] {
+  const counts = countsFor(draft, recipe, choice);
+  const spare = counts[choice.options[0]?.id ?? ''] ?? 0;
+  return choice.options.map(({ id, label }) => {
+    const people = counts[id] ?? 0;
+    return { id, label, people, most: people + spare };
+  });
+}
+
+/** So many people have this option, taken from or given back to the first. */
+export function withCount(
+  draft: MealDraft,
+  { recipe, choice }: RecipeChoice,
+  option: string,
+  wanted: number,
+): MealDraft {
+  const counts = countsFor(draft, recipe, choice);
+  return withChoice(draft, recipe, choice.id, { ...counts, [option]: wanted });
 }
 
 /** Every choice in the dishes being made and their parts, each recipe once. */

@@ -2,23 +2,26 @@ import { useEffect } from 'preact/hooks';
 import site from '../site.config.json';
 import { useNowPage } from './cook/use-now-page.ts';
 import { ROUTES, type RouteName } from './routes.ts';
+import { useMenuPage } from './menu/use-menu-page.ts';
+import { usePlanPage } from './plan/use-plan-page.ts';
+import { queryValue } from './query.ts';
 import { Home } from './screens/home/home.tsx';
+import { MenuScreen } from './screens/menu/menu.tsx';
 import { Now } from './screens/now/now.tsx';
+import { PlanScreen } from './screens/plan/plan.tsx';
 import { SignIn } from './screens/sign-in/sign-in.tsx';
 import { useServices, useStore } from './services.ts';
+import { signedIn } from './session/signed-in.tsx';
 import { useSignIn } from './session/use-sign-in.ts';
 
 function SignInScreen() {
   return <SignIn form={useSignIn()} />;
 }
 
-function NowScreen() {
-  const token = useStore(useServices().session.token);
-  return token === null ? <SignInScreen /> : <SignedInNow />;
-}
-
-function SignedInNow() {
-  return <Now page={useNowPage()} />;
+/** Anyone can read a menu. Signing in is asked for once a meal is being planned, and loses nothing. */
+function MenuRoute() {
+  const page = useMenuPage(queryValue('id') ?? '', queryValue('plan'));
+  return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
 /** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
@@ -35,12 +38,12 @@ const HomeScreen = () => <Home siteName={site.name} />;
 export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   home: HomeScreen,
   recipes: HomeScreen,
-  now: NowScreen,
+  now: signedIn(() => <Now page={useNowPage()} />),
   signIn: SignInRoute,
+  menu: MenuRoute,
+  plan: signedIn(() => <PlanScreen page={usePlanPage(queryValue('id') ?? '')} />),
   // Each is replaced by its screen as it is built.
-  menu: HomeScreen,
   adjust: HomeScreen,
-  plan: HomeScreen,
   shop: HomeScreen,
   cook: HomeScreen,
   people: HomeScreen,
