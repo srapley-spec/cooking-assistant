@@ -1,0 +1,43 @@
+{
+  "name": "notify.register",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "notify.register",
+    "params": {}
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "deviceToken": "00ff00ff",
+        "environment": "sandbox"
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "denied": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "denied",
+        "message": "Notifications are turned off for this app."
+      }
+    },
+    "unavailable": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unavailable",
+        "message": "This device cannot receive pushed notifications."
+      }
+    }
+  }
+}

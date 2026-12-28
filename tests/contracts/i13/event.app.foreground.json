@@ -1,0 +1,8 @@
+{
+  "name": "app.foreground",
+  "event": {
+    "v": 1,
+    "event": "app.foreground",
+    "data": {}
+  }
+}

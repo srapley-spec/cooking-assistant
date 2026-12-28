@@ -1,0 +1,10 @@
+{
+  "name": "push.received",
+  "event": {
+    "v": 1,
+    "event": "push.received",
+    "data": {
+      "cook": "example-2027-01-03"
+    }
+  }
+}
