@@ -7,7 +7,7 @@ Nothing has been released. Waiting for the first release:
 **Changes**
 
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
-- The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything.
+- The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there.
 - The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.
 - People keeps how everyone likes things and what they cannot have. Kitchen keeps what you cook with. Both are private.
 - Home shows the one thing in progress, what is waiting for you, the next meals planned, ideas for the time of year, favourites and what was cooked recently.

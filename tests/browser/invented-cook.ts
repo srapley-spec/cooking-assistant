@@ -50,7 +50,7 @@ export const inventCook = (): CookState => ({
       value: 42.1,
       at: '2027-01-03T14:46:40+00:00',
       target: 48,
-      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5 },
+      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'low' },
       stale: false,
     },
   ],
