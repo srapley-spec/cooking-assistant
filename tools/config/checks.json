@@ -1,0 +1,68 @@
+{
+  "checks": {
+    "format": {
+      "command": "prettier --check ."
+    },
+    "lint": {
+      "command": "eslint ."
+    },
+    "typecheck": {
+      "command": "npm run --silent typecheck"
+    },
+    "unit": {
+      "command": "vitest run",
+      "needsBuild": true
+    },
+    "browser": {
+      "command": "playwright test",
+      "needsBuild": true
+    },
+    "secrets": {
+      "command": "node tools/checks/secrets.ts"
+    },
+    "structure": {},
+    "privacy": {},
+    "data": {},
+    "compatibility": {},
+    "features": {},
+    "links": {},
+    "docs": {},
+    "release-note": {},
+    "board": {},
+    "workflows": {},
+    "workflow-syntax": {
+      "command": "node tools/checks/workflow-syntax.ts"
+    }
+  },
+  "always": ["secrets", "privacy", "docs", "release-note", "features", "links", "format"],
+  "rules": [
+    {
+      "paths": ["packages/core/**"],
+      "checks": ["lint", "typecheck", "structure", "unit", "browser"]
+    },
+    {
+      "paths": ["packages/site/**"],
+      "checks": ["lint", "typecheck", "structure", "unit", "browser", "board"]
+    },
+    {
+      "paths": ["packages/worker/**"],
+      "checks": ["lint", "typecheck", "structure", "unit", "browser"]
+    },
+    {
+      "paths": ["schemas/**", "tests/contracts/**"],
+      "checks": ["data", "compatibility", "typecheck", "unit"]
+    },
+    {
+      "paths": ["recipes/**", "menus/**", "cooks/**", "photos/**", "config/**"],
+      "checks": ["data", "structure"]
+    },
+    {
+      "paths": ["docs/design-system/tokens.json", "docs/review-paths.json"],
+      "checks": ["unit", "browser"]
+    },
+    {
+      "paths": ["docs/**", "*.md"],
+      "checks": []
+    }
+  ]
+}

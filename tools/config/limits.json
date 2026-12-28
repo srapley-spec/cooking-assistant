@@ -1,0 +1,8 @@
+{
+  "maxLines": 300,
+  "source": ["packages/**/*.{ts,tsx,css}", "tools/**/*.ts", "tests/**/*.ts", "app/**/*.swift"],
+  "namesForbiddenIn": ["packages/**/*.{ts,tsx,css}", "app/**/*.swift"],
+  "namesAllowedIn": ["**/*.test.ts", "**/*.test.tsx"],
+  "namesComeFrom": ["recipes/*.json", "tests/fixtures/recipes/*.json"],
+  "generated": ["**/generated/**", "**/*.pbxproj"]
+}

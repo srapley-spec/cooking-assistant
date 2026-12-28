@@ -1,31 +1,13 @@
 {
-  "v": 1,
-  "note": "Paths that need an independent review (development rules 9.1 and 9.5) before merge. Includes this list and everything the gate itself runs, so the gate cannot be weakened without review. Proposed; extend as the code takes shape.",
-  "paths": [
-    "packages/worker/**/auth/**",
-    "packages/worker/**/store/**",
-    "packages/worker/**/assistant/**",
-    "packages/worker/**/mcp/**",
-    "packages/worker/**/live/**",
-    "packages/worker/**/api/ingest*",
-    "packages/worker/**/api/speak*",
-    "packages/worker/**/api/private*",
-    "packages/worker/**/adapters/**",
-    "packages/worker/migrations/**",
-    "packages/worker/wrangler.*",
-    "packages/site/src/platform/**",
-    "app/**",
-    "schemas/**",
-    "tests/contracts/**",
+  "v": 2,
+  "note": "Sam, 28 Dec 2026: every line of code is independently reviewed before it merges (rules 9.1 and 9.5). So a path needs a review unless it is exempt here. A new folder is covered from its first file. neverExempt wins over exempt.",
+  "exempt": ["docs/**", "*.md", "tools/README.md"],
+  "neverExempt": [
     "docs/review-paths.json",
-    "scripts/checks/**",
-    "package.json",
-    "package-lock.json",
-    "eslint.config.*",
-    "vitest.config.*",
-    "playwright.config.*",
-    "tsconfig*.json",
-    ".gitleaks.toml",
-    ".github/workflows/**"
+    "docs/development-rules.md",
+    "docs/features.md",
+    "docs/design-system/tokens.json",
+    "CLAUDE.md",
+    "AGENTS.md"
   ]
 }

@@ -1,0 +1,34 @@
+{
+  "base": "main",
+  "method": "merge",
+  "branchPrefixes": ["claude/", "codex/"],
+  "neverMerges": [
+    ".github/**",
+    "tools/merge/**",
+    "tools/deploy/**",
+    "tools/config/merge.json",
+    "tools/lib/globs.ts",
+    "tools/lib/config.ts",
+    "docs/review-paths.json"
+  ],
+  "requiredChecks": [
+    {
+      "name": "checks",
+      "paths": ["**"]
+    },
+    {
+      "name": "app-checks",
+      "paths": ["app/**", "tests/contracts/**"]
+    }
+  ],
+  "afterMerge": [
+    {
+      "workflow": "checks.yml",
+      "paths": ["**"]
+    },
+    {
+      "workflow": "app-checks.yml",
+      "paths": ["app/**", "tests/contracts/**"]
+    }
+  ]
+}

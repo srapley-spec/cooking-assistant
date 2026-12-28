@@ -1,0 +1,61 @@
+name: checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  # The merge workflow starts this on main after each merge.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_REF: origin/${{ github.base_ref || 'main' }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The checks compare with main and read every commit for secrets.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Run the checks these paths need
+        if: github.event_name == 'pull_request'
+        run: npm run check:changed
+      - name: Run every check
+        if: github.event_name != 'pull_request'
+        run: npm run check
+
+  # Runs started by the built-in token are only certain to start others through this request.
+  after:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WORKFLOWS: repos/${{ github.repository }}/actions/workflows
+    steps:
+      - name: Deploy what has just passed
+        run: gh api -X POST "$WORKFLOWS/deploy.yml/dispatches" -f ref=main
+      - name: Look for the next pull request to merge
+        run: gh api -X POST "$WORKFLOWS/merge-when-green.yml/dispatches" -f ref=main

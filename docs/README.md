@@ -20,7 +20,8 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Features Sam or Laura asked for and the tests that prove them | `features.md` |
 | Every secret, by name | `secrets-and-keys.md` |
-| Paths that need independent review | `review-paths.json` |
+| What is exempt from independent review | `review-paths.json` |
+| The checks, and how to run them | [`../tools/README.md`](../tools/README.md) |
 | Tests only a person can run | `physical-tests.md` |
 | What each release changed | `release-notes.md` |
 
