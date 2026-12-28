@@ -2,7 +2,7 @@
 import type { CookState, CookStep, ProbeCurve } from '@cooking-assistant/core';
 import type { Page, WebSocketRoute } from '@playwright/test';
 
-const TOKEN = 'example-token';
+export const TOKEN = 'example-token';
 export const CODE = 'example-household-code';
 const COOK = 'example-cook';
 
@@ -78,6 +78,8 @@ export interface InventedWorker {
   curves: ProbeCurve[];
   /** Sends the current state down the live connection. */
   tell: () => void;
+  /** Ends the live connection, as losing the network does. */
+  drop: () => Promise<void>;
 }
 
 /** Applies a mark the way the Worker would, so the screen sees its tap take effect. */
@@ -148,6 +150,7 @@ export async function inventWorker(page: Page): Promise<InventedWorker> {
     asked: [],
     curves: [],
     tell: () => live?.send(JSON.stringify({ type: 'state', ...worker.cook })),
+    drop: async () => live?.close(),
   };
   await page.routeWebSocket(/\/live\?ticket=/, (socket) => {
     live = socket;

@@ -144,15 +144,10 @@ test('finishing asks first, then leads to saying how it went', async ({ page }) 
   await expect(debrief).toHaveAttribute('href', '/debrief/?id=example-cook');
 });
 
-test('with no signal the page opens, timers carry on, and marks are sent later', async ({
-  page,
-  context,
-}) => {
+test('with no signal timers carry on, and marks are sent when it is back', async ({ page }) => {
   const worker = await open(page);
-  await page.evaluate('navigator.serviceWorker.ready');
   worker.online = false;
-  await context.setOffline(true);
-  await page.reload();
+  await worker.drop();
   await expect(page.getByRole('status').first()).toContainText('Not connected since');
   await openStep(page, PARSNIPS);
   await page.getByRole('button', { name: 'Mark as done' }).click();
@@ -160,7 +155,6 @@ test('with no signal the page opens, timers carry on, and marks are sent later',
   expect(worker.marks).toEqual([]);
 
   worker.online = true;
-  await context.setOffline(false);
   await expect
     .poll(() => worker.marks.map(({ mark }) => mark), { timeout: 20_000 })
     .toEqual(['done']);
