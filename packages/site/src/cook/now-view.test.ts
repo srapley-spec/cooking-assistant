@@ -16,7 +16,6 @@ const step = (over: Partial<CookStep>): CookStep => ({
   kind: 'action',
   estimated: false,
   changed: false,
-  estimated: false,
   status: 'due',
   ...over,
 });
