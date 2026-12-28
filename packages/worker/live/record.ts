@@ -35,6 +35,8 @@ export interface CookSeed {
   /** By recipe id: the commit of the recipe as it was cooked. */
   pins: Record<string, string>;
   mode: CookMode;
+  /** It holds only what is done beforehand, and ends by itself when that is done. */
+  prepOnly: boolean;
   /** Has no times, so nothing announces it. Kept for the record of the cook. */
   prep: PrepRow[];
   courses: CookState['courses'];
@@ -82,7 +84,10 @@ export interface CookHistory extends ReturnType<typeof lastingPart> {
 /** The part worth keeping once nobody is watching the cook, with steps when they happened. */
 export function lastingPart({ record, steps }: RunningCook) {
   const { id, plan, pins, mode, startedAt, finishedAt } = record;
-  const { courses, prep, shiftMinutes, marks, planned } = record;
+  // Prep that was started has times, so it is among the steps.
+  const timed = new Set(steps.map(({ id }) => id));
+  const prep = record.prep.filter(({ id }) => !timed.has(id));
+  const { courses, shiftMinutes, marks, planned } = record;
   return {
     ...{ id, plan, pins, mode, startedAt, finishedAt },
     ...{ courses, prep, shiftMinutes, steps, marks, planned },

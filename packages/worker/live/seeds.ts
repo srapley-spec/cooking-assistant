@@ -2,7 +2,7 @@ import { genericKitchen, type CookMode, type LiveStep } from '@cooking-assistant
 import example from '../data/example-cook.json';
 import type { Env } from '../env.ts';
 import { newMealId } from '../meals/plans.ts';
-import { plannedTimeline } from '../meals/timeline.ts';
+import { plannedTimeline, type PlannedMeal } from '../meals/timeline.ts';
 import { liveStep } from './planned-step.ts';
 import type { CookSeed } from './record.ts';
 import { later, MINUTE, SECOND } from './time.ts';
@@ -29,6 +29,7 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
     plan: null,
     pins: {},
     prep: [],
+    prepOnly: false,
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
     steps: (found.steps as Timed<LiveStep>[]).map(({ dueBy, ...step }) => ({
@@ -46,16 +47,12 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
  * A stored plan, at the times it was planned for. Steps for the day before or that morning
  * have no time, so they are marked on the plan and only recorded in the cook.
  */
-async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<CookSeed> {
-  const { plan, timeline, pins, marks, kitchenList, hotHolding } = await plannedTimeline(
-    env,
-    planId,
-    mode,
-  );
+export function plannedSeed(meal: PlannedMeal, mode: CookMode): CookSeed {
+  const { plan, timeline, pins, marks, kitchenList, hotHolding } = meal;
   return {
     // Not made from the plan's id, because a cook's record is public and a plan is private.
     id: newMealId(plan),
-    ...{ plan: plan.id, pins, mode },
+    ...{ plan: plan.id, pins, mode, prepOnly: false },
     courses: plan.courses.map(({ name, serveAt }) => ({ name, serveAt: later(serveAt, 0) })),
     prep: timeline.prep.map(({ id, recipeId, text }) => {
       const marked = marks[id];
@@ -71,4 +68,5 @@ async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<Co
 export const seedFor = async (
   env: Env,
   { plan, mode, now }: { plan: string; mode: CookMode; now: string },
-): Promise<CookSeed> => exampleSeed(plan, mode, now) ?? (await plannedSeed(env, plan, mode));
+): Promise<CookSeed> =>
+  exampleSeed(plan, mode, now) ?? plannedSeed(await plannedTimeline(env, plan, mode), mode);

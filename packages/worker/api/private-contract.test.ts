@@ -26,6 +26,7 @@ function send(name: string, change: object = {}, about = id) {
   const address = path
     .replace(':id', about)
     .replace(':lineId', 'leeks-count')
+    .replace(':blockId', encodeURIComponent('example-batch-puddings/batter'))
     .replace(':stepId', encodeURIComponent('example-roast/example-butter/mix'));
   return client.ask(method, address, body === undefined ? undefined : { ...body, ...change });
 }
@@ -50,6 +51,7 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'conflict');
   await expectKept(await send('plans-read'), 'plans-read', 'ok');
   await expectKept(await send('plans-mark-step'), 'plans-mark-step', 'ok');
+  await expectKept(await send('plans-start-prep'), 'plans-start-prep', 'ok');
   await expectKept(await send('plans-timeline'), 'plans-timeline', 'ok');
   await expectKept(await send('plans-shopping'), 'plans-shopping', 'ok');
   await expectKept(await send('plans-shopping-have'), 'plans-shopping-have', 'ok');
@@ -63,6 +65,7 @@ const aboutOnePlan = [
   'plans-coming',
   'plans-timeline',
   'plans-mark-step',
+  'plans-start-prep',
   'plans-shopping',
   'plans-shopping-have',
 ];
@@ -76,6 +79,7 @@ test.each([
   'plans-coming',
   'plans-timeline',
   'plans-mark-step',
+  'plans-start-prep',
   'plans-shopping',
 ])('%s without the recipes answers as agreed', async (name) => {
   await addPeople();

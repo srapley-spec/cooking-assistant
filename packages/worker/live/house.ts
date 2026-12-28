@@ -1,5 +1,8 @@
 /** What the house may report, by the generic names agreed with it (docs/interfaces.md section 4). */
 import house from '../config/house.json';
+import live from '../config/live.json';
+import type { Reading } from './readings.ts';
+import { isAfter, later, SECOND } from './time.ts';
 
 type Source = { kind: 'probe'; number: number } | { kind: 'oven' };
 const SOURCES = new Map(Object.entries(house.sources) as [string, Source][]);
@@ -16,4 +19,10 @@ export function probeSource(number: number): string | undefined {
 export function isKnownSource({ source, kind }: { source: string; kind: string }): boolean {
   const known = SOURCES.get(source);
   return known !== undefined && (known.kind === 'oven') === (kind === 'oven');
+}
+
+/** What can be kept of a report: known names, and nothing from the future. */
+export function usableReadings(readings: Reading[], now: string): Reading[] {
+  const latest = later(now, live.clockToleranceSeconds * SECOND);
+  return readings.filter((item) => isKnownSource(item) && !isAfter(item.at, latest));
 }

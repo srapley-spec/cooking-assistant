@@ -98,9 +98,15 @@ export function shiftCook(cook: RunningCook, minutes: number, now: string): Live
   };
 }
 
+export interface NewTimer {
+  text: string;
+  minutes: number;
+  actor: Actor;
+}
+
 export function addTimer(
   record: LiveRecord,
-  { text, minutes, actor }: { text: string; minutes: number; actor: Actor },
+  { text, minutes, actor }: NewTimer,
   now: string,
 ): { record: LiveRecord; timer: LiveStep } {
   const added = record.steps.filter(({ id }) => id.startsWith(ADDED) && !record.marks[id]);
@@ -121,10 +127,16 @@ export function addTimer(
   return { record: remember(withStep(record, timer), actor, change, now), timer };
 }
 
+export interface TimerChange {
+  timerId: string;
+  minutes: number;
+  actor: Actor;
+}
+
 /** Makes a running timer end the given number of minutes from now. */
 export function changeTimer(
   { record, steps }: RunningCook,
-  { timerId, minutes, actor }: { timerId: string; minutes: number; actor: Actor },
+  { timerId, minutes, actor }: TimerChange,
   now: string,
 ): LiveRecord {
   const step = findStep(record, timerId);

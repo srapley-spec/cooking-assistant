@@ -1,14 +1,8 @@
 import { seedFor } from '../live/seeds.ts';
+import { startOrJoin } from '../meals/start.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
-import {
-  activeCook,
-  addActiveCook,
-  cookExists,
-  cookObject,
-  endCook,
-  forgetCook,
-} from '../store/cooks.ts';
+import { activeCook, cookExists, cookObject } from '../store/cooks.ts';
 import type { Env } from '../env.ts';
 import { ApiError } from './api-error.ts';
 import { json, noContent } from './respond.ts';
@@ -29,14 +23,7 @@ export const cookRoutes = [
     shape: shapes.newCook,
     async handle({ env, body }) {
       const seed = await seedFor(env, { ...body, now: new Date().toISOString() });
-      await addActiveCook(env, seed);
-      try {
-        unwrap(await cookObject(env, seed.id).start(seed));
-      } catch (thrown) {
-        await forgetCook(env, seed.id);
-        throw thrown;
-      }
-      return json({ id: seed.id }, 201);
+      return json({ id: await startOrJoin(env, seed) }, 201);
     },
   }),
   route({
@@ -100,7 +87,6 @@ export const cookRoutes = [
     async handle({ env, param, body, device }) {
       const id = param('id');
       const cook = unwrap(await (await knownCook(env, id)).finish());
-      await endCook(env, id);
       // The cook is over whatever happens next, and can be published again if this fails.
       if (body.publish) await publishCook(env, id, body.publish, device.person);
       return json({ cook });

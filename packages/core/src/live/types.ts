@@ -124,6 +124,8 @@ export interface CookState {
   degraded: boolean;
   /** Set once the cook has ended. Nothing can change after that. */
   finished: boolean;
+  /** It holds only what is done beforehand. It ends by itself when every step is marked. */
+  prepOnly: boolean;
   now: string;
   courses: { name: string; serveAt: string }[];
   shiftMinutes: number;
