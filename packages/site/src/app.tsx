@@ -5,7 +5,7 @@ import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
 import { usePeoplePage } from './household/use-people-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
-import { queryValue } from './query.ts';
+import { useQuery } from './query.ts';
 import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
@@ -29,7 +29,7 @@ function SignInScreen() {
 
 /** Anyone can read a menu. Signing in is asked for once a meal is being planned, and loses nothing. */
 function MenuRoute() {
-  const page = useMenuPage(queryValue('id') ?? '', queryValue('plan'));
+  const page = useMenuPage(useQuery('id') ?? '', useQuery('plan'));
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
@@ -54,12 +54,12 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   now: NowScreen,
   signIn: SignInRoute,
   menu: MenuRoute,
-  plan: signedIn(() => <PlanScreen page={usePlanPage(queryValue('id') ?? '')} />),
+  plan: signedIn(() => <PlanScreen page={usePlanPage(useQuery('id') ?? '')} />),
   shop: signedIn(() => (
-    <ShopScreen page={useShopPage(queryValue('id') ?? '')} reminders={useReminders()} />
+    <ShopScreen page={useShopPage(useQuery('id') ?? '')} reminders={useReminders()} />
   )),
-  people: signedIn(() => <PeopleScreen page={usePeoplePage(queryValue('id'))} />),
-  kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(queryValue('id'))} />),
+  people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
+  kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
   // Each is replaced by its screen as it is built.
   adjust: HomeScreen,
   cook: HomeScreen,

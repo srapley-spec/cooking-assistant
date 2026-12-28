@@ -77,7 +77,7 @@ const AFTER = {
 };
 
 export function useMenuPage(menuId: string, planId: string | undefined): MenuPage {
-  const { api, session } = useServices();
+  const { address, api, session } = useServices();
   const signedIn = useStore(session.token) !== null;
   const { state, reload } = useOpened(menuId, planId, signedIn);
   const [edited, setEdited] = useState<MealDraft | null>(null);
@@ -106,7 +106,7 @@ export function useMenuPage(menuId: string, planId: string | undefined): MenuPag
     void run(async () => {
       const meal = { menu, draft, recipes: catalogue.recipes, saved };
       const { plan } = await saveMeal(api, meal, setLatest);
-      location.assign(AFTER[to](plan.id));
+      address.go(AFTER[to](plan.id));
     });
   };
 

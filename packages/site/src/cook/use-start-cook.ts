@@ -7,10 +7,10 @@ const ALREADY_COOKING = { conflict: 'Something is already being cooked. Open Coo
 
 /** Starts cooking a plan and goes to the cook. What goes wrong is said by the screen's own save. */
 export function useStartCook(run: Saving['run']): (plan: Plan) => void {
-  const { api } = useServices();
+  const { address, api } = useServices();
   return ({ id, kitchen }) =>
     void run(async () => {
       await api.startCook(id, kitchen);
-      location.assign(ROUTES.cook);
+      address.go(ROUTES.cook);
     }, ALREADY_COOKING);
 }
