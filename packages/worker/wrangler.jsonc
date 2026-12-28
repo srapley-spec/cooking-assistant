@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "cooking-assistant",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-15",
+  // The Worker serves the site, so screens and API share one origin (decision D60).
+  "assets": {
+    "directory": "../site/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": { "enabled": true },
+}

@@ -1,0 +1,11 @@
+# Written before the toolchain, or data in its own layout.
+docs/
+*.md
+recipes/
+schemas/
+tests/fixtures/recipes/
+package-lock.json
+dist/
+.cache/
+.wrangler/
+**/generated/

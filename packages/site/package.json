@@ -1,0 +1,13 @@
+{
+  "name": "@cooking-assistant/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@cooking-assistant/core": "0.0.0",
+    "preact": "11.3.0"
+  }
+}

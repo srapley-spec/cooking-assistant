@@ -1,0 +1,7 @@
+[
+  {
+    "schema": "schemas/recipe.schema.json",
+    "valid": ["recipes/*.json", "tests/fixtures/recipes/*.json"],
+    "invalid": ["tests/fixtures/invalid/recipes/*.json"]
+  }
+]

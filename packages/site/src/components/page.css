@@ -1,0 +1,14 @@
+.page {
+  padding: var(--space-7) var(--space-4);
+}
+
+.page__title {
+  margin: 0 0 var(--space-3);
+  font: var(--type-display);
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding-inline: var(--space-5);
+  }
+}
