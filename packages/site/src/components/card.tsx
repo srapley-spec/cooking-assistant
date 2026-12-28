@@ -4,8 +4,11 @@ import './card.css';
 
 interface CardProps {
   children: ComponentChildren;
-  /** `now` marks the one thing in progress; `accent` an ordinary card with the ember edge. */
-  tone?: 'plain' | 'accent' | 'now' | 'planned' | 'safety';
+  /**
+   * `now` marks the one thing in progress; `accent` an ordinary card with the ember edge;
+   * `dark` a card that leads out of the app.
+   */
+  tone?: 'plain' | 'accent' | 'now' | 'planned' | 'safety' | 'sunken' | 'dark';
   /** For a card that holds rows, which bring their own padding top and bottom. */
   rows?: boolean;
   label?: string;

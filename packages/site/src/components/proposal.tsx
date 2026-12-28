@@ -1,0 +1,101 @@
+import { Button } from './button.tsx';
+import { Card } from './card.tsx';
+import './proposal.css';
+import { StatusFlag, type Flag } from './status-flag.tsx';
+import { Caption, CardTitle, Label } from './text.tsx';
+
+export type ProposalStatus = 'waiting' | 'accepted' | 'rejected' | 'out-of-date';
+
+export interface ProposalView {
+  id: string;
+  /** What it would change: a dish, a menu, a step. */
+  title: string;
+  /** Null when it adds something new. */
+  before: string | null;
+  /** Null when it takes something away. */
+  after: string | null;
+  reason: string;
+  status: ProposalStatus;
+}
+
+interface Decisions {
+  accept: (id: string) => void;
+  reject: (id: string) => void;
+  /** The one being saved now. */
+  saving: string | null;
+}
+
+const FLAGS: Record<ProposalStatus, Flag> = {
+  waiting: { tone: 'planned', text: 'Waiting for you' },
+  accepted: { tone: 'done', text: 'Accepted' },
+  rejected: { tone: 'neutral', text: 'Rejected, nothing changed' },
+  'out-of-date': { tone: 'unconfirmed', text: 'Changed since this was proposed. Ask again' },
+};
+
+function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
+  const { id, title, before, after, reason, status } = proposal;
+  const busy = on.saving === id;
+  return (
+    <li class="proposal">
+      <CardTitle>{title}</CardTitle>
+      {before !== null && (
+        <p class="proposal__before">
+          <span class="visually-hidden">Before: </span>
+          <del>{before}</del>
+        </p>
+      )}
+      <p class="proposal__after">
+        <span class="visually-hidden">After: </span>
+        {after ?? 'Removed'}
+      </p>
+      <Caption>{`Why: ${reason}`}</Caption>
+      <div>
+        <StatusFlag {...FLAGS[status]} />
+      </div>
+      {status === 'waiting' && (
+        <div class="proposal__decide">
+          <Button label={`Accept: ${title}`} disabled={busy} onPress={() => on.accept(id)}>
+            Accept
+          </Button>
+          <Button label={`Reject: ${title}`} disabled={busy} onPress={() => on.reject(id)}>
+            Reject
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function toReview(proposals: ProposalView[]): string {
+  const waiting = proposals.filter(({ status }) => status === 'waiting').length;
+  if (waiting === 0) return 'All reviewed';
+  return waiting === 1 ? '1 change to review' : `${waiting} changes to review`;
+}
+
+interface ProposalListProps extends Decisions {
+  proposals: ProposalView[];
+  /** What to say while there are none. */
+  empty: string;
+}
+
+/** What the assistant would change, as before and after. Nothing changes until it is accepted. */
+export function ProposalList({ proposals, empty, ...on }: ProposalListProps) {
+  if (proposals.length === 0) {
+    return (
+      <Card tone="sunken">
+        <p>{empty}</p>
+      </Card>
+    );
+  }
+  return (
+    <Card tone="planned">
+      <Label>{`From your assistant · ${toReview(proposals)}`}</Label>
+      <ul class="proposals">
+        {proposals.map((proposal) => (
+          <Proposal key={proposal.id} proposal={proposal} on={on} />
+        ))}
+      </ul>
+      <p>Nothing changes until you accept it.</p>
+    </Card>
+  );
+}

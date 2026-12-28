@@ -32,3 +32,19 @@
   border-color: var(--color-safety-tint);
   background: var(--color-safety-tint);
 }
+
+.card--sunken {
+  border-color: var(--color-surface-sunken);
+  background: var(--color-surface-sunken);
+}
+
+.card--dark {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.card--dark .label,
+.card--dark .caption {
+  color: inherit;
+}

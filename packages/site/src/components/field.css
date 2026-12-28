@@ -21,3 +21,7 @@
   color: var(--color-ink-muted);
   opacity: 1;
 }
+
+.field__input--tall {
+  resize: vertical;
+}
