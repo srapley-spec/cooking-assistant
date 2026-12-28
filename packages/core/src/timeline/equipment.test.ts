@@ -43,6 +43,29 @@ describe('a busy oven', () => {
   });
 });
 
+describe('what a gap cannot be closed with', () => {
+  const busy = recipe('a', [oven('bake', 20)]);
+
+  test('a hold does not start before everything it waits for', () => {
+    const steps = [
+      oven('roast', 30),
+      timer('mash', 5, { after: [] }),
+      { ...hold(10, 60), after: ['roast', 'mash'] },
+    ];
+    const found = times(served([busy, recipe('b', steps)]));
+    expect(found['b/roast']).toEqual(['11:10:00', '11:40:00']);
+    expect(found['b/mash']).toEqual(['11:45:00', '11:50:00']);
+    expect(found['b/rest']).toEqual(['11:50:00', '12:00:00']);
+  });
+
+  test('a step pinned to serving is not moved', () => {
+    const pinned = timer('glaze', 5, { anchor: { to: 'serve', offsetMinutes: 10 } });
+    const found = times(served([busy, recipe('b', [oven('roast', 30), pinned, hold(5, 60)])]));
+    expect(found['b/roast']).toEqual(['11:10:00', '11:40:00']);
+    expect(found['b/glaze']).toEqual(['11:45:00', '11:50:00']);
+  });
+});
+
 describe('sharing', () => {
   test('steps share an oven up to its shelves when they want the same of it', () => {
     const at = (id: string, temperature: number) =>
