@@ -8,7 +8,6 @@ import { createServices } from '../../site/src/start.tsx';
 import '../../site/src/styles/index.ts';
 import invented from '../invented.json' with { type: 'json' };
 import { followLinks, pageAddress } from './address.ts';
-import { dayFromNow } from './dates.ts';
 import { runHouse } from './house.ts';
 import { moveIn } from './household.ts';
 import { openSocketTo } from './live-socket.ts';
@@ -16,19 +15,13 @@ import { memoryStorage } from './memory.ts';
 import { Preview } from './preview.tsx';
 import { asker } from './requests.ts';
 
-/** So that the last cook is one the household has just had. */
-const recent = {
-  ...catalogue,
-  cooks: catalogue.cooks.map((cook) => ({ ...cook, date: dayFromNow(-invented.lastCookDaysAgo) })),
-};
-
 const server = await startServer();
 const { token } = await asker(server)<SignedIn>('POST', '/devices', {
   code: server.codes.household,
   name: invented.deviceName,
 });
 const device = asker(server, token);
-await moveIn(device);
+const recent = { ...catalogue, cooks: [await moveIn(device)] };
 runHouse(device, asker(server, server.codes.house));
 
 const address = pageAddress(window, ROUTES.home);
