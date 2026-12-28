@@ -1,18 +1,18 @@
 import './choices.css';
 
-export interface Option {
-  id: string;
+export interface Option<Id extends string = string> {
+  id: Id;
   label: string;
 }
 
-interface ChipsProps {
+interface ChipsProps<Id extends string> {
   label: string;
-  options: Option[];
-  isOn: (id: string) => boolean;
-  onPress: (id: string) => void;
+  options: readonly Option<Id>[];
+  isOn: (id: Id) => boolean;
+  onPress: (id: Id) => void;
 }
 
-function Chips({ label, options, isOn, onPress }: ChipsProps) {
+function Chips<Id extends string>({ label, options, isOn, onPress }: ChipsProps<Id>) {
   return (
     <fieldset class="choices">
       <legend class="label">{label}</legend>
@@ -33,16 +33,22 @@ function Chips({ label, options, isOn, onPress }: ChipsProps) {
   );
 }
 
-interface ChoicesProps {
+interface ChoicesProps<Id extends string> {
   label: string;
-  options: Option[];
-  selected: string;
-  onSelect: (id: string) => void;
+  options: readonly Option<Id>[];
+  /** Nothing is on while this is none of them. */
+  selected: Id | null;
+  onSelect: (id: Id) => void;
 }
 
-/** A row of chips where exactly one is on. */
-export function Choices({ label, options, selected, onSelect }: ChoicesProps) {
-  const isOn = (id: string) => id === selected;
+/** A row of chips where at most one is on. */
+export function Choices<Id extends string>({
+  label,
+  options,
+  selected,
+  onSelect,
+}: ChoicesProps<Id>) {
+  const isOn = (id: Id) => id === selected;
   return <Chips label={label} options={options} isOn={isOn} onPress={onSelect} />;
 }
 

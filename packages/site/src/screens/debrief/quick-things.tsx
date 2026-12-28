@@ -17,7 +17,7 @@ function Line({ quick }: { quick: Quick }) {
       <Choices
         label="Who is this from?"
         options={quick.people}
-        selected={quick.by ?? ''}
+        selected={quick.by}
         onSelect={quick.setBy}
       />
       <Choices

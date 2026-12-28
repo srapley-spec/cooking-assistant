@@ -31,10 +31,10 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 ## Method
 
 1. **Resolve.** For each included dish, expand its parts recursively into one set of steps, with ids prefixed by recipe id. Refuse a cycle. Apply the plan's adaptations. Drop steps and ingredients whose `when` does not match a chosen option; for a split choice keep the steps of every option that has at least one person.
-2. **Scale.** Quantities scale by people divided by `serves`, except ingredients with `scales: false` or an `amount`. For a split choice, the quantity is divided between options by head count. Durations do not scale. A pull request that adds scaling of durations (a larger bird) needs a decision first.
+2. **Scale.** Quantities scale by the people having the recipe divided by `serves`, except ingredients with `scales: false` or an `amount`. For a split choice, the people having it are the ones counted, and the quantity is divided between options by head count. A part is made for the people having the dish it is in. Durations do not scale. A pull request that adds scaling of durations (a larger bird) needs a decision first.
 3. **Expand repeats.** A repeated step and its `with` steps become `times` copies in sequence, labelled "Batch 1 of 4".
 4. **Build the dependency graph** from order, `after` and part references. Refuse a cycle.
-5. **Place backwards from each course's serve time.** Take steps in reverse dependency order. Each step ends at the earliest start among the steps that depend on it, or at its anchor. Its start is its end minus its duration (`activeMinutes` for actions, `minutes` for timers and probes, the minimum for holds).
+5. **Place backwards from each course's serve time.** Take steps in reverse dependency order. Each step ends at the earliest start among the steps that depend on it, or at its anchor. Its start is its end minus its duration (`activeMinutes` for actions, `minutes` for timers and probes, `minutes` for holds, at the midpoint if it is a range).
 6. **Resolve equipment.** Walk the placed steps latest first. If a step needs equipment that is busy, move it earlier until the equipment is free, and move everything it depends on with it. If the kitchen says a piece of equipment holds more than one thing at once, and the settings match, they may overlap. If two overlapping steps need different settings on one piece, that is a clash, not something to solve silently.
 7. **Absorb the gaps in holds.** Moving a step earlier opens a gap before its dependant. If a hold sits between them, stretch the hold up to `maxMinutes`. Any gap left, and any hold stretched past its maximum, is reported as a clash with the reason.
 8. **Check people.** Count overlapping `action` steps. More than the number of cooks in the plan (default 2) at once is reported as a warning, not moved.
@@ -45,8 +45,8 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 
 ## While cooking
 
-- Marking a step done records the real time. Steps that depend on it are re-placed forwards from that time; steps already done never move.
-- A probe step's end is replaced by the forecast once there are enough readings (the forecast method and how many readings it needs are to be decided from the recorded curves; a two-point straight line is known to be badly wrong early in a roast).
+- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves.
+- A probe step's end is replaced by the forecast in the same way, once there is one. The method, and how it did on the recorded curves, is in `docs/forecast.md`.
 - **Running late** (`shift`) moves every step not yet started by the given minutes, and the serve time with them. Holds already under way stretch; if one would pass its maximum, say so.
 - Slack is always taken from holds first. If the forecast shows a probe step finishing late and no hold can absorb it, the app says how many minutes behind the meal is and offers to shift.
 
@@ -80,7 +80,10 @@ These fill gaps found when the method was coded.
 - **A part used by two parts of one dish** appears twice, under each path. Only the same part listed twice in one recipe is refused.
 - **A dish appears once in a meal**, in one course.
 - **Batches** get ids ending `.1`, `.2`. An extra row's id starts with `extra/`.
-- **An adaptation's path** names items by id, for example `steps/roast/probes/0/target`. `null` removes an item, and an object with a new id adds one. An adapted recipe is validated again. An adaptation cannot lower a safe minimum, set a target below it, or remove the probe or the step that carries it.
+- **An adaptation's path** names items by id, for example `steps/roast/probes/0/target`. `null` removes an item, and an object with a new id adds one. An adapted recipe is validated again. An adaptation cannot lower a safe minimum, set a target below it, change the food, or remove the probe or the step that carries it. Nor can it go round one: no probe can be added to a step that ends at the first probe to finish, and a check cannot be taken out of the batches it was written in.
+- **What nobody is having** is left out, with its parts, and a notice says so. That is a split choice whose options are all counted as 0.
+- **Notices** also say when a plan's change lets a step go ahead of a temperature check it used to wait for, and when no step waits for a part, which then ends at serving.
+- **A plan's `date`** is the day of its first course.
 
 ## What `findClashes` reports
 
@@ -95,6 +98,7 @@ These fill gaps found when the method was coded.
 | `late` | clash | A step finishes after it is due. Only after a shift |
 | `hold-too-long`, `hold-too-short` | clash | Outside the hold's limits. Only after a shift |
 | `no-probe-free` | clash | Every probe is in use |
+| `probe-shared` | clash | One probe is needed in two places at once. Only after a shift |
 | `too-many-hands` | warning | More actions at once than people cooking |
 | `already-passed` | clash | Given the time now, a step should already have started |
 

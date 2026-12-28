@@ -1,5 +1,6 @@
 import { lookup } from '../lookup.ts';
-import { adaptedSafely, adaptRecipes } from '../meal/adapt.ts';
+import { adaptRecipes } from '../meal/adapt.ts';
+import { losesSafety } from '../meal/safety.ts';
 import { under, type Problem } from '../problem.ts';
 import type { Plan } from '../types.ts';
 import { validateRecipe, type RecipeContext } from './recipe.ts';
@@ -14,7 +15,7 @@ export function adaptationProblems(plan: Plan, { recipes, foodSafety }: RecipeCo
     const after = lookup(adapted, id);
     if (!before || !after || before === after) return [];
     const { errors: invalid } = validateRecipe(after, { recipes: adapted, foodSafety });
-    const problems = invalid.length > 0 ? invalid : adaptedSafely(before, after);
+    const problems = invalid.length > 0 ? invalid : losesSafety(before, after);
     return under(`recipes/${id}`, problems);
   });
 }

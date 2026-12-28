@@ -14,6 +14,7 @@ export const ROUTES = {
   add: '/add/',
   drafts: '/drafts/',
   ask: '/ask/',
+  proposals: '/proposals/',
   debrief: '/debrief/',
 } as const;
 

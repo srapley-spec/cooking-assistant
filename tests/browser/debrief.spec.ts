@@ -1,0 +1,116 @@
+import type { Debrief } from '@cooking-assistant/core';
+import { expect, test } from '@playwright/test';
+import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const COOK = 'example-1';
+const DEBRIEF = `/debrief/?id=${COOK}`;
+const PUBLISH = `/cooks/${COOK}/publish`;
+const SOUP = { level: 'recipe', id: 'example-soup' };
+
+test('what was said, photographed and missed is all on one page', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await expect(page.getByText(/^Example lunch, /)).toBeVisible();
+  await expect(page.getByText('The soup was just right.').first()).toBeVisible();
+  await expect(
+    page.getByText('Nobody confirmed when this was done.', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove photo: The soup' })).toBeVisible();
+  await expectSoundScreen(page);
+});
+
+test('a heart, a line and a photo are saved for the dish they are about', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await page.getByRole('combobox', { name: 'About' }).selectOption({ label: 'Example soup' });
+
+  const heart = page.getByRole('button', { name: 'Laura', exact: true }).first();
+  await heart.click();
+  await expect(page.getByRole('button', { name: 'Laura loves it' })).toBeVisible();
+  expect(worker.sentTo('POST', '/hearts')).toEqual([{ by: 'laura', target: SOUP, on: true }]);
+
+  const line = page.getByLabel('One line to remember');
+  await line.fill('More pepper.');
+  // A shared device does not know who is speaking until somebody says.
+  await expect(page.getByRole('button', { name: 'Save the line' })).toBeDisabled();
+  await page.getByRole('group', { name: 'Who is this from?' }).getByText('Sam').click();
+  await page.getByRole('button', { name: 'Change it' }).click();
+  await page.getByRole('button', { name: 'Save the line' }).click();
+  await expect(line).toHaveValue('');
+  await expect
+    .poll(() => worker.sentTo('POST', `/cooks/${COOK}/feedback`))
+    .toEqual([{ by: 'sam', target: SOUP, text: 'More pepper.', verdict: 'change' }]);
+
+  await page.getByLabel('Add a photo of the food').setInputFiles(PHOTO);
+  await expect.poll(() => worker.sentTo('POST', '/photos')).toHaveLength(1);
+  const [photo] = worker.sentTo('POST', '/photos') as [
+    { image: { type: string; data: string }; target: object; cook: string },
+  ];
+  expect(isJpeg(photo.image)).toBe(true);
+  expect(photo).toMatchObject({ target: SOUP, cook: COOK });
+});
+
+test('talking it over brings back what it heard and what it would change', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await page.getByLabel(/^Type it/).fill('The soup was just right. The skin was pale.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(
+    page.getByText('1 thing you said and 1 change to check on this screen.'),
+  ).toBeVisible();
+  expect(worker.sentTo('POST', '/assistant')).toEqual([
+    {
+      job: 'debrief',
+      text: 'The soup was just right. The skin was pale.',
+      context: { cook: COOK },
+    },
+  ]);
+  expect(worker.queries('/proposals').at(-1)).toBe(`?cook=${COOK}`);
+});
+
+test('a gap is answered with a note, and never filled in', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await page.getByLabel('What you remember').fill('About half past twelve');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await page.getByRole('group', { name: 'Who is this from?' }).getByText('Laura').click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved as a note: About half past twelve')).toBeVisible();
+  expect(worker.sentTo('POST', `/cooks/${COOK}/notes`)).toEqual([
+    {
+      by: 'laura',
+      text: 'Example soup: Nobody confirmed when this was done. About half past twelve',
+    },
+  ]);
+});
+
+test('publishing leaves out everything that was not switched on', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await page.getByText('See the record itself').click();
+  await expectSoundScreen(page);
+  await page.getByRole('switch', { name: 'Photo: The soup' }).click();
+  const { cook, ...rest } = agreed<Debrief>('cooks-debrief');
+  worker.answer('cooks-debrief', {
+    status: 200,
+    body: { ...rest, cook: { ...cook, published: true } },
+  });
+  await page.getByRole('button', { name: 'Publish this cook' }).click();
+  await expect(page.getByText('This cook has been published.')).toBeVisible();
+  expect(worker.sentTo('POST', PUBLISH)).toEqual([
+    { notes: false, feedback: false, photos: ['photo-1'] },
+  ]);
+});
+
+test('a cook that has not ended cannot be published', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const { cook, ...rest } = agreed<Debrief>('cooks-debrief');
+  worker.answer('cooks-debrief', {
+    status: 200,
+    body: { ...rest, cook: { ...cook, finished: false } },
+  });
+  await page.goto(DEBRIEF);
+  await expect(page.getByText('This cook has not ended yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish this cook' })).toHaveCount(0);
+});

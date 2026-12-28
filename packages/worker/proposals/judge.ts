@@ -1,6 +1,6 @@
 /** Whether a change to a recipe may be proposed or accepted, for one meal or for good. */
 import {
-  adaptedSafely,
+  losesSafety,
   adaptRecipes,
   brokenNeeds,
   buildTimeline,
@@ -74,7 +74,7 @@ function judge(
   }
   const was = asText(valueAt(before, path));
   if (was === asText(value)) return refuse('it is so already');
-  const unsafe = [...adaptedSafely(before, after), ...hiddenWarnings(before, after)];
+  const unsafe = [...losesSafety(before, after), ...hiddenWarnings(before, after)];
   const problems = unsafe.length > 0 ? unsafe : problemsWith(after);
   return problems.length > 0
     ? { ok: false, errors: problems }

@@ -1,6 +1,6 @@
 import { LinkButton } from './button.tsx';
 import { Card } from './card.tsx';
-import { CardTitle, Label } from './text.tsx';
+import { Label, SectionTitle } from './text.tsx';
 
 export interface ActionCardProps {
   label: string;
@@ -16,7 +16,7 @@ export function ActionCard({ label, title, detail, action, now }: ActionCardProp
   return (
     <Card tone={now ? 'now' : 'accent'} label={label}>
       <Label tone={now ? 'ember' : 'muted'}>{label}</Label>
-      <CardTitle>{title}</CardTitle>
+      <SectionTitle>{title}</SectionTitle>
       <p>{detail}</p>
       <LinkButton kind={now ? 'primary' : 'secondary'} href={action.href}>
         {action.text}

@@ -8,7 +8,7 @@ import { toJpeg } from '../photos/to-jpeg.ts';
 import { useServices } from '../services.ts';
 import type { Subject } from './debrief-view.ts';
 
-export const VERDICT_OPTIONS: { id: Verdict; label: string }[] = [
+export const VERDICT_OPTIONS: Option<Verdict>[] = [
   { id: 'keep', label: 'Keep it' },
   { id: 'change', label: 'Change it' },
   { id: 'note', label: 'Just a note' },
@@ -24,7 +24,7 @@ export interface QuickThings {
   people: Option[];
   setBy: (person: string) => void;
   verdict: Verdict;
-  setVerdict: (id: string) => void;
+  setVerdict: (verdict: Verdict) => void;
   saveLine: (text: string) => void;
   savePhoto: (photo: File) => void;
   removePhoto: (id: string) => void;
@@ -66,8 +66,7 @@ export function useQuickThings({ cook, subjects, owner, people, reload }: Settin
     people: people.map((id) => ({ id, label: readable(id) })),
     setBy,
     verdict,
-    setVerdict: (id) =>
-      setVerdict(VERDICT_OPTIONS.find((option) => option.id === id)?.id ?? 'note'),
+    setVerdict,
     saveLine: (text) => {
       if (!about || by === null) return;
       save(() => addFeedback(api, cook, { by, target: about.target, text, verdict }));

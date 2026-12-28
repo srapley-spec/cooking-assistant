@@ -86,9 +86,9 @@ export interface Sent {
   body: Promise<string>;
 }
 
-/** Catches everything the Worker sends out, and answers for the outside world. */
 type Answer = (url: string, request: Request) => Response | Promise<Response>;
 
+/** Catches everything the Worker sends out, and answers for the outside world. */
 export function fakeOutside(answer: Answer = () => new Response()) {
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo, init?: RequestInit) => {

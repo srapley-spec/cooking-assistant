@@ -67,7 +67,7 @@ export interface ProposalsAbout {
   cook?: string | undefined;
 }
 
-export async function getProposals(api: Asker, about: ProposalsAbout): Promise<Proposal[]> {
+export async function getProposals(api: Asker, about: ProposalsAbout = {}): Promise<Proposal[]> {
   const path = withQuery('/proposals', { ...about });
   const { proposals } = await api.ask<{ proposals: Proposal[] }>('GET', path);
   return proposals;

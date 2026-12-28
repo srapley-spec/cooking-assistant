@@ -1,0 +1,159 @@
+/** What Home shows. It stays the same length however many recipes there are. */
+import { upNext, type Idea, type Library, type Plan } from '@cooking-assistant/core';
+import type { Household } from '../api/household.ts';
+import type { Catalogue } from '../catalogue/catalogue.ts';
+import type { ActionCardProps } from '../components/action-card.tsx';
+import type { LinkRowProps } from '../components/rows.tsx';
+import type { TileProps } from '../components/shelf.tsx';
+import settings from '../config/home.json';
+import { dateOf } from '../format/time.ts';
+import { count } from '../format/words.ts';
+import { recipesPath } from '../library/filters.ts';
+import {
+  cookTile,
+  countsText,
+  formatDate,
+  mealName,
+  menuTile,
+  recipeTile,
+} from '../library/library-text.ts';
+import { ROUTES, withQuery } from '../routes.ts';
+
+interface Chip {
+  href: string;
+  label: string;
+}
+
+/** What only a signed-in device sees. */
+export interface PrivateHome {
+  notice: string | null;
+  /** The one thing in progress. */
+  carryOn: ActionCardProps | null;
+  waiting: LinkRowProps[];
+  planned: ActionCardProps[];
+  favourites: TileProps[];
+}
+
+export interface HomeView {
+  private: PrivateHome | null;
+  ideas: TileProps[];
+  recent: TileProps[];
+  meals: Chip[];
+  seasons: Chip[];
+  counts: string;
+}
+
+const MS_IN_DAY = 86_400_000;
+
+const debriefPath = (id: string) => withQuery(ROUTES.debrief, { id });
+const cookingNow = (): ActionCardProps => ({
+  label: 'Cooking now',
+  title: 'A meal is under way',
+  detail: 'Every timer, step and temperature is on the cook screen.',
+  action: { text: 'Open the cook', href: ROUTES.cook },
+  now: true,
+});
+
+/** The last meal, while it is fresh enough to talk over. */
+function toDebrief(catalogue: Catalogue, today: string): ActionCardProps | null {
+  const last = catalogue.cooks[0];
+  if (!last) return null;
+  const days = (Date.parse(today) - Date.parse(last.date)) / MS_IN_DAY;
+  if (days < 0 || days > settings.debriefWithinDays) return null;
+  const gaps = last.gaps.length;
+  return {
+    label: 'Carry on',
+    title: mealName(last, [], catalogue),
+    detail: [
+      `Cooked on ${formatDate(last.date)}.`,
+      gaps > 0 && `${count(gaps, 'detail is', 'details are')} still open.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    action: { text: 'Talk it over', href: debriefPath(last.id) },
+    now: true,
+  };
+}
+
+const planCard = (plan: Plan, library: Library): ActionCardProps => ({
+  label: `Planned · ${formatDate(plan.date)}`,
+  title: mealName(
+    plan,
+    plan.courses.flatMap(({ dishes }) => dishes),
+    library,
+  ),
+  detail: `For ${count(plan.headCount, 'person', 'people')}`,
+  action: { text: 'Open the plan', href: withQuery(ROUTES.plan, { id: plan.id }) },
+});
+
+function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
+  const last = cooks[0];
+  const shown = (n: number) => (n === 0 ? 'None' : String(n));
+  return [
+    { href: ROUTES.drafts, title: 'Drafts to check', end: shown(household.draftsToCheck) },
+    { href: ROUTES.proposals, title: 'Proposed changes', end: shown(household.proposedChanges) },
+    ...(last && last.gaps.length > 0
+      ? [
+          {
+            href: debriefPath(last.id),
+            title: 'Gaps in the last cook record',
+            end: shown(last.gaps.length),
+          },
+        ]
+      : []),
+  ];
+}
+
+function toFavourites({ hearts }: Household, { recipes, menus }: Library): TileProps[] {
+  const tiles = hearts.flatMap(({ target }) => {
+    const recipe = target.level === 'recipe' ? recipes[target.id] : undefined;
+    const menu = target.level === 'menu' ? menus[target.id] : undefined;
+    return [...(recipe ? [recipeTile(recipe)] : []), ...(menu ? [menuTile(menu)] : [])];
+  });
+  // Two people can love the same thing.
+  return [...new Map(tiles.map((tile) => [tile.href, tile])).values()];
+}
+
+const ideaTile = (idea: Idea): TileProps =>
+  idea.kind === 'menu' ? menuTile(idea.menu) : recipeTile(idea.recipe);
+
+const aFew = <T>(items: T[]): T[] => items.slice(0, settings.shelfLength);
+
+/** `household` is null on a device that is not signed in, which sees only what is public. */
+export function toHomeView(
+  catalogue: Catalogue,
+  household: Household | null,
+  now: number,
+): HomeView {
+  const { categories, cooks } = catalogue;
+  const today = dateOf(now);
+  const { planned, ideas } = upNext({
+    plans: household?.plans ?? [],
+    library: catalogue,
+    categories,
+    today,
+    hearts: household?.hearts ?? [],
+  });
+  return {
+    private: household && {
+      notice: household.incomplete
+        ? 'Some of this could not be fetched, so something may be missing.'
+        : null,
+      carryOn: household.cook === null ? toDebrief(catalogue, today) : cookingNow(),
+      waiting: toWaiting(household, catalogue),
+      planned: planned.slice(0, settings.plannedShown).map((plan) => planCard(plan, catalogue)),
+      favourites: aFew(toFavourites(household, catalogue)),
+    },
+    ideas: aFew(ideas.map(ideaTile)),
+    recent: aFew(cooks.map((cook) => cookTile(cook, catalogue))),
+    meals: categories.typeOfMeal.map((name) => ({
+      href: recipesPath({ typeOfMeal: name }),
+      label: name,
+    })),
+    seasons: categories.timeOfYear.map(({ name }) => ({
+      href: recipesPath({ timeOfYear: name }),
+      label: name,
+    })),
+    counts: countsText(catalogue),
+  };
+}

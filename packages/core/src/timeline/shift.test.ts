@@ -70,3 +70,28 @@ test('from the last step, only the last step moves', () => {
 test('a step that does not exist is refused', () => {
   expect(() => shift(steps, 5, { fromStepId: 'gone' })).toThrow('gone');
 });
+
+test('a marked hold keeps its end, and no hold ends before it starts', () => {
+  const marks = { [REST]: { mark: 'done' } };
+  const later = shift(steps, 20, { fromStepId: CARVE, marks });
+  expect(find(later, REST)).toEqual(find(steps, REST));
+  const earlier = find(shift(steps, -45, { fromStepId: CARVE }), REST);
+  expect(earlier.end).toBe(earlier.start);
+});
+
+test('two steps left with one probe after a move are a clash', () => {
+  const probes = [{ place: 'middle', target: 70, number: 1 }];
+  const [one, two] = [
+    { ...find(steps, CARVE), id: 'one', after: [], probes },
+    { ...find(steps, CARVE), id: 'two', after: [], probes },
+  ];
+  const apart = [one, ...shift([two], 30)];
+  const kinds = (rows: TimelineStep[]) =>
+    findClashes(rows, kitchen).map(({ kind, stepIds }) => [kind, ...stepIds]);
+  expect(kinds(apart).flat()).not.toContain('probe-shared');
+  expect(kinds(shift(apart, -25, { fromStepId: 'two' }))).toContainEqual([
+    'probe-shared',
+    'one',
+    'two',
+  ]);
+});

@@ -57,6 +57,11 @@ export interface ShoppingList {
 
 const planPath = (id: string): string => `/plans/${encodeURIComponent(id)}`;
 
+export async function getPlans(api: Asker): Promise<SavedPlan[]> {
+  const { plans } = await api.ask<{ plans: SavedPlan[] }>('GET', '/plans');
+  return plans;
+}
+
 export const getPlan = (api: Asker, id: string): Promise<SavedPlan> => api.ask('GET', planPath(id));
 
 export const createPlan = (api: Asker, plan: NewPlan): Promise<SavedPlan> =>

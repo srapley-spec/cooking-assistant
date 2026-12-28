@@ -1,6 +1,7 @@
 /** A Worker that answers with the agreed examples, so a screen is tested against the contract. */
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
+import { inventCategories } from './invented-home.ts';
 
 interface Answer {
   status: number;
@@ -37,6 +38,20 @@ function contract(name: string): Contract {
 /** The body of an agreed answer, copied so that a test can change it. */
 export const agreed = <T>(name: string, response = 'ok'): T =>
   structuredClone(contract(name).responses[response]?.body) as T;
+
+/** A real picture, two dots wide, to choose as a photo. */
+export const PHOTO = {
+  name: 'photo.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGM4kWIERAAKxQK9KV6Y1QAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
+/** What a photo was sent as: its first bytes say whether it really is a JPEG. */
+export const isJpeg = ({ type, data }: { type: string; data: string }): boolean =>
+  type === 'image/jpeg' && data.startsWith('/9j/');
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);
@@ -80,7 +95,8 @@ export class ContractWorker {
     // An exact address is a better match than one with a varying part.
     const best = asked.find((one) => one.request.path === path) ?? asked[0];
     const answer = best && (this.answers.get(best.name) ?? best.responses['ok']);
-    if (!answer) return route.fulfill({ status: 404, json: agreed('drafts-read', 'not-found') });
+    if (!answer)
+      return route.fulfill({ status: 404, json: agreed<unknown>('drafts-read', 'not-found') });
     return route.fulfill({
       status: answer.status,
       ...(answer.body === undefined ? {} : { json: answer.body }),
@@ -95,6 +111,7 @@ export async function signedInWith(page: Page): Promise<ContractWorker> {
     TOKEN_KEY,
     'example-token',
   ] as const);
+  await inventCategories(page);
   await page.route(`**${BASE}/**`, (route) => worker.handle(route));
   return worker;
 }

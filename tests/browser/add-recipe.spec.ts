@@ -1,6 +1,6 @@
 import type { Draft, DraftContent } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
-import { agreed, signedInWith } from './contract-worker.ts';
+import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const DRAFT = '/drafts/?id=draft-1';
@@ -11,12 +11,6 @@ function realDraft(): Draft {
   return { ...agreed<Draft>('drafts-read'), example: false };
 }
 const SAVE = 'I’ve checked it: save the recipe';
-
-/** A real picture, two dots wide. */
-const PHOTO = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGM4kWIERAAKxQK9KV6Y1QAAAABJRU5ErkJggg==',
-  'base64',
-);
 
 test('a pasted link becomes a draft to check, and nothing is saved', async ({ page }) => {
   const worker = await signedInWith(page);
@@ -36,22 +30,21 @@ test('a pasted link becomes a draft to check, and nothing is saved', async ({ pa
   await expectSoundScreen(page);
   await page.getByRole('link', { name: 'Check the draft' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check the draft');
+  await expect(page.getByText('Check it against')).toBeVisible();
   expect(worker.sentTo('POST', CONFIRM)).toEqual([]);
 });
 
 test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  const file = { name: 'page.png', mimeType: 'image/png', buffer: PHOTO };
-  await page.getByLabel('Add a photo of the recipe').setInputFiles(file);
-  await expect(page.getByText('Photo added: page.png')).toBeVisible();
+  await page.getByLabel('Add a photo of the recipe').setInputFiles(PHOTO);
+  await expect(page.getByText('Photo added: photo.png')).toBeVisible();
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText('Draft ready.')).toBeVisible();
   const [request] = worker.sentTo('POST', '/assistant') as [
     { image: { type: string; data: string } },
   ];
-  expect(request.image.type).toBe('image/jpeg');
-  expect(Buffer.from(request.image.data, 'base64').subarray(0, 2).toString('hex')).toBe('ffd8');
+  expect(isJpeg(request.image)).toBe(true);
 });
 
 test('a file that is not a photo is refused in plain words', async ({ page }) => {
