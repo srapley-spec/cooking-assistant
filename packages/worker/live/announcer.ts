@@ -8,7 +8,7 @@ import { CONTRACT_VERSION, type DeviceAlerts } from '@cooking-assistant/core';
 import type { Announcement } from './announcements.ts';
 import { pushesDue, speakerQueue } from './dispatch.ts';
 import { cookAlerts } from './cook-alerts.ts';
-import type { LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
 import type { Stores } from './state.ts';
 import { isAfter } from './time.ts';
 
@@ -18,11 +18,11 @@ function deviceAlert({ id, text, repeat }: Omit<Announcement, 'at'>): AlertPush 
 }
 
 /** The alerts still to come that a phone can schedule for itself. */
-export function deviceAlerts(record: LiveRecord, { readings }: Stores, now: string): DeviceAlerts {
-  const alerts = cookAlerts(record, readings)
+export function deviceAlerts(cook: RunningCook, { readings }: Stores, now: string): DeviceAlerts {
+  const alerts = cookAlerts(cook, readings)
     .filter(({ at, unpredictable }) => isAfter(at, now) && !unpredictable)
     .map((alert) => ({ ...deviceAlert({ ...alert, repeat: false }), at: alert.at }));
-  return { v: CONTRACT_VERSION, cook: record.id, alerts };
+  return { v: CONTRACT_VERSION, cook: cook.record.id, alerts };
 }
 
 export class Announcer {
@@ -34,12 +34,12 @@ export class Announcer {
     this.#stores = stores;
   }
 
-  async pushDue(record: LiveRecord, now: string): Promise<void> {
-    const due = pushesDue(record, this.#stores, now);
+  async pushDue(cook: RunningCook, now: string): Promise<void> {
+    const due = pushesDue(cook, this.#stores, now);
     // Logged before sending, so nothing arriving meanwhile sends a second one.
     for (const { id } of due) this.#stores.log.add(id, 'pushed', now);
     await Promise.all(
-      due.map((item) => pushToAll(this.#env, alertPush(record.id, deviceAlert(item)))),
+      due.map((item) => pushToAll(this.#env, alertPush(cook.record.id, deviceAlert(item)))),
     );
   }
 
@@ -49,8 +49,8 @@ export class Announcer {
   }
 
   /** Asks the house to come and fetch a sentence. False when it did not answer. */
-  async nudgeIfNeeded(record: LiveRecord, now: string): Promise<boolean> {
-    const waiting = speakerQueue(record, this.#stores, now).filter(
+  async nudgeIfNeeded(cook: RunningCook, now: string): Promise<boolean> {
+    const waiting = speakerQueue(cook, this.#stores, now).filter(
       ({ id }) => !this.#stores.log.has(id, 'nudged'),
     );
     if (waiting.length === 0) return true;

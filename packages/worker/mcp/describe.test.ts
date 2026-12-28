@@ -1,0 +1,31 @@
+import type { CookState } from '@cooking-assistant/core';
+import { expect, test } from 'vitest';
+import cooling from '../../../tests/contracts/i2/states/food-cooling.json';
+import degraded from '../../../tests/contracts/i2/states/degraded.json';
+import late from '../../../tests/contracts/i2/states/late.json';
+import { describeCook } from './describe.ts';
+
+const say = (state: unknown, over: Partial<CookState> = {}) =>
+  describeCook({ ...(state as CookState), ...over }).split('\n');
+
+test('a late probe is told with its forecast, how sure it is, and how late the meal is', () => {
+  const said = say(late);
+  expect(said).toContain('The meal is running 4 minutes late.');
+  expect(said).toContain(
+    'Probe 1, Example roast, centre: 36°C, target 60°C. Expected at target in 15 minutes. That is a rough forecast.',
+  );
+  expect(say(late, { behindMinutes: 1 })).toContain('The meal is running 1 minute late.');
+  expect(say(late, { behindMinutes: 0 }).join()).not.toContain('late');
+});
+
+test('a probe with no forecast because it went quiet says to check by hand', () => {
+  expect(say(degraded).join()).toContain('This reading is old: check by hand.');
+});
+
+test('food that has cooled too far, and what no longer works, are told', () => {
+  expect(say(cooling).join()).toContain(
+    'Warning: 49°C is below the 50°C that food kept hot must stay at.',
+  );
+  const problem = { kind: 'gap', severity: 'clash', stepIds: [], message: 'Too early' } as const;
+  expect(say(cooling, { problems: [{ ...problem, stepIds: [] }] })).toContain('Too early.');
+});

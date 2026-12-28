@@ -3,7 +3,9 @@ import {
   validateCook,
   type CookRecord,
   type Debrief,
+  type Plan,
   type PublishChoice,
+  type UnpublishedCook,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { copiedLibrary, library } from '../data/library.ts';
@@ -12,11 +14,11 @@ import { asFile, save } from '../data/save.ts';
 import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
-import { isPublished, markPublished } from '../store/published-cooks.ts';
-import { cookedMeal, dishesOf, type CookedMeal } from './meal.ts';
+import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
+import { cookedMeal, dishesOf } from './meal.ts';
 import { cookRecord, gapsOf, photoFile } from './record.ts';
 
-const nameOf = ({ plan }: CookedMeal, menus: Readonly<Record<string, { name: string }>>) =>
+const nameOf = (plan: Plan | null, menus: Readonly<Record<string, { name: string }>>) =>
   plan?.name ?? menus[plan?.menu ?? '']?.name;
 
 async function recordOf(env: Env, cook: string, choice: PublishChoice): Promise<CookRecord> {
@@ -31,7 +33,7 @@ async function recordOf(env: Env, cook: string, choice: PublishChoice): Promise<
   }
   const { menus } = await library(env);
   const feedback = await feedbackOnCook(env, cook);
-  return cookRecord({ history, plan, name: nameOf(meal, menus), feedback, photos }, choice);
+  return cookRecord({ history, plan, name: nameOf(plan, menus), feedback, photos }, choice);
 }
 
 /** Refuses a record that must not be public, so the preview already shows what is wrong. */
@@ -73,6 +75,15 @@ export async function publishCook(
   return commit;
 }
 
+/** Cooks somebody may still want to talk over or publish. */
+export async function unpublishedCooks(env: Env): Promise<UnpublishedCook[]> {
+  const { menus } = await copiedLibrary(env);
+  return (await finishedAndUnpublished(env)).map(({ id, finishedAt, plan }) => {
+    const name = nameOf(plan, menus);
+    return { id, finishedAt, ...(name && { name }) };
+  });
+}
+
 /** Everything the debrief shows. It works from the copy, so it opens even with GitHub down. */
 export async function debriefOf(env: Env, cook: string) {
   const meal = await cookedMeal(env, cook);
@@ -81,7 +92,7 @@ export async function debriefOf(env: Env, cook: string) {
   const about: Debrief['cook'] = {
     ...{
       id: cook,
-      name: nameOf(meal, menus) ?? '',
+      name: nameOf(plan, menus) ?? '',
       date: plan?.date ?? history.startedAt.slice(0, 10),
     },
     ...(plan?.menu && { menu: plan.menu }),
