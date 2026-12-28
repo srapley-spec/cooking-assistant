@@ -1,0 +1,16 @@
+/* Measurements of the layout itself, taken from the prototype. Colour, type, spacing and radius
+   are design tokens and are not repeated here. */
+:root {
+  --hairline: 1px;
+  --focus-ring: 3px;
+  --edge: 4px;
+  --edge-now: 8px;
+  --label-spacing: 0.08em;
+  --column-width: 430px;
+  --reading-width: 720px;
+  --sidebar-width: 230px;
+  --list-width: 330px;
+  --tile-width: 240px;
+  --quantity-width: 5.25rem;
+  --photo-shape: 16 / 10;
+}

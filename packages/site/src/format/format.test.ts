@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest';
+import { formatMinutes, formatSetting } from './measures.ts';
+import { formatIngredient, formatQuantity } from './quantity.ts';
+import { count, inWords, readable } from './words.ts';
+
+test.each([
+  [{ quantity: 175, unit: 'g' }, '175g'],
+  [{ quantity: 2.5, unit: 'kg' }, '2.5kg'],
+  [{ quantity: 1.5, unit: 'tsp' }, '1½ tsp'],
+  [{ quantity: 0.5 }, '½'],
+  [{ quantity: 1 / 3, unit: 'tbsp' }, '⅓ tbsp'],
+  [{ quantity: 8 }, '8'],
+  [{ quantity: 1.1 }, '1.1'],
+  [{ quantity: 0, unit: 'g' }, '0g'],
+  [{ amount: 'to taste' }, 'to taste'],
+  [{}, ''],
+])('%j reads as "%s"', (amount, text) => {
+  expect(formatQuantity(amount)).toBe(text);
+});
+
+test('an amount in words follows the ingredient; a number comes before it', () => {
+  expect(formatIngredient({ item: 'salt', amount: 'to taste' })).toBe('salt, to taste');
+  expect(formatIngredient({ item: 'eggs', quantity: 3 })).toBe('3 eggs');
+  expect(formatIngredient({ item: 'water' })).toBe('water');
+});
+
+test.each([
+  [10, '10 min'],
+  [0, '0 min'],
+  [60, '1 hr'],
+  [118, '1 hr 58 min'],
+  [{ min: 15, max: 20 }, '15 min to 20 min'],
+])('%j minutes reads as "%s"', (minutes, text) => {
+  expect(formatMinutes(minutes)).toBe(text);
+});
+
+test('a setting names only what the recipe states', () => {
+  expect(formatSetting({ mode: 'fan', temperature: 160 })).toBe('160°C fan');
+  expect(formatSetting({ note: 'medium heat' })).toBe('medium heat');
+});
+
+test('words', () => {
+  expect(readable('main-oven')).toBe('Main oven');
+  expect([inWords([]), inWords(['a']), inWords(['a', 'b', 'c'])]).toEqual(['', 'a', 'a, b and c']);
+  expect([count(1, 'dish', 'dishes'), count(2, 'dish', 'dishes')]).toEqual(['1 dish', '2 dishes']);
+});
