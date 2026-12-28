@@ -39,16 +39,29 @@ final class SitePageTests: XCTestCase {
 
     func testDoesNotAnswerAFrameInsideThePage() async throws {
         let page = Frame(settings: settings).page
-        let inner = Self.page.replacingOccurrences(of: "\"", with: "&quot;")
-            .replacingOccurrences(of: "receive: message => window", with: "receive: message => window.top")
-        let outer = "\(Self.page)<iframe srcdoc=\"\(inner)\" onload=\"window.innerLoaded = true\"></iframe>"
-        page.webView.loadHTMLString(outer, baseURL: settings.site.site)
-        _ = try await value(of: "window.innerLoaded && received[0]?.id", in: page)
-        // The page asks again after its inner frame did, so by now any answer to that would be here.
-        _ = try await page.webView.evaluateJavaScript("ask('last', 'info'); 0")
+        page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)
+        _ = try await value(of: "received[0]?.id", in: page)
+        let asked = try await page.webView.evaluateJavaScript(
+            """
+            const inner = document.createElement("iframe");
+            document.documentElement.append(inner);
+            inner.contentWindow.webkit.messageHandlers.bridge.postMessage(
+              { v: 1, id: "inner", method: "info", params: {} });
+            ask("last", "info");
+            true
+            """)
+        XCTAssertEqual(asked as? Bool, true)
+        // "last" was asked after "inner", so any answer to "inner" would be here first.
         _ = try await value(of: "received.some(message => message.id === 'last')", in: page)
-        let count = try await page.webView.evaluateJavaScript("received.length")
-        XCTAssertEqual(count as? Int, 2)
+        let ids = try await page.webView.evaluateJavaScript("received.map(message => message.id)")
+        XCTAssertEqual(ids as? [String], ["first", "last"])
+    }
+
+    func testDoesNotShowAPageFromElsewhere() async throws {
+        let page = Frame(settings: settings).page
+        page.webView.loadHTMLString(Self.page, baseURL: nil)
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertEqual(page.state, .loading)
     }
 
     /// Waits until the expression is something other than nothing or false.

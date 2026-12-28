@@ -39,7 +39,8 @@ final class CookAudio {
         guard cookIsActive || speaking > 0 else {
             silence?.stop()
             silence = nil
-            try session.setActive(false, options: .notifyOthersOnDeactivation)
+            // Nothing is playing by now, so a refusal here leaves nothing to put right.
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
             return
         }
         try session.setCategory(
