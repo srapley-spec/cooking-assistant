@@ -1,0 +1,28 @@
+import AVFoundation
+import XCTest
+
+@testable import CookingAssistant
+
+/// Checks that the values in app/Config reach the running app.
+@MainActor
+final class AppSettingsTests: XCTestCase {
+    func testReadsTheSettingsBuiltIntoTheApp() async throws {
+        let settings = AppSettings(bundle: .main)
+        XCTAssertEqual(settings.site.site.scheme, "https")
+        XCTAssertEqual(settings.pushEnvironment, .sandbox)
+        XCTAssertNotNil(settings.appVersion.range(of: #"^[0-9.]+ \([0-9]+\)$"#, options: .regularExpression))
+        for scheme in try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "FrameExternalAppSchemes") as? [String]) {
+            XCTAssertNotNil(settings.externalLinks.url(from: "\(scheme)://"), scheme)
+        }
+    }
+
+    /// iOS lets a page keep itself for offline use only when its host is on this list.
+    func testTheSiteIsAnAppBoundDomain() async {
+        let domains = Bundle.main.object(forInfoDictionaryKey: "WKAppBoundDomains") as? [String]
+        XCTAssertEqual(domains, [AppSettings(bundle: .main).site.site.host()])
+    }
+
+    func testTheSilentSoundCanBePlayed() async throws {
+        XCTAssertEqual(try AVAudioPlayer(data: SilentSound.wav).duration, 1, accuracy: 0.01)
+    }
+}
