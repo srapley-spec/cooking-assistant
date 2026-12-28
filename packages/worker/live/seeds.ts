@@ -2,7 +2,7 @@ import type { CookMode, LiveStep } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import example from '../data/example-cook.json';
 import type { CookSeed } from './record.ts';
-import { later, MINUTE } from './time.ts';
+import { later, MINUTE, SECOND } from './time.ts';
 
 type Timed<T> = Omit<T, 'start' | 'end'> & { start: number; end: number };
 
@@ -17,7 +17,9 @@ const EXAMPLES: Record<string, { courses: { name: string; serveAt: number }[]; s
 export function seedFor(plan: string, mode: CookMode, now: string): CookSeed {
   const found = Object.hasOwn(EXAMPLES, plan) ? EXAMPLES[plan] : undefined;
   if (!found) throw new ApiError('not-found', 'There is no such plan.');
-  const at = (minutes: number) => later(now, minutes * MINUTE);
+  // Core moves times in whole seconds, so a plan starts on one.
+  const begin = new Date(Math.floor(Date.parse(now) / SECOND) * SECOND).toISOString();
+  const at = (minutes: number) => later(begin, minutes * MINUTE);
   return {
     id: `${plan}-${crypto.randomUUID()}`,
     mode,

@@ -1,8 +1,7 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
-import type { Actor, LiveStep, Mark } from '@cooking-assistant/core';
+import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import live from '../config/live.json';
-import { shift } from './pending-core.ts';
 import type { Change, LiveRecord } from './record.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
@@ -66,11 +65,25 @@ export function markStep(
   return { ...record, marks: { ...others, [stepId]: { mark, at: time, by } } };
 }
 
+/** Moves what has not started. A hold under way lasts until whatever waits for it. */
+function shiftSteps({ steps, marks }: LiveRecord, minutes: number, now: string): LiveStep[] {
+  const [next] = steps
+    .filter(({ start }) => isAfter(start, now))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  if (!next) return steps;
+  // Stored times are always written the same way, whatever offset a plan used.
+  return shift(steps, minutes, { fromStepId: next.id, marks }).map((step) => ({
+    ...step,
+    start: later(step.start, 0),
+    end: later(step.end, 0),
+  }));
+}
+
 export function shiftCook(record: LiveRecord, minutes: number, now: string): LiveRecord {
   return {
     ...record,
     shiftMinutes: record.shiftMinutes + minutes,
-    steps: shift(record.steps, minutes, { marks: record.marks, now }),
+    steps: shiftSteps(record, minutes, now),
     courses: record.courses.map((course) =>
       isAfter(course.serveAt, now)
         ? { ...course, serveAt: later(course.serveAt, minutes * MINUTE) }

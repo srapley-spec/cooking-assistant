@@ -72,7 +72,8 @@
             ],
             "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
             "changed": false,
-            "status": "under-way"
+            "status": "under-way",
+            "after": ["example-roast/heat"]
           },
           {
             "id": "example-vegetables/chop",
@@ -107,7 +108,8 @@
             "end": "2027-01-03T12:16:00.000Z",
             "method": ["Wait for the water to boil first."],
             "changed": false,
-            "status": "not-started"
+            "status": "not-started",
+            "after": ["example-vegetables/chop"]
           },
           {
             "id": "example-vegetables/steam",
@@ -120,7 +122,8 @@
             "equipment": "steamer",
             "method": ["Start timing when the steam is steady."],
             "changed": false,
-            "status": "not-started"
+            "status": "not-started",
+            "after": ["example-vegetables/put-on"]
           },
           {
             "id": "example-roast/rest",
@@ -132,7 +135,8 @@
             "end": "2027-01-03T12:26:00.000Z",
             "method": ["Cover loosely with foil."],
             "changed": false,
-            "status": "not-started"
+            "status": "not-started",
+            "after": ["example-roast/roast"]
           },
           {
             "id": "example-roast/serve",
@@ -143,7 +147,8 @@
             "end": "2027-01-03T12:30:00.000Z",
             "method": [],
             "changed": false,
-            "status": "not-started"
+            "status": "not-started",
+            "after": ["example-roast/rest", "example-vegetables/steam"]
           }
         ],
         "probes": [
@@ -193,6 +198,12 @@
             "id": "a-4a0cf8751431eb2f",
             "text": "Put the example vegetables on to steam.",
             "due": "2027-01-03T12:14:00.000Z",
+            "spokenBy": null
+          },
+          {
+            "id": "a-e0318eddc1059879",
+            "text": "Steam the example vegetables.",
+            "due": "2027-01-03T12:16:00.000Z",
             "spokenBy": null
           },
           {

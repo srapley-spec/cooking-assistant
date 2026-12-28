@@ -247,6 +247,7 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 - **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
+- An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
 - An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).

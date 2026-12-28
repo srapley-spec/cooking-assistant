@@ -37,6 +37,8 @@ export interface LiveStep {
   start: string;
   end: string;
   kind: StepKind;
+  /** The steps this one waits for. */
+  after?: string[];
   equipment?: string;
   setting?: Setting;
   probes?: StepProbe[];

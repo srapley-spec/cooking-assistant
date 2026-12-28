@@ -14,13 +14,14 @@ export interface Announcement {
 
 /** Each repeat has its own id, or a device would take it for one it has already shown. */
 export function repeatsOf(
-  { id, at, text }: Alert,
+  { id, at, chaseText }: Alert,
   { repeatAfterMinutes }: Pick<AlertTimings, 'repeatAfterMinutes'>,
 ): Announcement[] {
+  if (chaseText === null) return [];
   return repeatAfterMinutes.map((minutes, index) => ({
     id: `${id}-r${index + 1}`,
     at: later(at, minutes * MINUTE),
-    text,
+    text: chaseText,
     repeat: true,
   }));
 }
