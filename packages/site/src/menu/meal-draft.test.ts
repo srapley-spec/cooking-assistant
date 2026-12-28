@@ -78,6 +78,34 @@ test('each course keeps its own time', () => {
   expect(made.courses[0]?.serveAt).not.toContain('T20:15:00');
 });
 
+test('a course after midnight stays on its own night, however it came to be there', () => {
+  const local = (date: string, time: string) => new Date(`${date}T${time}`).toISOString();
+  const [starter, main] = plan.courses;
+  if (!starter || !main) throw new Error('the invented plan has two courses');
+  const late = {
+    ...plan,
+    courses: [
+      { ...starter, serveAt: local('2031-01-05', '23:30') },
+      { ...main, serveAt: local('2031-01-06', '00:15') },
+    ],
+  };
+  const afterMidnight = Date.parse(local('2031-01-06', '00:15'));
+  const mainOf = (made: Omit<Plan, 'id'>) => Date.parse(made.courses[1]?.serveAt ?? '');
+  const reopened = draftOf(late, menu, NOW);
+  expect(mainOf(toPlan(menu, reopened, recipes, late))).toBe(afterMidnight);
+  const typed = withServeAt(draftOf(plan, menu, NOW), 'main', '00:15');
+  expect(mainOf(toPlan(menu, typed, recipes, plan))).toBe(afterMidnight);
+  const earlier = withServeAt(reopened, 'main', '23:45');
+  expect(mainOf(toPlan(menu, earlier, recipes, late))).toBe(
+    Date.parse(local('2031-01-05', '23:45')),
+  );
+});
+
+test('the recipes a meal was pinned to stay pinned when it is saved again', () => {
+  const pinned = { ...plan, pins: { 'example-soup': 'abc123' } };
+  expect(toPlan(menu, draftOf(pinned, menu, NOW), recipes, pinned).pins).toEqual(pinned.pins);
+});
+
 test('moving a meal moves every course and timed row, and past midnight the date', () => {
   const timed = { ...plan, extraRows: [{ id: 'ring', text: 'Ring', at: '2031-01-05T12:00:00Z' }] };
   const later = movePlan(timed, 24 * 60);

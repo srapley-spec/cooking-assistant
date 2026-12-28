@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CookConnection } from '../live/cook-connection.ts';
 import { useDeviceClock, useServices, useStore } from '../services.ts';
 import { toNowView, type NowView } from './now-view.ts';
+import { useCookActive } from './use-cook-active.ts';
 
 interface Marked {
   id: string;
@@ -42,10 +43,7 @@ export function useNowPage(): NowPage {
     };
   }, [connection, platform]);
 
-  const cooking = live.cook !== null && !live.cook.finished;
-  useEffect(() => {
-    void platform.setCookActive(cooking);
-  }, [platform, cooking]);
+  useCookActive(live);
 
   async function mark(step: Marked, as: Mark | 'undo'): Promise<void> {
     if (!live.cook || saving) return;
