@@ -4,7 +4,7 @@ import { recipes } from '../../../../tests/fixtures/index.ts';
 import people from '../../../../tests/private-examples/household.json';
 import {
   addGroup,
-  addNeed,
+  addNeeds,
   addPerson,
   removeWho,
   rename,
@@ -47,8 +47,8 @@ test('a second answer about the same thing replaces the first', () => {
 
 test('a need says what it is in words and in what recipes are checked for', () => {
   const [avoid, diet] = [
-    addNeed(household, 'kit', 'avoid', 'nuts'),
-    addNeed(household, 'kit', 'diet', 'vegan'),
+    addNeeds(household, 'kit', 'avoid', 'nuts'),
+    addNeeds(household, 'kit', 'diet', 'vegan'),
   ];
   expect(avoid.needs.at(-1)).toEqual({
     id: 'kit-no-nuts',
@@ -57,6 +57,32 @@ test('a need says what it is in words and in what recipes are checked for', () =
     avoid: ['nuts'],
   });
   expect(diet.needs.at(-1)).toMatchObject({ label: 'vegan', diet: ['vegan'] });
+});
+
+test.each([
+  ['nuts, celery', ['nuts', 'celery']],
+  ['nuts and celery', ['nuts', 'celery']],
+  ['Nuts or celery & sesame', ['Nuts', 'celery', 'sesame']],
+  ['No celery.', ['celery']],
+  ['no nuts, no celery', ['nuts', 'celery']],
+  ['shellfish/crustaceans', ['shellfish', 'crustaceans']],
+  ['brandy', ['brandy']],
+  ['no', ['no']],
+  [' , ', []],
+])('"%s" is kept as separate needs, so that each one is found in a recipe', (typed, terms) => {
+  const before = household.needs.length;
+  const { needs } = addNeeds(household, 'kit', 'avoid', typed);
+  expect(needs.slice(before).map(({ avoid }) => avoid)).toEqual(terms.map((term) => [term]));
+  expect(new Set(needs.map(({ id }) => id)).size).toBe(needs.length);
+});
+
+test('a need no recipe names says so, because a misspelt one never warns', () => {
+  const typed = addNeeds(household, 'ash', 'avoid', 'milk, mlik');
+  const { needs = [] } = toWhoView(typed, 'ash', recipes) ?? {};
+  expect(needs.map(({ text, detail }) => [text, detail === undefined])).toEqual([
+    ['No milk', true],
+    ['No mlik', false],
+  ]);
 });
 
 test('someone put in a group twice is in it once', () => {

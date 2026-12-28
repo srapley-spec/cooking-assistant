@@ -81,6 +81,17 @@ export function withChoice(
   return { ...draft, choices: { ...draft.choices, [recipe]: { ...others, [choice]: chosen } } };
 }
 
+/** The device's own picker can clear a day or a time, and a meal needs both. */
+export function missingFrom(menu: Menu, draft: MealDraft): string | null {
+  const cooked = menu.courses.filter(({ dishes }) =>
+    dishes.some((dish) => !draft.leftOut.includes(dish)),
+  );
+  if (cooked.length === 0) return 'Choose at least one dish.';
+  if (draft.date === '') return 'Choose the day.';
+  const untimed = cooked.filter(({ id }) => !draft.serveAt[id]).map(({ name }) => name);
+  return untimed.length === 0 ? null : `Choose when to eat: ${untimed.join(', ')}.`;
+}
+
 /** How many people have each option. Whoever is not counted elsewhere has the first. */
 export function countsFor(
   { choices, headCount }: MealDraft,

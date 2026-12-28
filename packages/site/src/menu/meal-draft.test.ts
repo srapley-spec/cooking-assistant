@@ -6,6 +6,7 @@ import {
   choicesIn,
   countsFor,
   dishesChosen,
+  missingFrom,
   draftOf,
   newDraft,
   toPlan,
@@ -71,6 +72,18 @@ test('choices in a dish left out are neither asked nor saved', () => {
   );
   expect(choicesIn(menu, draft, recipes)).toEqual([]);
   expect(toPlan(menu, draft, recipes).choices).toEqual({});
+});
+
+test('a cleared day or time is asked for, and only for what is being cooked', () => {
+  expect(missingFrom(menu, fresh)).toBeNull();
+  expect(missingFrom(menu, { ...fresh, date: '' })).toBe('Choose the day.');
+  const untimed = withServeAt(fresh, 'main', '');
+  expect(missingFrom(menu, untimed)).toBe('Choose when to eat: Main.');
+  const main = menu.courses.find(({ id }) => id === 'main')?.dishes ?? [];
+  const without = main.reduce((draft, dish) => withDish(draft, dish, false), untimed);
+  expect(missingFrom(menu, without)).toBeNull();
+  const none = menu.courses.flatMap(({ dishes }) => dishes);
+  expect(missingFrom(menu, { ...fresh, leftOut: none })).toBe('Choose at least one dish.');
 });
 
 test('each course keeps its own time', () => {

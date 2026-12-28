@@ -1,11 +1,13 @@
-import { useCallback } from 'preact/hooks';
-import type { PrivateList, Revised } from '../api/private-lists.ts';
+import { useCallback, useMemo, useState } from 'preact/hooks';
+import { ApiFailure } from '../api/client.ts';
+import type { PrivateList } from '../api/private-lists.ts';
+import { EditQueue, type Drawn, type Revised } from '../loading/edit-queue.ts';
+import { problemText } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
-import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';
 
 export interface EditedList<T> {
-  state: Loaded<Revised<T>>;
+  state: Loaded<Drawn<T>>;
   saving: boolean;
   problem: string | null;
   /** Saves the whole list as changed. Answers whether it was saved. */
@@ -16,14 +18,28 @@ export interface EditedList<T> {
 /** A private list, saved as each change is made. */
 export function usePrivateList<T>(list: PrivateList<T>): EditedList<T> {
   const { api } = useServices();
-  const load = useCallback(() => list.read(api), [api, list]);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const queue = useMemo(
+    () => new EditQueue((next: Revised<T>) => list.write(api, next)),
+    [api, list],
+  );
+  const load = useCallback(async () => queue.read(await list.read(api)), [api, list, queue]);
   const { state, set, reload } = useLoaded(load);
-  const { saving, problem, run } = useSaving(reload);
 
   const save = async (change: (value: T) => T): Promise<boolean> => {
     if (state.kind !== 'ready') return false;
-    const { revision, value } = state.value;
-    return run(async () => set(await list.write(api, { revision, value: change(value) })));
+    setSaving(true);
+    setProblem(null);
+    try {
+      return await queue.add(change, set);
+    } catch (error) {
+      setProblem(problemText(error));
+      if (error instanceof ApiFailure && error.code === 'conflict') reload();
+      return false;
+    } finally {
+      setSaving(!queue.isIdle);
+    }
   };
   return { state, saving, problem, save, reload };
 }

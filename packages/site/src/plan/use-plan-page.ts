@@ -77,7 +77,8 @@ export function usePlanPage(id: string): PlanPage {
     void run(async () => {
       await savePlan(api, { revision: saved.revision, plan: movePlan(saved.plan, minutes) });
       setMoved((before) => before + minutes);
-      set(await load());
+      // The meal has moved. If only its new times cannot be fetched, that is what to try again.
+      await load().then(set, reload);
     });
   };
 

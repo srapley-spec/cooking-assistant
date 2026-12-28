@@ -14,13 +14,18 @@ test('a person can be added, with a need and how they like things', async ({ pag
   await page.getByLabel('Someone else').fill('Sky');
   await page.getByRole('button', { name: 'Add a person' }).click();
   await expect(page.getByRole('heading', { name: 'Sky' })).toBeVisible();
-  await page.getByLabel(/What they cannot have/).fill('nuts');
+  await page.getByLabel(/What they cannot have/).fill('milk and nutts');
   await page.getByRole('button', { name: 'Add this need' }).click();
-  await expect(page.getByText('No nuts').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove No milk' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove No nutts' })).toBeVisible();
+  await expect(page.getByText(/No recipe names this yet/)).toHaveCount(1);
   await page.getByRole('button', { name: 'Soft' }).click();
   await expect(page.getByText('Vegetable doneness: Soft')).toBeVisible();
   await expectSoundScreen(page);
-  expect(home.household?.needs.at(-1)).toMatchObject({ who: 'sky', avoid: ['nuts'] });
+  expect(home.household?.needs.slice(-2)).toMatchObject([
+    { who: 'sky', avoid: ['milk'] },
+    { who: 'sky', avoid: ['nutts'] },
+  ]);
   expect(home.household?.preferences.at(-1)).toMatchObject({ who: 'sky', option: 'soft' });
 });
 
@@ -70,4 +75,35 @@ test('equipment can be described, and what recipes ask for is offered', async ({
       notes: 'Invented: hot at the back',
     });
   await expectSoundScreen(page);
+});
+
+test('two quick taps both count', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto('/kitchen/');
+  await signIn(page);
+  const probes = home.kitchen?.probes ?? 0;
+  await page.getByRole('button', { name: 'One more probe' }).dblclick();
+  await expect.poll(() => home.kitchen?.probes).toBe(probes + 2);
+});
+
+test('after someone else saved first, their words replace what was typed', async ({ page }) => {
+  const home = await inventStore(page);
+  const oven = (notes: string) => ({
+    ...{ v: 1 as const, probes: 0 },
+    equipment: [{ id: 'main-oven', label: 'Main oven', notes }],
+  });
+  home.kitchen = oven('Invented: as it was');
+  await page.goto('/kitchen/?id=main-oven');
+  await signIn(page);
+  const notes = page.getByLabel('How it behaves');
+  const save = page.getByRole('button', { name: 'Save the details' });
+  await notes.fill('Mine');
+  home.refuseWith = { status: 503, json: { v: 1, error: { code: 'unavailable', message: '' } } };
+  await save.click();
+  await expect(page.getByText(/Something went wrong/)).toBeInViewport();
+  await expect(notes).toHaveValue('Mine');
+  home.refuseWith = CONFLICT;
+  home.kitchen = oven('Theirs');
+  await save.click();
+  await expect(notes).toHaveValue('Theirs');
 });
