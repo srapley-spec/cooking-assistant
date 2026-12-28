@@ -1,0 +1,74 @@
+import type { OvenState } from '@cooking-assistant/core';
+import { probeSource } from './house.ts';
+
+export interface Reading {
+  source: string;
+  kind: 'core-temperature' | 'ambient-temperature' | 'oven';
+  at: string;
+  value?: number | undefined;
+  setting?: string | undefined;
+  temperature?: number | undefined;
+  state?: 'on' | 'off' | undefined;
+}
+
+export interface Point {
+  at: string;
+  value: number;
+}
+
+interface Row extends Record<string, SqlStorageValue> {
+  at: number;
+  body: string;
+}
+const isoTime = (milliseconds: number) => new Date(milliseconds).toISOString();
+
+/** The readings of one cook. Repeats and late arrivals are harmless: each has one place by time. */
+export class ReadingStore {
+  readonly #sql: SqlStorage;
+
+  constructor(sql: SqlStorage) {
+    this.#sql = sql;
+    sql.exec(`CREATE TABLE IF NOT EXISTS readings (
+      source TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, body TEXT NOT NULL,
+      PRIMARY KEY (source, kind, at)) WITHOUT ROWID`);
+  }
+
+  add(readings: Reading[]) {
+    for (const { source, kind, at, ...body } of readings) {
+      this.#sql.exec(
+        'INSERT OR IGNORE INTO readings (source, kind, at, body) VALUES (?, ?, ?, ?)',
+        ...[source, kind, Date.parse(at), JSON.stringify(body)],
+      );
+    }
+  }
+
+  /** Core temperatures of one probe since a time, oldest first. */
+  curve(probe: number, since: string): Point[] {
+    const rows = this.#sql.exec<Row>(
+      `SELECT at, body FROM readings
+       WHERE source = ? AND kind = 'core-temperature' AND at >= ? ORDER BY at`,
+      ...[probeSource(probe) ?? '', Date.parse(since)],
+    );
+    return rows.toArray().map(({ at, body }) => {
+      const { value } = JSON.parse(body) as Point;
+      return { at: isoTime(at), value };
+    });
+  }
+
+  oven(id: string): OvenState['reported'] {
+    const [row] = this.#sql
+      .exec<Row>(
+        "SELECT at, body FROM readings WHERE source = ? AND kind = 'oven' ORDER BY at DESC LIMIT 1",
+        id,
+      )
+      .toArray();
+    if (!row) return null;
+    const { setting, temperature, state } = JSON.parse(row.body) as Reading;
+    return {
+      ...(setting !== undefined && { mode: setting }),
+      ...(temperature !== undefined && { temperature }),
+      on: state !== 'off',
+      at: isoTime(row.at),
+    };
+  }
+}

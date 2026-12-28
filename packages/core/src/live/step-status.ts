@@ -1,4 +1,4 @@
-import type { AlertConfig, LiveStep, MarkRecord, StepStatus } from './types.ts';
+import type { LiveStep, MarkRecord, OverdueRule, StepStatus } from './types.ts';
 
 const MINUTE = 60_000;
 
@@ -16,7 +16,7 @@ export function stepStatus(
   step: LiveStep,
   now: string,
   mark: MarkRecord | undefined,
-  config: Pick<AlertConfig, 'overdueAfterMinutes'>,
+  rule: OverdueRule,
 ): StepStatus {
   if (mark) return mark.mark;
   const time = Date.parse(now);
@@ -25,5 +25,5 @@ export function stepStatus(
   if (isWaitingForProbe(step) || time < attention) return 'under-way';
   // An action is given its own length before it counts as passed.
   const allowed = step.kind === 'action' ? Date.parse(step.end) : attention;
-  return time < allowed + config.overdueAfterMinutes * MINUTE ? 'due' : 'overdue-unconfirmed';
+  return time < allowed + rule.overdueAfterMinutes * MINUTE ? 'due' : 'overdue-unconfirmed';
 }

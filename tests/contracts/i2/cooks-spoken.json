@@ -1,0 +1,47 @@
+{
+  "name": "cooks-spoken",
+  "request": {
+    "method": "POST",
+    "path": "/cooks/:id/spoken",
+    "access": "device",
+    "body": {
+      "alertId": "a-4a0cf8751431eb2f",
+      "device": "phone"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}

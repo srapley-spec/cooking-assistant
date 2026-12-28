@@ -1,5 +1,6 @@
 import { attentionAt, isWaitingForProbe } from './step-status.ts';
-import type { AlertConfig, LiveStep, Marks } from './types.ts';
+import type { AlertTimings } from '../types.ts';
+import type { LiveStep, Marks } from './types.ts';
 
 const SECOND = 1000;
 
@@ -41,7 +42,7 @@ function joinSentences(steps: LiveStep[]): string {
 export function pendingAlerts(
   steps: LiveStep[],
   marks: Marks,
-  config: Pick<AlertConfig, 'mergeWindowSeconds'>,
+  timings: Pick<AlertTimings, 'mergeWindowSeconds'>,
 ): Alert[] {
   const timed = steps
     .filter((step) => !isWaitingForProbe(step))
@@ -51,7 +52,7 @@ export function pendingAlerts(
   const groups: { at: string; steps: LiveStep[] }[] = [];
   for (const { step, at } of timed) {
     const group = groups.at(-1);
-    const window = config.mergeWindowSeconds * SECOND;
+    const window = timings.mergeWindowSeconds * SECOND;
     if (group && Date.parse(at) - Date.parse(group.at) <= window) group.steps.push(step);
     else groups.push({ at, steps: [step] });
   }

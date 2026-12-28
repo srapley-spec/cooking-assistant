@@ -1,0 +1,42 @@
+{
+  "name": "push",
+  "messages": {
+    "alert": {
+      "headers": {
+        "apns-push-type": "alert",
+        "apns-priority": "10",
+        "apns-collapse-id": "a-4a0cf8751431eb2f"
+      },
+      "payload": {
+        "aps": {
+          "alert": {
+            "title": "Time to act",
+            "body": "Put the example vegetables on to steam."
+          },
+          "sound": "default",
+          "content-available": 1,
+          "interruption-level": "time-sensitive"
+        },
+        "v": 1,
+        "alertId": "a-4a0cf8751431eb2f",
+        "title": "Time to act",
+        "body": "Put the example vegetables on to steam.",
+        "cook": "example-1",
+        "speak": "Put the example vegetables on to steam."
+      }
+    },
+    "refresh": {
+      "headers": {
+        "apns-push-type": "background",
+        "apns-priority": "5"
+      },
+      "payload": {
+        "aps": {
+          "content-available": 1
+        },
+        "v": 1,
+        "cook": "example-1"
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "devices-list",
+  "request": {
+    "method": "GET",
+    "path": "/devices",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "thisDevice": "device-1",
+        "devices": [
+          {
+            "id": "device-1",
+            "name": "Kitchen iPad",
+            "person": "shared",
+            "lastUsedAt": "2027-01-03T12:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

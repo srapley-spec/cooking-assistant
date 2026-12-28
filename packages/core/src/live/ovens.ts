@@ -1,4 +1,5 @@
-import type { CookStep, Setting } from './types.ts';
+import type { Setting } from '../types.ts';
+import type { CookStep } from './types.ts';
 
 /** What the steps under way need from one oven. The one that started last decides. */
 export function expectedSetting(steps: CookStep[], oven: string): Setting | null {

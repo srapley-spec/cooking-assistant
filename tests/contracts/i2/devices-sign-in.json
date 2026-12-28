@@ -1,0 +1,53 @@
+{
+  "name": "devices-sign-in",
+  "request": {
+    "method": "POST",
+    "path": "/devices",
+    "access": "code",
+    "body": {
+      "code": "the household code",
+      "name": "Kitchen iPad"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "device-1",
+        "token": "00000000…",
+        "people": ["sam", "laura", "shared"]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That code is not right."
+        }
+      }
+    },
+    "rate-limited": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "rate-limited",
+          "message": "Too many wrong codes. Wait a while and try again."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}
