@@ -14,6 +14,7 @@ const step = (id: string, over: Partial<CookStep>): CookStep => ({
   end: '2027-01-03T14:52:00+00:00',
   kind: 'action',
   changed: false,
+  estimated: false,
   status: 'not-started',
   ...over,
 });
@@ -27,6 +28,8 @@ export const inventCook = (): CookState => ({
   now: '2027-01-03T14:47:00+00:00',
   courses: [{ name: 'Main', serveAt: '2027-01-03T15:50:00+00:00' }],
   shiftMinutes: 0,
+  behindMinutes: 0,
+  problems: [],
   unconfirmed: [],
   steps: [
     step('turn', {
@@ -51,6 +54,9 @@ export const inventCook = (): CookState => ({
       at: '2027-01-03T14:46:40+00:00',
       target: 48,
       forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'high' },
+      stepId: 'example-roast/roast',
+      behindMinutes: 0,
+      holdSafety: null,
       stale: false,
     },
   ],
@@ -58,7 +64,7 @@ export const inventCook = (): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
-  rules: { overdueAfterMinutes: 2 },
+  rules: { overdueAfterMinutes: 2, hotHolding: { minimum: 50 } },
 });
 
 export interface InventedWorker {
@@ -72,6 +78,8 @@ export interface InventedWorker {
   curves: ProbeCurve[];
   /** Sends the current state down the live connection. */
   tell: () => void;
+  /** Ends the live connection, as losing the network does. */
+  drop: () => Promise<void>;
 }
 
 /** Applies a mark the way the Worker would, so the screen sees its tap take effect. */
@@ -88,23 +96,23 @@ function applyMark(cook: CookState, path: string, mark: string): CookState {
   return { ...cook, steps };
 }
 
-export interface Asked {
+interface Asked {
   path: string;
   body: Record<string, string> | null;
   signedIn: boolean;
 }
-export interface Answer {
+interface Answer {
   status?: number;
   json?: unknown;
 }
 
-export const REFUSED: Answer = {
+const REFUSED: Answer = {
   status: 401,
   json: { v: 1, error: { code: 'unauthorised', message: 'Not signed in' } },
 };
 const NOTHING: Answer = { status: 204 };
 
-export function answerDevice({ path, body, signedIn }: Asked): Answer {
+function answerDevice({ path, body, signedIn }: Asked): Answer {
   if (path.endsWith('/me')) return signedIn ? NOTHING : REFUSED;
   if (body?.['code'] !== CODE) return REFUSED;
   return { json: { v: 1, id: 'd1', token: TOKEN, people: ['one', 'shared'] } };
@@ -142,6 +150,7 @@ export async function inventWorker(page: Page): Promise<InventedWorker> {
     asked: [],
     curves: [],
     tell: () => live?.send(JSON.stringify({ type: 'state', ...worker.cook })),
+    drop: async () => live?.close(),
   };
   await page.routeWebSocket(/\/live\?ticket=/, (socket) => {
     live = socket;

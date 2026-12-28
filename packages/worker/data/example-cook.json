@@ -21,7 +21,12 @@
         "temperature": 160
       },
       "method": ["Turn the main oven on.", "Put a shelf in the middle."],
-      "changed": false
+      "changed": false,
+      "minutes": {
+        "planned": 2,
+        "min": 2,
+        "max": 2
+      }
     },
     {
       "id": "example-roast/roast",
@@ -45,7 +50,12 @@
       ],
       "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
       "changed": false,
-      "after": ["example-roast/heat"]
+      "after": ["example-roast/heat"],
+      "minutes": {
+        "planned": 16,
+        "min": 16,
+        "max": 16
+      }
     },
     {
       "id": "example-roast/rest",
@@ -57,7 +67,13 @@
       "end": 26,
       "method": ["Cover loosely with foil."],
       "changed": false,
-      "after": ["example-roast/roast"]
+      "after": ["example-roast/roast"],
+      "minutes": {
+        "planned": 5,
+        "min": 5,
+        "max": 5
+      },
+      "maxMinutes": 20
     },
     {
       "id": "example-vegetables/chop",
@@ -91,7 +107,12 @@
       "equipment": "steamer",
       "method": ["Start timing when the steam is steady."],
       "changed": false,
-      "after": ["example-vegetables/put-on"]
+      "after": ["example-vegetables/put-on"],
+      "minutes": {
+        "planned": 10,
+        "min": 10,
+        "max": 10
+      }
     },
     {
       "id": "example-roast/serve",
@@ -102,7 +123,12 @@
       "end": 30,
       "method": [],
       "changed": false,
-      "after": ["example-roast/rest", "example-vegetables/steam"]
+      "after": ["example-roast/rest", "example-vegetables/steam"],
+      "dueBy": 30
     }
-  ]
+  ],
+  "hotHolding": {
+    "minimum": 50,
+    "source": "Invented, for trying the app"
+  }
 }
