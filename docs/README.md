@@ -17,6 +17,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | Colours, type, spacing, components, wording | `design-system/` |
 | What every screen looks like and says | `prototype/` |
 | The first piece of work | `stories/slice-1.md` |
+| The schemas and the timeline | `stories/formats-and-timeline.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Features Sam or Laura asked for and the tests that prove them | `features.md` |
 | Every secret, by name | `secrets-and-keys.md` |
