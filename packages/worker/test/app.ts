@@ -93,10 +93,9 @@ export function fakeOutside(answer: Answer = () => new Response()) {
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo, init?: RequestInit) => {
     const request = new Request(input, init);
-    const { url, method } = request;
-    const forAnswer = request.clone();
-    sent.push({ url, method, headers: request.headers, body: request.text() });
-    return Promise.resolve(answer(url, forAnswer));
+    const { url, method, headers } = request;
+    sent.push({ url, method, headers, body: request.clone().text() });
+    return Promise.resolve(answer(url, request));
   });
   return {
     sent,
