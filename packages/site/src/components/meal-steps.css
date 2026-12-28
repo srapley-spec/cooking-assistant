@@ -25,6 +25,6 @@
   color: var(--color-paper);
 }
 
-.meal-steps__step[aria-disabled] {
+.meal-steps__step--closed {
   color: var(--color-ink-muted);
 }

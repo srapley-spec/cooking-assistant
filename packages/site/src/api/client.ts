@@ -77,7 +77,7 @@ export class ApiClient {
   }
 
   /** As a signed-in device. A refused token is a revoked one, so the device is signed out. */
-  private async ask<T>(method: string, path: string, body?: object): Promise<T> {
+  async ask<T>(method: string, path: string, body?: object): Promise<T> {
     const token = this.session.token.value;
     try {
       return await this.send<T>(method, path, body, token);

@@ -21,7 +21,9 @@ const STAGES: { stage: MealStage; name: string; path: string }[] = [
 
 function hrefFor(stage: MealStage, path: string, { menu, plan }: MealPlace): string | null {
   if (stage === 'choose') return withQuery(path, { id: menu, plan });
-  return plan === undefined ? null : withQuery(path, { id: plan });
+  if (plan === undefined) return null;
+  // The adjust screen also opens on a cook's proposals, so it names what its id is.
+  return withQuery(path, stage === 'adjust' ? { plan } : { id: plan });
 }
 
 /** Adjusting and shopping are optional, so a step passed is not claimed as done unless it had to be. */

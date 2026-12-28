@@ -9,11 +9,13 @@ export interface StepRowView {
   /** Ready to show, with a tilde when it is an estimate. A row with no time says when in words. */
   clock: string;
   text: string;
-  /** The equipment first, then anything else that tells this row from its neighbours. */
+  /** The equipment, or null for none, then whatever else tells this row from its neighbours. */
   tags: string[];
   flag: Flag;
   /** Different from the recipe, for this meal. */
   changed?: boolean;
+  /** Set when the recipe itself is not sure of this step. */
+  certainty?: Flag;
   /** The one step to act on. */
   now?: boolean;
   /** Finished with, one way or the other. */
@@ -33,19 +35,22 @@ interface StepRowProps {
 const CHANGED: Flag = { tone: 'planned', text: 'Changed' };
 
 function Summary({ row, open }: { row: StepRowView; open: boolean | undefined }) {
+  const [equipment, ...others] = row.tags;
   return (
     <>
       <span class="step-row__when">
         <span class="step-row__clock">{row.clock}</span>
-        {row.tags.map((tag) => (
-          <Tag key={tag} text={tag} />
-        ))}
+        {equipment !== undefined && <Tag text={equipment} />}
       </span>
       <span class="step-row__what">
         <span>{row.text}</span>
         <span class="tag-row">
           <StatusFlag {...row.flag} />
           {row.changed && <StatusFlag {...CHANGED} />}
+          {row.certainty && <StatusFlag {...row.certainty} />}
+          {others.map((tag) => (
+            <Tag key={tag} text={tag} />
+          ))}
         </span>
       </span>
       {open !== undefined && (

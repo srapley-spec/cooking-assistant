@@ -21,8 +21,7 @@ function forOptions(ingredient: PlannedIngredient, { options }: NeedyStep): Plan
 }
 
 /** Recipes state quantities for every batch together, so a batch's step has to say that. */
-const allBatches = ({ batch }: NeedyStep): string =>
-  batch ? `, for all ${batch.of} batches` : '';
+const allBatches = ({ batch }: NeedyStep): string => (batch ? `, for all ${batch.of} batches` : '');
 
 export type StepNeeds = (step: NeedyStep) => string[];
 
