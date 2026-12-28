@@ -11,6 +11,8 @@ export interface Loading<T> {
   state: Loaded<T>;
   /** Puts in a newer value, such as the answer to a save. */
   set: (value: T) => void;
+  /** Changes the value that is here. Does nothing until there is one. */
+  change: (to: (value: T) => T) => void;
   reload: () => void;
 }
 
@@ -36,5 +38,10 @@ export function useLoaded<T>(load: () => Promise<T>): Loading<T> {
   }, [load, attempt, reload]);
 
   const set = useCallback((value: T) => setState({ kind: 'ready', value }), []);
-  return { state, set, reload };
+  const change = useCallback(
+    (to: (value: T) => T) =>
+      setState((was) => (was.kind === 'ready' ? { kind: 'ready', value: to(was.value) } : was)),
+    [],
+  );
+  return { state, set, change, reload };
 }

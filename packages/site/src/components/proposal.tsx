@@ -21,8 +21,7 @@ export interface ProposalView {
 interface Decisions {
   accept: (id: string) => void;
   reject: (id: string) => void;
-  /** The one being saved now. */
-  saving: string | null;
+  saving: boolean;
 }
 
 const FLAGS: Record<ProposalStatus, Flag> = {
@@ -34,7 +33,6 @@ const FLAGS: Record<ProposalStatus, Flag> = {
 
 function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
   const { id, title, before, after, reason, status } = proposal;
-  const busy = on.saving === id;
   return (
     <li class="proposal">
       <CardTitle>{title}</CardTitle>
@@ -54,10 +52,10 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
       </div>
       {status === 'waiting' && (
         <div class="proposal__decide">
-          <Button label={`Accept: ${title}`} disabled={busy} onPress={() => on.accept(id)}>
+          <Button label={`Accept: ${title}`} disabled={on.saving} onPress={() => on.accept(id)}>
             Accept
           </Button>
-          <Button label={`Reject: ${title}`} disabled={busy} onPress={() => on.reject(id)}>
+          <Button label={`Reject: ${title}`} disabled={on.saving} onPress={() => on.reject(id)}>
             Reject
           </Button>
         </div>

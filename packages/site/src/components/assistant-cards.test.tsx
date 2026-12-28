@@ -52,7 +52,7 @@ const list = (...proposals: ProposalView[]) =>
       empty="Nothing yet"
       accept={nothing}
       reject={nothing}
-      saving={null}
+      saving={false}
     />,
   );
 

@@ -1,0 +1,66 @@
+import type {
+  AssistantJob,
+  AssistantJobs,
+  AssistantReply,
+  JpegImage,
+} from '@cooking-assistant/core';
+import { useState } from 'preact/hooks';
+import { askAssistant } from '../api/assistant.ts';
+import type { AssistantCardProps, Exchange } from '../components/assistant-card.tsx';
+import { problemText } from '../loading/problem-text.ts';
+import { useServices } from '../services.ts';
+import { ASSISTANT_PROBLEMS } from './words.ts';
+
+/** What one card asks for, and what to say when the answer comes. */
+export interface AssistantTask<J extends AssistantJob> {
+  job: J;
+  /** Worked out from the person's words when they press Send. */
+  context: (text: string) => AssistantJobs[J];
+  /** Sent with the words, and what to ask when there is a picture and no words. */
+  picture?: { image: JpegImage; ask: string } | null;
+  /** The answer in a sentence, for the person. */
+  inWords: (reply: AssistantReply) => string;
+  /** Runs once the answer has arrived, to show what came with it. */
+  onReply?: (reply: AssistantReply) => void;
+}
+
+export type Conversation = Pick<
+  AssistantCardProps,
+  'text' | 'setText' | 'canSend' | 'send' | 'again' | 'exchange'
+>;
+
+/** One request at a time to the in-app assistant. The words are kept if it fails. */
+export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Conversation {
+  const { api } = useServices();
+  const [text, setText] = useState('');
+  const [exchange, setExchange] = useState<Exchange>({ state: 'idle' });
+  const { job, context, picture, inWords, onReply } = task;
+  const asked = text.trim() || (picture?.ask ?? '');
+
+  async function send(): Promise<void> {
+    if (asked === '' || exchange.state === 'waiting') return;
+    setExchange({ state: 'waiting', asked });
+    try {
+      const image = picture?.image;
+      const request = { job, text: asked, context: context(asked), ...(image && { image }) };
+      const reply = await askAssistant(api, request);
+      const example = reply.example ?? false;
+      setExchange({ state: 'answered', asked, reply: inWords(reply), example });
+      onReply?.(reply);
+    } catch (error) {
+      setExchange({ state: 'failed', problem: problemText(error, ASSISTANT_PROBLEMS) });
+    }
+  }
+
+  return {
+    text,
+    setText,
+    canSend: asked !== '',
+    send: () => void send(),
+    again: () => {
+      setText('');
+      setExchange({ state: 'idle' });
+    },
+    exchange,
+  };
+}

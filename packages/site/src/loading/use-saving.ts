@@ -1,7 +1,7 @@
 /** One save at a time, with what went wrong if it did. */
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { ApiFailure } from '../api/client.ts';
-import { problemText } from './problem-text.ts';
+import { problemText, type ProblemWords } from './problem-text.ts';
 
 export interface Saving {
   saving: boolean;
@@ -10,8 +10,11 @@ export interface Saving {
   run: (work: () => Promise<void>) => Promise<boolean>;
 }
 
-/** `onConflict` is called when someone else saved first, to fetch what they saved. */
-export function useSaving(onConflict?: () => void): Saving {
+/**
+ * `onConflict` is called when someone else saved first, to fetch what they saved. `words` must keep
+ * its identity between draws: declare it outside the component.
+ */
+export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving {
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -26,7 +29,7 @@ export function useSaving(onConflict?: () => void): Saving {
         await work();
         return true;
       } catch (error) {
-        setProblem(problemText(error));
+        setProblem(problemText(error, words));
         if (error instanceof ApiFailure && error.code === 'conflict') onConflict?.();
         return false;
       } finally {
@@ -34,7 +37,7 @@ export function useSaving(onConflict?: () => void): Saving {
         setSaving(false);
       }
     },
-    [onConflict],
+    [onConflict, words],
   );
   return { saving, problem, run };
 }
