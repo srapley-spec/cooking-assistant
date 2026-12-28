@@ -7,6 +7,17 @@ const PARSNIPS = 'Put the example parsnips in the oven';
 const COOK_TARGET = 64;
 /** Longer than this between a tap and its effect feels slow. Generous, for a busy test machine. */
 const QUICK_MS = 500;
+/** Runs in the page: the time from a tap to the second frame drawn after it. */
+const TAP_AND_WAIT = `(async () => {
+  const button = [...document.querySelectorAll('button')].find((one) =>
+    (one.getAttribute('aria-label') ?? one.textContent).includes('Large example step 20'));
+  const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+  const before = performance.now();
+  button.click();
+  await nextFrame();
+  await nextFrame();
+  return performance.now() - before;
+})()`;
 
 test.use({ timezoneId: 'Europe/London' });
 
@@ -148,18 +159,7 @@ test('it stays quick with 40 steps, 4 probes and 3 hours of readings', async ({ 
   worker.curves = curves;
   await page.reload();
   await expect(plot(page)).toHaveAccessibleName(/probe 1.*probe 4/);
-  const waited = await page.evaluate(async () => {
-    const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
-    const button = [...document.querySelectorAll('button')].find((one) =>
-      one.textContent?.includes('Large example step 20'),
-    );
-    const opens = button ?? document.querySelector<HTMLButtonElement>('.timer button');
-    const before = performance.now();
-    opens?.click();
-    await nextFrame();
-    await nextFrame();
-    return performance.now() - before;
-  });
+  const waited = await page.evaluate<number>(TAP_AND_WAIT);
   await expect(page.getByRole('button', { name: 'Mark as done' })).toBeVisible();
   expect(waited).toBeLessThan(QUICK_MS);
 });
