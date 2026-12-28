@@ -12,7 +12,7 @@ export interface Forecast {
   eta: string;
   /** Degrees C a minute, now. */
   ratePerMinute: number;
-  /** `high` once it is close enough that the recorded cooks were forecast to within minutes. */
+  /** `high` near the target, where it has been out by minutes and not tens of minutes. */
   confidence: 'low' | 'high';
 }
 
@@ -23,6 +23,11 @@ export interface Forecast {
 export const FORECAST = {
   /** Only this many of the latest minutes say how fast it is climbing. */
   windowMinutes: 30,
+  /**
+   * Degrees a minute. Slower than this is a stall or a flicker of the probe, and carrying it on
+   * would give a finish hours or weeks away. The recorded cooks climbed several times faster.
+   */
+  slowestRate: 0.05,
   /** If it has not climbed over this many of the latest minutes, it is not climbing now. */
   nowMinutes: 10,
   /** Before this much of the climb, a cold centre has barely begun and any forecast is wrong. */
@@ -77,7 +82,8 @@ export function forecast(readings: readonly Reading[], target: number): Forecast
   const offset = offsetOf(readings[0]?.at ?? '');
   const left = target - last.value;
   const ratePerMinute = slopeOf(latest(points, FORECAST.windowMinutes));
-  const isClimbing = ratePerMinute > 0 && slopeOf(latest(points, FORECAST.nowMinutes)) > 0;
+  const rateNow = slopeOf(latest(points, FORECAST.nowMinutes));
+  const isClimbing = Math.min(ratePerMinute, rateNow) >= FORECAST.slowestRate;
   const etaIn = (minutes: number) => toIso(last.minute * MINUTE + minutesToMs(minutes), offset);
   if (left <= 0) return { eta: etaIn(0), ratePerMinute, confidence: 'high' };
 

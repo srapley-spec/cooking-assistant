@@ -70,6 +70,23 @@ describe('forecast', () => {
     expect(forecast(every10(20, 25, 30), 60)).toBeNull();
   });
 
+  test('a probe that has stalled, then flickers up a little, has no finish', () => {
+    const seconds = (count: number, value: (index: number) => number) =>
+      Array.from({ length: count }, (_, index) => value(index));
+    const every10Seconds = (values: number[]): Reading[] =>
+      values.map((value, index) => ({
+        at: new Date(Date.parse(at('12:00')) + index * 10_000).toISOString().replace('.000', ''),
+        value,
+      }));
+    for (const level of [30, 45, 58.9]) {
+      const climb = seconds(360, (index) => 5 + ((level - 5) * index) / 360);
+      const stall = seconds(360, () => level);
+      expect(forecast(every10Seconds(climb), 60)?.ratePerMinute ?? 1).toBeGreaterThan(0.3);
+      expect(forecast(every10Seconds([...climb, ...stall, level + 0.1]), 60)).toBeNull();
+    }
+    expect(forecast(every10(20, 50, 50, 50, 50, 50.1), 60)).toBeNull();
+  });
+
   test('readings out of order, repeated or broken change nothing', () => {
     const tidy = every10(20, 30, 40, 50);
     const untidy = [...tidy, ...tidy, { at: at('12:15'), value: Number.NaN }].reverse();
