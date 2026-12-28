@@ -1,0 +1,15 @@
+import { connectorRoutes } from './connectors.ts';
+import { cookChangeRoutes } from './cook-changes.ts';
+import { cookRoutes } from './cooks.ts';
+import { deviceRoutes } from './devices.ts';
+import { houseRoutes } from './house.ts';
+import type { Route } from './route.ts';
+
+/** Every endpoint there is. The access tests are generated from this list. */
+export const ROUTES: Route[] = [
+  ...deviceRoutes,
+  ...connectorRoutes,
+  ...cookRoutes,
+  ...cookChangeRoutes,
+  ...houseRoutes,
+];

@@ -1,0 +1,110 @@
+import { seedFor } from '../live/seeds.ts';
+import { unwrap } from '../live/outcome.ts';
+import {
+  activeCook,
+  addActiveCook,
+  cookExists,
+  cookObject,
+  endCook,
+  forgetCook,
+} from '../store/cooks.ts';
+import type { Env } from '../env.ts';
+import { ApiError } from './api-error.ts';
+import { json, noContent } from './respond.ts';
+import { route } from './route.ts';
+import * as shapes from './shapes.ts';
+
+/** The object for a cook that exists. An address made up by a caller never creates one. */
+export async function knownCook(env: Env, id: string) {
+  if (!(await cookExists(env, id))) throw new ApiError('not-found', 'There is no such cook.');
+  return cookObject(env, id);
+}
+
+export const cookRoutes = [
+  route({
+    method: 'POST',
+    path: '/cooks',
+    access: 'device',
+    shape: shapes.newCook,
+    async handle({ env, body }) {
+      const seed = seedFor(body.plan, body.mode, new Date().toISOString());
+      await addActiveCook(env, seed.id, seed.mode);
+      try {
+        unwrap(await cookObject(env, seed.id).start(seed));
+      } catch (thrown) {
+        await forgetCook(env, seed.id);
+        throw thrown;
+      }
+      return json({ id: seed.id }, 201);
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/active',
+    access: 'device',
+    async handle({ env }) {
+      const cook = await activeCook(env);
+      return cook ? json({ id: cook.id }) : noContent();
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/active/alerts',
+    access: 'device',
+    async handle({ env }) {
+      const cook = await activeCook(env);
+      if (!cook) return noContent();
+      return json(unwrap(await cookObject(env, cook.id).alerts()));
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/:id/state',
+    access: 'device',
+    handle: async ({ env, param }) =>
+      json(unwrap(await (await knownCook(env, param('id'))).state())),
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/:id/curves',
+    access: 'device',
+    handle: async ({ env, param }) =>
+      json(unwrap(await (await knownCook(env, param('id'))).curves())),
+  }),
+  route({
+    method: 'POST',
+    path: '/cooks/:id/ticket',
+    access: 'device',
+    async handle({ env, param, device }) {
+      const cook = await knownCook(env, param('id'));
+      return json({ ticket: unwrap(await cook.issueTicket(device.id)) }, 201);
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/:id/live',
+    access: 'ticket',
+    async handle({ request, env, param }) {
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+        throw new ApiError('invalid', 'This address is for a live connection.');
+      }
+      return (await knownCook(env, param('id'))).fetch(request);
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/cooks/:id/finish',
+    access: 'device',
+    shape: shapes.finish,
+    async handle({ env, param, body }) {
+      const { notes, feedback, photos = [] } = body.publish ?? {};
+      if (notes || feedback || photos.length > 0) {
+        throw new ApiError('unavailable', 'Publishing a cook is not built yet.');
+      }
+      const id = param('id');
+      const cook = unwrap(await (await knownCook(env, id)).finish());
+      await endCook(env, id);
+      return json({ cook });
+    },
+  }),
+];

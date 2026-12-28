@@ -1,0 +1,62 @@
+{
+  "name": "ingest-readings",
+  "request": {
+    "method": "POST",
+    "path": "/ingest/readings",
+    "access": "house",
+    "body": {
+      "v": 1,
+      "readings": [
+        {
+          "source": "probe-1",
+          "kind": "core-temperature",
+          "value": 42.1,
+          "at": "2027-01-03T12:06:00+00:00"
+        },
+        {
+          "source": "main-oven",
+          "kind": "oven",
+          "setting": "fan",
+          "temperature": 160,
+          "state": "on",
+          "at": "2027-01-03T12:06:00+00:00"
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "No cook is active at home. Stop sending."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}

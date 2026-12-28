@@ -1,0 +1,51 @@
+{
+  "name": "cooks-start",
+  "request": {
+    "method": "POST",
+    "path": "/cooks",
+    "access": "device",
+    "body": {
+      "plan": "example",
+      "mode": "home"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-1"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "A cook is already in progress."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}

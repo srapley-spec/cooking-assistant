@@ -3,11 +3,26 @@
   "name": "cooking-assistant",
   "main": "index.ts",
   "compatibility_date": "2026-12-15",
+  // Needed to fetch an assistant's own description of itself safely when it signs in.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   // The Worker serves the site, so screens and API share one origin (decision D60).
   "assets": {
     "directory": "../site/dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/oauth-*"],
   },
+  // One object per running cook.
+  "durable_objects": { "bindings": [{ "name": "COOKS", "class_name": "CookObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CookObject"] }],
+  // Sam creates both; their ids replace these when he has (docs/stories/pipeline.md, setting 6).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cooking-assistant",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
   "observability": { "enabled": true },
 }

@@ -13,12 +13,14 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | How a person uses it, stage by stage | `user-journey.md` |
 | Every interface, internal and external, with payloads | `interfaces.md` |
 | How a plan becomes a timeline | `timeline.md` |
+| How a probe's finish is forecast | `forecast.md` |
 | What must be tested: functional, interface, non-functional, device; and what gates a merge | `test-plan.md` |
 | The rules for working here | `development-rules.md` |
 | Colours, type, spacing, components, wording | `design-system/` |
 | What every screen looks like and says | `prototype/` |
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
+| The live cook, on the server | `stories/live-cook-server.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Features Sam or Laura asked for and the tests that prove them | `features.md` |
 | Every secret, by name | `secrets-and-keys.md` |

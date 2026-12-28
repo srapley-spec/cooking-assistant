@@ -1,0 +1,70 @@
+/** The cook in a few plain sentences, for an assistant to read aloud from. Pure. */
+import {
+  attentionAt,
+  currentAndNext,
+  isWaitingForProbe,
+  type CookState,
+  type CookStep,
+  type ProbeState,
+} from '@cooking-assistant/core';
+import { MINUTE } from '../live/time.ts';
+
+const spell = (minutes: number) => `${minutes} minute${minutes === 1 ? '' : 's'}`;
+
+function fromNow(time: string, now: string): string {
+  const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);
+  if (minutes === 0) return 'now';
+  const size = spell(Math.abs(minutes));
+  return minutes > 0 ? `in ${size}` : `${size} ago`;
+}
+
+function ending(step: CookStep, now: string): string {
+  if (isWaitingForProbe(step)) return 'until its probe reaches target';
+  return `ends ${fromNow(step.end, now)}`;
+}
+
+function describeForecast({ forecast, stale }: ProbeState, now: string): string {
+  if (stale && !forecast) return ' This reading is old: check by hand.';
+  if (!forecast) return '';
+  const sure = forecast.confidence === 'high' ? '' : ' That is a rough forecast.';
+  return ` Expected at target ${fromNow(forecast.eta, now)}.${sure}`;
+}
+
+function describeProbe(probe: ProbeState, now: string): string {
+  const { number, label, value, target, holdSafety } = probe;
+  if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
+  const outlook = describeForecast(probe, now);
+  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.` : '';
+  return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${outlook}${danger}`;
+}
+
+function describeLateness({ behindMinutes, problems }: CookState): string[] {
+  const late = `The meal is running ${spell(behindMinutes)} late.`;
+  return [...(behindMinutes > 0 ? [late] : []), ...problems.map(({ message }) => `${message}.`)];
+}
+
+export function describeCook(state: CookState): string {
+  const { steps, now } = state;
+  const find = (id: string) => steps.find((step) => step.id === id);
+  const unconfirmed = state.unconfirmed
+    .map(find)
+    .filter((step) => step !== undefined)
+    .map((step) => `Not confirmed: ${step.text}, due ${fromNow(attentionAt(step), now)}.`);
+  const { next } = currentAndNext(steps);
+  return [
+    ...(state.finished ? ['This cook has ended.'] : []),
+    ...unconfirmed,
+    ...describeLateness(state),
+    ...(state.degraded ? ['The house has stopped sending temperatures. Check by hand.'] : []),
+    ...steps.filter(({ status }) => status === 'due').map(({ text }) => `To do now: ${text}.`),
+    ...steps
+      .filter(({ status }) => status === 'under-way')
+      .map((step) => `Under way: ${step.text}, ${ending(step, now)}.`),
+    ...(next ? [`Next: ${next.text}, ${fromNow(next.start, now)}.`] : []),
+    ...state.probes.map((probe) => describeProbe(probe, now)),
+    ...state.ovens
+      .filter(({ matches }) => matches === false)
+      .map(({ id }) => `The ${id} is not set to what the step needs.`),
+    ...state.courses.map(({ name, serveAt }) => `${name} is served ${fromNow(serveAt, now)}.`),
+  ].join('\n');
+}

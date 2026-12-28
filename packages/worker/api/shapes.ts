@@ -1,0 +1,73 @@
+/** What each request may contain. Shared with the assistant's tools, so a rule is written once. */
+import * as z from 'zod';
+import limits from '../config/limits.json';
+import people from '../config/sign-in.json';
+
+const time = z.iso.datetime({ offset: true });
+const text = z.string().trim().min(1).max(limits.maxTextLength);
+const minutes = z.number().positive().max(limits.maxTimerMinutes);
+
+/** Who can be said to use a device, the shared ones last. */
+export const PEOPLE = [...people.people, people.shared];
+export const SHARED = people.shared;
+const person = z.string().refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
+
+export const signIn = z.object({ code: z.string().min(1).max(200), name: text });
+export const whoUses = z.object({ person });
+export const pushTarget = z.object({
+  deviceToken: z.string().regex(/^[0-9a-f]{32,200}$/i),
+  environment: z.enum(['sandbox', 'production']),
+});
+
+export const newCook = z.object({ plan: text, mode: z.enum(['home', 'away']) });
+export const mark = z.object({
+  mark: z.enum(['done', 'skipped', 'undo']),
+  by: person.optional(),
+  at: time.optional(),
+});
+export const shift = z.object({
+  minutes: z.number().min(-limits.maxTimerMinutes).max(limits.maxTimerMinutes),
+});
+export const timer = z.object({ text, minutes });
+export const timerChange = z.object({ minutes });
+export const typedReading = z.object({
+  probe: z.number().int().positive(),
+  value: z.number().min(limits.temperature.min).max(limits.temperature.max),
+});
+export const speaker = z.object({ on: z.boolean() });
+export const spoken = z.object({ alertId: z.string().min(1).max(64), device: text });
+export const finish = z.object({
+  publish: z
+    .object({ notes: z.boolean(), feedback: z.boolean(), photos: z.array(z.string()) })
+    .partial()
+    .optional(),
+});
+
+const temperature = z.number().min(limits.temperature.min).max(limits.temperature.max);
+const measured = (kind: 'core-temperature' | 'ambient-temperature') =>
+  z.object({ source: text, kind: z.literal(kind), value: temperature, at: time });
+const oven = z.object({
+  source: text,
+  kind: z.literal('oven'),
+  setting: text.optional(),
+  temperature: temperature.optional(),
+  state: z.enum(['on', 'off']),
+  at: time,
+});
+const reading = z.discriminatedUnion('kind', [
+  measured('core-temperature'),
+  measured('ambient-temperature'),
+  oven,
+]);
+const KINDS = new Set<unknown>(['core-temperature', 'ambient-temperature', 'oven']);
+const isKnownKind = (item: unknown) =>
+  typeof item !== 'object' || item === null || !('kind' in item) || KINDS.has(item.kind);
+
+/** A kind of reading invented later is skipped, not refused. */
+export const readings = z.object({
+  readings: z
+    .array(z.unknown())
+    .max(limits.maxReadings)
+    .transform((items) => items.filter(isKnownKind))
+    .pipe(z.array(reading)),
+});

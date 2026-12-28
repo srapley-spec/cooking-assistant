@@ -1,0 +1,242 @@
+{
+  "name": "cooks-finish",
+  "request": {
+    "method": "POST",
+    "path": "/cooks/:id/finish",
+    "access": "device",
+    "body": {}
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "cook": {
+          "v": 1,
+          "id": "example-1",
+          "mode": "home",
+          "degraded": false,
+          "finished": true,
+          "now": "2027-01-03T12:06:00.000Z",
+          "courses": [
+            {
+              "name": "Main",
+              "serveAt": "2027-01-03T12:30:00.000Z"
+            }
+          ],
+          "shiftMinutes": 0,
+          "behindMinutes": 0,
+          "problems": [],
+          "unconfirmed": [],
+          "steps": [
+            {
+              "id": "example-roast/heat",
+              "recipeId": "example-roast",
+              "text": "Heat the main oven",
+              "endText": "The main oven is hot. Put the example roast in",
+              "kind": "fixed",
+              "start": "2027-01-03T12:00:00.000Z",
+              "end": "2027-01-03T12:02:00.000Z",
+              "equipment": "main-oven",
+              "setting": {
+                "mode": "fan",
+                "temperature": 160
+              },
+              "method": ["Turn the main oven on.", "Put a shelf in the middle."],
+              "changed": false,
+              "status": "done",
+              "marked": {
+                "mark": "done",
+                "at": "2027-01-03T12:02:10.000Z",
+                "by": "shared"
+              },
+              "minutes": {
+                "planned": 2,
+                "min": 2,
+                "max": 2
+              },
+              "estimated": false
+            },
+            {
+              "id": "example-roast/roast",
+              "recipeId": "example-roast",
+              "text": "Roast until the probe reaches target",
+              "endText": "Take the example roast out of the main oven",
+              "kind": "probe",
+              "start": "2027-01-03T12:02:00.000Z",
+              "end": "2027-01-03T12:18:00.000Z",
+              "equipment": "main-oven",
+              "setting": {
+                "mode": "fan",
+                "temperature": 160
+              },
+              "probes": [
+                {
+                  "number": 1,
+                  "label": "Example roast, centre",
+                  "target": 60
+                }
+              ],
+              "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
+              "changed": false,
+              "status": "under-way",
+              "after": ["example-roast/heat"],
+              "minutes": {
+                "planned": 16,
+                "min": 16,
+                "max": 16
+              },
+              "estimated": true
+            },
+            {
+              "id": "example-vegetables/chop",
+              "recipeId": "example-vegetables",
+              "text": "Chop the example vegetables",
+              "kind": "action",
+              "start": "2027-01-03T12:05:00.000Z",
+              "end": "2027-01-03T12:10:00.000Z",
+              "method": ["Cut everything to the same size."],
+              "changed": true,
+              "status": "due",
+              "estimated": false
+            },
+            {
+              "id": "example-vegetables/put-on",
+              "recipeId": "example-vegetables",
+              "text": "Put the example vegetables on to steam",
+              "kind": "action",
+              "start": "2027-01-03T12:14:00.000Z",
+              "end": "2027-01-03T12:16:00.000Z",
+              "method": ["Wait for the water to boil first."],
+              "changed": false,
+              "status": "not-started",
+              "after": ["example-vegetables/chop"],
+              "estimated": false
+            },
+            {
+              "id": "example-vegetables/steam",
+              "recipeId": "example-vegetables",
+              "text": "Steam the example vegetables",
+              "endText": "Take the example vegetables off the heat",
+              "kind": "fixed",
+              "start": "2027-01-03T12:16:00.000Z",
+              "end": "2027-01-03T12:26:00.000Z",
+              "equipment": "steamer",
+              "method": ["Start timing when the steam is steady."],
+              "changed": false,
+              "status": "not-started",
+              "after": ["example-vegetables/put-on"],
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "estimated": false
+            },
+            {
+              "id": "example-roast/rest",
+              "recipeId": "example-roast",
+              "text": "Rest under foil",
+              "endText": "The example roast has rested. Carve it",
+              "kind": "hold",
+              "start": "2027-01-03T12:18:00.000Z",
+              "end": "2027-01-03T12:26:00.000Z",
+              "method": ["Cover loosely with foil."],
+              "changed": false,
+              "status": "not-started",
+              "after": ["example-roast/roast"],
+              "minutes": {
+                "planned": 5,
+                "min": 5,
+                "max": 5
+              },
+              "maxMinutes": 20,
+              "estimated": false
+            },
+            {
+              "id": "example-roast/serve",
+              "recipeId": "example-roast",
+              "text": "Bring everything to the table",
+              "kind": "action",
+              "start": "2027-01-03T12:28:00.000Z",
+              "end": "2027-01-03T12:30:00.000Z",
+              "method": [],
+              "changed": false,
+              "status": "not-started",
+              "after": ["example-roast/rest", "example-vegetables/steam"],
+              "dueBy": "2027-01-03T12:30:00.000Z",
+              "estimated": false
+            }
+          ],
+          "probes": [
+            {
+              "number": 1,
+              "label": "Example roast, centre",
+              "target": 60,
+              "stepId": "example-roast/roast",
+              "value": 42.1,
+              "at": "2027-01-03T12:06:00.000Z",
+              "forecast": null,
+              "behindMinutes": null,
+              "holdSafety": null,
+              "stale": false
+            }
+          ],
+          "ovens": [
+            {
+              "id": "main-oven",
+              "reported": {
+                "mode": "fan",
+                "temperature": 160,
+                "on": true,
+                "at": "2027-01-03T12:06:00.000Z"
+              },
+              "expected": {
+                "mode": "fan",
+                "temperature": 160
+              },
+              "matches": true
+            },
+            {
+              "id": "small-oven",
+              "reported": null,
+              "expected": null,
+              "matches": null
+            }
+          ],
+          "alerts": [],
+          "speaker": {
+            "on": true
+          },
+          "changes": [],
+          "rules": {
+            "overdueAfterMinutes": 2,
+            "hotHolding": {
+              "minimum": 50
+            }
+          }
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    }
+  }
+}

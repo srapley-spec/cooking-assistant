@@ -1,0 +1,33 @@
+import type * as z from 'zod';
+import limits from '../config/limits.json';
+import { ApiError } from './api-error.ts';
+
+async function readLimited(request: Request): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const chunk = (await reader.read()) as ReadableStreamReadResult<Uint8Array>;
+    if (chunk.done) return text + decoder.decode();
+    size += chunk.value.byteLength;
+    if (size > limits.maxBodyBytes) throw new ApiError('invalid', 'That is too much to send.');
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+}
+
+/** Reads and checks a body. An empty one counts as an empty object. */
+export async function readBody(request: Request, shape: z.ZodType): Promise<unknown> {
+  const text = await readLimited(request);
+  let json: unknown;
+  try {
+    json = text === '' ? {} : JSON.parse(text);
+  } catch {
+    throw new ApiError('invalid', 'The body is not valid JSON.');
+  }
+  const result = shape.safeParse(json);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`);
+  throw new ApiError('invalid', problems.join('; '));
+}

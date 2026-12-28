@@ -1,4 +1,5 @@
 export * from './api-error.ts';
+export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export * from './meal/ingredients.ts';
 export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
@@ -20,3 +21,12 @@ export type * from './timeline/types.ts';
 export * from './types.ts';
 export * from './validate/documents.ts';
 export * from './validate/recipe.ts';
+export * from './library/browse.ts';
+export { usedIn, type Library, type Uses } from './library/library.ts';
+export * from './library/up-next.ts';
+export { writeAmount, writeQuantity } from './shopping/quantity.ts';
+export * from './shopping/shopping-list.ts';
+export { losesSafety } from './meal/safety.ts';
+export * from './probes/forecast.ts';
+export * from './probes/hold-safety.ts';
+export { endStepAt, type Ending, type Retimable } from './timeline/retime.ts';

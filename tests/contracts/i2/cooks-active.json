@@ -1,0 +1,30 @@
+{
+  "name": "cooks-active",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/active",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "example-1"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "nothing": {
+      "status": 204
+    }
+  }
+}
