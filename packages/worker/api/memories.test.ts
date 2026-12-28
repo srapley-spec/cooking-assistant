@@ -1,5 +1,11 @@
 /** Hearts, feedback, photos, and the public record of a cook. */
-import type { CookRecord, Debrief, Feedback, Target } from '@cooking-assistant/core';
+import type {
+  CookRecord,
+  Debrief,
+  Feedback,
+  Target,
+  UnpublishedCook,
+} from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import privacyRules from '../../../tools/config/privacy.json';
 import { toBase64 } from '../adapters/github.ts';
@@ -189,9 +195,28 @@ test('if GitHub is down when a cook ends, it has ended and can be published late
   expect((await publish()).status).toBe(201);
 });
 
+test('a finished cook is listed until it is published, newest first', async () => {
+  const listed = async () => {
+    const { cooks } = await client.get<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
+    return cooks.map(({ id }) => id);
+  };
+  expect(await listed()).toEqual([]);
+  await client.ask('POST', `${at}/finish`);
+  vi.setSystemTime(Date.now() + 60_000);
+  const { plan } = client;
+  const { id } = await client.get<{ id: string }>('POST', '/cooks', { plan, mode: 'home' });
+  await client.ask('POST', `/cooks/${id}/finish`);
+  expect(await listed()).toEqual([id, client.cook]);
+  await publish();
+  expect(await listed()).toEqual([id]);
+});
+
 test('the invented example cook has a debrief, and no record to publish', async () => {
   await client.ask('POST', `${at}/finish`);
   const example = await startCook();
   expect((await example.get('/debrief')).status).toBe(200);
   expect((await example.get('/record-preview')).status).toBe(409);
+  await example.post('/finish');
+  const { cooks } = await client.get<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
+  expect(cooks.map(({ id }) => id)).toEqual([client.cook]);
 });

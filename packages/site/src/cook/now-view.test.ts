@@ -1,7 +1,6 @@
 import type { CookState, CookStep, ProbeState } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import type { LiveCook } from '../live/cook-connection.ts';
-import { asOfNow } from './as-of-now.ts';
 import { toNowView, type NowView } from './now-view.ts';
 
 const HEARD_AT = 1_000;
@@ -52,7 +51,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
   },
 });
 const stepsOf = (state: LiveCook, deviceNow = HEARD_AT) => {
-  const view = toNowView(asOfNow(state, deviceNow, []));
+  const view = toNowView(state, deviceNow);
   if (view.kind !== 'steps') throw new Error(`expected steps, got "${view.text}"`);
   return view satisfies NowView;
 };
@@ -86,7 +85,7 @@ test('an old state is never shown as if it were live', () => {
 test.each([
   [
     'a forecast',
-    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' as const } },
+    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'low' as const } },
     'About',
   ],
   ['no forecast', {}, 'Check by hand'],
@@ -99,9 +98,9 @@ test.each([
 });
 
 test('every way of having no steps has its own words', () => {
-  const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 });
+  const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 }, 0);
   expect(none('idle')).toMatchObject({ text: 'Nothing is cooking.' });
   expect(none('lost')).toMatchObject({ text: expect.stringContaining('Trying again') as string });
-  expect(toNowView(live({ finished: true }))).toMatchObject({ kind: 'message' });
+  expect(toNowView(live({ finished: true }), 0)).toMatchObject({ kind: 'message' });
   expect(stepsOf(live({ steps: [step({ status: 'done' })] })).quiet).toContain('finished');
 });

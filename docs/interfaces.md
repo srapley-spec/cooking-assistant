@@ -129,6 +129,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
 | `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
 | `POST /cooks/:id/speaker` | `{ on }` | state |
+| `GET /cooks/unpublished` | | `{ cooks: [{ id, name?, finishedAt }] }`, newest first: cooks that have ended and have no public record yet. An invented example, or a cook whose plan was deleted, is left out |
 | `GET /cooks/:id/debrief` | | `{ cook, feedback, photos, gaps }`: what the debrief screen shows. `cook.dishes` is in the order of the meal |
 | `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record }`: the public record exactly as it would be committed, or `422` with what must not be public |
 | `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id] }` | 201 `{ id, commit }`. `409` until the cook is finished, or if it has no plan. Can be sent again: the record is replaced |
