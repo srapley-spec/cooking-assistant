@@ -18,25 +18,29 @@ export interface Node extends PlannedStep {
 export const plannedStep = (node: Node): PlannedStep =>
   omit(node, ['order', 'dueMs', 'startMs', 'serveMs', 'prep']);
 
-export type Followers = ReadonlyMap<string, readonly Node[]>;
+type Ordered = Pick<PlannedStep, 'id'> & Partial<Pick<PlannedStep, 'after'>>;
+
+export type Followers<S extends Ordered = Node> = ReadonlyMap<string, readonly S[]>;
 
 /** For each step, the steps that wait for it. */
-export function followersOf(nodes: readonly Node[]): Followers {
-  const followers = new Map<string, Node[]>(nodes.map(({ id }) => [id, []]));
+export function followersOf<S extends Ordered>(nodes: readonly S[]): Followers<S> {
+  const followers = new Map<string, S[]>(nodes.map(({ id }) => [id, []]));
   for (const node of nodes) {
-    for (const id of node.after) followers.get(id)?.push(node);
+    for (const id of node.after ?? []) followers.get(id)?.push(node);
   }
   return followers;
 }
 
 /** The steps with each after everything it waits for, or the ones caught in a circle. */
-export function inOrder(nodes: readonly Node[]): { sorted: Node[]; stuck: Node[] } {
+export function inOrder<S extends Ordered>(nodes: readonly S[]): { sorted: S[]; stuck: S[] } {
   const known = new Set(nodes.map(({ id }) => id));
   const done = new Set<string>();
-  const sorted: Node[] = [];
+  const sorted: S[] = [];
   let waiting = [...nodes];
   for (;;) {
-    const next = waiting.find(({ after }) => after.every((id) => done.has(id) || !known.has(id)));
+    const next = waiting.find(({ after = [] }) =>
+      after.every((id) => done.has(id) || !known.has(id)),
+    );
     if (!next) return { sorted, stuck: waiting };
     done.add(next.id);
     sorted.push(next);

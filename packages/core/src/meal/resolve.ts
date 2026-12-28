@@ -36,7 +36,7 @@ export const resolveRecipe = (id: string, recipes: RecipeMap): Resolution =>
   resolveAt([id], recipes);
 
 /** The recipe and everything it is made of, parts first. */
-export const flatten = (resolved: ResolvedRecipe): ResolvedRecipe[] => [
-  ...resolved.parts.flatMap(flatten),
+export const flatten = <T extends { parts: T[] }>(resolved: T): T[] => [
+  ...resolved.parts.flatMap((part) => flatten(part)),
   resolved,
 ];

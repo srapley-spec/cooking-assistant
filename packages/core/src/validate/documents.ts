@@ -10,7 +10,13 @@ import { repeated } from '../lookup.ts';
 import { checked, type Checked, type Problem } from '../problem.ts';
 import type { CookRecord, Kitchen, Menu, Plan } from '../types.ts';
 import { adaptationProblems } from './adaptations.ts';
-import { choiceProblems, coursesAreClear, recipesExist, rowProblems } from './plan-rules.ts';
+import {
+  choiceProblems,
+  coursesAreClear,
+  dateProblems,
+  recipesExist,
+  rowProblems,
+} from './plan-rules.ts';
 import type { RecipeContext } from './recipe.ts';
 import { schemaCheck } from './schema.ts';
 
@@ -43,6 +49,7 @@ export const validatePlan = validator<Plan>(
   coursesAreClear,
   recipesExist,
   choiceProblems,
+  dateProblems,
   rowProblems,
   adaptationProblems,
 );
