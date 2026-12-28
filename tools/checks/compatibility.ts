@@ -1,7 +1,12 @@
 /** Rule 11.6: within a version, a published schema or contract fixture only gains things. */
+import { toolConfig } from '../lib/config.ts';
 import { matchesAny } from '../lib/globs.ts';
 import type { Check, Problem, Repository } from '../lib/repository.ts';
 import { approvedRemovals } from '../lib/trailers.ts';
+
+interface CompatibilityRules {
+  notInUse: string[];
+}
 
 type Json = null | boolean | number | string | Json[] | JsonObject;
 interface JsonObject {
@@ -75,12 +80,17 @@ function changesTo(repository: Repository, path: string): string[] {
   return schemaChanges(JSON.parse(before) as Json, JSON.parse(repository.read(path)) as Json);
 }
 
-export const compatibilityCheck: Check = (repository) => {
-  const approved = approvedRemovals(repository.messages, REMOVAL);
-  return repository.changes
-    .map(({ path }) => path)
-    .filter((path) => matchesAny(path, [...SCHEMAS, ...FIXTURES]) && !approved.has(path))
-    .flatMap((path): Problem[] =>
-      changesTo(repository, path).map((message) => ({ path, message: `breaking: ${message}` })),
-    );
-};
+export function compatibilityCheck(
+  { notInUse }: CompatibilityRules = toolConfig('compatibility'),
+): Check {
+  return (repository) => {
+    const approved = approvedRemovals(repository.messages, REMOVAL);
+    return repository.changes
+      .map(({ path }) => path)
+      .filter((path) => !matchesAny(path, notInUse))
+      .filter((path) => matchesAny(path, [...SCHEMAS, ...FIXTURES]) && !approved.has(path))
+      .flatMap((path): Problem[] =>
+        changesTo(repository, path).map((message) => ({ path, message: `breaking: ${message}` })),
+      );
+  };
+}

@@ -1,0 +1,37 @@
+name: app-checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['app/**', 'tests/contracts/**']
+  push:
+    branches: [main]
+    paths: ['app/**', 'tests/contracts/**']
+  schedule:
+    - cron: '37 3 * * *'
+  # The merge workflow starts this on main after a merge that touches these paths.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  app-checks:
+    # The standard Mac runner, free on a public repository (rule 15.7).
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the frame, unsigned, and run its tests
+        run: |
+          if [ ! -d app ]; then
+            echo "::notice::There is no app folder yet, so there is nothing to check."
+            exit 0
+          fi
+          bash app/check.sh

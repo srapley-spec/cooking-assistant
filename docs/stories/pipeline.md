@@ -1,6 +1,6 @@
 # Story: the pipeline and toolchain
 
-Status: not started. This is the first thing built. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
+Status, 28 Dec 2026: written, not yet live. The scaffold, the checks and the four workflows are in one pull request for Sam. Nothing under "Done means" is proven until he has merged it and made the settings below. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
 
 ## Toolchain (Proposed by Claude, 28 Dec 2026; put to Sam the same day)
 
@@ -13,7 +13,7 @@ Status: not started. This is the first thing built. Sam decided on 28 Dec 2026 t
 | Styles | Plain CSS with variables generated from `docs/design-system/tokens.json` | No colour, size or spacing typed by hand in a screen. |
 | Worker | Cloudflare Workers, Wrangler, a Durable Object per cook with WebSockets | The live cook needs one place that holds state and wakes for alarms. |
 | Schema validation | JSON Schema, with validators compiled at build time | Workers forbid generating code at run time, which the usual validator does by default. |
-| Unit, contract and Worker tests | Vitest, with Cloudflare's Workers test pool | Runs Worker code in the real runtime locally. No account or secret needed. |
+| Unit, contract and Worker tests | Vitest, with `@cloudflare/vitest-plugin` (the new name of the Workers test pool) | Runs Worker code in the real runtime locally. No account or secret needed. |
 | Browser tests | Playwright, at phone, iPad landscape and HomeView sizes | One suite for the three layouts. |
 | Accessibility | axe, run inside the Playwright tests | |
 | Lint and format | ESLint with typescript-eslint, Prettier | |
@@ -30,14 +30,26 @@ The repository is public, so GitHub's standard hosted runners are free (rule 15.
 
 ## Workflows to write
 
-Two pull requests. First the scaffold: workspaces, one trivial test in each package, lint, and every check as an npm script that runs locally. Then one pull request containing only workflow files, which call those scripts, for Sam to merge.
+One pull request holds the scaffold, the checks and the workflows, so that Sam merges once (D64). The checks are npm scripts that run the same way locally; `tools/README.md` describes them. The workflows only call those scripts.
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `checks.yml` | every pull request, pushes to `main`, nightly | Works out which checks the changed paths need (`docs/test-plan.md` section 5) and runs them. Nightly runs everything. Reads no secrets. |
-| `merge-when-green.yml` | pull requests from `claude/` and `codex/` branches | Turns on GitHub's automatic merge (squash) once the pull request is ready. Refuses drafts, forks, and any pull request touching `.github/workflows`. Refuses a pull request touching a path in `docs/review-paths.json` until a comment `9.1 PASS <head commit>` naming the exact head commit exists from an account with write access (rule 9.5, D62). |
-| `app-checks.yml` | pull requests and pushes to `main` that change `app/**` | Builds the frame for the simulator and runs its unit tests on a Mac runner, unsigned. Reads no secrets. |
-| `deploy.yml` | pushes to `main`, and a request from the data repository after new data | Builds the site, generates the recipe pages from the data repository, and deploys the Worker with the site as its static files, using Wrangler. Reads `CLOUDFLARE_API_TOKEN` from a GitHub Environment named `production` that only `main` may use. |
+| `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything. Reads no secrets. |
+| `merge-when-green.yml` | when `checks` or `app-checks` finishes, and on a comment containing `9.1 ` | Looks at every open pull request, oldest first, and squash-merges the first that is ready, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
+| `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. Reads no secrets. |
+| `deploy.yml` | pushes to `main`, after each merge, and a request from the data repository after new data | Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
+
+### When a pull request merges
+
+All of these, decided by `tools/merge/decide.ts`:
+
+- It is not a draft or from a fork, is aimed at `main`, its branch starts with `claude/` or `codex/`, and it changes nothing under `.github/`.
+- Every required check has finished and passed on its latest commit. A skipped, cancelled or missing check is not a pass.
+- `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up.
+- It has no conflict with `main`.
+- If it changes anything that `docs/review-paths.json` does not exempt, which is all code, the latest review verdict is a comment starting `9.1 PASS <full commit>` for its latest commit, from an account that can write to the repository. A later `9.1 CHANGES NEEDED` holds it.
+
+The merge workflow always runs its file and scripts from `main`, so a pull request cannot change the rules it is judged by. It does the merge itself and does not use GitHub's automatic merge: GitHub's documentation says events caused by the built-in token start no workflows except `workflow_dispatch` and `repository_dispatch`, so an automatic merge would never deploy. Doing the merge itself lets it start `checks`, `app-checks` and `deploy` on `main` straight after (D65).
 
 Rules for every workflow:
 
@@ -45,10 +57,9 @@ Rules for every workflow:
 - Never `pull_request_target`. Nothing that reads a secret runs on a pull request.
 - Third-party actions pinned to a full commit, not a tag.
 - A queued, cancelled or unavailable check blocks the merge (rule 4.3).
-- **Unverified, check GitHub's documentation when building:** a merge performed with the built-in token may not start workflows that run on a push to `main`. If so, have the merge workflow start the deploys directly (`workflow_run` or `workflow_call`), and prove a merged change deploys.
-- A test in `checks.yml` fails if any pattern in `docs/review-paths.json` matches no file, once the area it names exists.
 - `9.1 PASS` counts only from accounts with write access to the repository, never from an outside commenter. Agents here act through Sam's account, so this gate proves that a review was recorded for the exact commit, not who did it; the pull request must link the reviewer's findings (D62, Proposed; Sam had no preference).
-- `deploy.yml` applies database migrations from `packages/worker/migrations/` before deploying.
+- Database migrations in `packages/worker/migrations/` are applied by the Worker's own `deploy` script, before it deploys. None exist yet.
+- The `workflows` and `workflow-syntax` checks enforce what a machine can of this list.
 
 ## Releasing the app
 
@@ -60,10 +71,10 @@ A new build is needed only when `app/**` changes, and at least every 90 days bec
 
 Listed here so the workflow pull request can name them. An agent does not change repository settings.
 
-1. Protect `main`: require a pull request, require the `checks` status, block force pushes.
-2. Allow automatic merge. Set squash as the only merge method.
+1. Protect `main`: require a pull request with no approvals needed, require the `checks` status, block force pushes. Leave "require branches to be up to date" off.
+2. Allow squash merging. Once the first stacked pull requests are in, make it the only merge method. GitHub's automatic merge is not used.
 3. Create the public data repository and a token for the Worker limited to its contents.
-4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker.
+4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set `DATA_REPOSITORY` (owner/name) when the data repository exists; until then the site is built from this repository's `recipes/`. None is a secret.
 5a. In his Apple developer account: the app's identifier with push notifications enabled, a push key for the Worker, the TestFlight app, and Laura as a tester.
 6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`.
 
@@ -81,4 +92,5 @@ There is no gate. Open the pull request, run every check locally, report results
 - A pull request from a fork, a draft, and one touching a workflow are each refused by the automatic merge. Prove each.
 - A merged change to the site or the Worker is deployed. Record how long each takes.
 - `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
-- `CLAUDE.md` no longer says the pipeline does not exist.
+- `CLAUDE.md` no longer says the pipeline is unproven.
+- `tools/config/compatibility.json` lists nothing as not in use. It must be emptied before real data is stored, a device signs in or an app build is sent.
