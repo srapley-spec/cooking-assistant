@@ -18,7 +18,7 @@ class Placer {
     this.#line = {
       bookings: this.#bookings,
       next: (node) => this.#next(node),
-      isPinned: ({ dueMs, startMs }) => dueMs !== undefined || startMs !== undefined,
+      isPinned: ({ dueMs }) => dueMs !== undefined,
     };
   }
 

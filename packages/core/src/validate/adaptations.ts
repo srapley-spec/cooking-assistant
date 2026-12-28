@@ -1,5 +1,6 @@
 import { lookup } from '../lookup.ts';
-import { adaptRecipes, losesSafety } from '../meal/adapt.ts';
+import { adaptRecipes } from '../meal/adapt.ts';
+import { losesSafety } from '../meal/safety.ts';
 import { under, type Problem } from '../problem.ts';
 import type { Plan } from '../types.ts';
 import { validateRecipe, type RecipeContext } from './recipe.ts';

@@ -12,6 +12,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | How a person uses it, stage by stage | `user-journey.md` |
 | Every interface, internal and external, with payloads | `interfaces.md` |
 | How a plan becomes a timeline | `timeline.md` |
+| How a probe's finish is forecast | `forecast.md` |
 | What must be tested: functional, interface, non-functional, device; and what gates a merge | `test-plan.md` |
 | The rules for working here | `development-rules.md` |
 | Colours, type, spacing, components, wording | `design-system/` |

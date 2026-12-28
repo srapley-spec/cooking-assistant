@@ -1,5 +1,5 @@
 import type { ChosenOption } from '../meal/choose.ts';
-import type { Notice } from '../meal/meal.ts';
+import type { Notice } from '../meal/notices.ts';
 import type { Duration } from '../minutes.ts';
 import type { Failed } from '../problem.ts';
 import type { Probe, Setting, Step, StepKind } from '../types.ts';

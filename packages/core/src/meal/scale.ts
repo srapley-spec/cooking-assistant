@@ -1,5 +1,6 @@
 import type { Ingredient, Recipe } from '../types.ts';
 import { applies, chosenOptions, type ChosenOption, type Selection } from './choose.ts';
+import { countedIn } from './eaters.ts';
 
 const batchesIn = (recipe: Recipe): number | undefined =>
   recipe.steps.find(({ repeat }) => repeat)?.repeat?.times;
@@ -9,7 +10,7 @@ const batchFactor = (written: Recipe, adapted: Recipe) =>
   (batchesIn(adapted) ?? 1) / (batchesIn(written) ?? 1);
 
 /**
- * How many people the recipe feeds at this meal. The number eating, except that a recipe made in
+ * How many people the recipe feeds at this meal. The number having it, except that a recipe made in
  * batches feeds what its batches make: changing that is a person's decision.
  */
 export function feeds(written: Recipe, adapted: Recipe, headCount: number): number {
@@ -23,18 +24,17 @@ export interface ScaledIngredient extends Ingredient {
   shares?: (ChosenOption & { quantity: number })[];
 }
 
-function sharesOf(recipe: Recipe, quantity: number, selection: Selection) {
+function sharesOf(recipe: Recipe, quantity: number, selection: Selection, of: number) {
   const split = (recipe.choices ?? []).filter((choice) => choice.split);
   return split.flatMap((choice) => {
     const chosen = choice.options
       .flatMap(({ id }) => chosenOptions(recipe, { [choice.id]: id }, selection))
       .filter(({ headCount }) => headCount > 0);
-    const total = chosen.reduce((sum, { headCount }) => sum + headCount, 0);
-    return chosen.map((option) => ({ ...option, quantity: (quantity * option.headCount) / total }));
+    return chosen.map((option) => ({ ...option, quantity: (quantity * option.headCount) / of }));
   });
 }
 
-/** Of the people eating, the fraction who have the options this ingredient is limited to. */
+/** Of the people counted, the fraction who have the options this ingredient is limited to. */
 function fractionWanting(recipe: Recipe, { when }: Ingredient, selection: Selection, of: number) {
   const isSplit = (id: string) => recipe.choices?.find((choice) => choice.id === id)?.split;
   return chosenOptions(recipe, when, selection)
@@ -45,6 +45,7 @@ function fractionWanting(recipe: Recipe, { when }: Ingredient, selection: Select
 export interface Portions {
   written: Recipe;
   adapted: Recipe;
+  /** How many people are having it. */
   headCount: number;
   selection: Selection;
 }
@@ -53,15 +54,16 @@ export interface Portions {
 export function scaleIngredients(portions: Portions): ScaledIngredient[] {
   const { written, adapted, headCount, selection } = portions;
   const factor = feeds(written, adapted, headCount) / adapted.serves;
+  const counted = countedIn(adapted, selection) ?? headCount;
   return adapted.ingredients
     .filter(({ when }) => applies(when, selection))
     .map((ingredient) => {
       const { quantity, scales = true, when } = ingredient;
       const base = { ...ingredient, recipeId: adapted.id };
       if (quantity === undefined || !scales) return base;
-      const wanted = fractionWanting(adapted, ingredient, selection, headCount);
+      const wanted = fractionWanting(adapted, ingredient, selection, counted);
       const scaled = quantity * factor * wanted;
-      const shares = when ? [] : sharesOf(adapted, scaled, selection);
+      const shares = when ? [] : sharesOf(adapted, scaled, selection, counted);
       return { ...base, quantity: scaled, ...(shares.length > 0 ? { shares } : {}) };
     });
 }
