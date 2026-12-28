@@ -76,8 +76,9 @@ These fill gaps found when the method was coded.
 - **An implicit "previous step"** that was left out by `when` is replaced by the one before it. Only a step named in `after` is simply dropped.
 - **Options finish together** because whatever waits for the last step of one option waits for the last step of each, unless that step itself comes later.
 - **What a prep step waits for** is prep too, and no later. If that step is pinned to serving, the plan is refused.
-- **Step 6 and step 7 happen together.** Steps are placed latest first. When a busy piece of equipment moves one earlier, the steps between it and the next hold move with it and the hold stretches, up to its maximum. A hold is never planned past its maximum: what is left over is a gap.
+- **Step 6 and step 7 happen together.** Steps are placed latest first. When a busy piece of equipment moves one earlier, the steps between it and the next hold move with it and the hold stretches, up to its maximum. A hold is never planned past its maximum: what is left over is a gap. If something else needs the hold's equipment for part of the time, it stretches as far as it can.
 - **Equipment that has room but the wrong setting** does not move the step. Both stay and it is a clash. A full piece of equipment moves the step whatever its setting.
+- **A step pinned to a time can have a gap after it too**, and it is reported. A wait that is meant is written as a hold.
 - **A gap after an `action` is a warning**, because a chopped carrot can wait. After a timer, probe or hold it is a clash.
 - **Batch recipes do not scale by people.** Quantities follow the number of batches. If the plan changes 4 batches to 5, quantities are five quarters of what is written.
 - **A choice the plan does not make** uses the recipe's first option, and a notice says so.
