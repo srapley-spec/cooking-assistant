@@ -3,7 +3,7 @@ import type { Kitchen } from '../types.ts';
 import type { Slot } from './bookings.ts';
 import { capacityOf, findEquipment, settingsAgree } from './kitchen.ts';
 import { crowds, overlappingPairs } from './overlaps.ts';
-import type { TimelineStep } from './types.ts';
+import type { AssignedProbe, TimelineStep } from './types.ts';
 
 export type ClashKind =
   | 'equipment-full'
@@ -41,8 +41,15 @@ export interface ClashOptions {
 /** How many people are cooking when the plan does not say. */
 export const DEFAULT_COOKS = 2;
 
+/** As much of a step as checking it needs, so that a live cook can be checked too. */
+export type Checkable = Pick<TimelineStep, 'id' | 'kind' | 'text' | 'start' | 'end'> &
+  Pick<TimelineStep, 'after' | 'minutes'> &
+  Partial<Pick<TimelineStep, 'equipment' | 'setting' | 'maxMinutes' | 'dueBy'>> & {
+    probes: readonly Pick<AssignedProbe, 'number'>[];
+  };
+
 interface Row extends Slot {
-  step: TimelineStep;
+  step: Checkable;
 }
 
 interface Scene {
@@ -224,7 +231,7 @@ const FINDERS: readonly Finder[] = [
 
 /** Everything about a timeline that does not work, or might not. It changes nothing. */
 export function findClashes(
-  steps: readonly TimelineStep[],
+  steps: readonly Checkable[],
   kitchen: Kitchen,
   { cooks = DEFAULT_COOKS, now }: ClashOptions = {},
 ): Clash[] {

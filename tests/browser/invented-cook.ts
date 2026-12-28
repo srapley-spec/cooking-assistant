@@ -14,6 +14,7 @@ const step = (id: string, over: Partial<CookStep>): CookStep => ({
   end: '2027-01-03T14:52:00+00:00',
   kind: 'action',
   changed: false,
+  estimated: false,
   status: 'not-started',
   ...over,
 });
@@ -27,6 +28,8 @@ export const inventCook = (): CookState => ({
   now: '2027-01-03T14:47:00+00:00',
   courses: [{ name: 'Main', serveAt: '2027-01-03T15:50:00+00:00' }],
   shiftMinutes: 0,
+  behindMinutes: 0,
+  problems: [],
   unconfirmed: [],
   steps: [
     step('turn', {
@@ -50,7 +53,10 @@ export const inventCook = (): CookState => ({
       value: 42.1,
       at: '2027-01-03T14:46:40+00:00',
       target: 48,
-      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5 },
+      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'high' },
+      stepId: 'example-roast/roast',
+      behindMinutes: 0,
+      holdSafety: null,
       stale: false,
     },
   ],
@@ -58,7 +64,7 @@ export const inventCook = (): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
-  rules: { overdueAfterMinutes: 2 },
+  rules: { overdueAfterMinutes: 2, hotHolding: { minimum: 50 } },
 });
 
 export interface InventedWorker {

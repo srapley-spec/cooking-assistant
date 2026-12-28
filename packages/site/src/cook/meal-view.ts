@@ -27,11 +27,11 @@ export interface MealWishes {
   showEarlier: boolean;
 }
 
-function toRow(step: CookStep, { probes }: CookState, current: CookStep | null): StepRowView {
+function toRow(step: CookStep, current: CookStep | null): StepRowView {
   const finished = isFinishedWith(step);
   return {
     id: step.id,
-    clock: finished ? formatClock(step.start) : formatStepClock(stepTime(step, probes)),
+    clock: finished ? formatClock(step.start) : formatStepClock(stepTime(step)),
     text: step.text,
     tags: stepTags(step).slice(0, 1),
     flag: STEP_FLAGS[step.status],
@@ -42,8 +42,8 @@ function toRow(step: CookStep, { probes }: CookState, current: CookStep | null):
 }
 
 /** Finished steps as they were planned, then the rest by the time each row shows. */
-function inOrder({ steps, probes }: CookState): { finished: CookStep[]; ahead: CookStep[] } {
-  const timeOf = (step: CookStep) => Date.parse(stepTime(step, probes).at);
+function inOrder({ steps }: CookState): { finished: CookStep[]; ahead: CookStep[] } {
+  const timeOf = (step: CookStep) => Date.parse(stepTime(step).at);
   return {
     finished: steps.filter(isFinishedWith),
     ahead: steps
@@ -60,7 +60,7 @@ function selectedStep(cook: CookState, wanted: string | null) {
   const now = Date.parse(cook.now);
   return {
     heading: step.id === current?.id ? `Now · ${dishOf(step)}` : dishOf(step),
-    step: toStepView(step, { now, probes: cook.probes }),
+    step: toStepView(step, now),
     choices: toChoices(step, now),
   };
 }
@@ -72,7 +72,7 @@ export function toMealView(cook: CookState, { selected, showEarlier }: MealWishe
   const earlier = Math.max(0, finished.length - cookConfig.finishedStepsShown);
   const shown = [...(showEarlier ? finished : finished.slice(earlier)), ...ahead];
   return {
-    rows: shown.map((step) => toRow(step, cook, current)),
+    rows: shown.map((step) => toRow(step, current)),
     earlier,
     progress: `${finished.length} of ${steps.length} done`,
     selected: selectedStep(cook, selected),

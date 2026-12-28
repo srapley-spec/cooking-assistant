@@ -5,7 +5,6 @@ import {
   pendingAlerts,
   isHeldUp,
   settingMatches,
-  startAfterEnd,
   statusAmong,
   stepStatus,
 } from './index.ts';
@@ -143,25 +142,17 @@ describe('steps that wait for a probe', () => {
     expect(statusAmong(carve, { steps, marks: { carve: done } }, at(59), RULE)).toBe('done');
   });
 
-  test('a late end moves what waits for it, down the line, and only as far as it must', () => {
-    const times = (minute: number, marks = {}) =>
-      startAfterEnd(steps, marks, { stepId: 'roast', endedAt: at(minute) }).map(
-        ({ id, start, end }) => [id, start, end],
-      );
-    const unmoved = steps.map(({ id, start, end }) => [id, start, end]);
-    expect(times(15)).toEqual(unmoved);
-    expect(times(23)[1]).toEqual(['rest', at(23), at(33)]);
-    expect(times(23)[2]).toEqual(['carve', at(35), at(40)]);
-    expect(times(40)[1]).toEqual(['rest', at(40), at(50)]);
-    expect(times(40)[2]).toEqual(['carve', at(50), at(55)]);
-    expect(times(40)[3]).toEqual(unmoved[3]);
-    expect(times(40, { rest: done })).toEqual(unmoved);
+  test('skipping a step after the probe settles nothing, and skipping the probe step does', () => {
+    const skipped = { ...done, mark: 'skipped' } as const;
+    expect(isHeldUp(carve, steps, { rest: skipped })).toBe(true);
+    expect(isHeldUp(carve, steps, { roast: skipped })).toBe(false);
   });
 });
 
 const shown = (id: string, status: StepStatus, over: Partial<LiveStep> = {}): CookStep => ({
   ...step(id, over),
   status,
+  estimated: false,
 });
 
 describe('currentAndNext', () => {

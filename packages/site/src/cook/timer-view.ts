@@ -1,5 +1,10 @@
 /** Every time that still matters in a cook, in order, and what to do when each comes. */
-import { isWaitingForProbe, type CookState, type CookStep } from '@cooking-assistant/core';
+import {
+  isWaitingForProbe,
+  type CookState,
+  type CookStep,
+  type ProbeState,
+} from '@cooking-assistant/core';
 import type { Flag } from '../components/status-flag.tsx';
 import type { StepDetailsView } from '../components/step-details.tsx';
 import type { TimerRowView } from '../components/timer-row.tsx';
@@ -8,14 +13,7 @@ import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway } from '../format/time.ts';
 import { inWords, readable } from '../format/words.ts';
 import { STEP_FLAGS } from './step-flags.ts';
-import {
-  formatStepClock,
-  instruction,
-  isFinishedWith,
-  stepTags,
-  stepTime,
-  type Moment,
-} from './step-view.ts';
+import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
 
 const MINUTE = 60_000;
 const BY_ASSISTANT: Flag = { tone: 'planned', text: 'Changed by the assistant' };
@@ -57,7 +55,7 @@ export function toChoices(step: CookStep, now: number): StepChoices {
   };
 }
 
-function probeDetail(step: CookStep, { probes }: Moment, byHand: boolean): string {
+function probeDetail(step: CookStep, probes: ProbeState[], byHand: boolean): string {
   const sentences = (step.probes ?? []).map(({ number, target }) => {
     const live = probes.find((probe) => probe.number === number);
     const aim = `Target ${formatTemperature(target)}.`;
@@ -72,9 +70,9 @@ function probeDetail(step: CookStep, { probes }: Moment, byHand: boolean): strin
   );
 }
 
-function detailOf(step: CookStep, moment: Moment, byHand: boolean): string {
+function detailOf(step: CookStep, probes: ProbeState[], byHand: boolean): string {
   if (step.status !== 'not-started' && isWaitingForProbe(step)) {
-    return probeDetail(step, moment, byHand);
+    return probeDetail(step, probes, byHand);
   }
   if (step.status !== 'not-started' || step.kind === 'action') return `${dishOf(step)}.`;
   const minutes = Math.round((Date.parse(step.end) - Date.parse(step.start)) / MINUTE);
@@ -101,23 +99,23 @@ const whatToDo = (step: CookStep): string =>
   step.status === 'under-way' ? (step.endText ?? step.text) : instruction(step);
 
 export function toTimerViews({ steps, probes, now, mode, degraded }: CookState): TimerView[] {
-  const moment = { now: Date.parse(now), probes };
+  const time = Date.parse(now);
   return steps
     .filter((step) => !isFinishedWith(step))
-    .map((step) => ({ step, time: stepTime(step, probes) }))
-    .sort((a, b) => Date.parse(a.time.at) - Date.parse(b.time.at))
-    .map(({ step, time }, index) => ({
+    .map((step) => ({ step, when: stepTime(step) }))
+    .sort((a, b) => Date.parse(a.when.at) - Date.parse(b.when.at))
+    .map(({ step, when }, index) => ({
       row: {
         id: step.id,
-        clock: formatStepClock(time),
-        away: formatAway(time.at, moment.now),
+        clock: formatStepClock(when),
+        away: formatAway(when.at, time),
         text: whatToDo(step),
-        detail: detailOf(step, moment, mode === 'away' || degraded),
+        detail: detailOf(step, probes, mode === 'away' || degraded),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),
         next: index === 0,
       },
       details: toDetails(step),
-      choices: toChoices(step, moment.now),
+      choices: toChoices(step, time),
     }));
 }

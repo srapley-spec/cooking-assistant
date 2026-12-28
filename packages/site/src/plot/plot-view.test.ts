@@ -18,7 +18,10 @@ const probe = (number: number, eta: string, over: Partial<ProbeState> = {}): Pro
   value: 40,
   at: at(20),
   target: 60,
-  forecast: { eta, ratePerMinute: 1 },
+  forecast: { eta, ratePerMinute: 1, confidence: 'high' },
+  stepId: 'roast',
+  behindMinutes: null,
+  holdSafety: null,
   stale: false,
   ...over,
 });

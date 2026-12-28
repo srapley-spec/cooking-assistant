@@ -2,6 +2,8 @@ import type { CookStep, ProbeCurve, ProbeState } from '@cooking-assistant/core';
 import type { ProbeTileProps } from '../components/probe-tile.tsx';
 import { formatTemperature } from '../format/measures.ts';
 import { formatClock } from '../format/time.ts';
+import { count } from '../format/words.ts';
+import { coolingText } from './warnings-view.ts';
 
 export const formatReading = (value: number): string => `${value.toFixed(1)}°`;
 
@@ -25,16 +27,26 @@ function resting({ number, value }: ProbeState, { steps, curves = [] }: Surround
   return `Out at ${formatClock(out)}.${change}`;
 }
 
+/** Early on a forecast can be out by a quarter of an hour, so it says that it is early. */
+function outlook({ forecast, target, behindMinutes }: ProbeState): string {
+  const aim = formatTemperature(target);
+  if (!forecast) return `Target ${aim}. Check by hand.`;
+  const early = forecast.confidence === 'low' ? ' Too early to be sure.' : '';
+  const behind =
+    behindMinutes && behindMinutes > 0 ? `, ${count(behindMinutes, 'minute')} late` : '';
+  return `About ${formatClock(forecast.eta)} to reach ${aim}${behind}.${early}`;
+}
+
 function meaning(probe: ProbeState, around: Surroundings): string {
-  const { value, at, target, forecast, stale } = probe;
+  const { value, at, target, stale } = probe;
   if (value === null || at === null) return 'No reading yet';
+  const cooling = coolingText(probe);
+  if (cooling !== null) return cooling;
   if (stale) return `No reading since ${formatClock(at)}`;
   const out = resting(probe, around);
   if (out !== null) return out;
   if (value >= target) return `Reached ${formatTemperature(target)}`;
-  return forecast
-    ? `About ${formatClock(forecast.eta)} to reach ${formatTemperature(target)}`
-    : `Target ${formatTemperature(target)}. Check by hand.`;
+  return outlook(probe);
 }
 
 export const toProbeTile = (probe: ProbeState, around: Surroundings): ProbeTileProps => ({
@@ -43,4 +55,5 @@ export const toProbeTile = (probe: ProbeState, around: Surroundings): ProbeTileP
   reading: probe.value === null ? '–' : formatReading(probe.value),
   meaning: meaning(probe, around),
   stale: probe.stale || probe.value === null,
+  unsafe: coolingText(probe) !== null,
 });

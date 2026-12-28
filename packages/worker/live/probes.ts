@@ -1,6 +1,10 @@
 /** Which probe is in what, and whether it has got there. */
 import {
-  startAfterEnd,
+  forecast,
+  holdSafety,
+  isBeingHeld,
+  neededBy,
+  scheduleDrift,
   type LiveStep,
   type Marks,
   type ProbeCurve,
@@ -8,23 +12,21 @@ import {
   type StepProbe,
 } from '@cooking-assistant/core';
 import live from '../config/live.json';
-import { forecast } from './pending-core.ts';
 import type { Point } from './readings.ts';
-import { isAfter, secondsBetween } from './time.ts';
+import type { LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
+import { isAfter, later, secondsBetween } from './time.ts';
 
 export type Curves = (probe: number, since: string) => Point[];
 
-/**
- * Marks every probe step that has just reached its target. Its end stops being an
- * estimate, and what waits for it starts no earlier.
- */
+/** Marks every probe step that has just reached its target. Its end stops being an estimate. */
 export function noticeTargets(
   steps: LiveStep[],
   marks: Marks,
   curves: Curves,
   now: string,
 ): LiveStep[] {
-  const noticed = steps.map((step) => {
+  return steps.map((step) => {
     const { probes = [] } = step;
     const waiting = !step.reachedAt && !marks[step.id] && !isAfter(step.start, now);
     if (!waiting || probes.length === 0) return step;
@@ -33,23 +35,50 @@ export function noticeTargets(
       return latest !== undefined && latest.value >= target;
     };
     const done = step.allProbes ? probes.every(reached) : probes.some(reached);
-    return done ? { ...step, reachedAt: now, end: now } : step;
+    return done ? { ...step, reachedAt: now } : step;
   });
-  return noticed
-    .filter((step, index) => step !== steps[index])
-    .reduce((all, { id }) => startAfterEnd(all, marks, { stepId: id, endedAt: now }), noticed);
 }
 
-function probeState(step: LiveStep, probe: StepProbe, curves: Curves, now: string): ProbeState {
-  const latest = curves(probe.number, step.start).at(-1);
+/** Null is "check by hand": no climb to go by, or a probe that ought to be sending has stopped. */
+function forecastFor(
+  { step, probe }: Use,
+  { record: { mode }, marks }: RunningCook,
+  { readings, stale, now }: { readings: Point[]; stale: boolean; now: string },
+): ProbeState['forecast'] {
+  if (step.kind !== 'probe' || step.reachedAt || marks[step.id]) return null;
+  const found = forecast(readings, probe.target);
+  // Away from home a temperature is typed in now and then, so an old one is still worth using.
+  const isUsable = !stale || (mode === 'away' && found !== null && isAfter(found.eta, now));
+  return found && isUsable ? { ...found, eta: later(found.eta, 0) } : null;
+}
+
+/** How far the forecast is from when the plan needs the step to end. */
+function drift(step: LiveStep, { steps }: LiveRecord, found: ProbeState['forecast']) {
+  const planned = steps.find(({ id }) => id === step.id);
+  if (!found || !planned) return null;
+  return Math.round(scheduleDrift(found, { end: neededBy(planned, steps) }));
+}
+
+function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): ProbeState {
+  const { step, probe } = use;
+  const { hotHolding } = cook.record;
+  const readings = curves(probe.number, step.start);
+  const latest = readings.at(-1);
+  const stale =
+    latest !== undefined && secondsBetween(latest.at, now) > live.staleProbeAfterSeconds;
+  const found = forecastFor(use, cook, { readings, stale, now });
+  const isWatched = hotHolding !== null && isBeingHeld(step.id, cook, now);
   return {
     number: probe.number,
     label: probe.label,
     target: probe.target,
+    stepId: step.id,
     value: latest?.value ?? null,
     at: latest?.at ?? null,
-    forecast: forecast(),
-    stale: latest !== undefined && secondsBetween(latest.at, now) > live.staleProbeAfterSeconds,
+    forecast: found,
+    behindMinutes: drift(step, cook.record, found),
+    holdSafety: isWatched ? holdSafety(readings, hotHolding) : null,
+    stale,
   };
 }
 
@@ -71,21 +100,17 @@ function usesByProbe(steps: LiveStep[], marks: Marks): Map<number, Use[]> {
  * Each probe once. It belongs to the last step that has started, even when that step is done, so
  * a resting joint keeps its reading until another step takes the probe.
  */
-export function probeStates(
-  { steps, marks }: { steps: LiveStep[]; marks: Marks },
-  curves: Curves,
-  now: string,
-): ProbeState[] {
-  return [...usesByProbe(steps, marks).values()]
+export function probeStates(cook: RunningCook, curves: Curves, now: string): ProbeState[] {
+  return [...usesByProbe(cook.steps, cook.marks).values()]
     .map((uses) => uses.findLast(({ step }) => !isAfter(step.start, now)) ?? uses[0])
     .filter((use) => use !== undefined)
-    .map(({ step, probe }) => probeState(step, probe, curves, now))
+    .map((use) => probeState(use, cook, curves, now))
     .sort((a, b) => a.number - b.number);
 }
 
 /** What each probe measured in each step, up to when the next step took it. */
 export function probeCurves(
-  { steps, marks }: { steps: LiveStep[]; marks: Marks },
+  { steps, marks }: Pick<RunningCook, 'steps' | 'marks'>,
   thinned: (probe: number, since: string, until: string) => Point[],
   now: string,
 ): ProbeCurve[] {

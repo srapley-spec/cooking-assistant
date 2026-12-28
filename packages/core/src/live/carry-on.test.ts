@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
-import { carryOn, expectedEnd, extendCurves } from './index.ts';
-import type { CookState, LiveStep, ProbeState } from './types.ts';
+import { carryOn, extendCurves } from './index.ts';
+import type { CookState, ProbeState } from './types.ts';
 
 const state = running as CookState;
 const at = (minute: number) => `2027-01-03T12:${String(minute).padStart(2, '0')}:00.000Z`;
@@ -40,10 +40,8 @@ describe('carryOn', () => {
     const mark = { mark: 'done', at: late, by: 'this device' } as const;
     const after = carryOn(state, late, [{ stepId: joint.id, mark }]);
     const moved = after.steps.find(({ id }) => id === waiting.id);
-    expect(moved?.start).toBe(late);
-    expect(Date.parse(moved?.end ?? '') - Date.parse(late)).toBe(
-      Date.parse(waiting.end) - Date.parse(waiting.start),
-    );
+    expect(Date.parse(moved?.start ?? '')).toBe(Date.parse(late));
+    expect(after.steps.filter(({ estimated }) => estimated)).toEqual([]);
     expect(moved?.status).not.toBe('not-started');
   });
 });
@@ -54,59 +52,13 @@ const probe = (number: number, eta: string | null, over: Partial<ProbeState> = {
   value: 40,
   at: at(0),
   target: 60,
-  forecast: eta === null ? null : { eta, ratePerMinute: 1 },
+  forecast: eta === null ? null : { eta, ratePerMinute: 1, confidence: 'high' },
+  stepId: 'roast',
+  behindMinutes: null,
+  holdSafety: null,
   stale: false,
   ...over,
 });
-const roast = (over: Partial<LiveStep> = {}): LiveStep => ({
-  id: 'roast',
-  recipeId: null,
-  text: 'Roast',
-  start: at(0),
-  end: at(30),
-  kind: 'probe',
-  changed: false,
-  probes: [1, 2].map((number) => ({ number, label: `Joint ${number}`, target: 60 })),
-  ...over,
-});
-
-describe('expectedEnd', () => {
-  test.each([
-    [
-      'the first probe there ends it',
-      roast(),
-      [probe(1, at(20)), probe(2, at(15))],
-      at(15),
-      'forecast',
-    ],
-    [
-      'every probe is needed',
-      roast({ allProbes: true }),
-      [probe(1, at(20)), probe(2, at(15))],
-      at(20),
-      'forecast',
-    ],
-    [
-      'one of those needed has no forecast',
-      roast({ allProbes: true }),
-      [probe(1, at(20)), probe(2, null)],
-      at(30),
-      'plan',
-    ],
-    [
-      'the forecast is from an old reading',
-      roast(),
-      [probe(1, at(20), { stale: true })],
-      at(30),
-      'plan',
-    ],
-    ['it is already there', roast({ reachedAt: at(12) }), [probe(1, at(20))], at(12), 'clock'],
-    ['it is a timer', roast({ kind: 'fixed' }), [probe(1, at(20))], at(30), 'clock'],
-  ])('when %s', (_name, step, probes, end, basis) => {
-    expect(expectedEnd(step, probes)).toEqual({ at: end, basis });
-  });
-});
-
 describe('extendCurves', () => {
   const first = extendCurves([], [probe(1, null)]);
   test('a reading is added once, and one older than the last is ignored', () => {

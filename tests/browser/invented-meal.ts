@@ -28,7 +28,7 @@ const SHAPES: Shape[] = [
   [
     'Roast the example joint until rare',
     12,
-    110,
+    109,
     {
       kind: 'probe',
       endText: 'Take the rare joint out of the small oven',
@@ -45,7 +45,7 @@ const SHAPES: Shape[] = [
   [
     'Roast the other example joint',
     12,
-    120,
+    119,
     {
       kind: 'probe',
       endText: 'Take the other joint out of the small oven',
@@ -85,6 +85,7 @@ const step = ([text, from, to, over = {}]: Shape, index: number): CookStep => ({
   end: at(to),
   kind: 'action',
   changed: false,
+  estimated: over.kind === 'probe',
   status: 'not-started',
   ...(index < FINISHED && {
     status: 'done' as const,
@@ -110,7 +111,10 @@ const probe = (number: number, value: number, target: number, eta: number): Prob
   value,
   at: at(NOW),
   target,
-  forecast: { eta: at(eta), ratePerMinute: 0.5 },
+  forecast: { eta: at(eta), ratePerMinute: 0.5, confidence: 'high' },
+  stepId: `example-meal/${number}`,
+  behindMinutes: 0,
+  holdSafety: null,
   stale: false,
 });
 

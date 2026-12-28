@@ -1,10 +1,14 @@
-import type { CookMode, LiveStep } from '@cooking-assistant/core';
+import { genericKitchen, type CookMode, type LiveStep } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import example from '../data/example-cook.json';
 import type { CookSeed } from './record.ts';
 import { later, MINUTE, SECOND } from './time.ts';
 
-type Timed<T> = Omit<T, 'start' | 'end'> & { start: number; end: number };
+type Timed<T> = Omit<T, 'start' | 'end' | 'dueBy'> & {
+  start: number;
+  end: number;
+  dueBy?: number;
+};
 
 const EXAMPLES: Record<string, { courses: { name: string; serveAt: number }[]; steps: unknown }> = {
   example,
@@ -25,10 +29,13 @@ export function seedFor(plan: string, mode: CookMode, now: string): CookSeed {
     plan: null,
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
-    steps: (found.steps as Timed<LiveStep>[]).map((step) => ({
+    steps: (found.steps as Timed<LiveStep>[]).map(({ dueBy, ...step }) => ({
       ...step,
       start: at(step.start),
       end: at(step.end),
+      ...(dueBy !== undefined && { dueBy: at(dueBy) }),
     })),
+    kitchen: genericKitchen,
+    hotHolding: example.hotHolding,
   };
 }
