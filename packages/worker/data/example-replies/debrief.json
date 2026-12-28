@@ -1,0 +1,17 @@
+{
+  "feedback": [
+    {
+      "target": { "level": "recipe", "id": "$first" },
+      "text": "An example of what the assistant understood.",
+      "verdict": "note"
+    }
+  ],
+  "changes": [
+    {
+      "recipe": "$first",
+      "path": "summary",
+      "value": "An example change to the recipe.",
+      "reason": "This is a fixed example. No assistant is connected yet."
+    }
+  ]
+}

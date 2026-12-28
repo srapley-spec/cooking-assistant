@@ -89,7 +89,7 @@ export interface DraftContent {
 }
 
 export interface Draft extends Versioned, DraftSummary, DraftContent {
-  source?: { link?: string; text?: string };
+  source?: { link?: string; text?: string; image?: JpegImage };
 }
 
 export type Verdict = 'keep' | 'change' | 'note';
@@ -123,6 +123,8 @@ export interface Debrief extends Versioned {
     name: string;
     date: string;
     menu?: string;
+    /** The dishes, in the order of the meal. */
+    dishes: string[];
     finished: boolean;
     published: boolean;
   };
