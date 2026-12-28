@@ -1,4 +1,5 @@
 /** The only file that talks to GitHub. */
+import { setTimeout } from 'node:timers/promises';
 import type { CheckRun, PullRequest } from './decide.ts';
 import type { Comment } from './review.ts';
 
@@ -7,8 +8,12 @@ const WRITERS = ['admin', 'maintain', 'write'];
 /** Checks count only when GitHub Actions reported them. */
 const ACTIONS_APP = 'github-actions';
 const STATUS_LENGTH = 140;
+/** GitHub works out whether a pull request merges cleanly in the background. */
+const MERGEABLE_READS = 6;
+const MERGEABLE_WAIT_MS = 2000;
 
 type Fetch = typeof fetch;
+type Wait = (milliseconds: number) => Promise<unknown>;
 
 interface PullResponse {
   number: number;
@@ -25,13 +30,21 @@ export class GitHub {
   readonly #token: string;
   readonly #api: string;
   readonly #fetch: Fetch;
+  readonly #wait: Wait;
   readonly #canWrite = new Map<string, Promise<boolean>>();
 
-  constructor(options: { repository: string; token: string; api: string; fetch?: Fetch }) {
+  constructor(options: {
+    repository: string;
+    token: string;
+    api: string;
+    fetch?: Fetch;
+    wait?: Wait;
+  }) {
     this.repository = options.repository;
     this.#token = options.token;
     this.#api = options.api;
     this.#fetch = options.fetch ?? fetch;
+    this.#wait = options.wait ?? setTimeout;
   }
 
   async #call<T>(method: string, path: string, body?: object): Promise<T> {
@@ -68,8 +81,17 @@ export class GitHub {
     );
   }
 
+  /** Asks again while GitHub does not yet know whether it merges cleanly, then gives up. */
+  async #settledPull(number: number): Promise<PullResponse> {
+    for (let read = 1; ; read += 1) {
+      const pull = await this.#call<PullResponse>('GET', `pulls/${number}`);
+      if (pull.mergeable !== null || read === MERGEABLE_READS) return pull;
+      await this.#wait(MERGEABLE_WAIT_MS);
+    }
+  }
+
   async pullRequest(number: number): Promise<PullRequest> {
-    const pull = await this.#call<PullResponse>('GET', `pulls/${number}`);
+    const pull = await this.#settledPull(number);
     const [files, comments, checks] = await Promise.all([
       this.#all(
         `pulls/${number}/files`,
@@ -145,4 +167,18 @@ export class GitHub {
       description: description.slice(0, STATUS_LENGTH),
     });
   }
+}
+
+/** GitHub as the workflow that is running sees it. */
+export function gitHubFromEnv(env: NodeJS.ProcessEnv = process.env): GitHub {
+  const required = (name: string): string => {
+    const value = env[name];
+    if (!value) throw new Error(`${name} is not set`);
+    return value;
+  };
+  return new GitHub({
+    repository: required('GITHUB_REPOSITORY'),
+    token: required('GITHUB_TOKEN'),
+    api: required('GITHUB_API_URL'),
+  });
 }
