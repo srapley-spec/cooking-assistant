@@ -3,6 +3,7 @@ import {
   buildTimeline,
   findClashes,
   genericKitchen,
+  type CookMode,
   type Kitchen,
   type Plan,
   type PlanTimeline,
@@ -19,7 +20,7 @@ import { requirePlan } from './plans.ts';
 type UsedKitchen = Pick<PlanTimeline, 'kitchen'> & { list: Kitchen };
 
 /** The home list for a meal at home, once there is one. Anywhere else, an ordinary kitchen. */
-async function kitchenFor(env: Env, { kitchen: place }: Plan): Promise<UsedKitchen> {
+async function kitchenFor(env: Env, place: CookMode): Promise<UsedKitchen> {
   const list = place === 'home' ? (await getKitchen(env)).kitchen : null;
   return list ? { kitchen: 'home', list } : { kitchen: 'generic', list: genericKitchen };
 }
@@ -37,9 +38,13 @@ function lateFrom({ courses }: Plan, now: Date): string | undefined {
   return isAhead ? now.toISOString() : undefined;
 }
 
-async function work(env: Env, { plan, coming }: SavedPlan, data: Library): Promise<PlanTimeline> {
+async function work(
+  env: Env,
+  { plan, coming }: SavedPlan,
+  { data, place }: { data: Library; place: CookMode },
+): Promise<PlanTimeline> {
   const { recipes, foodSafety } = data;
-  const { kitchen, list } = await kitchenFor(env, plan);
+  const { kitchen, list } = await kitchenFor(env, place);
   const built = buildTimeline(plan, recipes, list, { foodSafety });
   if (!built.ok) {
     refuseProblems('This plan no longer works with its recipes.', built.errors);
@@ -60,7 +65,8 @@ async function work(env: Env, { plan, coming }: SavedPlan, data: Library): Promi
 }
 
 export async function timelineOf(env: Env, planId: string): Promise<PlanTimeline> {
-  return work(env, await requirePlan(env, planId), await library(env));
+  const saved = await requirePlan(env, planId);
+  return work(env, saved, { data: await library(env), place: saved.plan.kitchen });
 }
 
 export interface PlannedMeal extends PlanTimeline {
@@ -69,11 +75,15 @@ export interface PlannedMeal extends PlanTimeline {
   pins: Record<string, string>;
 }
 
-/** What a cook starts from. */
-export async function plannedTimeline(env: Env, planId: string): Promise<PlannedMeal> {
+/** What a cook starts from. It may be cooked somewhere other than was planned. */
+export async function plannedTimeline(
+  env: Env,
+  planId: string,
+  place: CookMode,
+): Promise<PlannedMeal> {
   const saved = await requirePlan(env, planId);
   const data = await library(env);
-  const planned = await work(env, saved, data);
+  const planned = await work(env, saved, { data, place });
   const { steps, prep } = planned.timeline;
   const used = new Set([...steps, ...prep].map(({ recipeId }) => recipeId));
   const pins = Object.fromEntries(Object.entries(data.commits).filter(([id]) => used.has(id)));

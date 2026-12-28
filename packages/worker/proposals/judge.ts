@@ -1,10 +1,10 @@
 /** Whether a change to a recipe may be proposed or accepted, for one meal or for good. */
 import {
-  losesSafety,
   adaptRecipes,
   brokenNeeds,
   buildTimeline,
   genericKitchen,
+  losesSafety,
   valueAt,
   type BrokenNeed,
   type Household,

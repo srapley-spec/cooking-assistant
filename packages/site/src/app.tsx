@@ -19,10 +19,11 @@ const NowScreen = signedIn(() => <Now page={useNowPage()} />);
 
 /** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
 function SignInRoute() {
-  const token = useStore(useServices().session.token);
+  const { session, address } = useServices();
+  const token = useStore(session.token);
   useEffect(() => {
-    if (token !== null) location.replace(ROUTES.home);
-  }, [token]);
+    if (token !== null) address.replace(ROUTES.home);
+  }, [token, address]);
   return <SignInScreen />;
 }
 

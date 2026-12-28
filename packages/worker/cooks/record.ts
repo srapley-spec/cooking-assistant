@@ -20,8 +20,8 @@ export interface RecordParts {
   photos: FoodPhoto[];
 }
 
-/** Steps that came from a recipe. A timer somebody added by hand is not part of the meal. */
-const plannedSteps = ({ steps }: CookHistory) => steps.filter(({ id }) => id.includes('/'));
+/** Steps of recipes. A row or timer somebody typed themselves is left out: it can name a person. */
+const plannedSteps = ({ steps }: CookHistory) => steps.filter(({ recipeId }) => recipeId !== null);
 
 function recordStep(step: CookHistory['steps'][number], history: CookHistory): RecordedStep {
   const { id, text } = step;
@@ -103,15 +103,15 @@ function sharedPhotos({ photos }: RecordParts, choice: PublishChoice): Pick<Cook
 }
 
 /** The reasons for a meal's changes are left out: they can say who is eating and why. */
-function planned({ plan }: RecordParts): Partial<CookRecord> {
-  const { menu, choices, adaptations, pins } = plan;
+function planned({ plan, history }: RecordParts): Partial<CookRecord> {
+  const { menu, choices, adaptations } = plan;
   return {
     ...(menu && { menu }),
     ...(choices && { choices }),
     ...(adaptations && {
       adaptations: adaptations.map(({ recipe, path, value }) => ({ recipe, path, value })),
     }),
-    ...(pins && { pins }),
+    pins: history.pins,
   };
 }
 

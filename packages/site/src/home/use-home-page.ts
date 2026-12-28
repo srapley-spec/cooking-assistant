@@ -15,7 +15,7 @@ export interface HomePage {
 }
 
 export function useHomePage(): HomePage {
-  const { api, session, loadCatalogue } = useServices();
+  const { api, session, address, loadCatalogue } = useServices();
   const signedIn = useStore(session.token) !== null;
   const [text, setText] = useState('');
 
@@ -32,6 +32,6 @@ export function useHomePage(): HomePage {
     view: useLoaded(load).state,
     text,
     setText,
-    search: () => location.assign(recipesPath({ text: text.trim() })),
+    search: () => address.go(recipesPath({ text: text.trim() })),
   };
 }

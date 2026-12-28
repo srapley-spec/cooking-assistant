@@ -3,8 +3,9 @@ import type { FeedbackChange, PreferenceChange, Shown } from './types.ts';
 
 const VERDICTS = { keep: 'Keep', change: 'Change', note: 'Note' } as const;
 
-/** "example-soup/chop" is a step of the soup; anything else is named by its own recipe. */
+/** A step is named by the last recipe in its id, which is dish/part/step. */
 function targetName({ target }: FeedbackChange, recipes: RecipeMap): string {
+  if (!target) return 'the whole meal';
   const recipe = recipes[target.id] ?? recipes[target.id.split('/').at(-2) ?? ''];
   return recipe?.name ?? target.id;
 }

@@ -11,15 +11,16 @@ The Worker's part of build items 12, 15 and 17 of `slice-1.md`. Status: built, a
 - A need is flagged on every plan's timeline and there is no way to turn it off (F16). A recipe that does not say what it contains is flagged too.
 - The timeline uses the home kitchen for a home meal and the generic one otherwise (F4, F11).
 - One merged shopping list per plan. What someone already has stays said when the plan is rebuilt (F13).
+- A cook starts from a stored plan at its planned times, in the kitchen it is really cooked in, and its record keeps the version of every recipe used (F4, F11).
 
 ## Not in this story
 
 - The screens, and sending the list to Reminders.
-- Starting a cook from a stored plan. `plannedTimeline` in `packages/worker/meals/timeline.ts` is ready for it.
 - Refusing a proposal that breaks a need, which belongs to the assistant's story.
 
 ## Known limits
 
+- Steps for the day before or that morning stay on the plan's timeline. They are not part of the live cook, because their alerts would all be long past.
 - Needs match on words: "nuts" finds "tree nuts", not "almonds". Recipes should list what they contain under `contains`; the match on ingredient names is only a backstop.
 - Changing the household does not change plans already counted. Say who is coming again to recount.
 
