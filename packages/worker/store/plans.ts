@@ -62,10 +62,11 @@ export async function replacePlan(
   return { revision: revision + 1, plan, coming };
 }
 
-/** Removes the plan and what was said about its shopping. */
+/** Removes the plan and what was said about its shopping and its steps. */
 export async function removePlan(env: Env, id: string): Promise<boolean> {
-  const [, removed] = await env.DB.batch([
+  const [, , removed] = await env.DB.batch([
     env.DB.prepare('DELETE FROM plan_shopping WHERE plan_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM plan_marks WHERE plan_id = ?').bind(id),
     env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(id),
   ]);
   return (removed?.meta.changes ?? 0) > 0;

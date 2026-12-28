@@ -837,7 +837,14 @@
           "hob": "Hob",
           "steamer": "Steamer"
         },
-        "kitchen": "home"
+        "kitchen": "home",
+        "marks": {
+          "example-roast/example-butter/mix": {
+            "mark": "done",
+            "at": "2031-01-04T18:30:00.000Z",
+            "by": "shared"
+          }
+        }
       }
     },
     "not-found": {

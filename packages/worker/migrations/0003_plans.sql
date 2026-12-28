@@ -18,6 +18,17 @@ CREATE TABLE plan_shopping (
   PRIMARY KEY (plan_id, line_id)
 );
 
+-- Steps for the day before or that morning that someone has done or skipped. Timed steps are marked
+-- on the running cook instead.
+CREATE TABLE plan_marks (
+  plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+  step_id TEXT NOT NULL,
+  mark TEXT NOT NULL,
+  marked_at TEXT NOT NULL,
+  marked_by TEXT NOT NULL,
+  PRIMARY KEY (plan_id, step_id)
+);
+
 -- Documents there is one of: the kitchen list and the household.
 CREATE TABLE private_documents (
   name TEXT PRIMARY KEY,
