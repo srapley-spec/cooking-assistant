@@ -1,0 +1,86 @@
+{
+  "name": "plans-list",
+  "request": {
+    "method": "GET",
+    "path": "/plans",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "plans": [
+          {
+            "revision": 2,
+            "plan": {
+              "v": 1,
+              "menu": "example-lunch",
+              "date": "2031-01-05",
+              "kitchen": "home",
+              "courses": [
+                {
+                  "id": "starter",
+                  "name": "Starter",
+                  "serveAt": "2031-01-05T12:30:00+00:00",
+                  "dishes": ["example-soup"]
+                },
+                {
+                  "id": "main",
+                  "name": "Main",
+                  "serveAt": "2031-01-05T13:30:00+00:00",
+                  "dishes": ["example-roast", "example-steamed-veg", "example-batch-puddings"]
+                }
+              ],
+              "choices": {
+                "example-steamed-carrots": {
+                  "glaze": "plain",
+                  "doneness": {
+                    "crunchy": 4,
+                    "soft": 2
+                  }
+                }
+              },
+              "adaptations": [
+                {
+                  "recipe": "example-roast",
+                  "path": "steps/crisp/minutes",
+                  "value": 15,
+                  "reason": "Invented: a paler bird than usual."
+                }
+              ],
+              "extraRows": [
+                {
+                  "id": "lay-table",
+                  "text": "Lay the table.",
+                  "minutes": 10,
+                  "anchor": {
+                    "to": "serve",
+                    "course": "starter",
+                    "offsetMinutes": 35
+                  }
+                }
+              ],
+              "headCount": 6,
+              "id": "example-lunch-2031-01-05-1"
+            },
+            "coming": {
+              "ids": ["robin", "hill-walkers"],
+              "others": 1
+            }
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

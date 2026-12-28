@@ -39,5 +39,15 @@
     "schema": "schemas/food-safety.schema.json",
     "valid": ["config/food-safety.json", "tests/fixtures/food-safety/*.json"],
     "invalid": ["tests/fixtures/invalid/food-safety/*.json"]
+  },
+  {
+    "schema": "schemas/household.schema.json",
+    "valid": ["tests/private-examples/household.json"],
+    "invalid": ["tests/private-examples/invalid/need-*.json"]
+  },
+  {
+    "schema": "schemas/coming.schema.json",
+    "valid": ["tests/private-examples/coming.json"],
+    "invalid": ["tests/private-examples/invalid/coming-*.json"]
   }
 ]

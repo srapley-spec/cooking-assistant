@@ -42,16 +42,15 @@ test('a recipe is never replaced by a new one, nor changed under another id', as
   expect((await send('PUT', '/recipes/gone', { ...soup, id: 'gone' })).status).toBe(404);
 });
 
-const withProbe = (probe: object): Recipe =>
-  ({
-    ...roast,
-    id: 'new-roast',
-    steps: roast.steps.map((step) =>
-      step.id === 'roast'
-        ? { ...step, allProbes: false, probes: [{ place: 'middle', ...probe }] }
-        : step,
-    ),
-  });
+const withProbe = (probe: object): Recipe => ({
+  ...roast,
+  id: 'new-roast',
+  steps: roast.steps.map((step) =>
+    step.id === 'roast'
+      ? { ...step, allProbes: false, probes: [{ place: 'middle', ...probe }] }
+      : step,
+  ),
+});
 
 test.each([
   ['below the food’s minimum', { food: 'example-bird', target: 65 }, 'below the safe minimum'],
