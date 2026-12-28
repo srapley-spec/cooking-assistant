@@ -7,5 +7,6 @@
   "outboundTimeoutSeconds": 5,
   "ticketSeconds": 30,
   "maxConnections": 20,
-  "ingest": { "maxRequests": 12, "windowSeconds": 60, "futureToleranceSeconds": 60 }
+  "clockToleranceSeconds": 60,
+  "ingest": { "maxRequests": 12, "windowSeconds": 60 }
 }

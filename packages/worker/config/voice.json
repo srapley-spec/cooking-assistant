@@ -1,0 +1,8 @@
+{
+  "resourcePath": "/mcp",
+  "authorizePath": "/authorize",
+  "tokenPath": "/oauth/token",
+  "scope": "cook",
+  "serverName": "Cooking assistant",
+  "instructions": "Helps someone who is cooking right now. Call get_cook_state before answering any question about the cook, every time, because it changes by the minute. If it lists steps nobody has confirmed, ask about those first. Temperatures and times come from these tools only: never work them out or guess them. Keep spoken answers to one or two sentences."
+}

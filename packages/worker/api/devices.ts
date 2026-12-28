@@ -27,6 +27,12 @@ export const deviceRoutes = [
       json({ devices: await listDevices(env), thisDevice: device.id }),
   }),
   route({
+    method: 'GET',
+    path: '/devices/me',
+    access: 'device',
+    handle: ({ device }) => Promise.resolve(json({ ...device, people: PEOPLE })),
+  }),
+  route({
     method: 'PUT',
     path: '/devices/me',
     access: 'device',

@@ -1,0 +1,30 @@
+{
+  "name": "devices-me-read",
+  "request": {
+    "method": "GET",
+    "path": "/devices/me",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "device-1",
+        "name": "Kitchen iPad",
+        "person": "shared",
+        "people": ["sam", "laura", "shared"]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

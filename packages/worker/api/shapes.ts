@@ -20,7 +20,11 @@ export const pushTarget = z.object({
 });
 
 export const newCook = z.object({ plan: text, mode: z.enum(['home', 'away']) });
-export const mark = z.object({ mark: z.enum(['done', 'skipped', 'undo']), by: person.optional() });
+export const mark = z.object({
+  mark: z.enum(['done', 'skipped', 'undo']),
+  by: person.optional(),
+  at: time.optional(),
+});
 export const shift = z.object({
   minutes: z.number().min(-limits.maxTimerMinutes).max(limits.maxTimerMinutes),
 });
