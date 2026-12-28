@@ -1,0 +1,24 @@
+import { expect, test } from 'vitest';
+import type { ApiClient } from './client.ts';
+import { getHousehold } from './household.ts';
+
+const ANSWERS: Record<string, object> = {
+  '/plans': { plans: [] },
+  '/drafts': { drafts: [{}, {}] },
+  '/proposals': {
+    proposals: [{ status: 'waiting' }, { status: 'accepted' }, { status: 'rejected' }],
+  },
+  '/hearts': { hearts: [] },
+};
+const api = {
+  activeCook: () => Promise.resolve(null),
+  ask: (_: string, path: string) => Promise.resolve(ANSWERS[path]),
+} as unknown as ApiClient;
+
+test('only a proposal still waiting for an answer is counted as waiting', async () => {
+  expect(await getHousehold(api)).toMatchObject({
+    draftsToCheck: 2,
+    proposedChanges: 1,
+    incomplete: false,
+  });
+});

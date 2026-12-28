@@ -322,7 +322,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 
@@ -343,7 +343,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notify.schedule` | `{ replaceAll: true, items: [{ id, at, title, body }] }` | `{ scheduled: n }` |
 | `notify.register` | | `{ deviceToken, environment }` for `POST /push/register` |
 | `speak` | `{ id, text }` | `{ spoke: true }` when finished |
-| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake |
+| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears pending alerts, so it is sent only once the Worker has said that nothing is cooking |
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied` |
 | `openExternal` | `{ url }` | Opens another app (Claude, ChatGPT) or Safari |
 | `session.set` | `{ token }` or `{ token: null }` | Stores or clears the sign-in token in the Keychain |

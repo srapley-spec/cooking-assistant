@@ -78,6 +78,34 @@ test('with nothing cooking it says so', async ({ page }) => {
   await expectSoundScreen(page);
 });
 
+test('in the app, a cook that cannot be reached never clears the alerts for it', async ({
+  page,
+}) => {
+  const worker = await inventWorker(page);
+  const told: unknown[] = [];
+  await page.exposeFunction('tellFrame', (message: { method: string; params: unknown }) => {
+    if (message.method === 'cook.active') told.push(message.params);
+  });
+  await page.addInitScript(
+    'window.webkit = { messageHandlers: { bridge: { postMessage: (m) => window.tellFrame(m) } } };',
+  );
+  await page.goto('/now/');
+  await signIn(page);
+  await expect(page.getByText(first)).toBeVisible();
+  await expect.poll(() => told).toEqual([{ active: true }]);
+
+  worker.online = false;
+  await page.reload();
+  // The device shows the cook it has kept, so it says once more that one is under way.
+  await expect(page.getByRole('status').first()).toContainText('Not connected since');
+  await expect.poll(() => told).toEqual([{ active: true }, { active: true }]);
+
+  worker.online = true;
+  worker.cook = null;
+  await expect(page.getByText('Nothing is cooking.')).toBeVisible();
+  await expect.poll(() => told.at(-1)).toEqual({ active: false });
+});
+
 test('a wrong code is refused in plain words', async ({ page }) => {
   await inventWorker(page);
   await page.goto('/sign-in/');

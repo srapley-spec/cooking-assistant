@@ -5,6 +5,7 @@ import { CookConnection, type LiveCook } from '../live/cook-connection.ts';
 import { useDeviceClock, useServices, useStore } from '../services.ts';
 import { asOfNow } from './as-of-now.ts';
 import { useAlerts } from './use-alerts.ts';
+import { useCookActive } from './use-cook-active.ts';
 
 type MarkedStep = Pick<CookStep, 'id' | 'text'>;
 
@@ -106,7 +107,7 @@ const recipesIn = (cook: CookState | null): string =>
 
 /** The cook in progress and what can be done to it, for every screen that shows one. */
 export function useLiveCook(): LiveCookControl {
-  const { api, offline, platform } = useServices();
+  const { api, offline } = useServices();
   const connection = useConnection();
   const heard = useStore(connection.state);
   const deviceNow = useDeviceClock();
@@ -116,11 +117,7 @@ export function useLiveCook(): LiveCookControl {
   const live = useMemo(() => asOfNow(heard, deviceNow, local), [heard, deviceNow, local]);
   const { cook } = live;
   useAlerts(cook);
-
-  const cooking = cook !== null && !cook.finished;
-  useEffect(() => {
-    void platform.setCookActive(cooking);
-  }, [platform, cooking]);
+  useCookActive(heard);
 
   const recipes = recipesIn(cook);
   useEffect(() => {

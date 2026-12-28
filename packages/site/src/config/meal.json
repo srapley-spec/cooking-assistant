@@ -1,6 +1,7 @@
 {
   "firstCourseAt": "18:30",
   "minutesBetweenCourses": 45,
+  "nightEndsAt": "05:00",
   "people": 2,
   "mostPeople": 40
 }
