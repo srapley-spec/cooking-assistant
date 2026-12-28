@@ -1,8 +1,8 @@
 /** What a recipe page shows, worked out once for the app, the generated page and the text copy. */
-import type { Ingredient, Recipe, RecipeMap, Step } from '@cooking-assistant/core';
+import type { Recipe, RecipeMap, Step } from '@cooking-assistant/core';
 import type { IngredientGroup } from '../components/ingredient-list.tsx';
 import type { MethodStage, MethodStep } from '../components/method-list.tsx';
-import type { Flag } from '../components/status-flag.tsx';
+import { certaintyFlag } from '../format/certainty.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
@@ -28,14 +28,6 @@ export interface RecipeViewModel extends RecipeSection {
   source: { text: string; url: string | undefined; note: string | undefined };
 }
 
-type Status = Ingredient['status'];
-
-function flagFor(status: Status): Flag | undefined {
-  if (status === 'planned') return { tone: 'planned', text: 'Planned' };
-  if (status === 'not-recorded') return { tone: 'neutral', text: 'Not recorded' };
-  return undefined;
-}
-
 /** "Doneness: Crunchy", for something that applies only when that option is chosen. */
 function conditions({ choices = [] }: Recipe, when: Step['when']): string[] {
   return Object.entries(when ?? {}).map(([choiceId, optionId]) => {
@@ -59,7 +51,7 @@ function groupIngredients(recipe: Recipe): IngredientGroup[] {
         note: [ingredient.pack, ingredient.note, ...conditions(recipe, ingredient.when)]
           .filter(Boolean)
           .join('. '),
-        flag: flagFor(ingredient.status),
+        flag: certaintyFlag(ingredient.status),
       })),
   }));
 }
@@ -83,7 +75,7 @@ const toMethodStep = (recipe: Recipe, step: Step): MethodStep => ({
   text: step.text,
   detail: step.detail ?? [],
   facts: stepFacts(recipe, step),
-  flag: flagFor(step.status),
+  flag: certaintyFlag(step.status),
 });
 
 /** Steps under their stages, in method order. Steps before or between stages stand on their own. */

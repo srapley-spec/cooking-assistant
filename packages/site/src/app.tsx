@@ -37,4 +37,12 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   recipes: HomeScreen,
   now: NowScreen,
   signIn: SignInRoute,
+  // Each is replaced by its screen as it is built.
+  menu: HomeScreen,
+  adjust: HomeScreen,
+  plan: HomeScreen,
+  shop: HomeScreen,
+  cook: HomeScreen,
+  people: HomeScreen,
+  kitchen: HomeScreen,
 };

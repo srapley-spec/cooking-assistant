@@ -1,5 +1,11 @@
 /** Every request to the Worker (docs/interfaces.md section 2). */
-import { isApiError, type ApiErrorCode, type CookState, type Mark } from '@cooking-assistant/core';
+import {
+  isApiError,
+  type ApiErrorCode,
+  type CookMode,
+  type CookState,
+  type Mark,
+} from '@cooking-assistant/core';
 import type { Session } from '../session/session.ts';
 
 const BASE = '/api/v1';
@@ -51,6 +57,12 @@ export class ApiClient {
     return active?.id ?? null;
   }
 
+  /** Starts cooking a plan, and answers with the cook's id. Only one can run at a time. */
+  async startCook(plan: string, mode: CookMode): Promise<string> {
+    const { id } = await this.ask<{ id: string }>('POST', '/cooks', { plan, mode });
+    return id;
+  }
+
   async liveTicket(cook: string): Promise<string> {
     const { ticket } = await this.ask<{ ticket: string }>('POST', `${cookPath(cook)}/ticket`);
     return ticket;
@@ -65,7 +77,7 @@ export class ApiClient {
   }
 
   /** As a signed-in device. A refused token is a revoked one, so the device is signed out. */
-  private async ask<T>(method: string, path: string, body?: object): Promise<T> {
+  async ask<T>(method: string, path: string, body?: object): Promise<T> {
     const token = this.session.token.value;
     try {
       return await this.send<T>(method, path, body, token);

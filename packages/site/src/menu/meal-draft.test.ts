@@ -1,0 +1,89 @@
+import { validatePlan, type Plan } from '@cooking-assistant/core';
+import { expect, test } from 'vitest';
+import { menu, plan, recipes } from '../../../../tests/fixtures/index.ts';
+import { movePlan } from '../meal/move-plan.ts';
+import {
+  choicesIn,
+  countsFor,
+  dishesChosen,
+  draftOf,
+  newDraft,
+  toPlan,
+  withChoice,
+  withDish,
+  withServeAt,
+} from './meal-draft.ts';
+
+const NOW = Date.parse('2031-01-03T10:00:00Z');
+const CARROTS = 'example-steamed-carrots';
+const fresh = newDraft(menu, NOW);
+const asSaved = (made: Omit<Plan, 'id'>): Plan => ({ ...made, id: 'made' });
+const problems = (made: Omit<Plan, 'id'>) => validatePlan(asSaved(made), { recipes }).errors;
+const doneness = () => {
+  const found = choicesIn(menu, fresh, recipes).find(({ choice }) => choice.split);
+  if (!found) throw new Error('the invented menu has no split choice');
+  return found.choice;
+};
+
+test('a new meal makes every dish, and is a plan the server accepts', () => {
+  const made = toPlan(menu, fresh, recipes);
+  expect(made.courses.map(({ dishes }) => dishes)).toEqual(menu.courses.map((c) => c.dishes));
+  expect(problems(made)).toEqual([]);
+});
+
+test('a course with nothing left in it is dropped, with the rows tied to it', () => {
+  const draft = withDish(draftOf(plan, menu, NOW), 'example-soup', false);
+  const made = toPlan(menu, draft, recipes, plan);
+  expect(made.courses.map(({ id }) => id)).toEqual(['main']);
+  expect(made.extraRows).toEqual([]);
+  expect(problems(made)).toEqual([]);
+  expect(dishesChosen(menu, draft)).toBe(3);
+  expect(dishesChosen(menu, withDish(draft, 'example-soup', true))).toBe(4);
+});
+
+test('opening a saved meal and saving it unchanged loses nothing', () => {
+  const made = asSaved(toPlan(menu, draftOf(plan, menu, NOW), recipes, plan));
+  expect(made.adaptations).toEqual(plan.adaptations);
+  expect(made.extraRows).toEqual(plan.extraRows);
+  expect(made.choices).toEqual(plan.choices);
+  expect(made.courses.map(({ serveAt }) => Date.parse(serveAt))).toEqual(
+    plan.courses.map(({ serveAt }) => Date.parse(serveAt)),
+  );
+});
+
+test('fewer people never leaves more counted than are eating', () => {
+  const draft = { ...draftOf(plan, menu, NOW), headCount: 1 };
+  expect(countsFor(draft, CARROTS, doneness())).toEqual({ crunchy: 0, soft: 1 });
+  expect(problems(toPlan(menu, draft, recipes, plan))).toEqual([]);
+});
+
+test('whoever is not counted elsewhere has the first option', () => {
+  const draft = withChoice({ ...fresh, headCount: 6 }, CARROTS, 'doneness', { soft: 2 });
+  expect(countsFor(draft, CARROTS, doneness())).toEqual({ crunchy: 4, soft: 2 });
+});
+
+test('choices in a dish left out are neither asked nor saved', () => {
+  const draft = withDish(
+    withChoice(fresh, CARROTS, 'glaze', 'honey'),
+    'example-steamed-veg',
+    false,
+  );
+  expect(choicesIn(menu, draft, recipes)).toEqual([]);
+  expect(toPlan(menu, draft, recipes).choices).toEqual({});
+});
+
+test('each course keeps its own time', () => {
+  const made = toPlan(menu, withServeAt(fresh, 'main', '20:15'), recipes);
+  expect(made.courses[1]?.serveAt).toContain('T20:15:00');
+  expect(made.courses[0]?.serveAt).not.toContain('T20:15:00');
+});
+
+test('moving a meal moves every course and timed row, and past midnight the date', () => {
+  const timed = { ...plan, extraRows: [{ id: 'ring', text: 'Ring', at: '2031-01-05T12:00:00Z' }] };
+  const later = movePlan(timed, 24 * 60);
+  expect(later.date).toBe('2031-01-06');
+  expect(Date.parse(later.extraRows?.[0]?.at ?? '')).toBe(Date.parse('2031-01-06T12:00:00Z'));
+  expect(movePlan(later, -24 * 60).courses.map(({ serveAt }) => Date.parse(serveAt))).toEqual(
+    plan.courses.map(({ serveAt }) => Date.parse(serveAt)),
+  );
+});
