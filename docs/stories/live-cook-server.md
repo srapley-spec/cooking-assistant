@@ -12,9 +12,12 @@ Build items 3, 6 (the pushed part), 7 and 8 of `slice-1.md`. Status: built, awai
 - Readings from the house are checked, limited and compared with what the step needs (F9). Nothing here can control an oven.
 - A person's own voice assistant can read the cook and start a timer after they sign in. What it does is marked until a person confirms or undoes it.
 
+- A probe's finish is forecast, and the rest of the meal is re-timed around it and around what people mark (F8). The state says how late the meal is and what no longer works.
+- Food resting or kept warm is watched against the lowest temperature allowed, and a drop is shown with its reason (N5).
+
 ## Not in this story
 
-- Real plans: the example is the only cook. Forecasts from a probe curve: every forecast is `null`.
+- Real plans: the example is the only cook.
 - Saving the record of a finished cook. The connector's other tools are in `voice-tools.md`.
 - The Home Assistant automation, which is not built in this repository.
 
@@ -24,4 +27,4 @@ Everything ran against stand-ins in Cloudflare's local runtime. Nothing has run 
 
 ## Needs Sam
 
-The Cloudflare resources, the secrets and `PUBLIC_ORIGIN` in `pipeline.md`; then the device tests.
+The lowest temperature for food kept hot, in `config/food-safety.json`. Until it is set, a real cook has no such check and the state says so. The Cloudflare resources, the secrets and `PUBLIC_ORIGIN` in `pipeline.md`; then the device tests.

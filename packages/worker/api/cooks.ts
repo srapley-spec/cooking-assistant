@@ -29,7 +29,7 @@ export const cookRoutes = [
     shape: shapes.newCook,
     async handle({ env, body }) {
       const seed = await seedFor(env, { ...body, now: new Date().toISOString() });
-      await addActiveCook(env, seed.id, seed.mode);
+      await addActiveCook(env, seed);
       try {
         unwrap(await cookObject(env, seed.id).start(seed));
       } catch (thrown) {

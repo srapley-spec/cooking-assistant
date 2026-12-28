@@ -1,8 +1,9 @@
-import type { LiveStep } from '@cooking-assistant/core';
+import { genericKitchen, type LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import limits from '../config/limits.json';
 import { addTimer, changeTimer, markStep, settleChange, shiftCook } from './changes.ts';
-import { newRecord, type LiveRecord } from './record.ts';
+import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
+import { running } from './running.ts';
 import { later, MINUTE } from './time.ts';
 
 const NOW = '2027-01-03T12:00:00.000Z';
@@ -12,22 +13,19 @@ const steam: LiveStep = {
   ...{ kind: 'fixed', changed: false },
 };
 const boil = { ...steam, id: 'boil', start: at(5), end: at(10) };
-const seed = {
-  id: 'cook',
-  plan: null,
-  pins: {},
-  mode: 'away',
-  courses: [],
-  steps: [steam, boil],
-} as const;
-const record = newRecord({ ...seed, courses: [], steps: [...seed.steps] }, at(-5));
+const seed: CookSeed = {
+  ...{ id: 'cook', plan: null, pins: {}, mode: 'away', courses: [], steps: [steam, boil] },
+  ...{ prep: [], kitchen: genericKitchen, hotHolding: null },
+};
+const record = newRecord(seed, at(-5));
+const noReadings = { thinned: () => [] };
 const change = (from: LiveRecord, timerId: string, minutes: number) =>
-  changeTimer(from, { timerId, minutes, actor: 'assistant' }, NOW);
+  changeTimer(running(from, noReadings, NOW), { timerId, minutes, actor: 'assistant' }, NOW);
 
 test('undoing the assistant’s second change goes back to before its first', () => {
   const twice = change(change(record, 'steam', 20), 'steam', 30);
   expect(twice.changes).toHaveLength(1);
-  const undone = settleChange(twice, twice.changes[0]?.id ?? '', 'undo', NOW);
+  const undone = undo(twice);
   expect(undone.steps.find(({ id }) => id === 'steam')).toEqual(steam);
   expect(undone.changes).toEqual([]);
 });
@@ -55,35 +53,32 @@ const mark = (
   request: { stepId?: string; mark: 'done' | 'skipped' | 'undo'; actor?: 'person' },
   now = NOW,
 ) => markStep(from, { stepId: 'roast', by: 'sam', actor: 'assistant', ...request }, now);
-const undo = (from: LiveRecord, now = NOW) =>
-  settleChange(from, from.changes[0]?.id ?? '', 'undo', now);
-const starts = ({ steps }: LiveRecord) => steps.map(({ start }) => start);
+const live = (from: LiveRecord, now = NOW) => running(from, noReadings, now);
+const undo = (from: LiveRecord, now = NOW, index = 0) =>
+  settleChange(live(from, now), from.changes[index]?.id ?? '', 'undo', now);
+const starts = ({ steps }: Pick<LiveRecord, 'steps'>) => steps.map(({ start }) => start);
 
 test('undoing a mark on a probe step puts back the times of what waited for it', () => {
   const marked = mark(waiting, { mark: 'done' });
-  expect(starts(marked)).toEqual([at(-60), NOW, at(20)]);
+  expect(starts(live(marked, at(5)))).toEqual([at(-60), NOW, at(20)]);
+  const again = mark(marked, { mark: 'skipped' }, at(5));
   expect(undo(marked)).toEqual(waiting);
-});
-
-test('it puts them back after two marks at different times', () => {
-  const again = mark(mark(waiting, { mark: 'done' }), { mark: 'skipped' }, at(5));
-  expect(starts(again)).toEqual([at(-60), at(5), at(25)]);
   expect(undo(again, at(5))).toEqual(waiting);
 });
 
-test('it keeps what a person has done since: a later schedule, and a step marked done', () => {
+test('undoing a mark keeps what a person has done since', () => {
   const marked = mark(waiting, { mark: 'done' });
-  const later = shiftCook(marked, { minutes: 10, actor: 'person' }, NOW);
-  expect(starts(undo(later))).toEqual([at(-60), at(-10), at(20)]);
+  const moved = shiftCook(live(marked), { minutes: 10, actor: 'person' }, NOW);
+  expect(undo(moved)).toEqual({ ...moved, marks: {}, changes: [] });
   const rested = mark(marked, { stepId: 'rest', mark: 'done', actor: 'person' });
-  expect(starts(undo(rested))).toEqual([at(-60), NOW, at(10)]);
+  expect(Object.keys(undo(rested).marks)).toEqual(['rest']);
 });
 
 const courses = [{ name: 'Main', serveAt: at(40) }];
-const soon = { ...steam, id: 'soon', start: at(4), end: at(9) };
+const soon = { ...steam, id: 'soon', start: at(4), end: at(9), dueBy: at(9) };
 const meal = { ...record, courses, steps: [steam, soon, { ...carve, after: ['soon'] }] };
 const move = (from: LiveRecord, minutes: number) =>
-  shiftCook(from, { minutes, actor: 'assistant' }, NOW);
+  shiftCook(live(from), { minutes, actor: 'assistant' }, NOW);
 
 test.each([-45, -10, -3, 10])('undoing a move of %i minutes puts everything back', (minutes) => {
   const moved = move(meal, minutes);
@@ -96,6 +91,40 @@ test('undoing a move leaves a step that has begun since at the time it began', (
   const undone = undo(move(meal, 10), at(15));
   expect(starts(undone)).toEqual([at(-5), at(14), at(10)]);
   expect(undone).toMatchObject({ courses, shiftMinutes: 0 });
+});
+
+test('a step still waiting for a probe goes back, though its moved time has come', () => {
+  const late = { ...rest, start: at(5), end: at(25) };
+  const roasting = { ...roast, end: at(5) };
+  const moved = move({ ...waiting, steps: [roasting, late] }, 10);
+  expect(starts(moved)).toEqual([at(-60), at(15)]);
+  expect(starts(undo(moved, at(16)))).toEqual([at(-60), at(5)]);
+});
+
+const keep: LiveStep = { ...steam, id: 'keep', kind: 'hold', end: at(4) };
+const held = { ...meal, steps: [keep, { ...soon, after: ['keep'] }] };
+const ends = ({ steps }: LiveRecord) => steps.map(({ end }) => end);
+
+test('a hold under way lasts longer after a move, and as long as before once undone', () => {
+  const moved = move(held, 10);
+  expect(moved.steps).toMatchObject([{ start: at(-5), end: at(14) }, { dueBy: at(19) }]);
+  expect(undo(moved)).toEqual(held);
+});
+
+test('a time someone set stands, whether the move came before it or after', () => {
+  const set = (from: LiveRecord) =>
+    changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW);
+  expect(ends(move(set(held), 10))).toEqual([at(7), at(19)]);
+  expect(ends(undo(move(set(held), 10))).toSorted()).toEqual([at(7), at(9)]);
+  expect(ends(undo(set(move(held, 10)))).toSorted()).toEqual([at(7), at(9)]);
+});
+
+test('a move and a new time are undone in either order', () => {
+  const both = change(move(held, 10), 'keep', 7);
+  const byId = ({ steps }: LiveRecord) => new Map(steps.map((step) => [step.id, step]));
+  expect(both.changes).toHaveLength(2);
+  expect(byId(undo(undo(both, NOW, 0)))).toEqual(byId(held));
+  expect(byId(undo(undo(both, NOW, 1)))).toEqual(byId(held));
 });
 
 test('moving by nothing leaves nothing to confirm', () => {

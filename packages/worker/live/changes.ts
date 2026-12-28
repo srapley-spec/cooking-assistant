@@ -1,8 +1,6 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
 import {
-  isWaitingForProbe,
   shift,
-  startAfterEnd,
   type Actor,
   type LiveStep,
   type Mark,
@@ -12,8 +10,9 @@ import { ApiError } from '../api/api-error.ts';
 import limits from '../config/limits.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
-import { bothMoves, moveBack, movesBetween } from './moves.ts';
+import { moveBack, movesBetween } from './moves.ts';
 import type { Change, LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
 /** How the id of a timer someone added begins. */
@@ -48,8 +47,7 @@ function remember(
   // A person changing what the assistant did takes it over, so there is nothing left to confirm.
   if (actor === 'person') return { ...record, changes: others };
   // A second change to one step keeps the oldest "before", so undo goes back to a person's own.
-  const moved = bothMoves(earlier?.before.moved, change.before.moved);
-  const before = { ...change.before, ...earlier?.before, ...(moved && { moved }) };
+  const before = { ...change.before, ...earlier?.before };
   const latest = { ...change, before, id: crypto.randomUUID(), at: now };
   return { ...record, changes: [...others, latest] };
 }
@@ -77,41 +75,44 @@ export function markStep(
   { stepId, mark, by, actor, at }: MarkRequest,
   now: string,
 ): LiveRecord {
-  const step = findStep(record, stepId);
+  const { text } = findStep(record, stepId);
   const time = markTime(record, at, now);
   const existing = record.marks[stepId] ?? null;
   // Two devices both press Done: the first one's time stands.
   const isSame = mark === 'undo' ? !existing : existing?.mark === mark;
   if (isSame && actor === 'assistant') return record;
-  const change = { stepId, text: step.text, before: { mark: existing } };
+  const change = { stepId, text, before: { mark: existing } };
   if (isSame) return remember(record, actor, change, now);
   const marked = withMark(record, stepId, mark === 'undo' ? null : { mark, at: time, by });
-  if (mark === 'undo' || !isWaitingForProbe(step)) return remember(marked, actor, change, now);
-  // Someone checked by hand, so this is when it really ended.
-  const steps = startAfterEnd(record.steps, marked.marks, { stepId, endedAt: time });
-  const before = { ...change.before, moved: movesBetween(record, { ...record, steps }) };
-  return remember({ ...marked, steps }, actor, { ...change, before }, now);
+  return remember(marked, actor, change, now);
 }
 
-/** Moves what has not started. A hold under way lasts until whatever waits for it. */
-function shiftSteps({ steps, marks }: LiveRecord, minutes: number, now: string): LiveStep[] {
-  const [next] = steps
-    .filter(({ start }) => isAfter(start, now))
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-  if (!next) return steps;
+/**
+ * Moves what has not really started. A hold under way lasts until whatever waits for it, unless
+ * someone set when it ends.
+ */
+function shiftSteps({ record, ...cook }: RunningCook, minutes: number, now: string): LiveStep[] {
+  const started = cook.steps.filter(({ start }) => !isAfter(start, now)).map(({ id }) => id);
+  const set = record.steps.filter(({ timeSet }) => timeSet).map(({ id }) => [id, true] as const);
+  const options = {
+    marks: { ...Object.fromEntries(set), ...record.marks },
+    underWay: new Set(started),
+  };
   // Stored times are always written the same way, whatever offset a plan used.
-  return shift(steps, minutes, { fromStepId: next.id, marks }).map((step) => ({
+  return shift(record.steps, minutes, options).map((step) => ({
     ...step,
     start: later(step.start, 0),
     end: later(step.end, 0),
+    ...(step.dueBy !== undefined && { dueBy: later(step.dueBy, 0) }),
   }));
 }
 
-function moveSchedule(record: LiveRecord, minutes: number, now: string): LiveRecord {
+function moveSchedule(cook: RunningCook, minutes: number, now: string): LiveRecord {
+  const { record } = cook;
   return {
     ...record,
     shiftMinutes: record.shiftMinutes + minutes,
-    steps: shiftSteps(record, minutes, now),
+    steps: shiftSteps(cook, minutes, now),
     courses: record.courses.map((course) =>
       isAfter(course.serveAt, now)
         ? { ...course, serveAt: later(course.serveAt, minutes * MINUTE) }
@@ -127,14 +128,14 @@ function describeMove(minutes: number): string {
 
 /** Each move is its own change, so undoing one leaves the others as they are. */
 export function shiftCook(
-  record: LiveRecord,
+  cook: RunningCook,
   { minutes, actor }: { minutes: number; actor: Actor },
   now: string,
 ): LiveRecord {
-  const moved = moveSchedule(record, minutes, now);
+  const moved = moveSchedule(cook, minutes, now);
   if (actor === 'person' || minutes === 0) return moved;
   const text = describeMove(minutes);
-  const before = { moved: movesBetween(record, moved) };
+  const before = { moved: movesBetween(cook.record, moved) };
   const change = { id: crypto.randomUUID(), stepId: null, text, at: now, before };
   return { ...moved, changes: [...moved.changes, change] };
 }
@@ -164,7 +165,7 @@ export function addTimer(
 
 /** Makes a running timer end the given number of minutes from now. */
 export function changeTimer(
-  record: LiveRecord,
+  { record, steps }: RunningCook,
   { timerId, minutes, actor }: { timerId: string; minutes: number; actor: Actor },
   now: string,
 ): LiveRecord {
@@ -173,27 +174,32 @@ export function changeTimer(
     throw new ApiError('invalid', 'Only a timer can be given a new time.');
   }
   if (record.marks[timerId]) throw new ApiError('conflict', 'That timer is already finished.');
-  if (isAfter(step.start, now)) throw new ApiError('conflict', 'That timer has not started.');
-  const changed = withStep(record, { ...step, end: later(now, minutes * MINUTE) });
+  const { start } = steps.find(({ id }) => id === timerId) ?? step;
+  if (isAfter(start, now)) throw new ApiError('conflict', 'That timer has not started.');
+  const changed = withStep(record, {
+    ...{ ...step, start, timeSet: true },
+    end: later(now, minutes * MINUTE),
+  });
   return remember(changed, actor, { stepId: timerId, text: step.text, before: { step } }, now);
 }
 
 /** Confirms or undoes one thing the assistant did. */
 export function settleChange(
-  record: LiveRecord,
+  cook: RunningCook,
   changeId: string,
   settlement: Settlement,
   now: string,
 ): LiveRecord {
+  const { record } = cook;
   const change = record.changes.find(({ id }) => id === changeId);
   if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
   const settled = { ...record, changes: record.changes.filter((other) => other !== change) };
   if (settlement === 'confirm') return settled;
-  return putBack(settled, change, now);
+  return putBack({ ...cook, record: settled }, change, now);
 }
 
-function putBack(from: LiveRecord, { stepId, before, at }: Change, now: string): LiveRecord {
-  const record = before.moved ? moveBack(from, before.moved, { at, now }) : from;
+function putBack(cook: RunningCook, { stepId, before, at }: Change, now: string): LiveRecord {
+  const record = before.moved ? moveBack(cook, before.moved, { at, now }) : cook.record;
   if (stepId === null) return record;
   if (before.step === null) {
     const steps = record.steps.filter(({ id }) => id !== stepId);

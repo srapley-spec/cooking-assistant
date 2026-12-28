@@ -18,6 +18,7 @@ import { OVENS } from './house.ts';
 import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
 import { isAfter, secondsBetween } from './time.ts';
 
 export interface Stores {
@@ -30,15 +31,17 @@ export function isDegraded({ mode, heardAt }: LiveRecord, now: string): boolean 
   return mode === 'home' && secondsBetween(heardAt, now) >= timings.degradedAfterSeconds;
 }
 
-function cookSteps(record: LiveRecord, now: string): CookStep[] {
+function cookSteps(cook: RunningCook, now: string): CookStep[] {
+  const { record, times, steps } = cook;
   const changes = new Map(record.changes.map((change) => [change.stepId, change.id]));
-  return record.steps
+  return steps
     .map((step) => {
       const marked = record.marks[step.id];
       const changeId = changes.get(step.id);
       return {
         ...step,
-        status: statusAmong(step, record, now, live),
+        status: statusAmong(step, cook, now, live),
+        estimated: times.estimated.has(step.id),
         ...(marked && { marked }),
         ...(changeId && { changedBy: 'assistant' as const, changeId }),
       };
@@ -52,16 +55,17 @@ function ovenState(id: string, steps: CookStep[], readings: ReadingStore): OvenS
   return { id, reported, expected, matches: settingMatches(reported, expected) };
 }
 
-function alertStates(record: LiveRecord, { readings, log }: Stores, now: string): AlertState[] {
-  return cookAlerts(record, readings)
+function alertStates(cook: RunningCook, { readings, log }: Stores, now: string): AlertState[] {
+  return cookAlerts(cook, readings)
     .filter((alert) => isForeseen(alert, now))
     .filter((alert) => alert.chaseText !== null || isAfter(alert.at, now) || isOpen(alert, now))
     .map(({ id, text, at }) => ({ id, text, due: at, spokenBy: log.spokenBy(id) }));
 }
 
-export function buildState(record: LiveRecord, stores: Stores, now: string): CookState {
+export function buildState(cook: RunningCook, stores: Stores, now: string): CookState {
   const { readings } = stores;
-  const steps = cookSteps(record, now);
+  const { record, times } = cook;
+  const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
   const checksOvens = record.mode === 'home' && !degraded;
   return {
@@ -73,13 +77,18 @@ export function buildState(record: LiveRecord, stores: Stores, now: string): Coo
     now,
     courses: record.courses,
     shiftMinutes: record.shiftMinutes,
+    behindMinutes: times.behindMinutes,
+    problems: times.problems,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
-    probes: probeStates(record, (...args) => readings.curve(...args), now),
+    probes: probeStates(cook, (...args) => readings.curve(...args), now),
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings)) : [],
-    alerts: alertStates(record, stores, now),
+    alerts: alertStates(cook, stores, now),
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),
-    rules: { overdueAfterMinutes: live.overdueAfterMinutes },
+    rules: {
+      overdueAfterMinutes: live.overdueAfterMinutes,
+      hotHolding: record.hotHolding && { minimum: record.hotHolding.minimum },
+    },
   };
 }

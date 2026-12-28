@@ -1,3 +1,4 @@
+import type { Plan } from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
 
 export async function markPublished(env: Env, cook: string, commit: string): Promise<void> {
@@ -11,4 +12,25 @@ export async function isPublished(env: Env, cook: string): Promise<boolean> {
     .bind(cook)
     .first();
   return row !== null;
+}
+
+export interface FinishedCook {
+  id: string;
+  finishedAt: string;
+  plan: Plan;
+}
+
+/** Newest first. A cook whose plan is gone, or that never had one, has no record to publish. */
+export async function finishedAndUnpublished(env: Env): Promise<FinishedCook[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT cooks.id, cooks.finished_at AS finishedAt, plans.body AS plan
+     FROM cooks JOIN plans ON plans.id = cooks.plan
+     WHERE cooks.status = 'finished' AND cooks.id NOT IN (SELECT cook FROM published_cooks)
+     ORDER BY cooks.finished_at DESC, cooks.rowid DESC`,
+  ).all<{ id: string; finishedAt: number; plan: string }>();
+  return results.map(({ id, finishedAt, plan }) => ({
+    id,
+    finishedAt: new Date(finishedAt).toISOString(),
+    plan: JSON.parse(plan) as Plan,
+  }));
 }

@@ -53,10 +53,11 @@ function offerSeeing(server: McpServer, caller: Caller) {
     run: ({ probe }) =>
       withCook(async (cook) => {
         const curves = unwrap(await cook.curves()).curves.filter(({ number }) => number === probe);
-        const now = unwrap(await cook.state()).probes.find(({ number }) => number === probe);
-        if (!now) throw new ApiError('not-found', `Probe ${probe} is not used in this cook.`);
-        const words = [describeProbe(now), ...curves.flatMap(describeCurve)];
-        return say(words.join('\n'), { curves, forecast: now.forecast });
+        const { now, probes } = unwrap(await cook.state());
+        const found = probes.find(({ number }) => number === probe);
+        if (!found) throw new ApiError('not-found', `Probe ${probe} is not used in this cook.`);
+        const words = [describeProbe(found, now), ...curves.flatMap(describeCurve)];
+        return say(words.join('\n'), { curves, forecast: found.forecast });
       }, caller)(),
   });
 }

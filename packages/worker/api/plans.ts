@@ -1,4 +1,5 @@
 import { createPlan, requirePlan, savePlan, setComing } from '../meals/plans.ts';
+import { markPrep } from '../meals/prep.ts';
 import { shoppingFor } from '../meals/shopping.ts';
 import { timelineOf } from '../meals/timeline.ts';
 import { listPlans, removePlan } from '../store/plans.ts';
@@ -65,6 +66,17 @@ export const planRoutes = [
     path: '/plans/:id/timeline',
     access: 'device',
     handle: async ({ env, param }) => json(await timelineOf(env, param('id'))),
+  }),
+  route({
+    method: 'POST',
+    path: '/plans/:id/steps/:stepId',
+    access: 'device',
+    shape: shapes.markPrep,
+    async handle({ env, param, body, device }) {
+      const { mark, by = device.person } = body;
+      const marks = await markPrep(env, param('id'), { stepId: param('stepId'), mark, by });
+      return json({ marks });
+    },
   }),
   route({
     method: 'GET',
