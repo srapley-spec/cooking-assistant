@@ -7,13 +7,17 @@ export interface CookRow {
   mode: CookMode;
 }
 
-export async function addActiveCook(env: Env, id: string, mode: CookMode, now = Date.now()) {
+export interface NewCook extends CookRow {
+  plan: string | null;
+}
+
+export async function addActiveCook(env: Env, { id, mode, plan }: NewCook, now = Date.now()) {
   // The database allows one active cook, so two people starting at once cannot both succeed.
   const { meta } = await env.DB.prepare(
-    `INSERT INTO cooks (id, mode, status, created_at) VALUES (?, ?, 'active', ?)
+    `INSERT INTO cooks (id, mode, plan, status, created_at) VALUES (?, ?, ?, 'active', ?)
      ON CONFLICT DO NOTHING`,
   )
-    .bind(id, mode, now)
+    .bind(id, mode, plan, now)
     .run();
   if (meta.changes === 0) throw new ApiError('conflict', 'A cook is already in progress.');
 }
@@ -26,8 +30,12 @@ export async function cookExists(env: Env, id: string): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ?').bind(id).first()) !== null;
 }
 
-export async function endCook(env: Env, id: string) {
-  await env.DB.prepare("UPDATE cooks SET status = 'finished' WHERE id = ?").bind(id).run();
+export async function endCook(env: Env, id: string, now = Date.now()) {
+  await env.DB.prepare(
+    "UPDATE cooks SET status = 'finished', finished_at = COALESCE(finished_at, ?) WHERE id = ?",
+  )
+    .bind(now, id)
+    .run();
 }
 
 export async function forgetCook(env: Env, id: string) {

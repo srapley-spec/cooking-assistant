@@ -102,6 +102,7 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('cooks-debrief'), 'cooks-debrief', 'ok');
   await expectKept(await send('cooks-publish'), 'cooks-publish', 'conflict');
   await client.ask('POST', `/cooks/${client.cook}/finish`);
+  await expectKept(await send('cooks-unpublished'), 'cooks-unpublished', 'ok');
   await send('cooks-feedback');
   const everything = `/cooks/${client.cook}/record-preview?feedback=true&photos=${id}`;
   await expectKept(await client.ask('GET', everything), 'cooks-record-preview', 'ok');
