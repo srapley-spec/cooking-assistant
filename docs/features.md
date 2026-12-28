@@ -17,10 +17,10 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F9 | Ovens compared with what the step needs; never controlled | Sam, 28 Dec 2026 | none yet |
 | F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | none yet |
 | F11 | Away mode | Sam, 28 Dec 2026 | none yet |
-| F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | none yet |
+| F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | `packages/core/src/shopping/shopping-list.test.ts`, `packages/worker/api/plans.test.ts#what someone already has stays said when the plan is rebuilt`. Screens and Reminders: none yet |
 | F14 | Add a recipe from a page, photo or voice note, confirmed before saving | Sam, 28 Dec 2026 | none yet |
 | F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
-| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | none yet |
+| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | `packages/core/src/people/people.test.ts`, `packages/core/src/people/needs.test.ts`, `packages/worker/api/household.test.ts`. Screens: none yet |
 | F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
 | F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | none yet |
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
