@@ -1,4 +1,4 @@
-/** A short name for a new thing, made from what it is called: "Main oven" is `main-oven`. */
+/** A short name for a new thing, made from what it is called: "Book club" is `book-club`. */
 export function newId(name: string, taken: readonly string[]): string {
   const plain = name
     .normalize('NFD')

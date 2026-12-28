@@ -10,7 +10,7 @@ import { ROUTES, withQuery } from '../routes.ts';
 import { useServices, useStore } from '../services.ts';
 import { dishesChosen, draftOf, newDraft, type MealDraft } from './meal-draft.ts';
 import { saveMeal } from './save-meal.ts';
-import { countNamed, type Counted } from './who-is-coming.ts';
+import { countNamed, onlyListed, type Counted } from './who-is-coming.ts';
 
 export interface MenuData {
   menu: Menu;
@@ -66,7 +66,8 @@ function useOpened(menuId: string, planId: string | undefined, signedIn: boolean
 function openMenu({ saved, ...data }: Opened, edited: MealDraft | null): OpenMenu {
   const { menu, catalogue, household } = data;
   const now = Date.now();
-  const draft = edited ?? (saved ? draftOf(saved, menu, now) : newDraft(menu, now));
+  const made = edited ?? (saved ? draftOf(saved, menu, now) : newDraft(menu, now));
+  const draft = household ? onlyListed(made, household) : made;
   const counted = household && countNamed({ menu, draft, recipes: catalogue.recipes, household });
   return { ...data, draft, counted, canPlan: dishesChosen(menu, draft) > 0 };
 }

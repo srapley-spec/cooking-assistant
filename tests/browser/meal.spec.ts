@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { inventStore, PLAN } from './invented-store.ts';
+import { CONFLICT, inventStore, PLAN } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -36,7 +36,7 @@ test('naming who is coming counts how everyone likes things', async ({ page }) =
   await page.getByRole('button', { name: 'One more person' }).click();
   await expect(page.getByText('6 people eating.')).toBeVisible();
   await expect(page.getByText(/how cooked: Crunchy \d, Soft \d/)).toBeVisible();
-  await expect(page.getByText(/has no preference recorded/)).toBeVisible();
+  await expect(page.getByText(/with no preference recorded/)).toBeVisible();
   await expectSoundScreen(page);
   await page.getByRole('button', { name: 'Next: adjust this meal' }).click();
   await expect(page).toHaveURL(`/adjust/?plan=${PLAN}`);
@@ -87,4 +87,28 @@ test('a tick that was not saved goes back, and says so', async ({ page }) => {
   await page.getByRole('checkbox', { name: '4.5 leeks' }).click();
   await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
+});
+
+test('shopping can be skipped, and any step opened from any other', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
+  await expect(steps.getByRole('link')).toHaveCount(5);
+  await steps.getByRole('link', { name: 'Shop' }).click();
+  await expect(page).toHaveURL(`/shop/?id=${PLAN}`);
+  await steps.getByRole('link', { name: 'Plan' }).click();
+  await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
+  await expect(page).toHaveURL('/cook/');
+  expect(home.changes.at(-1)).toBe('POST /cooks');
+});
+
+test('a second cook cannot be started over the first, and it says why', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
+  home.refuseWith = CONFLICT;
+  await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
+  await expect(page.getByText('Something is already being cooked.')).toBeVisible();
 });

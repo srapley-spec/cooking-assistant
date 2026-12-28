@@ -1,0 +1,4 @@
+/* Always present, so that what appears in it is announced, but taking no room while empty. */
+.notice:empty {
+  position: absolute;
+}
