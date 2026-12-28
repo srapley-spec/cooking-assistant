@@ -133,3 +133,23 @@ export const inventMeal = (): CookState => ({
     { id: 'change-1', stepId: 'example-meal/9', text: 'Steam the example carrots', at: at(NOW) },
   ],
 });
+
+const LARGE = { steps: 40, probes: [1, 2, 3, 4], minutes: 180 };
+
+/** The largest cook the screens must stay quick with (docs/test-plan.md, N8). */
+export function inventLargeMeal(): { cook: CookState; curves: ProbeCurve[] } {
+  const steps = Array.from({ length: LARGE.steps }, (_, index) =>
+    step([`Large example step ${index}`, NOW + index, NOW + index + 5], FINISHED + index),
+  );
+  const curves = LARGE.probes.map((number) => ({
+    number,
+    label: `Example joint ${number}`,
+    target: 60,
+    readings: Array.from({ length: LARGE.minutes * 6 }, (_, index) => ({
+      at: at(NOW - LARGE.minutes + index / 6),
+      value: 8 + index / 30 + number,
+    })),
+  }));
+  const probes = LARGE.probes.map((number) => probe(number, 44 + number, 60, NOW + 30));
+  return { cook: { ...inventMeal(), steps, probes }, curves };
+}
