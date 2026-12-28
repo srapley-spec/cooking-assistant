@@ -28,7 +28,6 @@ export const inventCook = (): CookState => ({
   courses: [{ name: 'Main', serveAt: '2027-01-03T15:50:00+00:00' }],
   shiftMinutes: 0,
   unconfirmed: [],
-  rules: { overdueAfterMinutes: 2 },
   steps: [
     step('turn', {
       text: 'Turn the example vegetables',
@@ -59,6 +58,7 @@ export const inventCook = (): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
+  rules: { overdueAfterMinutes: 2 },
 });
 
 export interface InventedWorker {

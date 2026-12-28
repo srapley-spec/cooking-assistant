@@ -1,11 +1,11 @@
-import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { ExactRecord } from '../../components/exact-record.tsx';
 import { Section } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { SureButton } from '../../components/sure-button.tsx';
 import { Switch } from '../../components/switch.tsx';
-import { Caption, SectionTitle } from '../../components/text.tsx';
+import { SectionTitle } from '../../components/text.tsx';
 import type { DebriefView } from '../../debrief/debrief-view.ts';
 import type { DebriefKnown } from '../../debrief/use-debrief-page.ts';
 import { usePublish, type Publish as PublishPage } from '../../debrief/use-publish.ts';
@@ -17,7 +17,7 @@ function WhatIsPublic({ page, photos }: { page: PublishPage; photos: DebriefView
         Times, temperatures and how many people ate are always published. Names of guests never are.
         The rest is private unless you switch it on.
       </p>
-      <Switch label="What you both said" on={page.feedback} onChange={page.setFeedback} />
+      <Switch label="What people said" on={page.feedback} onChange={page.setFeedback} />
       <Switch label="Notes from the cook" on={page.notes} onChange={page.setNotes} />
       {photos.map(({ id, of }) => (
         <Switch
@@ -45,10 +45,15 @@ function NotPublished({ known, onPublished }: PublishProps) {
     <>
       <WhatIsPublic page={page} photos={known.view.photos} />
       <Notice>{page.problem}</Notice>
-      <Button kind="primary" disabled={page.saving} onPress={page.publish}>
+      <SureButton
+        warning="Once published, a record stays in the public history even if it is removed."
+        yes="Publish it"
+        no="Keep it private"
+        onSure={page.publish}
+        disabled={page.saving}
+      >
         Publish this cook
-      </Button>
-      <Caption>Once published, a record stays in the public history even if it is removed.</Caption>
+      </SureButton>
     </>
   );
 }

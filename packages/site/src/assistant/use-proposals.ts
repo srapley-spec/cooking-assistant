@@ -58,6 +58,6 @@ export function useProposals({ plan, cook }: ProposalsAbout, onAccepted?: () => 
 
 /** The contract writes nothing as an empty string; the card needs to know there was nothing. */
 export const toProposalView = (proposal: Proposal): ProposalView => {
-  const { id, title, before, after, reason, status, example = false } = proposal;
-  return { id, title, before: before || null, after: after || null, reason, status, example };
+  const { id, title, before, after, reason, from, status, example = false } = proposal;
+  return { id, title, before: before || null, after: after || null, reason, from, status, example };
 };

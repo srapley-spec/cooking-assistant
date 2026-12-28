@@ -19,6 +19,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | What every screen looks like and says | `prototype/` |
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
+| The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |

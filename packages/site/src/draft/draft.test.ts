@@ -1,0 +1,98 @@
+import type { Draft, DraftContent, Recipe } from '@cooking-assistant/core';
+import { expect, test } from 'vitest';
+import { toDraftSource, toDraftView } from './draft-view.ts';
+import { addIngredient, applyTyped, idFrom, removeIngredient } from './edit-draft.ts';
+
+const recipe: Recipe = {
+  v: 1,
+  id: 'example-soup',
+  name: 'Example soup',
+  source: { title: 'Invented for tests' },
+  serves: 4,
+  ingredients: [
+    { id: 'leeks', item: 'leeks', quantity: 3 },
+    { id: 'stock', item: 'stock', quantity: 800, unit: 'ml' },
+  ],
+  steps: [
+    { id: 'chop', text: 'Slice.', kind: 'action', uses: ['leeks'] },
+    { id: 'simmer', text: 'Simmer.', kind: 'fixed', minutes: 20, uses: ['leeks', 'stock'] },
+  ],
+};
+const content: DraftContent = {
+  recipe,
+  parts: [{ ...structuredClone(recipe), id: 'part', name: 'Part' }],
+};
+
+test('typed words, numbers and lines go where they belong, and the draft is left alone', () => {
+  const { content: edited, problems } = applyTyped(content, {
+    'recipe/name': { kind: 'words', text: ' Leek soup ' },
+    'recipe/ingredients/leeks/quantity': { kind: 'number', text: '1,5' },
+    'recipe/steps/simmer/detail': { kind: 'lines', text: 'Cover it.\n\nWait.' },
+  });
+  expect(problems).toEqual({});
+  expect(edited.recipe.name).toBe('Leek soup');
+  expect(edited.recipe.ingredients[0]?.quantity).toBe(1.5);
+  expect(edited.recipe.steps[1]?.detail).toEqual(['Cover it.', 'Wait.']);
+  expect(content.recipe.name).toBe('Example soup');
+});
+
+test('a number that is not one is reported and the old value kept', () => {
+  const path = 'recipe/ingredients/leeks/quantity';
+  const { content: edited, problems } = applyTyped(content, {
+    [path]: { kind: 'number', text: 'lots' },
+  });
+  expect(Object.keys(problems)).toEqual([path]);
+  expect(edited).toEqual(content);
+});
+
+test('an emptied field is taken away', () => {
+  const { content: edited } = applyTyped(content, {
+    'recipe/ingredients/leeks/quantity': { kind: 'number', text: '' },
+  });
+  expect(edited.recipe.ingredients[0]).toEqual({ id: 'leeks', item: 'leeks' });
+});
+
+test('ids made from names are plain and never repeat', () => {
+  expect(idFrom('Crème fraîche', [])).toBe('creme-fraiche');
+  expect(idFrom('Salt', ['salt'])).toBe('salt-2');
+  expect(idFrom('Salt', ['salt', 'salt-2'])).toBe('salt-3');
+  expect(idFrom('塩', [])).toBe('ingredient');
+});
+
+test('an ingredient is added to the recipe or part it was typed under', () => {
+  const edited = addIngredient(content, 'parts/0', 'Sea salt');
+  expect(edited.parts[0]?.ingredients.at(-1)).toEqual({ id: 'sea-salt', item: 'Sea salt' });
+  expect(edited.recipe).toEqual(recipe);
+});
+
+test('removing an ingredient removes it from the steps that use it', () => {
+  const { recipe: edited } = removeIngredient(content, 'recipe', 'leeks');
+  expect(edited.ingredients.map(({ id }) => id)).toEqual(['stock']);
+  expect(edited.steps.map(({ uses }) => uses)).toEqual([[], ['stock']]);
+});
+
+test('a flag lands on its line whether it uses an id or a position, else at the top', () => {
+  const view = toDraftView(
+    content,
+    [{ path: 'steps/chop', text: 'By id' }],
+    [
+      { path: 'recipe/steps/1/minutes', message: 'by position' },
+      { path: 'parts/0/ingredients/0', message: 'in a part' },
+      { path: 'recipe/serves', message: 'about the recipe' },
+      { path: 'nowhere', message: 'lost' },
+    ],
+  );
+  const [main, part] = view.recipes;
+  expect(main?.steps.map(({ notes }) => notes)).toEqual([['By id'], ['By position']]);
+  expect(part?.ingredients[0]?.notes).toEqual(['In a part']);
+  expect(main?.about.notes).toContain('About the recipe');
+  // Nothing sent to be checked may disappear.
+  expect([...(main?.about.notes ?? []), ...view.general]).toContain('Lost');
+});
+
+test('only a web address is offered as a link, and an example says it is one', () => {
+  const draft = { source: { link: 'javascript:alert(1)' }, example: true } as Draft;
+  const source = toDraftSource(draft);
+  expect(source.link).toBeUndefined();
+  expect(source.notes[0]).toContain('This is an example');
+});

@@ -43,6 +43,7 @@ const proposal = (over: Partial<ProposalView>): ProposalView => ({
   reason: 'It rose while resting.',
   status: 'waiting',
   example: false,
+  from: 'app',
   ...over,
 });
 

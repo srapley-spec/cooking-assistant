@@ -46,7 +46,8 @@ export function Gaps({ cook, gaps, by }: GapsProps) {
         <p>Nothing is missing from this record.</p>
       ) : (
         <Caption>
-          Details nobody noted on the day. Say who you are above, then answer any you can.
+          Details nobody noted on the day. Say who you are under Quick things, then answer any you
+          can.
         </Caption>
       )}
       <Notice>{page.problem}</Notice>

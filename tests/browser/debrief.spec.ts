@@ -97,6 +97,8 @@ test('publishing leaves out everything that was not switched on', async ({ page 
     body: { ...rest, cook: { ...cook, published: true } },
   });
   await page.getByRole('button', { name: 'Publish this cook' }).click();
+  expect(worker.sentTo('POST', PUBLISH)).toEqual([]);
+  await page.getByRole('button', { name: 'Publish it' }).click();
   await expect(page.getByText('This cook has been published.')).toBeVisible();
   expect(worker.sentTo('POST', PUBLISH)).toEqual([
     { notes: false, feedback: false, photos: ['photo-1'] },

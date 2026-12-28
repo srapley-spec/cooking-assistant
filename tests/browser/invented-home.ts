@@ -22,13 +22,17 @@ const ANSWERS: Record<string, object> = {
   '/hearts': recorded('hearts-list'),
 };
 
+/** Read from the build, because fetching it through the page can outlive a test that has ended. */
+const builtCatalogue = (): object => {
+  const file = new URL('../../packages/site/dist/data/catalogue.json', import.meta.url);
+  return JSON.parse(readFileSync(file, 'utf8')) as object;
+};
+
 /** The lists a recipe is filed under, which the site is otherwise built without. */
 export const inventCategories = (page: Page): Promise<unknown> =>
-  page.route('**/data/catalogue.json', async (route) => {
-    const response = await route.fetch();
-    const catalogue = (await response.json()) as object;
-    await route.fulfill({ json: { ...catalogue, categories } });
-  });
+  page.route('**/data/catalogue.json', (route) =>
+    route.fulfill({ json: { ...builtCatalogue(), categories } }),
+  );
 
 export interface InventedHousehold {
   cooking: boolean;
