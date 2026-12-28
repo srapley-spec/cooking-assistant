@@ -1,6 +1,6 @@
 import type { Household, Menu, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
-import { peopleList } from '../api/household.ts';
+import { peopleList } from '../api/private-lists.ts';
 import { getPlan } from '../api/plans.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { ApiFailure } from '../api/client.ts';

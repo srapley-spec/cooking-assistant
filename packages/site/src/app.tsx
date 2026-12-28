@@ -1,5 +1,4 @@
 import { useEffect } from 'preact/hooks';
-import site from '../site.config.json';
 import { useNowPage } from './cook/use-now-page.ts';
 import { ROUTES, type RouteName } from './routes.ts';
 import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
@@ -7,6 +6,8 @@ import { usePeoplePage } from './household/use-people-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { queryValue } from './query.ts';
+import { useHomePage } from './home/use-home-page.ts';
+import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
@@ -14,6 +15,7 @@ import { Now } from './screens/now/now.tsx';
 import { PeopleScreen } from './screens/people/people.tsx';
 import { PlanScreen } from './screens/plan/plan.tsx';
 import { ShopScreen } from './screens/shop/shop.tsx';
+import { Recipes } from './screens/recipes/recipes.tsx';
 import { SignIn } from './screens/sign-in/sign-in.tsx';
 import { useReminders } from './shop/use-reminders.ts';
 import { useShopPage } from './shop/use-shop-page.ts';
@@ -31,6 +33,8 @@ function MenuRoute() {
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
+const NowScreen = signedIn(() => <Now page={useNowPage()} />);
+
 /** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
 function SignInRoute() {
   const token = useStore(useServices().session.token);
@@ -40,12 +44,13 @@ function SignInRoute() {
   return <SignInScreen />;
 }
 
-const HomeScreen = () => <Home siteName={site.name} />;
+const HomeScreen = () => <Home page={useHomePage()} />;
+const RecipesScreen = () => <Recipes page={useRecipesPage()} />;
 
 export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   home: HomeScreen,
-  recipes: HomeScreen,
-  now: signedIn(() => <Now page={useNowPage()} />),
+  recipes: RecipesScreen,
+  now: NowScreen,
   signIn: SignInRoute,
   menu: MenuRoute,
   plan: signedIn(() => <PlanScreen page={usePlanPage(queryValue('id') ?? '')} />),
@@ -57,4 +62,8 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   // Each is replaced by its screen as it is built.
   adjust: HomeScreen,
   cook: HomeScreen,
+  add: HomeScreen,
+  drafts: HomeScreen,
+  proposals: HomeScreen,
+  debrief: HomeScreen,
 };

@@ -31,10 +31,13 @@ interface DataFile {
   json: unknown;
 }
 
-const parse = (folder: string, path: string): DataFile => ({
-  path,
-  json: JSON.parse(readFileSync(join(folder, path), 'utf8')) as unknown,
-});
+function parse(folder: string, path: string): DataFile {
+  try {
+    return { path, json: JSON.parse(readFileSync(join(folder, path), 'utf8')) as unknown };
+  } catch (cause) {
+    throw new Error(`${path} in ${folder} cannot be read as JSON`, { cause });
+  }
+}
 
 const filesIn = (folder: string, name: string): DataFile[] =>
   existsSync(join(folder, name))

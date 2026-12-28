@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { inventHome, PLAN } from './invented-home.ts';
+import { inventStore, PLAN } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -12,7 +12,7 @@ test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows on
 test('a menu can be read without signing in, and planning asks for it without losing a thing', async ({
   page,
 }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto(MENU);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example lunch');
   await page.getByRole('switch', { name: 'Example soup' }).click();
@@ -27,7 +27,7 @@ test('a menu can be read without signing in, and planning asks for it without lo
 });
 
 test('naming who is coming counts how everyone likes things', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto(`${MENU}&plan=${PLAN}`);
   await page.getByRole('button', { name: 'Next: adjust this meal' }).click();
   await signIn(page);
@@ -45,7 +45,7 @@ test('naming who is coming counts how everyone likes things', async ({ page }) =
 });
 
 test('the plan shows every step, what to check, and a step’s details', async ({ page }) => {
-  await inventHome(page);
+  await inventStore(page);
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
@@ -58,7 +58,7 @@ test('the plan shows every step, what to check, and a step’s details', async (
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   await page.getByRole('button', { name: /15 minutes later/ }).click();
@@ -67,7 +67,7 @@ test('running late moves when the meal is eaten', async ({ page }) => {
 });
 
 test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto(`/shop/?id=${PLAN}`);
   await signIn(page);
   await page.getByRole('checkbox', { name: '4.5 leeks' }).uncheck();
@@ -79,7 +79,7 @@ test('what is in the house is unticked, and the rest can be copied', async ({ pa
 });
 
 test('a tick that was not saved goes back, and says so', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto(`/shop/?id=${PLAN}`);
   await signIn(page);
   await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();

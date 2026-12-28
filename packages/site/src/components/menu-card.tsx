@@ -2,7 +2,7 @@ import { Button, LinkButton } from './button.tsx';
 import { Card } from './card.tsx';
 import './menu-card.css';
 import { LinkRow, Rows, type LinkRowProps } from './rows.tsx';
-import { Caption, CardTitle, Label } from './text.tsx';
+import { Caption, Label, SectionTitle } from './text.tsx';
 
 export interface CourseRows {
   id: string;
@@ -49,7 +49,7 @@ export function MenuCard({ label, name, detail, href, courses }: MenuCardProps) 
   return (
     <Card>
       <Label>{label}</Label>
-      <CardTitle>{name}</CardTitle>
+      <SectionTitle>{name}</SectionTitle>
       {detail && <Caption>{detail}</Caption>}
       {href && (
         <LinkButton kind="primary" href={href} label={`Open the menu: ${name}`}>

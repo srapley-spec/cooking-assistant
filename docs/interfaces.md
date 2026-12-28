@@ -42,12 +42,17 @@ Rules for every contract here (development rule 11.6):
 | `findClashes(steps, kitchen, options?)` | steps, kitchen; `options` is `{ cooks, now }` | `clashes[]`, each `{ kind, severity, stepIds, equipment?, minutes?, message }`. `severity` is `clash` or `warning`; `message` is ready to show. Kinds are listed in `docs/timeline.md` |
 | `shift(steps, minutes, options?)` | steps; `options` is `{ fromStepId, marks }` | new steps. Every step starting at or after `fromStepId` moves, with when it is due. A marked step never moves. A hold under way lasts until what follows it. Call `findClashes` on the result |
 | `startsAlone(step, steps)` | a step and all of them | whether a timer starts with nothing before it to announce it, so its own `text` has to be announced |
-| `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }` or `null` when the rate is not positive. Method: to be chosen from the recorded curves when built (`docs/timeline.md`); a straight line is known to be wrong early in a roast; state it in the docs and test it against the Christmas 2026 curves |
-| `scheduleDrift(forecast, step)` | | minutes ahead or behind |
+| `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }`, with `confidence` `low` or `high`, or `null` with too few readings, too early in the climb, or not climbing. Method and evidence: `docs/forecast.md` |
+| `scheduleDrift(forecast, step)` | a forecast and the timeline step it is for | minutes behind, or negative when ahead |
+| `endStepAt(steps, kitchen, { stepId, at, marks })` | steps, and when one of them really ended or is forecast to end | new steps, re-timed around it. A marked step never moves. Holds give up spare time first, and nothing is moved to hide a problem: call `findClashes` on the result |
 | `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
+| `countComing(plan, { recipes, household, coming })` | plan, map, and the private lists | `{ plan, undecided[] }`: the plan with `headCount` and every split choice counted from who is coming. `undecided` is `{ recipeId, choiceId, headCount, reason }`, for people counted under the first option because they have no preference or theirs disagree. Someone's own preference counts before their group's, and one about a recipe before one about a kind. `countMissing` takes the same and fills only what the plan leaves open |
+| `brokenNeeds({ plan, recipes, household, coming? })` | the same | `[{ needId, who, recipeId, kind, term, message }]`, for every recipe of the meal as adapted, parts included. `kind` is `contains`, `mentions` (an ingredient names it), `unsuitable` (a diet the recipe does not list) or `not-recorded` (the recipe does not say, so it cannot be called safe). Without `coming`, everyone's needs count. `message` names the person: never send it to a model or put it in a public record |
+| `validateHousehold`, `validateComing`, `comingProblems(coming, household)` | any | what is wrong with the private lists, as above |
 | `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
 | `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
-| `holdSafety(readings, rule)` | | whether food held warm has dropped below the hot-holding line, with the reason |
+| `holdSafety(readings, rule)` | readings, and `hotHolding` from `config/food-safety.json` | `{ state, since?, message? }`, with `state` `hot`, `dropped` or `never-hot`, or `null` with no readings |
+| `losesSafety(before, after)` | a recipe, and the same recipe changed by an adaptation or a proposal | `errors[]`: each temperature check the change removes, lowers or goes round |
 | `usedIn(library)` | `{ recipes, menus }`, each by id | by recipe id, `{ menus[], recipes[] }`: the ids of what uses it |
 | `browse(library, filter?)` | library; `filter` is `{ text, typeOfMeal, timeOfYear }` | `{ menus, looseDishes, dishes, parts }`. Text matches names and ingredients, parts' included, ignoring case and accents, every word needed. A menu that matches keeps all its dishes; otherwise only those that match |
 | `upNext({ plans, library, categories, today, hearts })` | `today` is a date; `hearts` are `{ by, target: { level, id } }` | `{ planned, ideas }`: planned meals soonest first, none past; then menus and dishes for the time of year, most hearts first. A dish on a suggested menu is not suggested again |
@@ -61,13 +66,16 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 ### Signing in (Proposed; independent review required)
 
 - Reads of public data (recipes, menus, finished cook records) need nothing and are served by the static site, not the Worker.
-- **A device signs in once.** `POST /devices` with `{ code, name }` where `code` is the household code and `name` is what the person calls the device ("Kitchen iPad"). The Worker answers `{ v, id, token, people }`, where `people` is the names to offer when asking who uses the device. The token is 32 random bytes, shown once, stored by the Worker only as a hash. The site keeps it in `localStorage`. Every other request sends `Authorization: Bearer <token>`.
+- **A device signs in once.** `POST /devices` with `{ code, name }` where `code` is the household code and `name` is what the person calls the device ("Kitchen iPad"). The Worker answers `{ id, token, people }`: `people` are the names to offer in the next step, and `token` is 32 random bytes, shown once, stored by the Worker only as a hash. The site keeps it in `localStorage`. Every other request sends `Authorization: Bearer <token>`.
 - Phones, iPads and the HomeView all sign in this way. T1 checks that the HomeView keeps the token between visits; if it does not, the fallback is a pairing step approved from a phone.
 - The household code is at least 20 random characters, made by Sam, not chosen. Wrong codes: five attempts per address per 15 minutes, and 20 in total per hour from anywhere, then `429 rate-limited`. Comparison is constant-time.
-- **Who is using it.** At sign-in the person also picks who mainly uses the device (`person`), sent with `PUT /devices/me` and `{ person }`, which fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
+- **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **Who is using it.** After sign-in the person picks who mainly uses the device and the site sends `PUT /devices/me` `{ person }`. Until then the device counts as `shared`. The person fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
-- **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address. The Worker closes the socket with `4401` when the ticket is not valid (the site asks for a new one) and `4403` when the device has been revoked (the site signs it out), and `4410` when the cook has ended.
+- **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
+- **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`.
+- **`401` means one thing**: the token is missing, wrong or revoked. The exception is `POST /devices`, where it means a wrong code.
 - **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
 - The household code is never stored on a device and never sent after sign-in.
 
@@ -104,6 +112,10 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
+The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+
+Every request that changes a cook answers with the full state. Step ids contain `/`, so encode them in an address. Only one cook can be active: starting a second answers `409`. A finished cook can be read but not changed.
+
 Each course has its own serve time (`docs/timeline.md`). Anything changed by the voice assistant carries `"changedBy": "assistant"` until a person confirms or undoes it.
 
 ### Other endpoints
@@ -111,7 +123,8 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | Method and path | Body | Result |
 |---|---|---|
 | `POST /cooks` | `{ plan, mode }` | `{ id }` |
-| `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by }` | state |
+| `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by?, at? }` | state. `at` is for a mark made without signal and sent later; it is refused if it is in the future or before the cook. Marking a step again keeps the first time |
+| `GET /cooks/:id/curves` | | `{ curves: [{ number, label, target, readings: [{ at, value }] }] }`, about one point a minute |
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
 | `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
 | `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
@@ -124,10 +137,18 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /drafts/:id/reject` | | 204 |
 | `GET /proposals` | | `[{ id, target, before, after, reason, from }]` |
 | `POST /proposals/:id/accept` or `/reject` | | 204 |
-| `GET`, `PUT /private/kitchen` | kitchen list | |
-| `GET`, `PUT /private/people` | people, groups, preferences, needs | |
-| `POST /plans`, `GET /plans`, `GET`, `PUT`, `DELETE /plans/:id` | a plan | Stored privately by the Worker, never committed (D47). `422 invalid` with errors |
-| `GET /plans/:id/timeline` | | the timeline and clashes, from the core library |
+| `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
+| `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
+| `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
+| `GET /plans` | | `{ plans: [{ revision, plan, coming }] }`, soonest first |
+| `POST /plans` | `{ plan }`, with no id | 201 `{ revision, plan, coming }`. The Worker gives the id |
+| `GET /plans/:id` | | `{ revision, plan, coming }`; `coming` is `null` when only a head count was given |
+| `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
+| `DELETE /plans/:id` | | 204 |
+| `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
+| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen }`. `kitchen` says which list was used, `home` or `generic` |
+| `GET /plans/:id/shopping` | | `{ lines }`, each a line of `shoppingList` with `have` |
+| `PUT /plans/:id/shopping/:lineId` | `{ have }` | 204. One line at a time, so two people ticking at once both count |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 after validation and commit. An edit by hand is a person's own change and needs no proposal |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
@@ -136,17 +157,36 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/confirm/:changeId`, `/undo/:changeId` | | state; for changes made by the voice assistant |
 | `GET /cooks/active` | | `{ id }` or 204 |
 | `POST`, `GET`, `DELETE /devices` | see signing in | |
+| `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
+| `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204 |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
 | `POST /hearts` | `{ target, by, on }` | 204 |
 | `POST /photos` | resized image, `{ target }` | 201; rejects anything over the size limit |
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
-| `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the next alerts in time order, for the frame |
+| `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
 `job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+### Private documents
+
+Plans, who is coming, the household and the kitchen list are held by the Worker's database and never committed (D40, D47). The response types are in `packages/core/src/api/private.ts`.
+
+- **Revisions.** Each has a `revision` that goes up by one with each save. A save names the revision it started from; if someone saved first, the answer is `409 conflict` and nothing is overwritten.
+- **Every save is checked.** What is wrong comes back in `error.details`, as `[{ path, message }]`. A plan is worked through with its recipes first, so one that names a missing recipe, or lowers a safe temperature, is never stored. Without the recipes the answer is `503 unavailable`.
+- **A plan never holds a name.** Who is coming is kept beside it, by id.
+- **A recipe can change after a plan is saved.** If the plan then no longer works, its timeline and shopping list answer `422` with the reason; the plan itself can still be read and changed.
 
 ## 3. I3: MCP server for the voice assistant
 
 Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are (this page shares the attempt limits of `POST /devices`, counted together), and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
+
+**Built so far** (Claude, 28 Dec 2026): the sign-in, `get_cook_state` and `start_timer`. The rest of the table is build item 19.
+
+- The library is Cloudflare's OAuth provider for Workers. It follows the MCP authorisation rules of 28 July 2026, stores tokens only as hashes, and accepts a token only for this connector.
+- An assistant identifies itself by a page on its own domain (a client ID metadata document). Claude's and ChatGPT's documentation both say they support this (checked 28 Dec 2026, not tried). Open registration is off, so a stranger cannot write to the store.
+- The person ticks nothing: the one permission is `cook`. The page shows which domain is asking and where access goes.
+- A voice token opens no `/api/v1` endpoint, and a device token does not open `/mcp`.
+- The connector works only when `PUBLIC_ORIGIN` (a setting, not a secret) holds the app's own address.
 
 | Tool | Arguments | Returns |
 |---|---|---|
@@ -182,7 +222,8 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
 - Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
-- No reading for 2 minutes sets `degraded: true` and the cook behaves as away.
+- More than 12 requests in a minute get `429`. A reading more than a minute in the future is dropped. A source or kind the Worker does not know is ignored.
+- No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
 The automation itself lives in the Home Assistant repositories and is built there under their rules.
 
@@ -192,6 +233,8 @@ The automation itself lives in the Home Assistant repositories and is built ther
 2. The Worker sends `POST` with an empty body to a Home Assistant Cloud webhook address held as a Worker secret. This request carries no content.
 3. The Home Assistant automation calls `GET /api/v1/speak/next` with the ingest secret. The Worker answers `{ "v": 1, "id": "a-12", "text": "Take the rare joint out of the small oven" }`, or `204` if there is nothing. It gives the same answer until step 4 arrives or 60 seconds pass, so a lost reply is not a lost alert.
 4. Home Assistant says it on the kitchen speaker with its announce feature, then calls `POST /api/v1/speak/a-12/spoken`. The automation never needs to know which cook it is.
+
+An announcement can be fetched for 60 seconds from when it was first needed. One missed by then is dropped, never said late. A nudge the house does not accept is tried again every 5 seconds within that time.
 
 The nudge is the same empty request whether a cook is starting, ending or has something to say; Home Assistant asks the Worker which. Which voice Home Assistant uses is chosen in its automation, not here.
 
@@ -226,6 +269,9 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 
 - **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
+- A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
+- An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
+- An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).
 - Notifications are marked time-sensitive. Unverified until T3: delivery delay on a locked phone.

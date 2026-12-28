@@ -1,48 +1,42 @@
-/** The two private lists: the people, and what the kitchen has. */
-import type {
-  Household,
-  Kitchen,
-  Revision,
-  SavedHousehold,
-  SavedKitchen,
-} from '@cooking-assistant/core';
+/** What Home needs to know about this household, gathered from several requests at once. */
+import type { Heart, Plan } from '@cooking-assistant/core';
+import { getDrafts, getHearts, getProposals } from './assistant.ts';
 import type { ApiClient } from './client.ts';
+import { getPlans } from './plans.ts';
 
-type Asker = Pick<ApiClient, 'ask'>;
-
-export interface Revised<T> {
-  revision: Revision;
-  value: T;
+export interface Household {
+  /** The cook under way. */
+  cook: string | null;
+  plans: Plan[];
+  draftsToCheck: number;
+  proposedChanges: number;
+  hearts: Heart[];
+  /** Something could not be fetched, so an empty list may not mean there is nothing. */
+  incomplete: boolean;
 }
 
-/** A list kept whole: read, changed, and saved against the version it was read at. */
-export interface PrivateList<T> {
-  read: (api: Asker) => Promise<Revised<T>>;
-  write: (api: Asker, change: Revised<T>) => Promise<Revised<T>>;
+export async function getHousehold(api: ApiClient): Promise<Household> {
+  let incomplete = false;
+  /** One request failing must not hide what the others found. */
+  const orElse = <T>(request: Promise<T>, missing: T): Promise<T> =>
+    request.catch(() => {
+      incomplete = true;
+      return missing;
+    });
+
+  const [cook, plans, drafts, proposals, hearts] = await Promise.all([
+    orElse(api.activeCook(), null),
+    orElse(getPlans(api), []),
+    orElse(getDrafts(api), []),
+    orElse(getProposals(api), []),
+    orElse(getHearts(api), []),
+  ]);
+  return {
+    cook,
+    plans: plans.map(({ plan }) => plan),
+    draftsToCheck: drafts.length,
+    proposedChanges: proposals.filter(({ status }) => status === 'waiting').length,
+    hearts,
+    incomplete,
+  };
 }
-
-const PEOPLE = '/private/people';
-const KITCHEN = '/private/kitchen';
-const NO_PEOPLE: Household = { v: 1, people: [], groups: [], preferences: [], needs: [] };
-const NO_KITCHEN: Kitchen = { v: 1, probes: 0, equipment: [] };
-
-const household = ({ revision, household }: SavedHousehold): Revised<Household> => ({
-  revision,
-  value: household ?? NO_PEOPLE,
-});
-const kitchen = ({ revision, kitchen }: SavedKitchen): Revised<Kitchen> => ({
-  revision,
-  value: kitchen ?? NO_KITCHEN,
-});
-
-export const peopleList: PrivateList<Household> = {
-  read: async (api) => household(await api.ask('GET', PEOPLE)),
-  write: async (api, { revision, value }) =>
-    household(await api.ask('PUT', PEOPLE, { revision, household: value })),
-};
-
-export const kitchenList: PrivateList<Kitchen> = {
-  read: async (api) => kitchen(await api.ask('GET', KITCHEN)),
-  write: async (api, { revision, value }) =>
-    kitchen(await api.ask('PUT', KITCHEN, { revision, kitchen: value })),
-};

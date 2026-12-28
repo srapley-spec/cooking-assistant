@@ -58,6 +58,7 @@ export const inventCook = (): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
+  rules: { overdueAfterMinutes: 2 },
 });
 
 export interface InventedWorker {

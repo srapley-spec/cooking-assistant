@@ -40,6 +40,26 @@
           }
         }
       }
+    },
+    "hotHolding": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The lowest core temperature for food being kept hot to serve later.",
+      "required": [
+        "minimum",
+        "source"
+      ],
+      "properties": {
+        "minimum": {
+          "type": "number",
+          "description": "Degrees C."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the figure comes from."
+        }
+      }
     }
   }
 }

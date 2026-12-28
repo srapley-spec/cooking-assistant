@@ -8,6 +8,7 @@ import {
   type Recipe,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
 import type { Library } from './library.ts';
 import { privacyProblems } from './privacy.ts';
 import { asFile, type Change } from './save.ts';
@@ -24,10 +25,6 @@ function requireState(kind: string, known: object, id: string, saving: Saving) {
   if (saving === 'existing' && !has(known, id)) {
     throw new ApiError('not-found', `There is no such ${kind}.`);
   }
-}
-
-function refuse(kind: string, errors: Problem[]) {
-  if (errors.length > 0) throw new ApiError('invalid', `The ${kind} is not right yet.`, errors);
 }
 
 export interface NamedRecipe {
@@ -61,7 +58,7 @@ export function recipeChange(library: Library, sent: NamedRecipe[], saving: Savi
   if (new Set(ids).size < ids.length) {
     throw new ApiError('invalid', 'Two of these recipes have the same id.');
   }
-  refuse('recipe', recipeProblems(sent, library));
+  refuseProblems('The recipe is not right yet.', recipeProblems(sent, library));
   for (const id of ids) requireState('recipe', library.recipes, id, saving);
   const recipes = sent.map(({ recipe }) => recipe as Recipe);
   return {
@@ -71,7 +68,7 @@ export function recipeChange(library: Library, sent: NamedRecipe[], saving: Savi
 }
 
 export function menuChange(library: Library, sent: unknown, saving: Saving): Change {
-  refuse('menu', [
+  refuseProblems('The menu is not right yet.', [
     ...validateMenu(sent, { recipes: library.recipes }).errors,
     ...privacyProblems(sent),
   ]);

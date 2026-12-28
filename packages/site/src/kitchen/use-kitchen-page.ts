@@ -1,6 +1,6 @@
 import type { Kitchen } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
-import { kitchenList } from '../api/household.ts';
+import { kitchenList } from '../api/private-lists.ts';
 import { usePrivateList } from '../household/use-private-list.ts';
 import { both, useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';

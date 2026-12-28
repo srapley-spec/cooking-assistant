@@ -24,7 +24,7 @@ import { WhoIsComing } from './who-is-coming.tsx';
 const KITCHENS = [
   { id: 'home', label: 'Home' },
   { id: 'away', label: 'Somewhere else' },
-];
+] as const;
 
 function Dish({ dish, onChange }: { dish: DishRow; onChange: (included: boolean) => void }) {
   return (
@@ -88,7 +88,7 @@ function WhereAndWhen({ open, change }: MealProps) {
         label="Where are you cooking?"
         options={KITCHENS}
         selected={draft.kitchen}
-        onSelect={(id) => change({ ...draft, kitchen: id === 'home' ? 'home' : 'away' })}
+        onSelect={(kitchen) => change({ ...draft, kitchen })}
       />
       {draft.kitchen === 'away' && (
         <Caption>

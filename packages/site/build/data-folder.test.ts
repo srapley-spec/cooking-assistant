@@ -46,3 +46,8 @@ test.each([
   change(path, over);
   expect(() => readDataFolder(folder)).toThrow(path);
 });
+
+test('a file that is not JSON stops the build and names the file', () => {
+  writeFileSync(join(folder, 'recipes/example-soup.json'), '{');
+  expect(() => readDataFolder(folder)).toThrow('recipes/example-soup.json');
+});

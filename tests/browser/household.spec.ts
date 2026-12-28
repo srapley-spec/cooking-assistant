@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { CONFLICT, inventHome } from './invented-home.ts';
+import { CONFLICT, inventStore } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows only the cook.');
 
 test('a person can be added, with a need and how they like things', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto('/people/');
   await signIn(page);
   await expect(page.getByRole('link', { name: /^Robin/ })).toContainText('No celery');
@@ -27,7 +27,7 @@ test('a person can be added, with a need and how they like things', async ({ pag
 test('removing someone takes a second press, and takes what was said about them', async ({
   page,
 }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto('/people/?id=robin');
   await signIn(page);
   await page.getByRole('button', { name: 'Remove Robin' }).click();
@@ -39,7 +39,7 @@ test('removing someone takes a second press, and takes what was said about them'
 });
 
 test('when someone else saved first it says so and nothing typed is lost', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   await page.goto('/kitchen/');
   await signIn(page);
   await page.getByLabel('Something else you cook with').fill('Griddle');
@@ -50,7 +50,7 @@ test('when someone else saved first it says so and nothing typed is lost', async
 });
 
 test('equipment can be described, and what recipes ask for is offered', async ({ page }) => {
-  const home = await inventHome(page);
+  const home = await inventStore(page);
   home.kitchen = { v: 1, probes: 0, equipment: [{ id: 'main-oven', label: 'Main oven' }] };
   await page.goto('/kitchen/');
   await signIn(page);

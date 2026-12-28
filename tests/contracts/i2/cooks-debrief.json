@@ -15,6 +15,7 @@
           "name": "Example lunch",
           "date": "2027-01-03",
           "menu": "example-lunch",
+          "dishes": ["example-soup", "example-roast"],
           "finished": true,
           "published": false
         },

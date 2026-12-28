@@ -11,6 +11,10 @@ export const ROUTES = {
   cook: '/cook/',
   people: '/people/',
   kitchen: '/kitchen/',
+  add: '/add/',
+  drafts: '/drafts/',
+  proposals: '/proposals/',
+  debrief: '/debrief/',
 } as const;
 
 export type RouteName = keyof typeof ROUTES;

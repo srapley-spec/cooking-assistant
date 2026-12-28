@@ -1,6 +1,6 @@
 import type { Household, Proposal } from '@cooking-assistant/core';
 import { useCallback, useState } from 'preact/hooks';
-import { peopleList } from '../api/household.ts';
+import { peopleList } from '../api/private-lists.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeProposals } from '../assistant/words.ts';

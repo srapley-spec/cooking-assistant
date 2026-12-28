@@ -1,5 +1,5 @@
 import { useCallback } from 'preact/hooks';
-import type { PrivateList, Revised } from '../api/household.ts';
+import type { PrivateList, Revised } from '../api/private-lists.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';

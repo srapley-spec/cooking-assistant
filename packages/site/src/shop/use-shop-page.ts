@@ -6,6 +6,7 @@ import type { Catalogue } from '../catalogue/catalogue.ts';
 import { problemText } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
+import { nameOf } from '../meal/name-of.ts';
 import { mealSteps } from '../meal/meal-steps.ts';
 import type { MealStep } from '../components/meal-steps.tsx';
 import { useServices } from '../services.ts';
@@ -38,10 +39,9 @@ const withHave = (line: string, have: boolean) => (fetched: Fetched) => ({
 });
 
 function toReady({ saved: { plan }, lines, catalogue }: Fetched): ReadyShop {
-  const menu = catalogue.menus[plan.menu ?? ''];
   return {
     id: plan.id,
-    title: plan.name ?? menu?.name ?? 'This meal',
+    title: nameOf(plan, catalogue),
     view: toShopView(lines, plan, catalogue.recipes),
     steps: mealSteps({ current: 'shop', menu: plan.menu, plan: plan.id }),
   };

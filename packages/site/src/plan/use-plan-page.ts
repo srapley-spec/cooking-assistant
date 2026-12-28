@@ -1,9 +1,10 @@
 import type { Household, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
-import { peopleList } from '../api/household.ts';
+import { peopleList } from '../api/private-lists.ts';
 import { getPlan, getTimeline, savePlan } from '../api/plans.ts';
 import { useStartCook } from '../cook/use-start-cook.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
+import { nameOf } from '../meal/name-of.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { mealSteps } from '../meal/meal-steps.ts';
@@ -39,13 +40,12 @@ export interface PlanPage {
 
 function toReady({ saved, timeline, catalogue, household }: Fetched): ReadyPlan {
   const { plan } = saved;
-  const menu = catalogue.menus[plan.menu ?? ''];
   return {
     id: plan.id,
     steps: mealSteps({ current: 'plan', menu: plan.menu, plan: plan.id }),
     view: toPlanView({
       plan,
-      name: plan.name ?? menu?.name ?? 'This meal',
+      name: nameOf(plan, catalogue),
       ...timeline,
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,

@@ -42,12 +42,7 @@ function Needs({ who, page }: WhoProps) {
         disabled={page.saving}
         onRemove={(id) => void page.save((household) => removeNeed(household, id))}
       />
-      <Choices
-        label="Add a need"
-        options={NEED_IS}
-        selected={is}
-        onSelect={(id) => setIs(id === 'diet' ? 'diet' : 'avoid')}
-      />
+      <Choices label="Add a need" options={NEED_IS} selected={is} onSelect={setIs} />
       {NEED_IS.filter(({ id }) => id === is).map(({ id, ask }) => (
         <AddForm
           key={id}
