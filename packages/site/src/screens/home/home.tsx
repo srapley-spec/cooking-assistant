@@ -64,7 +64,7 @@ function Shelves({ view }: { view: HomeView }) {
 
 export function Home({ page }: { page: HomePage }) {
   return (
-    <Page title="What are we cooking?" current="home" wide>
+    <Page title="What are we cooking?" label={page.today} current="home" wide>
       <Form onSubmit={page.search}>
         <Field
           label="Search recipes"

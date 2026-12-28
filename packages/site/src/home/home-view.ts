@@ -35,7 +35,6 @@ export interface PrivateHome {
 }
 
 export interface HomeView {
-  day: string;
   private: PrivateHome | null;
   ideas: TileProps[];
   recent: TileProps[];
@@ -136,7 +135,6 @@ export function toHomeView(
     hearts: household?.hearts ?? [],
   });
   return {
-    day: formatDate(today),
     private: household && {
       notice: household.incomplete
         ? 'Some of this could not be fetched, so something may be missing.'

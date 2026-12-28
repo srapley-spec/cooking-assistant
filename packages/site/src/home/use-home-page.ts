@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'preact/hooks';
 import { getHousehold } from '../api/household.ts';
+import { formatDay } from '../format/time.ts';
 import { recipesPath } from '../library/filters.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices, useStore } from '../services.ts';
 import { toHomeView, type HomeView } from './home-view.ts';
 
 export interface HomePage {
+  today: string;
   view: Loaded<HomeView>;
   text: string;
   setText: (text: string) => void;
@@ -26,6 +28,7 @@ export function useHomePage(): HomePage {
   }, [api, loadCatalogue, signedIn]);
 
   return {
+    today: formatDay(Date.now()),
     view: useLoaded(load).state,
     text,
     setText,

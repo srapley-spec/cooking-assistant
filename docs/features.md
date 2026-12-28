@@ -7,7 +7,7 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | Id | Feature | Asked for | Proving tests |
 |---|---|---|---|
 | F1 | One recipe format for every source | Sam, 28 Dec 2026 | `packages/core/src/validate/recipe.test.ts` |
-| F2 | Menu, course, dish, part, with reuse | Sam, 28 Dec 2026 | `packages/core/src/timeline/order.test.ts#a part used by two dishes appears in both`, `packages/core/src/validate/documents.test.ts#a menu lists dishes that exist`. Screens: none yet |
+| F2 | Menu, course, dish, part, with reuse | Sam, 28 Dec 2026 | `packages/core/src/timeline/order.test.ts#a part used by two dishes appears in both`, `packages/core/src/validate/documents.test.ts#a menu lists dishes that exist`, `tests/browser/recipes.spec.ts#a menu holds its courses, and they hold their dishes` |
 | F3 | One merged timeline worked back from the eat-at time, with per-meal adaptations | Sam, 28 Dec 2026 | `packages/core/src/timeline/build.test.ts`, `packages/core/src/timeline/order.test.ts`. Screens: none yet |
 | F4 | Clashes between dishes are flagged | Sam, 28 Dec 2026 | `packages/core/src/timeline/clashes.test.ts`, `packages/core/src/timeline/equipment.test.ts`. Screens: none yet |
 | F5 | "Running late" moves everything after | Sam, 28 Dec 2026 | `packages/core/src/timeline/shift.test.ts`. Screens: none yet |
@@ -22,8 +22,8 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
 | F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | none yet |
 | F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
-| F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | none yet |
-| F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
+| F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | `tests/browser/home.spec.ts#it shows the meal planned, what is waiting, favourites and ideas for now`, `tests/browser/home.spec.ts#the one thing in progress is a cook, when there is one`, `packages/site/src/home/home-view.test.ts` |
+| F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | Recipes: `tests/browser/recipes.spec.ts#a recipe opens beside the list where there is room, and on its own page where not`. Other screens: none yet |
 | F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | `tests/browser/now.spec.ts#the current and next step are shown` `tests/browser/now.spec.ts#Done moves on to the next step` |
 | — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | none yet |
 | — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | none yet |

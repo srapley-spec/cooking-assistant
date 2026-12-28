@@ -1,0 +1,27 @@
+# Story: Home and Recipes
+
+Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
+
+## Done when
+
+- Home shows, in this order: search, the one thing in progress, meals planned, what is waiting for a person, adding a recipe, ideas for the time of year, favourites, cooked recently, and ways into Recipes (F19).
+- Home stays the same length however many recipes there are.
+- A device that is not signed in sees only what is public.
+- If one request fails, the rest of Home still shows and it says something may be missing.
+- Recipes shows a menu as the parent of its courses and dishes, never beside them in a list (F2). All dishes and all parts are lists of their own.
+- Search finds a recipe by name or ingredient, including an ingredient in one of its parts.
+- What is searched and filtered is in the address, so a link or a reload returns to it.
+- On an iPad a recipe opens beside the list. On a phone the same tap opens its page (F20).
+
+## Not in this story
+
+- Giving a heart, adding a recipe, checking drafts: Home links to those screens.
+- Photos on the tiles (item 18).
+
+## Choices made here, pending Sam
+
+- A finished meal is offered under "Carry on" for two days (`debriefWithinDays`). The app cannot tell from the public record whether it was talked over, because feedback is private unless it was ticked for publishing. After that it is under "Cooked recently".
+- Planned meals sit beside what is in progress, as on the iPad board, and ideas have a shelf of their own. Together they are the "Up next" of the design.
+- Home shows two planned meals and six of anything else.
+
+The numbers are in `packages/site/src/config/home.json`.
