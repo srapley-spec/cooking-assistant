@@ -1,6 +1,9 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Duration } from '../minutes.ts';
+import type { Forecast } from '../probes/forecast.ts';
+import type { HoldSafety } from '../probes/hold-safety.ts';
+import type { Clash } from '../timeline/clashes.ts';
 import type { Setting, StepKind } from '../types.ts';
 
 export type CookMode = 'home' | 'away';
@@ -40,9 +43,12 @@ export interface LiveStep {
   kind: StepKind;
   /** The steps this one waits for. */
   after?: string[];
-  /** How long it takes, as planned, and for a hold how long it can last. For re-timing. */
+  /** How long it takes. For a hold, `min` is the least it can last. */
   minutes?: Duration;
+  /** A hold only: the longest it can last. */
   maxMinutes?: number;
+  /** When it must end because of the meal, not because of another step. */
+  dueBy?: string;
   equipment?: string;
   setting?: Setting;
   probes?: StepProbe[];
@@ -52,19 +58,18 @@ export interface LiveStep {
   changed: boolean;
   /** When the probes reached target. Until then the end is only an estimate. */
   reachedAt?: string;
+  /** Someone set when it ends during the cook, so nothing else moves it. */
+  timeSet?: true;
 }
 
 export interface CookStep extends LiveStep {
   status: StepStatus;
+  /** Its time rests on a probe that has not reached its target, so it will move. */
+  estimated: boolean;
   marked?: MarkRecord;
   /** Present until a person confirms or undoes what the assistant did. */
   changedBy?: 'assistant';
   changeId?: string;
-}
-
-export interface Forecast {
-  eta: string;
-  ratePerMinute: number;
 }
 
 export interface ProbeState {
@@ -74,8 +79,14 @@ export interface ProbeState {
   value: number | null;
   at: string | null;
   target: number;
-  /** Null when there is no upward trend to forecast from. */
+  /** The step it is in now, or was in last. */
+  stepId: string;
+  /** Null when there is nothing honest to say: "check by hand". */
   forecast: Forecast | null;
+  /** How far the forecast is behind the plan, in whole minutes. Negative is ahead. */
+  behindMinutes: number | null;
+  /** Food being kept hot. Null when it is not, or nobody has set the lowest temperature. */
+  holdSafety: HoldSafety | null;
   stale: boolean;
 }
 
@@ -116,6 +127,10 @@ export interface CookState {
   now: string;
   courses: { name: string; serveAt: string }[];
   shiftMinutes: number;
+  /** How late the meal will be if nobody moves it, in whole minutes. 0 when it is on time. */
+  behindMinutes: number;
+  /** What no longer works because of how the cook has gone, ready to show. */
+  problems: Clash[];
   /** Steps whose time has passed with nobody saying they were done, earliest first. */
   unconfirmed: string[];
   steps: CookStep[];
@@ -125,7 +140,10 @@ export interface CookState {
   speaker: { on: boolean };
   changes: PendingChange[];
   /** What a device with no signal needs to carry the statuses on by itself. */
-  rules: OverdueRule;
+  rules: OverdueRule & {
+    /** The lowest temperature for food kept hot. Null when nobody has set one: say so. */
+    hotHolding: { minimum: number } | null;
+  };
 }
 
 /** What one probe measured in one step, thinned for a plot (GET /cooks/:id/curves). */

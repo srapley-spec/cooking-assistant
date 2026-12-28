@@ -40,16 +40,21 @@ Rules for every contract here (development rule 11.6):
 | `buildTimeline(plan, recipes, kitchen, options?)` | plan, map, the home kitchen or `genericKitchen`; `options` is `{ foodSafety }` | `{ ok: true, timeline: { steps[], prep[], notices[] } }` or `{ ok: false, errors }`. `steps` have times, worked back from each course's serve time, with adaptations applied. `prep` is the unscheduled day-before and morning list. `notices` say what the plan assumed. Row shape: `TimelineStep` in `packages/core/src/timeline/types.ts`. Method: `docs/timeline.md` |
 | `planIngredients(plan, recipes, options?)` | plan, map | `{ ok: true, ingredients[] }`: every ingredient of every dish, scaled, with each option's share. Replaces `splitByPreference` |
 | `findClashes(steps, kitchen, options?)` | steps, kitchen; `options` is `{ cooks, now }` | `clashes[]`, each `{ kind, severity, stepIds, equipment?, minutes?, message }`. `severity` is `clash` or `warning`; `message` is ready to show. Kinds are listed in `docs/timeline.md` |
-| `shift(steps, minutes, options?)` | steps; `options` is `{ fromStepId, marks }` | new steps. Every step starting at or after `fromStepId` moves, with when it is due. A marked step never moves. A hold under way lasts until what follows it. Call `findClashes` on the result |
+| `shift(steps, minutes, options?)` | steps; `options` is `{ fromStepId, marks, underWay }` | new steps. Every step starting at or after `fromStepId` moves, with when it is due. A marked step never moves. A hold under way lasts until what follows it. Call `findClashes` on the result |
+| `cookTimes(cook, readings, now)` | `{ steps, marks, planned, kitchen }`; what each probe has read since a time; the time | `{ steps, estimated, unprompted, behindMinutes, problems }`: when everything in a running cook will really happen. Worked out afresh from the plan each time and never stored. Worked examples: `tests/contracts/core/live-cook-times.json` |
+| `isBeingHeld(stepId, cook, now)`, `neededBy(step, steps)` | | whether what a step cooked is now resting or kept warm; when the plan needs a step to end |
 | `startsAlone(step, steps)` | a step and all of them | whether a timer starts with nothing before it to announce it, so its own `text` has to be announced |
-| `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }` or `null` when the rate is not positive. Method: to be chosen from the recorded curves when built (`docs/timeline.md`); a straight line is known to be wrong early in a roast; state it in the docs and test it against the Christmas 2026 curves |
-| `scheduleDrift(forecast, step)` | | minutes ahead or behind |
-| `shoppingList(plan, recipes)` | | merged `[{ item, quantity, unit, fromRecipes[] }]`, same item and unit summed |
+| `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }`, with `confidence` `low` or `high`, or `null` with too few readings, too early in the climb, or not climbing. Method and evidence: `docs/forecast.md` |
+| `scheduleDrift(forecast, step)` | a forecast and the timeline step it is for | minutes behind, or negative when ahead |
+| `endStepAt(steps, kitchen, { stepId, at, marks })` | steps, and when one of them really ended or is forecast to end | new steps, re-timed around it. A marked step never moves. Holds give up spare time first, and nothing is moved to hide a problem: call `findClashes` on the result |
+| `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
 | `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
 | `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
-| `holdSafety(readings, rule)` | | whether food held warm has dropped below the hot-holding line, with the reason |
-| `usedIn(recipes, menus)` | | index of where each recipe is used |
-| `upNext(plans, recipes, today, hearts)` | | planned meals soonest first, then ideas for the time of year, favourites first |
+| `holdSafety(readings, rule)` | readings, and `hotHolding` from `config/food-safety.json` | `{ state, since?, message? }`, with `state` `hot`, `dropped` or `never-hot`, or `null` with no readings |
+| `losesSafety(before, after)` | a recipe, and the same recipe changed by an adaptation or a proposal | `errors[]`: each temperature check the change removes, lowers or goes round |
+| `usedIn(library)` | `{ recipes, menus }`, each by id | by recipe id, `{ menus[], recipes[] }`: the ids of what uses it |
+| `browse(library, filter?)` | library; `filter` is `{ text, typeOfMeal, timeOfYear }` | `{ menus, looseDishes, dishes, parts }`. Text matches names and ingredients, parts' included, ignoring case and accents, every word needed. A menu that matches keeps all its dishes; otherwise only those that match |
+| `upNext({ plans, library, categories, today, hearts })` | `today` is a date; `hearts` are `{ by, target: { level, id } }` | `{ planned, ideas }`: planned meals soonest first, none past; then menus and dishes for the time of year, most hearts first. A dish on a suggested menu is not suggested again |
 
 Contract tests: table-driven fixtures in `tests/contracts/core/`, including the Christmas 2026 timeline and probe curves as a worked example with invented names.
 
@@ -86,15 +91,18 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
   "now": "2027-01-03T14:37:00+00:00",
   "courses": [ { "name": "Main", "serveAt": "2027-01-03T15:50:00+00:00" } ],
   "shiftMinutes": 0,
+  "behindMinutes": 0,
+  "problems": [],
   "unconfirmed": ["step-19"],
   "steps": [
     { "id": "step-19", "recipeId": "roast-parsnips", "text": "Parsnips and onions into the oven",
       "start": "2027-01-03T14:47:00+00:00", "status": "due", "equipment": "main-oven",
-      "kind": "fixed", "changed": false, "method": ["…"] }
+      "kind": "fixed", "estimated": false, "changed": false, "method": ["…"] }
   ],
   "probes": [
     { "number": 4, "label": "Rare joint, centre", "value": 42.1, "at": "2027-01-03T14:36:40+00:00",
-      "target": 48.1, "forecast": { "eta": "2027-01-03T14:49:00+00:00", "ratePerMinute": 0.5 }, "stale": false }
+      "target": 48.1, "stepId": "step-12", "behindMinutes": 2, "holdSafety": null, "stale": false,
+      "forecast": { "eta": "2027-01-03T14:49:00+00:00", "ratePerMinute": 0.5, "confidence": "high" } }
   ],
   "ovens": [
     { "id": "small-oven", "reported": { "setting": "fan", "temperature": 130 },
@@ -107,6 +115,15 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
 The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+
+**Forecasts and re-timing** (D160 to D164, Proposed).
+
+- A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a time that rests on a probe short of its target: show it as approximate.
+- `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
+- `behindMinutes` is how late the meal will be if nobody moves it. After "running late" it counts from the new time.
+- `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out.
+- `probes[].holdSafety` is for food resting or kept warm, until someone says that is over. `dropped` is the warning. `never-hot` is not one. It is `null` when `rules.hotHolding` is `null`, which means nobody has set the lowest temperature: the screen has to say so.
+- Examples: `late.json` and `food-cooling.json` in `tests/contracts/i2/states/`.
 
 Every request that changes a cook answers with the full state. Step ids contain `/`, so encode them in an address. Only one cook can be active: starting a second answers `409`. A finished cook can be read but not changed.
 
@@ -248,7 +265,7 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
-- While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that.
+- While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that. A forecast changes the time shown, and never announces anything.
 - If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
 - An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.

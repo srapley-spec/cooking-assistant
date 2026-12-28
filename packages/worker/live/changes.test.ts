@@ -1,8 +1,9 @@
-import type { LiveStep } from '@cooking-assistant/core';
+import { genericKitchen, type LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import limits from '../config/limits.json';
 import { addTimer, changeTimer, settleChange } from './changes.ts';
-import { newRecord, type LiveRecord } from './record.ts';
+import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
+import { running } from './running.ts';
 import { later, MINUTE } from './time.ts';
 
 const NOW = '2027-01-03T12:00:00.000Z';
@@ -12,10 +13,14 @@ const steam: LiveStep = {
   ...{ kind: 'fixed', changed: false },
 };
 const boil = { ...steam, id: 'boil', start: at(5), end: at(10) };
-const seed = { id: 'cook', plan: null, mode: 'away', courses: [], steps: [steam, boil] } as const;
-const record = newRecord({ ...seed, courses: [], steps: [...seed.steps] }, at(-5));
+const seed: CookSeed = {
+  ...{ id: 'cook', plan: null, mode: 'away', courses: [], steps: [steam, boil] },
+  ...{ kitchen: genericKitchen, hotHolding: null },
+};
+const record = newRecord(seed, at(-5));
+const noReadings = { thinned: () => [] };
 const change = (from: LiveRecord, timerId: string, minutes: number) =>
-  changeTimer(from, { timerId, minutes, actor: 'assistant' }, NOW);
+  changeTimer(running(from, noReadings, NOW), { timerId, minutes, actor: 'assistant' }, NOW);
 
 test('undoing the assistant’s second change goes back to before its first', () => {
   const twice = change(change(record, 'steam', 20), 'steam', 30);

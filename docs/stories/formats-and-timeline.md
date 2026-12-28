@@ -1,6 +1,6 @@
 # Story: recipe formats and the meal timeline
 
-Build items 2 (the core part), 9 and 10 of `slice-1.md`. Status: built, awaiting independent review.
+Build items 2 (the core part), 9 and 10 of `slice-1.md`, and the core functions that later items use. Status: built, awaiting independent review.
 
 ## Acceptance criteria
 
@@ -12,10 +12,17 @@ Build items 2 (the core part), 9 and 10 of `slice-1.md`. Status: built, awaiting
 - One plan with two serve times is worked by hand, and the code reproduces it.
 - No adaptation can set a target below a safe minimum (N5, in part: proposals are not built).
 
+## Added in the second pull request
+
+- What uses a recipe, searching and filtering, and what to suggest for the time of year (F19, in part).
+- One shopping list for a plan, adding up what several dishes need (F13, in part).
+- A probe's finish is forecast from its readings, and tested on the four recorded curves (F8, in part). Food kept hot that drops below the line is reported (N5, in part).
+- When a step ends at a different time from the plan, the rest is re-timed around it.
+
 ## Not in this story
 
 - Recipe pages, which the site builds.
-- Re-timing steps from a real finish time or a probe forecast, and starting a prep block. `shift` is the only change to a running timeline so far.
+- Starting a prep block, which gives its steps times.
 - Scaling durations with quantity, and working out the number of batches.
 - The values in `config/food-safety.json`.
 

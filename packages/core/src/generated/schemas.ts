@@ -234,6 +234,19 @@ export interface FoodSafety {
       source: string;
     };
   };
+  /**
+   * The lowest core temperature for food being kept hot to serve later.
+   */
+  hotHolding?: {
+    /**
+     * Degrees C.
+     */
+    minimum: number;
+    /**
+     * Where the figure comes from.
+     */
+    source: string;
+  };
 }
 /**
  * What a kitchen has. The home one is private: held by the Worker, never committed (D26). The generic one, for cooking away, is packages/core/src/data/generic-kitchen.json.

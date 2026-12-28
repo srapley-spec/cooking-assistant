@@ -1,0 +1,179 @@
+{
+  "v": 1,
+  "note": "How a running cook's times follow what happens. The cook is packages/worker/data/example-cook.json. Times are minutes and seconds after it starts, worked by hand. Steps that are not under moved are as planned. An action or timer that is late but not confirmed moves nothing.",
+  "planned": {
+    "heat": ["00:00", "02:00"],
+    "roast": ["02:00", "18:00"],
+    "chop": ["05:00", "10:00"],
+    "put-on": ["14:00", "16:00"],
+    "steam": ["16:00", "26:00"],
+    "rest": ["18:00", "26:00"],
+    "serve": ["28:00", "30:00"]
+  },
+  "cases": [
+    {
+      "name": "nothing has happened, so everything is as planned",
+      "now": "01:00",
+      "moved": {},
+      "estimated": ["roast"]
+    },
+    {
+      "name": "the forecast is late, and the rest gives up its spare time",
+      "now": "10:00",
+      "readings": [
+        ["02:00", 20],
+        ["06:00", 28],
+        ["10:00", 36]
+      ],
+      "why": "2 degrees a minute, 24 to go: 22:00. The rest needs 5, so it ends at 27:00, before serving at 28:00.",
+      "moved": {
+        "roast": ["02:00", "22:00"],
+        "rest": ["22:00", "27:00"]
+      },
+      "estimated": ["roast"]
+    },
+    {
+      "name": "the forecast is so late that the meal is",
+      "now": "12:00",
+      "readings": [
+        ["02:00", 20],
+        ["07:00", 28],
+        ["12:00", 36]
+      ],
+      "why": "1.6 a minute, 24 to go: 27:00. Then 5 of rest and 2 to serve, which was due at 30:00.",
+      "moved": {
+        "roast": ["02:00", "27:00"],
+        "rest": ["27:00", "32:00"],
+        "serve": ["32:00", "34:00"]
+      },
+      "behindMinutes": 4,
+      "estimated": ["roast"]
+    },
+    {
+      "name": "the forecast is early, and the rest stretches",
+      "now": "06:00",
+      "readings": [
+        ["02:00", 20],
+        ["06:00", 44]
+      ],
+      "why": "6 a minute, 16 to go: 08:40. The rest can last 20.",
+      "moved": {
+        "roast": ["02:00", "08:40"],
+        "rest": ["08:40", "26:00"]
+      },
+      "estimated": ["roast"]
+    },
+    {
+      "name": "it is past its time and not climbing",
+      "now": "25:00",
+      "readings": [
+        ["14:00", 40],
+        ["24:30", 30]
+      ],
+      "why": "It has not finished now, so it cannot end before the next minute.",
+      "moved": {
+        "roast": ["02:00", "26:00"],
+        "rest": ["26:00", "31:00"],
+        "serve": ["31:00", "33:00"]
+      },
+      "behindMinutes": 3,
+      "estimated": ["roast"]
+    },
+    {
+      "name": "it has gone quiet, long past its time",
+      "now": "40:00",
+      "readings": [
+        ["14:00", 40],
+        ["24:30", 30]
+      ],
+      "why": "Nobody has said that it is out, so it is still a minute away.",
+      "moved": {
+        "roast": ["02:00", "41:00"],
+        "rest": ["41:00", "46:00"],
+        "serve": ["46:00", "48:00"]
+      },
+      "behindMinutes": 18,
+      "estimated": ["roast"]
+    },
+    {
+      "name": "it reached its target early, further than the rest can stretch",
+      "now": "05:00",
+      "reached": {
+        "roast": "04:00"
+      },
+      "why": "The rest can last 20, so it starts at 06:00, and 2 minutes are left over.",
+      "moved": {
+        "roast": ["02:00", "04:00"],
+        "rest": ["06:00", "26:00"]
+      },
+      "estimated": [],
+      "problems": ["gap"]
+    },
+    {
+      "name": "a step confirmed late moves what waits for it",
+      "now": "21:00",
+      "marks": {
+        "chop": ["done", "20:00"]
+      },
+      "moved": {
+        "chop": ["05:00", "20:00"],
+        "put-on": ["20:00", "22:00"],
+        "steam": ["22:00", "32:00"],
+        "serve": ["32:00", "34:00"]
+      },
+      "behindMinutes": 4,
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
+    },
+    {
+      "name": "what waited for a skipped step waits for what came before it",
+      "now": "12:00",
+      "readings": [
+        ["02:00", 20],
+        ["07:00", 28],
+        ["12:00", 36]
+      ],
+      "marks": {
+        "rest": ["skipped", "11:00"]
+      },
+      "why": "With no rest, serving waits for the roast, whose 27:00 is before 28:00.",
+      "moved": {
+        "roast": ["02:00", "27:00"]
+      },
+      "estimated": ["roast", "serve"]
+    },
+    {
+      "name": "a timer given a new time stays, and what waits for it moves",
+      "now": "20:00",
+      "timeSet": {
+        "steam": ["16:00", "32:00"]
+      },
+      "moved": {
+        "steam": ["16:00", "32:00"],
+        "serve": ["32:00", "34:00"]
+      },
+      "behindMinutes": 4,
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
+    },
+    {
+      "name": "a done step stays when what came before it is late",
+      "now": "21:00",
+      "marks": {
+        "put-on": ["done", "16:00"],
+        "chop": ["done", "20:00"]
+      },
+      "moved": {
+        "chop": ["05:00", "20:00"]
+      },
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
+    }
+  ]
+}
