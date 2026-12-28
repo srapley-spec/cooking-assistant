@@ -12,6 +12,7 @@ Every check is a script that runs the same way on a laptop and in GitHub Actions
 
 - `lib/`: what a check is given (`Repository`) and what it returns (`Problem[]`).
 - `checks/`: one file per check. Each is a function from a repository to a list of problems, so its tests use an invented repository in memory.
+- `deploy/`: decides whether a commit of `main` may be deployed.
 - `merge/`: decides whether the pipeline may merge a pull request. The decision is a pure function; `github.ts` is the only file that talks to GitHub.
 
 Some checks compare with `main`. Set `BASE_REF` to compare with another branch. A pull request's description is read from `PR_BODY`; without it, put lines such as `Docs: none — <reason>` in a commit message.

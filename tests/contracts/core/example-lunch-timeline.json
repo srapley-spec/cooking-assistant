@@ -1,0 +1,111 @@
+{
+  "v": 1,
+  "note": "The plan tests/fixtures/plans/example-lunch-plan.json, cooked in the example kitchen, worked out by hand from docs/timeline.md. Starter at 12:30, main at 13:30, all on 2031-01-05 at +00:00. Do not regenerate this from the code: if they differ, work it again by hand.",
+  "steps": [
+    {
+      "id": "example-roast/prep",
+      "start": "10:05:00",
+      "end": "10:20:00",
+      "why": "15 min, ends when the oven goes on. The butter it waits for is on the prep list."
+    },
+    {
+      "id": "example-roast/heat",
+      "start": "10:20:00",
+      "end": "10:35:00",
+      "why": "15 min, ends when the bird goes in."
+    },
+    {
+      "id": "example-roast/roast",
+      "start": "10:35:00",
+      "end": "12:30:00",
+      "why": "100 to 130 min is planned at 115, ends when crisping starts.",
+      "estimated": true
+    },
+    {
+      "id": "extra/lay-table",
+      "start": "11:45:00",
+      "end": "11:55:00",
+      "why": "10 min, ends 35 min before the starter."
+    },
+    {
+      "id": "example-soup/chop",
+      "start": "11:55:00",
+      "end": "12:05:00",
+      "why": "10 min, ends when the simmering starts."
+    },
+    {
+      "id": "example-soup/simmer",
+      "start": "12:05:00",
+      "end": "12:25:00",
+      "why": "20 min, ends when the ladling starts."
+    },
+    {
+      "id": "example-soup/ladle",
+      "start": "12:25:00",
+      "end": "12:30:00",
+      "why": "An action with no length is 5 min. The last step, so it ends as the starter is served."
+    },
+    {
+      "id": "example-roast/crisp",
+      "start": "12:30:00",
+      "end": "12:45:00",
+      "why": "15 min at this meal, not 10. Ends when the rest starts.",
+      "estimated": true,
+      "changed": true
+    },
+    {
+      "id": "example-roast/rest",
+      "start": "12:45:00",
+      "end": "13:15:00",
+      "why": "Rests its minimum of 30 min, until carving."
+    },
+    {
+      "id": "example-steamed-veg/example-steamed-carrots/cut",
+      "start": "13:03:00",
+      "end": "13:11:00",
+      "why": "8 min, ends when the first carrots, the soft ones, go on."
+    },
+    {
+      "id": "example-steamed-veg/example-steamed-carrots/steam-soft",
+      "start": "13:11:00",
+      "end": "13:28:00",
+      "why": "17 min, ends with the crunchy ones."
+    },
+    {
+      "id": "example-roast/carve",
+      "start": "13:15:00",
+      "end": "13:25:00",
+      "why": "10 min, pinned to end 5 min before the main."
+    },
+    {
+      "id": "example-steamed-veg/example-steamed-carrots/steam",
+      "start": "13:18:00",
+      "end": "13:28:00",
+      "why": "10 min, ends when the vegetables go to the table."
+    },
+    {
+      "id": "example-batch-puddings/reheat",
+      "start": "13:24:00",
+      "end": "13:28:00",
+      "why": "4 min, pinned to end 2 min before the main."
+    },
+    {
+      "id": "example-steamed-veg/serve",
+      "start": "13:28:00",
+      "end": "13:30:00",
+      "why": "2 min, pinned to end as the main is served."
+    }
+  ],
+  "prep": [
+    "example-roast/example-butter/mix",
+    "example-batch-puddings/batter",
+    "example-batch-puddings/heat-tin.1",
+    "example-batch-puddings/bake.1",
+    "example-batch-puddings/heat-tin.2",
+    "example-batch-puddings/bake.2",
+    "example-batch-puddings/heat-tin.3",
+    "example-batch-puddings/bake.3",
+    "example-batch-puddings/heat-tin.4",
+    "example-batch-puddings/bake.4"
+  ]
+}
