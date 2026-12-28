@@ -85,3 +85,13 @@ test('a body that is not JSON, or is far too long, is refused', async () => {
   const long = await call('PUT', '/devices/me', { token, body: 'x'.repeat(limits.maxBodyBytes) });
   expect(long.status).toBe(422);
 });
+
+test('a household code too short to be safe lets nobody in', async () => {
+  const short = 'x'.repeat(limits.minimumCodeLength - 1);
+  Object.assign(env, { HOUSEHOLD_CODE: short });
+  try {
+    expect((await tryCode(short)).status).toBe(503);
+  } finally {
+    Object.assign(env, { HOUSEHOLD_CODE: TEST_BINDINGS.HOUSEHOLD_CODE });
+  }
+});

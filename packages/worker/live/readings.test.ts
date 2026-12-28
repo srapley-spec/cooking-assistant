@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { runInDurableObject } from 'cloudflare:test';
 import type { CookState, ProbeCurves } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import live from '../config/live.json';
@@ -128,6 +129,10 @@ test('sources, kinds and fields it does not know are ignored', async () => {
     { ...oven(160), future: true },
   );
   expect(response.status).toBe(204);
+  await runInDurableObject(cookObject(env, client.cook), (_cook, { storage }) => {
+    const stored = storage.sql.exec('SELECT source, kind FROM readings').toArray();
+    expect(stored).toEqual([{ source: 'main-oven', kind: 'oven' }]);
+  });
 });
 
 test('a reading from the future is dropped', async () => {

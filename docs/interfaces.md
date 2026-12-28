@@ -68,7 +68,7 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
 - **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
-- **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`.
+- **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`; `4429` too many screens are watching. Signing a device out also cancels tickets it has not used.
 - **`401` means one thing**: the token is missing, wrong or revoked. The exception is `POST /devices`, where it means a wrong code.
 - **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
 - The household code is never stored on a device and never sent after sign-in.
@@ -144,7 +144,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /cooks/active` | | `{ id }` or 204 |
 | `POST`, `GET`, `DELETE /devices` | see signing in | |
 | `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
-| `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204 |
+| `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
 | `POST /hearts` | `{ target, by, on }` | 204 |
 | `POST /photos` | resized image, `{ target }` | 201; rejects anything over the size limit |
@@ -248,6 +248,8 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
+- While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that.
+- If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
 - An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).
