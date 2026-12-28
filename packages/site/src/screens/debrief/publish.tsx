@@ -6,11 +6,10 @@ import { Notice } from '../../components/notice.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Switch } from '../../components/switch.tsx';
 import { SectionTitle } from '../../components/text.tsx';
-import type { DebriefView } from '../../debrief/debrief-view.ts';
 import type { DebriefKnown } from '../../debrief/use-debrief-page.ts';
 import { usePublish, type Publish as PublishPage } from '../../debrief/use-publish.ts';
 
-function WhatIsPublic({ page, photos }: { page: PublishPage; photos: DebriefView['photos'] }) {
+function WhatIsPublic({ page }: { page: PublishPage }) {
   return (
     <Card>
       <p>
@@ -19,7 +18,7 @@ function WhatIsPublic({ page, photos }: { page: PublishPage; photos: DebriefView
       </p>
       <Switch label="What people said" on={page.feedback} onChange={page.setFeedback} />
       <Switch label="Notes from the cook" on={page.notes} onChange={page.setNotes} />
-      {photos.map(({ id, of }) => (
+      {page.photos.map(({ id, of }) => (
         <Switch
           key={id}
           label={`Photo: ${of}`}
@@ -27,8 +26,10 @@ function WhatIsPublic({ page, photos }: { page: PublishPage; photos: DebriefView
           onChange={(on) => page.setPhoto(id, on)}
         />
       ))}
-      <LoadedView state={page.record.state}>
-        {(record) => <ExactRecord title="See the record itself" record={record} />}
+      <LoadedView state={page.record}>
+        {(record) => (
+          <ExactRecord title="Exactly what will be public" record={record} open={page.hasWords} />
+        )}
       </LoadedView>
     </Card>
   );
@@ -36,21 +37,22 @@ function WhatIsPublic({ page, photos }: { page: PublishPage; photos: DebriefView
 
 interface PublishProps {
   known: DebriefKnown;
+  saves: number;
   onPublished: () => void;
 }
 
-function NotPublished({ known, onPublished }: PublishProps) {
-  const page = usePublish(known.cook.id, onPublished);
+function NotPublished(props: PublishProps) {
+  const page = usePublish(props);
   return (
     <>
-      <WhatIsPublic page={page} photos={known.view.photos} />
+      <WhatIsPublic page={page} />
       <Notice>{page.problem}</Notice>
       <SureButton
         warning="Once published, a record stays in the public history even if it is removed."
         yes="Publish it"
         no="Keep it private"
         onSure={page.publish}
-        disabled={page.saving}
+        disabled={!page.canPublish}
       >
         Publish this cook
       </SureButton>
@@ -64,16 +66,12 @@ const ALREADY: Record<Exclude<DebriefKnown['publishing'], 'ready'>, string> = {
 };
 
 /** A cook becomes public only here, after a person has seen what that means. */
-export function Publish({ known, onPublished }: PublishProps) {
-  const { publishing } = known;
+export function Publish(props: PublishProps) {
+  const { publishing } = props.known;
   return (
     <Section>
       <SectionTitle>Make it public</SectionTitle>
-      {publishing === 'ready' ? (
-        <NotPublished known={known} onPublished={onPublished} />
-      ) : (
-        <p>{ALREADY[publishing]}</p>
-      )}
+      {publishing === 'ready' ? <NotPublished {...props} /> : <p>{ALREADY[publishing]}</p>}
     </Section>
   );
 }

@@ -30,6 +30,7 @@ test('the first link in what was pasted is found, without the punctuation after 
   expect(linkIn('See (https://example.test/a?b=1). Then https://example.test/c')).toBe(
     'https://example.test/a?b=1',
   );
+  expect(linkIn('(https://example.test/Soup_(food)).')).toBe('https://example.test/Soup_(food)');
   expect(linkIn('Leek soup')).toBeUndefined();
 });
 

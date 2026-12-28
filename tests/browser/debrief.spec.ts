@@ -5,6 +5,7 @@ import { expectSoundScreen } from './screen.ts';
 
 const COOK = 'example-1';
 const DEBRIEF = `/debrief/?id=${COOK}`;
+const PREVIEW = `/cooks/${COOK}/record-preview`;
 const PUBLISH = `/cooks/${COOK}/publish`;
 const SOUP = { level: 'recipe', id: 'example-soup' };
 
@@ -100,12 +101,51 @@ test('a gap is answered with a note, and never filled in', async ({ page }) => {
   ]);
 });
 
-test('publishing leaves out everything that was not switched on', async ({ page }) => {
+test('a line that could not be saved is still in the box', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('cooks-feedback', 'not-found');
+  await page.goto(DEBRIEF);
+  await page.getByRole('group', { name: 'Who is this from?' }).getByText('Sam').click();
+  const line = page.getByLabel('One line to remember');
+  await line.fill('More pepper.');
+  await page.getByRole('button', { name: 'Save the line' }).click();
+  await expect(page.getByText('This is not here any more.')).toBeVisible();
+  await expect(line).toHaveValue('More pepper.');
+});
+
+test('accepting a proposal shows what it saved, and a failed refresh loses nothing', async ({
+  page,
+}) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
-  await page.getByText('See the record itself').click();
-  await expectSoundScreen(page);
+  await page.getByLabel(/^Type it/).fill('Half a thought');
+  const debrief = agreed<Debrief>('cooks-debrief');
+  const [said] = debrief.feedback;
+  if (!said) throw new Error('The example has no feedback');
+  const heard = { ...said, id: 'feedback-2', target: null, text: 'Everyone had seconds.' };
+  worker.answer('cooks-debrief', { status: 200, body: { ...debrief, feedback: [said, heard] } });
+  await page.getByRole('button', { name: /^Accept/ }).click();
+  await expect(page.getByText('Everyone had seconds.')).toBeVisible();
+
+  worker.answer('cooks-debrief', 'not-found');
+  await page.getByRole('button', { name: 'Remove photo: The soup' }).click();
+  await expect(page.getByText('This is not here any more.')).toBeVisible();
+  await expect(page.getByLabel(/^Type it/)).toHaveValue('Half a thought');
+});
+
+test('publishing sends exactly what was shown, and nothing that was not switched on', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  await expect(page.getByRole('button', { name: 'Publish this cook' })).toBeEnabled();
+  expect(worker.queries(PREVIEW)).toEqual(['?notes=false&feedback=false']);
+
   await page.getByRole('switch', { name: 'Photo: The soup' }).click();
+  await expect.poll(() => worker.queries(PREVIEW).at(-1)).toContain('photos=photo-1');
+  await expect(page.getByText('"Five minutes less."')).toBeVisible();
+  await expectSoundScreen(page);
+
   const { cook, ...rest } = agreed<Debrief>('cooks-debrief');
   worker.answer('cooks-debrief', {
     status: 200,
@@ -118,6 +158,47 @@ test('publishing leaves out everything that was not switched on', async ({ page 
   expect(worker.sentTo('POST', PUBLISH)).toEqual([
     { notes: false, feedback: false, photos: ['photo-1'] },
   ]);
+});
+
+test('nothing can be published until the record for these choices is on the screen', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  const publish = page.getByRole('button', { name: 'Publish this cook' });
+  await expect(publish).toBeEnabled();
+  worker.answer('cooks-record-preview', {
+    status: 422,
+    body: {
+      v: 1,
+      error: {
+        code: 'invalid',
+        message: 'This cannot be published as it is.',
+        details: [{ path: 'feedback/0/text', message: 'It names a person.' }],
+      },
+    },
+  });
+  await page.getByRole('switch', { name: 'What people said' }).click();
+  await expect(page.getByText('It names a person.')).toBeVisible();
+  await expect(publish).toBeDisabled();
+});
+
+test('what is saved while the page is open is in the record before it is published', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  await page.goto(DEBRIEF);
+  const photo = page.getByRole('switch', { name: 'Photo: The soup' });
+  await photo.click();
+  await expect.poll(() => worker.queries(PREVIEW)).toHaveLength(2);
+
+  worker.answer('cooks-debrief', {
+    status: 200,
+    body: { ...agreed<Debrief>('cooks-debrief'), photos: [] },
+  });
+  await page.getByRole('button', { name: 'Remove photo: The soup' }).click();
+  await expect(photo).toHaveCount(0);
+  await expect.poll(() => worker.queries(PREVIEW).at(-1)).toBe('?notes=false&feedback=false');
 });
 
 test('a cook that has not ended cannot be published', async ({ page }) => {

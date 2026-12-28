@@ -22,6 +22,7 @@ export interface Proposals {
 const PROBLEMS: ProblemWords = {
   invalid: 'That change would not be safe, or does not fit, so nothing was changed.',
   conflict: 'This has changed since it was proposed, so nothing was changed. Ask again.',
+  offline: 'No answer came back, so it may have been saved. Reload to check before trying again.',
   'not-found': 'That proposal is no longer there.',
 };
 const DECIDED: Record<Decision, ProposalStatus> = { accept: 'accepted', reject: 'rejected' };

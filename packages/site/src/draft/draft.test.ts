@@ -1,7 +1,14 @@
-import type { Draft, DraftContent, Recipe } from '@cooking-assistant/core';
+import type { Draft, DraftContent, Ingredient, Recipe, Step } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { toDraftSource, toDraftView } from './draft-view.ts';
-import { addIngredient, applyTyped, idFrom, removeIngredient } from './edit-draft.ts';
+import { ingredientFields, stepFields } from './draft-fields.ts';
+import {
+  addIngredient,
+  applyTyped,
+  idFrom,
+  removeIngredient,
+  withoutIngredient,
+} from './edit-draft.ts';
 
 const recipe: Recipe = {
   v: 1,
@@ -95,4 +102,43 @@ test('only a web address is offered as a link, and an example says it is one', (
   const source = toDraftSource(draft);
   expect(source.link).toBeUndefined();
   expect(source.notes[0]).toContain('This is an example');
+});
+
+test('what was typed about an ingredient goes when it does, and nothing else', () => {
+  const kept = {
+    'recipe/ingredients/leeks-2/quantity': { kind: 'number' as const, text: '1' },
+    'parts/0/ingredients/leeks/quantity': { kind: 'number' as const, text: '2' },
+  };
+  const typed = {
+    ...kept,
+    'recipe/ingredients/leeks/quantity': { kind: 'number' as const, text: 'lots' },
+  };
+  expect(withoutIngredient(typed, 'recipe', 'leeks')).toEqual(kept);
+});
+
+test('a range of minutes, and both probe temperatures, can be corrected', () => {
+  const step: Step = {
+    id: 'roast',
+    text: 'Roast.',
+    kind: 'probe',
+    minutes: { min: 40, max: 60 },
+    probes: [{ place: 'thigh', target: 75, safeMinimum: 70 }],
+  };
+  const fields = stepFields(step, 'recipe/steps/roast');
+  const numbers = fields.filter(({ kind }) => kind === 'number');
+  expect(
+    numbers.map(({ path, value }) => [path.slice('recipe/steps/roast/'.length), value]),
+  ).toEqual([
+    ['minutes/min', '40'],
+    ['minutes/max', '60'],
+    ['probes/0/target', '75'],
+    ['probes/0/safeMinimum', '70'],
+  ]);
+});
+
+test('an ingredient’s quantity is a number, and an amount in words is not', () => {
+  const kinds = (ingredient: Ingredient) =>
+    ingredientFields(ingredient, 'i').map(({ path, kind }) => `${path} ${kind}`);
+  expect(kinds({ id: 'a', item: 'a', quantity: 1 })[0]).toBe('i/quantity number');
+  expect(kinds({ id: 'a', item: 'a', amount: 'to taste' })[0]).toBe('i/amount words');
 });

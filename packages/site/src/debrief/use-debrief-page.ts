@@ -1,5 +1,5 @@
 import type { Debrief } from '@cooking-assistant/core';
-import { useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import { getDebrief, getDeviceOwner } from '../api/assistant.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { useHandOff, type HandOff } from '../assistant/use-hand-off.ts';
@@ -21,6 +21,10 @@ export interface DebriefKnown {
 
 export interface DebriefPage {
   debrief: Loading<DebriefKnown>;
+  /** Asks for the debrief again after something was saved. */
+  refresh: () => void;
+  /** Goes up each time something is saved, because the public record may then differ. */
+  saves: number;
   conversation: Conversation;
   handOff: HandOff;
   proposals: Proposals;
@@ -51,11 +55,19 @@ export function useDebriefPage(cook: string): DebriefPage {
       people,
     };
   }, [api, loadCatalogue, cook]);
-  const debrief = useLoaded(load);
-  const proposals = useProposals({ cook }, debrief.reload);
+  const debrief = useLoaded(load, { keep: true });
+  const [saves, setSaves] = useState(0);
+  const { reload } = debrief;
+  const refresh = useCallback(() => {
+    setSaves((n) => n + 1);
+    reload();
+  }, [reload]);
+  const proposals = useProposals({ cook }, refresh);
 
   return {
     debrief,
+    refresh,
+    saves,
     conversation: useAssistant({
       job: 'debrief',
       context: () => ({ cook }),
@@ -64,7 +76,7 @@ export function useDebriefPage(cook: string): DebriefPage {
     }),
     handOff: useHandOff(BY_VOICE, () => {
       proposals.loading.reload();
-      debrief.reload();
+      refresh();
     }),
     proposals,
   };

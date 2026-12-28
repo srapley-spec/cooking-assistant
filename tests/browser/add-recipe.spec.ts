@@ -45,6 +45,10 @@ test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
     { image: { type: string; data: string } },
   ];
   expect(isJpeg(request.image)).toBe(true);
+
+  await page.getByRole('button', { name: 'Ask something else' }).click();
+  await expect(page.getByText('Photo added: photo.png')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
 });
 
 test('a file that is not a photo is refused in plain words', async ({ page }) => {
@@ -119,6 +123,23 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
       { id: 'sea-salt', item: 'Sea salt' },
     ],
   });
+});
+
+test('an ingredient taken away takes what was typed about it too', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('drafts-read', { status: 200, body: realDraft() });
+  await page.goto(DRAFT);
+  await page.getByRole('button', { name: 'Change: 3 leeks' }).click();
+  const quantity = page.getByLabel('Quantity', { exact: true });
+  await quantity.fill('1,500');
+  await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
+  await page.getByRole('button', { name: 'Remove: 3 leeks' }).click();
+  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+
+  await page.getByLabel(/^Something missing/).fill('leeks');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.getByRole('button', { name: 'Change: leeks' }).click();
+  await expect(quantity).toHaveValue('');
 });
 
 test('a draft that is refused says where it is wrong, and is still there', async ({ page }) => {

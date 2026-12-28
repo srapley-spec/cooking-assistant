@@ -1,5 +1,6 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
 import { withValueAt, type DraftContent, type Recipe } from '@cooking-assistant/core';
+import { parseNumber } from '../format/parse.ts';
 import type { FieldKind } from './draft-fields.ts';
 
 export interface Typed {
@@ -12,11 +13,11 @@ export type TypedFields = Readonly<Record<string, Typed>>;
 
 const NOT_A_NUMBER = 'Use a number, such as 1.5';
 
-/** `null` takes the value away, as in an adaptation. */
+/** `null` takes the value away, as in an adaptation. Undefined is a number that is not one. */
 function valueOf({ kind, text }: Typed): unknown {
   const words = text.trim();
   if (words === '') return null;
-  if (kind === 'number') return Number(words.replace(',', '.'));
+  if (kind === 'number') return parseNumber(words) ?? undefined;
   if (kind === 'lines') return words.split('\n').filter((line) => line.trim() !== '');
   return words;
 }
@@ -33,7 +34,7 @@ export function applyTyped(content: DraftContent, typed: TypedFields): Edited {
   let edited = content;
   for (const [path, entry] of Object.entries(typed)) {
     const value = valueOf(entry);
-    if (Number.isNaN(value)) problems[path] = NOT_A_NUMBER;
+    if (value === undefined) problems[path] = NOT_A_NUMBER;
     else edited = withValueAt(edited, path, value) ?? edited;
   }
   return { content: edited, problems };
@@ -79,5 +80,11 @@ export const removeIngredient = (content: DraftContent, where: Where, id: string
       step.uses ? { ...step, uses: step.uses.filter((used) => used !== id) } : step,
     ),
   }));
+
+/** What was typed about an ingredient goes with it, or it would lock Save or come back later. */
+export const withoutIngredient = (typed: TypedFields, where: Where, id: string): TypedFields => {
+  const under = `${where}/ingredients/${id}/`;
+  return Object.fromEntries(Object.entries(typed).filter(([path]) => !path.startsWith(under)));
+};
 
 export type { Where };

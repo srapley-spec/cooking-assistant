@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { parseNumber } from './parse.ts';
 import { formatMinutes, formatSetting } from './measures.ts';
 import { formatIngredient, formatQuantity } from './quantity.ts';
 import { count, inWords, readable } from './words.ts';
@@ -44,4 +45,13 @@ test('words', () => {
   expect(readable('main-oven')).toBe('Main oven');
   expect([inWords([]), inWords(['a']), inWords(['a', 'b', 'c'])]).toEqual(['', 'a', 'a, b and c']);
   expect([count(1, 'dish', 'dishes'), count(2, 'dish', 'dishes')]).toEqual(['1 dish', '2 dishes']);
+});
+
+test('a number may use either decimal mark, and one that could be read two ways is refused', () => {
+  expect(['1.5', ' 1,5 ', '-2', '1500', '1.125'].map(parseNumber)).toEqual([
+    1.5, 1.5, -2, 1500, 1.125,
+  ]);
+  for (const typed of ['1,500', '1,500.5', 'lots', '', 'Infinity', '0x10', '1e3', '1.']) {
+    expect(parseNumber(typed), typed).toBeNull();
+  }
 });
