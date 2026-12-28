@@ -77,6 +77,9 @@ test('a timer counts to its end, and a probe step’s end is marked as a guess',
     live({ steps: [step({ kind: 'probe', status: 'under-way', estimated: true })] }),
   ).current;
   expect(roast?.clock).toMatch(/^~/);
+  const later = { start: '2027-01-03T14:10:00Z', status: 'not-started' } as const;
+  const coming = stepsOf(live({ steps: [step({ kind: 'probe', estimated: true, ...later })] }));
+  expect(coming.next?.clock).toMatch(/^\d/);
 });
 
 test('a timer that has not begun shows when to begin it, not when it ends', () => {
