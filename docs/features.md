@@ -13,7 +13,7 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F5 | "Running late" moves everything after | Sam, 28 Dec 2026 | `packages/core/src/timeline/shift.test.ts` `packages/worker/api/cooks.test.ts#running late moves what has not started, and the time to eat`. Screens: none yet |
 | F6 | Every step can be opened, closed, marked done, with status always clear | Sam, 28 Dec 2026 | `packages/worker/api/cooks.test.ts#a step can be marked twice, keeps the first time, and can be undone`. Screens: none yet |
 | F7 | Built-in timers that say what they mean | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts#a device is given the alerts to come, in order, with stable short ids` `packages/worker/live/alerts.test.ts#a timer that nothing hands over to is announced once, when it starts`. Screens: none yet |
-| F8 | Probe temperatures plotted with a forecast | Sam, 28 Dec 2026 | none yet |
+| F8 | Probe temperatures plotted with a forecast | Sam, 28 Dec 2026 | `packages/core/src/probes/probes.test.ts` (the forecast only) |
 | F9 | Ovens compared with what the step needs; never controlled | Sam, 28 Dec 2026 | `packages/worker/live/readings.test.ts`. Screens: none yet |
 | F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts` `packages/worker/adapters/push/push.test.ts`. Screens: none yet |
 | F11 | Away mode | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts#an away cook never touches the house` `packages/worker/live/alerts.test.ts#a home cook that loses the house goes quiet, says so, and recovers`. Screens: none yet |
@@ -22,7 +22,7 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
 | F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | `packages/core/src/people/people.test.ts`, `packages/core/src/people/needs.test.ts`, `packages/worker/api/household.test.ts`. Screens: none yet |
 | F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
-| F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | none yet |
+| F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | `packages/core/src/library/library.test.ts` (the ideas only) |
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
 | F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | none yet |
 | — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | none yet |

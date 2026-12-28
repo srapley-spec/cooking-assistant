@@ -1,0 +1,38 @@
+# How a probe's finish time is forecast
+
+**Proposed** (Claude, 28 Dec 2026). Built as `forecast` in `packages/core/src/probes/`. Tested by replaying the four cooking curves recorded at Christmas 2026 (`tests/contracts/core/probe-curves.json`).
+
+## Method
+
+A straight line through the last 30 minutes of readings, carried on from the latest reading to the target. No forecast is given until the probe has made 40% of its climb from the first reading to the target. From 80% it is marked high confidence. Nothing is given while the last 10 minutes are not climbing.
+
+## Why
+
+At each recorded reading, each method forecast the finish from only the readings so far. The figures are minutes out: plus is too late, minus too early.
+
+| Curve | Share of climb | Time left | Straight line, 30 min | Curve towards the oven's temperature, 30 min | Model of a solid sphere |
+|---|---|---|---|---|---|
+| Joint, further cooked | 23% | 68 | +42 | +72 | -27 |
+| Joint, further cooked | 40% | 52 | +6 | +20 | -17 |
+| Joint, further cooked | 76% | 22 | -2 | +2 | -6 |
+| Joint, rare | 24% | 57 | +51 | +70 | -25 |
+| Joint, rare | 41% | 41 | +13 | +22 | -14 |
+| Joint, rare | 84% | 11 | +1 | +2 | -2 |
+| Bird, thigh | 29% | 59 | +40 | +73 | -27 |
+| Bird, thigh | 51% | 46 | -17 | -10 | -23 |
+| Bird, thigh | 76% | 27 | -9 | -5 | -14 |
+| Bird, breast | 53% | 53 | -15 | -8 | -33 |
+| Bird, breast | 98% | 3 | -1 | 0 | -2 |
+
+- Every method is badly wrong early, because the centre stays cold and then speeds up. So nothing is shown early.
+- After 40%, the straight line was within 17 minutes, and within 2 minutes after 80%.
+- The curve towards the oven's temperature did better for the bird and worse for the joints. It also needs the oven's temperature, which is not known away from home. Neither was clearly better, so the simpler one is used.
+
+## Limits
+
+- Four curves from one day, written down by hand 7 to 41 minutes apart. Real probes report every few seconds. This has not been tested on such readings.
+- It tends to be too early for a bird, whose climb slows near the end.
+- A change of oven temperature is noticed only as the readings change.
+- It forecasts the climb to target only. The rise after taking food out (10.8°C for the rare joint) is plotted, not forecast.
+
+Compare the methods again when there are curves recorded by the app.

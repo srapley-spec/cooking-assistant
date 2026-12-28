@@ -75,6 +75,13 @@ describe('leaving things out', () => {
     expect(found[`${carrots}/cut`]).toEqual(['13:10:00', '13:18:00']);
   });
 
+  test('a dish nobody is having has no steps, and the plan says so', () => {
+    const choices = { 'example-steamed-carrots': { doneness: { soft: 0 }, glaze: 'plain' } };
+    const { steps, notices } = timelineOf({ ...plan, choices });
+    expect(steps.filter(({ id }) => id.includes('carrots'))).toEqual([]);
+    expect(notices).toMatchObject([{ kind: 'nobody-having', recipeId: 'example-steamed-carrots' }]);
+  });
+
   test('a choice nobody made uses the first option, and says so', () => {
     const { notices } = timelineOf({ ...plan, choices: {} });
     expect(notices.map(({ kind }) => kind)).toEqual(['choice-assumed', 'choice-assumed']);

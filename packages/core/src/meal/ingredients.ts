@@ -2,6 +2,7 @@ import { lookup } from '../lookup.ts';
 import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
 import { prepareMeal, type Meal, type MealOptions } from './meal.ts';
+import { asWritten } from './notices.ts';
 import { flatten } from './resolve.ts';
 import { scaleIngredients, type ScaledIngredient } from './scale.ts';
 
@@ -14,13 +15,13 @@ export interface PlannedIngredient extends ScaledIngredient {
 
 export type IngredientsResult = { ok: true; ingredients: PlannedIngredient[] } | Failed;
 
-const ingredientsOf = ({ dishes, plan, selections }: Meal, written: RecipeMap) =>
+const ingredientsOf = ({ dishes, selections }: Meal, written: RecipeMap) =>
   dishes.flatMap(({ resolved }) =>
-    flatten(resolved).flatMap(({ recipe }) =>
+    flatten(resolved).flatMap(({ recipe, headCount }) =>
       scaleIngredients({
-        written: lookup(written, recipe.id) ?? recipe,
+        written: asWritten(recipe, written),
         adapted: recipe,
-        headCount: plan.headCount,
+        headCount,
         selection: lookup(selections, recipe.id) ?? {},
       }).map((ingredient) => ({ ...ingredient, dishId: resolved.recipe.id })),
     ),

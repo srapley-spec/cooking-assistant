@@ -68,6 +68,12 @@ class Collected {
   }
 }
 
+/** Keeps the text of each element it meets apart. */
+const collectInto = (all: Collected[]) => ({
+  element: () => void all.push(new Collected()),
+  text: (chunk: Text) => all.at(-1)?.text(chunk),
+});
+
 const isRecipe = (item: unknown): boolean =>
   typeof item === 'object' &&
   item !== null &&
@@ -97,15 +103,12 @@ export interface Page {
 
 export async function readPage(link: string): Promise<Page> {
   const response = await fetchPage(publicAddress(link));
-  const title = new Collected();
+  const titles: Collected[] = [];
   const words = new Collected();
   const scripts: Collected[] = [];
   const rewriter = new HTMLRewriter()
-    .on('head > title', title)
-    .on('script[type="application/ld+json"]', {
-      element: () => void scripts.push(new Collected()),
-      text: (chunk) => scripts.at(-1)?.text(chunk),
-    })
+    .on('title', collectInto(titles))
+    .on('script[type="application/ld+json"]', collectInto(scripts))
     .on('h1, h2, h3, h4, p, li, td', words);
   try {
     const body = response.body?.pipeThrough(limited()) ?? null;
@@ -116,5 +119,6 @@ export async function readPage(link: string): Promise<Page> {
   const described = scripts.map((script) => describedRecipe(script.whole())).find(Boolean);
   const content = described ? JSON.stringify(described) : words.whole();
   if (!content) throw unreadable();
-  return { title: title.whole(), content: content.slice(0, maxCharacters) };
+  // Later titles belong to drawings on the page.
+  return { title: titles[0]?.whole() ?? '', content: content.slice(0, maxCharacters) };
 }

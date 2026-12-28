@@ -19,7 +19,8 @@ const own = CONTRACTS.filter(({ request }) => request.path.startsWith('/'));
 test('every endpoint has an agreed example, and says who may call it', () => {
   const described = own.map(({ request }) => `${request.method} ${request.path} ${request.access}`);
   const served = ROUTES.map(({ method, path, access }) => `${method} ${path} ${access}`);
-  expect(described.sort()).toEqual(served.sort());
+  // One endpoint can have several examples, as asking the assistant does.
+  expect([...new Set(described)].sort()).toEqual(served.sort());
 });
 
 /** Fills in the parts of an address that vary. */
