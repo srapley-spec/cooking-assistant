@@ -5,7 +5,6 @@ export * from './alerts.ts';
 export * from './ovens.ts';
 export * from './curves.ts';
 export * from './carry-on.ts';
-export * from './expected-end.ts';
 export * from './waiting.ts';
 export * from './cook-times.ts';
 export type { ProbeReadings } from './probe-step.ts';

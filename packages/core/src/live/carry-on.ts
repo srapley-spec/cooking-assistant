@@ -1,8 +1,10 @@
 /** Keeps a loaded cook going on a device that cannot hear from the Worker. */
+import genericKitchen from '../generic-kitchen.ts';
 import { omit } from '../lookup.ts';
+import { endStepAt } from '../timeline/retime.ts';
 import { isWaitingForProbe } from './step-status.ts';
-import type { CookState, CookStep, LiveStep, MarkRecord, Marks } from './types.ts';
-import { startAfterEnd, statusAmong } from './waiting.ts';
+import type { CookState, CookStep, MarkRecord, Marks } from './types.ts';
+import { isHeldUp, statusAmong } from './waiting.ts';
 
 /** A mark made on this device that the Worker may not have yet. Null takes a mark back. */
 export interface LocalMark {
@@ -20,13 +22,17 @@ function marksWith(steps: CookStep[], own: LocalMark[]): Marks {
   );
 }
 
-/** Marking a probe step done says when it really ended, so what waits for it moves too, as it does
- * on the Worker. */
-function retimed(steps: LiveStep[], marks: Marks, own: LocalMark[]): LiveStep[] {
+/**
+ * Marking a step done says when it really ended, so what waits for it moves, as it does on the
+ * Worker. The device has no list of the kitchen, so ovens and hobs are not checked again here.
+ */
+function retimed(steps: CookStep[], marks: Marks, own: LocalMark[]): CookStep[] {
+  const others = (id: string) => omit(marks, [id]);
   return own.reduce((all, { stepId, mark }) => {
     const step = all.find(({ id }) => id === stepId);
-    if (!mark || !step || !isWaitingForProbe(step)) return all;
-    return startAfterEnd(all, marks, { stepId, endedAt: mark.at });
+    const isNew = mark?.mark === 'done' && step?.marked?.mark !== 'done';
+    if (!isNew) return all;
+    return endStepAt(all, genericKitchen, { stepId, at: mark.at, marks: others(stepId) });
   }, steps);
 }
 
@@ -40,7 +46,9 @@ export function carryOn(state: CookState, now: string, own: LocalMark[] = []): C
     const moved = { ...omit(step, ['marked']), start, end };
     const mark = marks[step.id];
     const status = statusAmong(moved, among, now, state.rules);
-    return { ...moved, status, ...(mark && { marked: mark }) };
+    const waits = isWaitingForProbe(step) ? !mark : isHeldUp(step, times, marks);
+    const estimated = step.estimated && waits;
+    return { ...moved, status, estimated, ...(mark && { marked: mark }) };
   });
   return {
     ...state,

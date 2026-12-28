@@ -96,23 +96,23 @@ function applyMark(cook: CookState, path: string, mark: string): CookState {
   return { ...cook, steps };
 }
 
-interface Asked {
+export interface Asked {
   path: string;
   body: Record<string, string> | null;
   signedIn: boolean;
 }
-interface Answer {
+export interface Answer {
   status?: number;
   json?: unknown;
 }
 
-const REFUSED: Answer = {
+export const REFUSED: Answer = {
   status: 401,
   json: { v: 1, error: { code: 'unauthorised', message: 'Not signed in' } },
 };
 const NOTHING: Answer = { status: 204 };
 
-function answerDevice({ path, body, signedIn }: Asked): Answer {
+export function answerDevice({ path, body, signedIn }: Asked): Answer {
   if (path.endsWith('/me')) return signedIn ? NOTHING : REFUSED;
   if (body?.['code'] !== CODE) return REFUSED;
   return { json: { v: 1, id: 'd1', token: TOKEN, people: ['one', 'shared'] } };

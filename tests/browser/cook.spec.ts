@@ -93,6 +93,29 @@ test('what the assistant changed is kept or undone by a person', async ({ page }
   await expect.poll(() => worker.asked.map(({ action }) => action)).toContain('undo/change-1');
 });
 
+test('cooling food, a broken plan and a late meal are said first, and the meal can be moved', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  const meal = inventMeal();
+  const message = '49°C is below the 50°C that food kept hot must stay at';
+  const holdSafety = { state: 'dropped', since: meal.now, message } as const;
+  worker.cook = {
+    ...meal,
+    behindMinutes: 12,
+    problems: [
+      { kind: 'equipment-full', severity: 'clash', stepIds: [], message: 'The hob is full' },
+    ],
+    probes: meal.probes.map((probe) => (probe.number === 4 ? { ...probe, holdSafety } : probe)),
+  };
+  worker.tell();
+  await expect(page.getByRole('alert')).toContainText(`Example joint 4: ${message}`);
+  await expect(page.getByText('The hob is full')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Move the meal 12 min later' }).click();
+  await expect.poll(() => worker.asked).toContainEqual({ action: 'shift', body: { minutes: 12 } });
+});
+
 test('away from home, temperatures are typed in and nothing in the house is shown', async ({
   page,
 }) => {
@@ -111,23 +134,20 @@ test('away from home, temperatures are typed in and nothing in the house is show
   await expectSoundScreen(page);
 });
 
-test('finishing asks first', async ({ page }) => {
+test('finishing asks first, then leads to saying how it went', async ({ page }) => {
   const worker = await open(page);
   await page.getByRole('button', { name: 'Finish the cook' }).click();
   expect(worker.asked).toEqual([]);
   await page.getByRole('button', { name: 'Finish now' }).click();
   await expect(page.getByText('This cook has finished.')).toBeVisible();
+  const debrief = page.getByRole('link', { name: 'Say how it went' });
+  await expect(debrief).toHaveAttribute('href', '/debrief/?id=example-cook');
 });
 
-test('with no signal the page opens, timers carry on, and marks are sent later', async ({
-  page,
-  context,
-}) => {
+test('with no signal timers carry on, and marks are sent when it is back', async ({ page }) => {
   const worker = await open(page);
-  await page.evaluate('navigator.serviceWorker.ready');
   worker.online = false;
-  await context.setOffline(true);
-  await page.reload();
+  await worker.drop();
   await expect(page.getByRole('status').first()).toContainText('Not connected since');
   await openStep(page, PARSNIPS);
   await page.getByRole('button', { name: 'Mark as done' }).click();
@@ -135,7 +155,6 @@ test('with no signal the page opens, timers carry on, and marks are sent later',
   expect(worker.marks).toEqual([]);
 
   worker.online = true;
-  await context.setOffline(false);
   await expect
     .poll(() => worker.marks.map(({ mark }) => mark), { timeout: 20_000 })
     .toEqual(['done']);

@@ -12,14 +12,14 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - Each oven is shown against what the step needs. Nothing sets an oven (F9).
 - Away, or when the house goes quiet, temperatures are typed in, and away hides ovens and the kitchen speaker (F11).
 - What the voice assistant changed is marked until a person keeps or undoes it.
+- Before any timer it says when food being kept hot has cooled too far, what no longer works, and how late the meal is, with one button to move it by that much. If nobody has set the lowest temperature for hot food, it says there will be no warning.
 - With no signal the page still opens, times still count down, and marks are kept and sent later (F12).
 - An alert is said aloud once, by a page that is open, and the Worker is told only if it was really said (F10).
 
 ## Not in this story
 
 - **Last time's curve** behind this one. The plot can draw it, but nothing supplies it yet.
-- **The warning when food being kept hot cools too far**, how late the meal is running, and what has gone wrong with the plan. The Worker's fields for them came after this was built.
-- The hand-off to a voice assistant (item 17), and the way from a finished cook to its debrief (item 19).
+- The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it, but only on a page that was open when the cook ended.
 
 ## Choices made here, pending Sam
 

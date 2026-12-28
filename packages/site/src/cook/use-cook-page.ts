@@ -1,5 +1,5 @@
-import type { CookMode, Mark } from '@cooking-assistant/core';
-import { useState } from 'preact/hooks';
+import type { CookMode, CookState, Mark } from '@cooking-assistant/core';
+import { useEffect, useState } from 'preact/hooks';
 import cookConfig from '../config/cook.json';
 import { useServices } from '../services.ts';
 import { insteadOfSteps } from './cook-notice.ts';
@@ -15,6 +15,8 @@ export interface CookPage {
   /** Null when there is no cook to show; `message` then says why. */
   view: CookView | null;
   message: string;
+  /** The cook that ended while this page was open, so that it can be talked over. */
+  finished: string | null;
   /** True when a cook could be started. */
   idle: boolean;
   problem: string | null;
@@ -55,6 +57,15 @@ function useChanges({ change }: LiveCookControl) {
   };
 }
 
+/** The Worker stops sending a finished cook after a moment, so its id is held here. */
+function useFinished(cook: CookState | null): string | null {
+  const [finished, setFinished] = useState<string | null>(null);
+  useEffect(() => {
+    if (cook) setFinished(cook.finished ? cook.id : null);
+  }, [cook]);
+  return finished;
+}
+
 export function useCookPage(): CookPage {
   const { platform } = useServices();
   const control = useLiveCook();
@@ -73,6 +84,7 @@ export function useCookPage(): CookPage {
   return {
     view,
     message: message ?? '',
+    finished: useFinished(live.cook),
     idle: live.link === 'idle' || live.cook?.finished === true,
     problem,
     saving,

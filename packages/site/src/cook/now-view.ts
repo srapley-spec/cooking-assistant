@@ -30,15 +30,15 @@ export function toNowView(live: LiveCook, waiting = 0): NowView {
   const message = insteadOfSteps(live);
   if (!cook || message !== null) return { kind: 'message', text: message ?? '' };
 
-  const moment = { now: Date.parse(cook.now), probes: cook.probes };
+  const now = Date.parse(cook.now);
   const { current, next } = currentAndNext(cook.steps);
   return {
     kind: 'steps',
     serving: servingText(cook),
     clock: formatClock(cook.now),
     notice: noticeFor(live, cook, waiting),
-    current: current && toStepView(current, moment),
-    next: next && toStepView(next, moment),
+    current: current && toStepView(current, now),
+    next: next && toStepView(next, now),
     quiet: quietText(next),
     probes: cook.probes.map((probe) => toProbeTile(probe, cook)),
   };

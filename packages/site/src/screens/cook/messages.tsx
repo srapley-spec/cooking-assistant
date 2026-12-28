@@ -5,6 +5,7 @@ import { Notice } from '../../components/notice.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 import type { Notifications } from '../../cook/use-notifications.ts';
+import { Warnings } from './warnings.tsx';
 
 function AlertsOff({ notifications }: { notifications: Notifications }) {
   if (notifications.state === 'settled') return null;
@@ -33,6 +34,7 @@ export function Messages({ view, page }: { view: CookView; page: CookPage }) {
   return (
     <>
       <Notice>{page.problem ?? view.notice}</Notice>
+      <Warnings warnings={view.warnings} saving={page.saving} onShift={page.shift} />
       <AlertsOff notifications={page.notifications} />
       <ChangeList changes={view.changes} disabled={page.saving} onSettle={page.settle} />
     </>

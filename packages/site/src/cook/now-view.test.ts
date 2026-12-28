@@ -14,8 +14,8 @@ const step = (over: Partial<CookStep>): CookStep => ({
   start: '2027-01-03T14:00:00Z',
   end: '2027-01-03T14:30:00Z',
   kind: 'action',
-  estimated: false,
   changed: false,
+  estimated: false,
   status: 'due',
   ...over,
 });
@@ -73,7 +73,9 @@ test('time counts on between messages, by this device’s clock but from the Wor
 test('a timer counts to its end, and a probe step’s end is marked as a guess', () => {
   const timer = stepsOf(live({ steps: [step({ kind: 'fixed', status: 'under-way' })] })).current;
   expect(timer).toMatchObject({ away: 'In 30 minutes' });
-  const roast = stepsOf(live({ steps: [step({ kind: 'probe', status: 'under-way' })] })).current;
+  const roast = stepsOf(
+    live({ steps: [step({ kind: 'probe', status: 'under-way', estimated: true })] }),
+  ).current;
   expect(roast?.clock).toMatch(/^~/);
 });
 
@@ -89,12 +91,12 @@ test('an old state is never shown as if it were live', () => {
   expect(stepsOf(live({})).notice).toBeNull();
 });
 
-test.each([
-  [
-    'a forecast',
-    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' as const } },
-    'About',
-  ],
+const forecast = { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' } as const;
+
+test.each<[string, Partial<ProbeState>, string]>([
+  ['a forecast', { forecast }, 'to reach 48°C.'],
+  ['a late forecast', { forecast, behindMinutes: 4 }, 'to reach 48°C, 4 minutes late.'],
+  ['an early forecast', { forecast: { ...forecast, confidence: 'low' } }, 'Too early to be sure'],
   ['no forecast', {}, 'Check by hand'],
   ['target reached', { value: 48 }, 'Reached 48°C'],
   ['an old reading', { stale: true }, 'No reading since'],

@@ -1,16 +1,10 @@
 /** How one step of a live cook reads, wherever it is shown. */
-import { expectedEnd, type CookStep, type ProbeState } from '@cooking-assistant/core';
+import { attentionAt, type CookStep } from '@cooking-assistant/core';
 import type { StepCardProps } from '../components/step-card.tsx';
 import { formatSetting } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { readable } from '../format/words.ts';
 import { STEP_FLAGS } from './step-flags.ts';
-
-export interface Moment {
-  /** The time now, in milliseconds. */
-  now: number;
-  probes: ProbeState[];
-}
 
 export type StepView = Omit<StepCardProps, 'heading' | 'children' | 'now'> & { id: string };
 
@@ -18,11 +12,10 @@ export const isFinishedWith = ({ status }: CookStep): boolean =>
   status === 'done' || status === 'skipped';
 
 /** The time that matters: when to begin a step, or once it has begun, when it needs someone. */
-export function stepTime(step: CookStep, probes: ProbeState[]): { at: string; isGuess: boolean } {
-  if (step.status === 'not-started') return { at: step.start, isGuess: false };
-  const { at, basis } = expectedEnd(step, probes);
-  return { at, isGuess: basis !== 'clock' };
-}
+export const stepTime = (step: CookStep): { at: string; isGuess: boolean } => ({
+  at: step.status === 'not-started' ? step.start : attentionAt(step),
+  isGuess: step.estimated,
+});
 
 /** Once a timer has run out, what matters is what to do now, not what it was timing. */
 export const instruction = (step: CookStep): string =>
@@ -38,8 +31,8 @@ export const stepTags = ({ equipment, setting }: CookStep): string[] =>
 export const formatStepClock = ({ at, isGuess }: ReturnType<typeof stepTime>): string =>
   `${isGuess ? '~' : ''}${formatClock(at)}`;
 
-export function toStepView(step: CookStep, { now, probes }: Moment): StepView {
-  const time = stepTime(step, probes);
+export function toStepView(step: CookStep, now: number): StepView {
+  const time = stepTime(step);
   return {
     id: step.id,
     clock: formatStepClock(time),

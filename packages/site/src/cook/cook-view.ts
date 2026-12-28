@@ -10,11 +10,13 @@ import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenLine } from './oven-view.ts';
 import { toProbeTile } from './probe-view.ts';
 import { toTimerViews, type TimerView } from './timer-view.ts';
+import { toWarnings, type WarningsView } from './warnings-view.ts';
 
 export interface CookView {
   serving: string;
   clock: string;
   notice: string | null;
+  warnings: WarningsView;
   timers: TimerView[];
   /** The next instruction as a sentence to say aloud. */
   nextAloud: string | null;
@@ -51,6 +53,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     serving: servingText(cook),
     clock: formatClock(cook.now),
     notice: noticeFor(live, cook, waiting),
+    warnings: toWarnings(cook),
     timers,
     nextAloud: toNextAloud(timers),
     meal: toMealView(cook, wishes),

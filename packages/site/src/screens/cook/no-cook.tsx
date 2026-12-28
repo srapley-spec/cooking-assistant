@@ -1,9 +1,10 @@
-import { Button } from '../../components/button.tsx';
+import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { CookPage } from '../../cook/use-cook-page.ts';
+import { ROUTES, withQuery } from '../../routes.ts';
 
 /** For trying timers and alerts on a real device before cooking anything. */
 function TryIt({ page }: { page: CookPage }) {
@@ -28,6 +29,11 @@ export function NoCook({ page }: { page: CookPage }) {
     <Page title="The cook" current="cook">
       <Notice>{page.problem}</Notice>
       <p>{page.message}</p>
+      {page.finished && (
+        <LinkButton cook kind="primary" href={withQuery(ROUTES.debrief, { id: page.finished })}>
+          Say how it went
+        </LinkButton>
+      )}
       {page.idle && <TryIt page={page} />}
     </Page>
   );
