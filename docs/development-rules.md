@@ -28,7 +28,7 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 3.1 The agent owns delivery through to merge. It creates the pull request, marks it ready once its own checks pass, resolves review feedback, failed checks and conflicts, enables the repository's automatic merge ("Merge when green"), and verifies that the pull request actually merged. Sam does not approve or merge routine pull requests. No agent bypasses the gate or pushes to `main`. If automatic merge is missing or fails, investigate, fix what you are allowed to fix, and report the specific blocker. Do not merge by hand and do not leave a green pull request waiting for Sam.
 
-3.2 The pipeline merges branches whose names start with a known agent prefix: `claude/` or `codex/`. It never merges drafts, forks, or changes to `.github/workflows`.
+3.2 The pipeline merges branches whose names start with a known agent prefix: `claude/` or `codex/`. It never merges drafts, forks, or changes to its own rules: `.github/`, `tools/merge/`, `tools/deploy/` and the files they load.
 
 3.3 **Workflow changes are merged by Sam.** Workflows hold deploy secrets, so a session must never be able to weaken the gate and merge in the same step.
 

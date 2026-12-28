@@ -34,26 +34,26 @@ One pull request holds the scaffold, the checks and the workflows, so that Sam m
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything. Reads no secrets. |
-| `merge-when-green.yml` | when `checks` or `app-checks` finishes, and on a comment containing `9.1 ` | Looks at every open pull request, oldest first, and squash-merges the first that is ready, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
+| `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything, and when that passes on `main` starts `deploy` and `merge-when-green`. Reads no secrets. |
+| `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and squash-merges the first that is ready, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
 | `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. Reads no secrets. |
-| `deploy.yml` | pushes to `main`, after each merge, and a request from the data repository after new data | Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
+| `deploy.yml` | when `checks` passes on `main`, and a request from the data repository after new data | Deploys only a commit of `main` whose `checks` run passed, and refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
 
 ### When a pull request merges
 
 All of these, decided by `tools/merge/decide.ts`:
 
-- It is not a draft or from a fork, is aimed at `main`, its branch starts with `claude/` or `codex/`, and it changes nothing under `.github/`.
+- It is not a draft or from a fork, is aimed at `main`, its branch starts with `claude/` or `codex/`, and it changes none of the pipeline's own rules: `.github/`, `tools/merge/`, `tools/deploy/` and the files they load (`neverMerges` in `tools/config/merge.json`). Sam merges those.
 - Every required check has finished and passed on its latest commit. A skipped, cancelled or missing check is not a pass.
 - `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up.
 - It has no conflict with `main`.
 - If it changes anything that `docs/review-paths.json` does not exempt, which is all code, the latest review verdict is a comment starting `9.1 PASS <full commit>` for its latest commit, from an account that can write to the repository. A later `9.1 CHANGES NEEDED` holds it.
 
-The merge workflow always runs its file and scripts from `main`, so a pull request cannot change the rules it is judged by. It does the merge itself and does not use GitHub's automatic merge: GitHub's documentation says events caused by the built-in token start no workflows except `workflow_dispatch` and `repository_dispatch`, so an automatic merge would never deploy. Doing the merge itself lets it start `checks`, `app-checks` and `deploy` on `main` straight after (D65).
+The merge workflow always runs its file and scripts from `main`, so a pull request cannot change the rules it is judged by. It does the merge itself and does not use GitHub's automatic merge: GitHub's documentation says events caused by the built-in token start no workflows except `workflow_dispatch` and `repository_dispatch`, so an automatic merge would never deploy. Doing the merge itself lets it start `checks` and `app-checks` on `main` straight after (D65).
 
 Rules for every workflow:
 
-- Least permissions, stated at the top of each file. `checks.yml` gets `contents: read` only.
+- Least permissions, stated at the top of each file. `checks.yml` gets `contents: read` only, except the small job that starts the next workflow on `main`, which never runs on a pull request.
 - Never `pull_request_target`. Nothing that reads a secret runs on a pull request.
 - Third-party actions pinned to a full commit, not a tag.
 - A queued, cancelled or unavailable check blocks the merge (rule 4.3).
@@ -74,7 +74,7 @@ Listed here so the workflow pull request can name them. An agent does not change
 1. Protect `main`: require a pull request with no approvals needed, require the `checks` status, block force pushes. Leave "require branches to be up to date" off.
 2. Allow squash merging. Once the first stacked pull requests are in, make it the only merge method. GitHub's automatic merge is not used.
 3. Create the public data repository and a token for the Worker limited to its contents.
-4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set `DATA_REPOSITORY` (owner/name) when the data repository exists; until then the site is built from this repository's `recipes/`. None is a secret.
+4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set `DATA_REPOSITORY` (owner/name) when the data repository exists; until then the site is built from this repository's `recipes/`. None is a secret. Before the first deploy an agent empties the list in `tools/config/compatibility.json`; until then the deploy stops and says so.
 5a. In his Apple developer account: the app's identifier with push notifications enabled, a push key for the Worker, the TestFlight app, and Laura as a tester.
 6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`.
 
@@ -93,4 +93,4 @@ There is no gate. Open the pull request, run every check locally, report results
 - A merged change to the site or the Worker is deployed. Record how long each takes.
 - `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
 - `CLAUDE.md` no longer says the pipeline is unproven.
-- `tools/config/compatibility.json` lists nothing as not in use. It must be emptied before real data is stored, a device signs in or an app build is sent.
+- `tools/config/compatibility.json` lists nothing as not in use. The deploy refuses to run until it is emptied. Empty it before the first app build is sent too.

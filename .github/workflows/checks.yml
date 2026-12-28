@@ -42,3 +42,20 @@ jobs:
       - name: Run every check
         if: github.event_name != 'pull_request'
         run: npm run check
+
+  # Runs started by the built-in token are only certain to start others through this request.
+  after:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WORKFLOWS: repos/${{ github.repository }}/actions/workflows
+    steps:
+      - name: Deploy what has just passed
+        run: gh api -X POST "$WORKFLOWS/deploy.yml/dispatches" -f ref=main
+      - name: Look for the next pull request to merge
+        run: gh api -X POST "$WORKFLOWS/merge-when-green.yml/dispatches" -f ref=main

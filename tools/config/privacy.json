@@ -68,5 +68,7 @@
     "plan"
   ],
   "images": ["**/*.{jpg,jpeg,png,webp}"],
-  "forbiddenImages": ["**/*.{heic,heif,tif,tiff}"]
+  "forbiddenImages": [
+    "**/*.{heic,heif,avif,gif,tif,tiff,bmp,jxl,jp2,psd,dng,raw,cr2,cr3,nef,arw,raf,mov,mp4,m4v}"
+  ]
 }

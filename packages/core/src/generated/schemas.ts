@@ -240,7 +240,7 @@ export interface Kitchen {
   /**
    * How many temperature probes there are.
    */
-  probes?: number;
+  probes: number;
   /**
    * What to do when a recipe names equipment that is not listed: flag it (the default), or assume there is one.
    */

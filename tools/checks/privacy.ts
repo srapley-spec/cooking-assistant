@@ -3,7 +3,7 @@
  * whoever adds a file still checks it against the list in CLAUDE.md.
  */
 import { toolConfig } from '../lib/config.ts';
-import { matchesAny } from '../lib/globs.ts';
+import { matchesAnyCase } from '../lib/globs.ts';
 import { hasLocation } from '../lib/image-location.ts';
 import type { Check, Problem, Repository } from '../lib/repository.ts';
 
@@ -39,13 +39,13 @@ function privateFieldsIn(path: string, text: string, privateFields: string[]): P
 }
 
 function problemsIn(repository: Repository, path: string, rules: PrivacyRules): Problem[] {
-  if (matchesAny(path, rules.forbiddenPaths)) {
+  if (matchesAnyCase(path, rules.forbiddenPaths)) {
     return [{ path, message: 'is a kind of file that must never be in this public repository' }];
   }
-  if (matchesAny(path, rules.forbiddenImages)) {
+  if (matchesAnyCase(path, rules.forbiddenImages)) {
     return [{ path, message: 'cannot be checked for a location. Convert it to JPEG first.' }];
   }
-  if (matchesAny(path, rules.images)) {
+  if (matchesAnyCase(path, rules.images)) {
     return hasLocation(repository.readBytes(path))
       ? [{ path, message: 'carries the place it was taken. Strip its location data.' }]
       : [];
@@ -53,13 +53,15 @@ function problemsIn(repository: Repository, path: string, rules: PrivacyRules): 
   const text = repository.read(path);
   return [
     ...makesIn(path, text, rules.equipmentMakes),
-    ...(matchesAny(path, rules.publicData) ? privateFieldsIn(path, text, rules.privateFields) : []),
+    ...(matchesAnyCase(path, rules.publicData)
+      ? privateFieldsIn(path, text, rules.privateFields)
+      : []),
   ];
 }
 
 export function privacyCheck(rules: PrivacyRules = toolConfig('privacy')): Check {
   return (repository) =>
     repository.files
-      .filter((path) => !matchesAny(path, rules.ignore))
+      .filter((path) => !matchesAnyCase(path, rules.ignore))
       .flatMap((path) => problemsIn(repository, path, rules));
 }
