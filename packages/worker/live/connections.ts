@@ -1,11 +1,10 @@
 /** The open live connections of one cook, and the one-use tickets that let a page open one. */
 import type { CookState } from '@cooking-assistant/core';
-import { ApiError } from '../api/api-error.ts';
 import { hash, randomToken } from '../auth/tokens.ts';
 import live from '../config/live.json';
 
 /** Why the Worker closed a connection. The page fetches a new ticket, or signs in again. */
-export const CLOSE = { badTicket: 4401, signedOut: 4403, cookEnded: 4410 } as const;
+export const CLOSE = { badTicket: 4401, signedOut: 4403, cookEnded: 4410, tooMany: 4429 } as const;
 
 interface Ticket {
   deviceId: string;
@@ -24,17 +23,19 @@ export class Connections {
   }
 
   async issueTicket(deviceId: string): Promise<string> {
-    await this.#dropExpired();
+    await this.#dropTickets(({ expiresAt }) => expiresAt <= Date.now());
     const ticket = randomToken();
     const expiresAt = Date.now() + live.ticketSeconds * 1000;
     await this.#ctx.storage.put<Ticket>(`ticket:${await hash(ticket)}`, { deviceId, expiresAt });
     return ticket;
   }
 
-  async #dropExpired() {
+  async #dropTickets(unwanted: (ticket: Ticket) => boolean) {
     const tickets = await this.#ctx.storage.list<Ticket>({ prefix: 'ticket:' });
-    const expired = [...tickets].filter(([, { expiresAt }]) => expiresAt <= Date.now());
-    if (expired.length > 0) await this.#ctx.storage.delete(expired.map(([key]) => key));
+    const keys = [...tickets].filter(([, ticket]) => unwanted(ticket)).map(([key]) => key);
+    // Storage deletes at most this many at once.
+    for (let n = 0; n < keys.length; n += 128)
+      await this.#ctx.storage.delete(keys.slice(n, n + 128));
   }
 
   /** The device a ticket was given to, or null. Using a ticket destroys it. */
@@ -52,13 +53,14 @@ export class Connections {
   async open(ticket: string, state: () => CookState): Promise<Response> {
     const deviceId = await this.#redeem(ticket);
     const { 0: client, 1: server } = new WebSocketPair();
-    if (deviceId === null) {
+    const refuse = (code: number, reason: string) => {
       server.accept();
-      server.close(CLOSE.badTicket, 'This ticket is not valid');
+      server.close(code, reason);
       return new Response(null, { status: 101, webSocket: client });
-    }
+    };
+    if (deviceId === null) return refuse(CLOSE.badTicket, 'This ticket is not valid');
     if (this.#ctx.getWebSockets().length >= live.maxConnections) {
-      throw new ApiError('rate-limited', 'Too many screens are watching this cook.');
+      return refuse(CLOSE.tooMany, 'Too many screens are watching this cook');
     }
     this.#ctx.acceptWebSocket(server, [deviceId]);
     server.send(message(state()));
@@ -76,7 +78,9 @@ export class Connections {
     }
   }
 
-  closeDevice(deviceId: string) {
+  /** Shuts a signed-out device out, including with a ticket it has not used yet. */
+  async closeDevice(deviceId: string) {
+    await this.#dropTickets((ticket) => ticket.deviceId === deviceId);
     for (const socket of this.#ctx.getWebSockets(deviceId)) {
       socket.close(CLOSE.signedOut, 'This device was signed out');
     }

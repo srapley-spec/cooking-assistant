@@ -3,7 +3,10 @@ import {
   currentAndNext,
   expectedSetting,
   pendingAlerts,
+  isHeldUp,
   settingMatches,
+  startAfterEnd,
+  statusAmong,
   stepStatus,
 } from './index.ts';
 import type { CookStep, LiveStep, StepStatus } from './types.ts';
@@ -101,12 +104,58 @@ describe('pendingAlerts', () => {
     expect(new Set(alerts.map(({ id }) => id)).size).toBe(4);
   });
 
+  test('a timer someone added is announced only at its end', () => {
+    expect(pendingAlerts([step('added')], {}, TIMINGS).map(({ at: time }) => time)).toEqual([
+      at(20),
+    ]);
+  });
+
   test('a probe gives no alert until it gets there, and then a device has to be told', () => {
     const probe = step('roast', { kind: 'probe' });
     expect(pendingAlerts([probe], {}, TIMINGS)).toEqual([]);
     expect(pendingAlerts([{ ...probe, reachedAt: at(15) }], {}, TIMINGS)).toMatchObject([
       { at: at(15), unpredictable: true },
     ]);
+  });
+});
+
+describe('steps that wait for a probe', () => {
+  const roast = step('roast', { kind: 'probe' });
+  const rest = step('rest', { kind: 'hold', after: ['roast'], start: at(20), end: at(30) });
+  const carve = step('carve', { kind: 'action', after: ['rest'], start: at(35), end: at(40) });
+  const peas = step('peas', { end: at(30) });
+  const steps = [roast, rest, carve, peas];
+
+  test('nothing down the line is announced or called late until the probe gets there', () => {
+    expect(pendingAlerts(steps, {}, TIMINGS).map(({ stepIds }) => stepIds)).toEqual([['peas']]);
+    expect(statusAmong(carve, { steps, marks: {} }, at(59), RULE)).toBe('not-started');
+    const reached = [{ ...roast, reachedAt: at(20) }, rest, carve, peas];
+    expect(pendingAlerts(reached, {}, TIMINGS)).toHaveLength(3);
+    expect(statusAmong(carve, { steps: reached, marks: {} }, at(59), RULE)).toBe(
+      'overdue-unconfirmed',
+    );
+  });
+
+  test('a mark on the probe step, or on one after it, settles what follows', () => {
+    expect(isHeldUp(carve, steps, {})).toBe(true);
+    expect(isHeldUp(carve, steps, { roast: done })).toBe(false);
+    expect(isHeldUp(carve, steps, { rest: done })).toBe(false);
+    expect(statusAmong(carve, { steps, marks: { carve: done } }, at(59), RULE)).toBe('done');
+  });
+
+  test('a late end moves what waits for it, down the line, and only as far as it must', () => {
+    const times = (minute: number, marks = {}) =>
+      startAfterEnd(steps, marks, { stepId: 'roast', endedAt: at(minute) }).map(
+        ({ id, start, end }) => [id, start, end],
+      );
+    const unmoved = steps.map(({ id, start, end }) => [id, start, end]);
+    expect(times(15)).toEqual(unmoved);
+    expect(times(23)[1]).toEqual(['rest', at(23), at(33)]);
+    expect(times(23)[2]).toEqual(['carve', at(35), at(40)]);
+    expect(times(40)[1]).toEqual(['rest', at(40), at(50)]);
+    expect(times(40)[2]).toEqual(['carve', at(50), at(55)]);
+    expect(times(40)[3]).toEqual(unmoved[3]);
+    expect(times(40, { rest: done })).toEqual(unmoved);
   });
 });
 
