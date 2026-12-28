@@ -20,6 +20,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
+| The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |

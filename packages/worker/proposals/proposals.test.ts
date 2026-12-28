@@ -114,6 +114,7 @@ const unsafe: [string, Partial<ValueChange>][] = [
   ['puts a target below the safe minimum', { path: `${PROBE}/target`, value: 60 }],
   ['removes the step that checks it', { path: 'steps/roast', value: null }],
   ['ends it at the first probe', { path: 'steps/roast/allProbes', value: null }],
+  ['lets a step go ahead of the check', { path: 'steps/crisp/after', value: ['heat'] }],
   ['changes a place that is not there', { path: 'steps/none/minutes', value: 5 }],
   ['makes the recipe invalid', { path: 'steps/crisp/minutes', value: -5 }],
   ['says it suits a diet', { path: 'diet', value: ['vegan'] }],
