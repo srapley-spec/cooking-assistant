@@ -39,7 +39,7 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 7. **Absorb the gaps in holds.** Moving a step earlier opens a gap before its dependant. If a hold sits between them, stretch the hold up to `maxMinutes`. Any gap left, and any hold stretched past its maximum, is reported as a clash with the reason.
 8. **Check people.** Count overlapping `action` steps. More than the number of cooks in the plan (default 2) at once is reported as a warning, not moved.
 9. **Morning and day-before steps** are listed first, unscheduled, as a prep list.
-10. **Output** the steps in time order, each with start, end, kind, equipment, setting, the alert text, whether it was changed by an adaptation, and whether its time is an estimate (probe steps and anything after them until the next hold).
+10. **Output** the steps in time order, each with start, end, kind, equipment, setting, the alert text, whether it was changed by an adaptation, and whether its time is an estimate (probe steps and anything after them, up to and including the next hold, which starts when the probe says).
 
 `findClashes` returns what steps 6 to 8 could not resolve. The planner never drops a step and never shortens a duration to make things fit.
 
