@@ -140,6 +140,17 @@ test('the record says what was planned and done, and nothing private', async () 
   );
 });
 
+test('what was done the day before is in the record, and can be talked about', async () => {
+  const mix = 'example-roast/example-butter/mix';
+  expect((await say('Easier warm.', { level: 'step', id: mix })).status).toBe(204);
+  await client.ask('POST', `${at}/finish`, { publish: NOTHING_EXTRA });
+  const { steps, gaps } = recordFile();
+  const row = steps.find(({ id }) => id === mix);
+  expect(row).toMatchObject({ status: 'not-confirmed' });
+  expect(row).not.toHaveProperty('planned');
+  expect(gaps.map(({ about: step }) => step)).toContain(mix);
+});
+
 test('what was ticked is published, exactly as previewed', async () => {
   await client.ask('POST', `${at}/notes`, { text: 'Served late.' });
   await say('Just right.', SOUP);
