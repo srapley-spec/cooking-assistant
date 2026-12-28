@@ -40,6 +40,7 @@ test.each([
   ]);
 });
 
+const check = compatibilityCheck({ notInUse: ['schemas/draft.json'] });
 const FIXTURE = 'tests/contracts/i2/state.json';
 
 test('a published fixture can be neither edited nor deleted, but a new one can be added', () => {
@@ -47,12 +48,19 @@ test('a published fixture can be neither edited nor deleted, but a new one can b
   const edited = inventRepository({ base, files: { [FIXTURE]: '{"v":2}' } });
   const deleted = inventRepository({ base });
   const added = inventRepository({ base, files: { ...base, 'tests/contracts/i2/new.json': '{}' } });
-  expect(compatibilityCheck(edited)).toMatchObject([{ path: FIXTURE }]);
-  expect(compatibilityCheck(deleted)).toMatchObject([{ path: FIXTURE }]);
-  expect(compatibilityCheck(added)).toEqual([]);
+  expect(check(edited)).toMatchObject([{ path: FIXTURE }]);
+  expect(check(deleted)).toMatchObject([{ path: FIXTURE }]);
+  expect(check(added)).toEqual([]);
 });
 
 test('a removal Sam approved passes', () => {
   const messages = [`Removes contract: ${FIXTURE} — Sam approved 2027-01-02`];
-  expect(compatibilityCheck(inventRepository({ base: { [FIXTURE]: '{}' }, messages }))).toEqual([]);
+  expect(check(inventRepository({ base: { [FIXTURE]: '{}' }, messages }))).toEqual([]);
+});
+
+test('a contract not in use yet may change, and only that one', () => {
+  const [draft, live] = ['schemas/draft.json', 'schemas/live.json'];
+  const base = { [draft]: '{"type":"object"}', [live]: '{"type":"object"}' };
+  const files = { [draft]: '{"type":"array"}', [live]: '{"type":"array"}' };
+  expect(check(inventRepository({ base, files }))).toMatchObject([{ path: live }]);
 });

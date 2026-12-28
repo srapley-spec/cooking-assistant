@@ -17,10 +17,12 @@ beforeAll(() => {
   git('init', '-q', '-b', 'main');
   write('kept é.txt', 'before');
   write('gone.txt', 'bye');
+  write('old name.txt', 'moved without a change');
   git('add', '.');
   git('commit', '-q', '-m', 'First');
   git('checkout', '-q', '-b', 'work');
   write('kept é.txt', 'after');
+  git('mv', 'old name.txt', 'moved.txt');
   unlinkSync(join(root, 'gone.txt'));
   write('new.txt', 'hello');
   git('add', '.');
@@ -32,11 +34,13 @@ afterAll(() => rmSync(root, { recursive: true }));
 
 test('a branch is compared with the base, including files not yet committed', () => {
   const repository = openRepository(root, { BASE_REF: 'main', PR_BODY: 'Description' });
-  expect(repository.files).toEqual(['kept é.txt', 'new.txt', 'untracked.txt']);
+  expect(repository.files).toEqual(['kept é.txt', 'moved.txt', 'new.txt', 'untracked.txt']);
   expect(repository.changes).toEqual([
     { path: 'gone.txt', kind: 'deleted' },
     { path: 'kept é.txt', kind: 'modified' },
+    { path: 'moved.txt', kind: 'added' },
     { path: 'new.txt', kind: 'added' },
+    { path: 'old name.txt', kind: 'deleted' },
     { path: 'untracked.txt', kind: 'added' },
   ]);
   expect(repository.readBase('kept é.txt')).toBe('before');

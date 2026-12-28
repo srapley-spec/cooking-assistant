@@ -8,10 +8,11 @@ Every check is a script that runs the same way on a laptop and in GitHub Actions
 | `npm run check:changed` | The checks that the paths changed since `origin/main` need |
 | `npm run check:one -- lint privacy` | The named checks |
 
-`config/checks.json` lists the checks, and which paths need which (`docs/test-plan.md` section 5). A path no rule covers runs everything. `config/limits.json`, `config/privacy.json` and `config/gitleaks.json` hold the values the checks use; none is written in code.
+`config/checks.json` lists the checks, and which paths need which (`docs/test-plan.md` section 5). A path no rule covers runs everything. `config/limits.json`, `config/privacy.json` and `config/programs.json` hold the values the checks use; none is written in code.
 
 - `lib/`: what a check is given (`Repository`) and what it returns (`Problem[]`).
 - `checks/`: one file per check. Each is a function from a repository to a list of problems, so its tests use an invented repository in memory.
+- `deploy/`: decides whether a commit of `main` may be deployed.
 - `merge/`: decides whether the pipeline may merge a pull request. The decision is a pure function; `github.ts` is the only file that talks to GitHub.
 
 Some checks compare with `main`. Set `BASE_REF` to compare with another branch. A pull request's description is read from `PR_BODY`; without it, put lines such as `Docs: none — <reason>` in a commit message.

@@ -28,7 +28,7 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 3.1 The agent owns delivery through to merge. It creates the pull request, marks it ready once its own checks pass, resolves review feedback, failed checks and conflicts, enables the repository's automatic merge ("Merge when green"), and verifies that the pull request actually merged. Sam does not approve or merge routine pull requests. No agent bypasses the gate or pushes to `main`. If automatic merge is missing or fails, investigate, fix what you are allowed to fix, and report the specific blocker. Do not merge by hand and do not leave a green pull request waiting for Sam.
 
-3.2 The pipeline merges branches whose names start with a known agent prefix: `claude/` or `codex/`. It never merges drafts, forks, or changes to `.github/workflows`.
+3.2 The pipeline merges branches whose names start with a known agent prefix: `claude/` or `codex/`. It never merges drafts, forks, or changes to its own rules: `.github/`, `tools/merge/`, `tools/deploy/` and the files they load.
 
 3.3 **Workflow changes are merged by Sam.** Workflows hold deploy secrets, so a session must never be able to weaken the gate and merge in the same step.
 
@@ -108,9 +108,9 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 ## 9. Independent review is by risk
 
-9.1 Required before merging: security and authentication, stored data shapes, proxies and keys, release pipelines. **In this repository that means:** everything under `packages/worker/` that handles authentication, the household code, the model API key, the GitHub token, the Home Assistant ingest secret or the private store; every file under `schemas/`; every workflow. `docs/review-paths.json` lists the paths.
+9.1 **In this repository every change to code is reviewed before it merges** (Sam, 28 Dec 2026: "Get an independent agent to review all the code."). `docs/review-paths.json` exempts only documents. The reviewer looks hardest at security and authentication, stored data shapes, proxies and keys, and release pipelines: everything under `packages/worker/` that handles authentication, the household code, the model API key, the GitHub token, the Home Assistant ingest secret or the private store; every file under `schemas/`; every workflow; and `tools/`, which holds the gate itself.
 
-9.2 Optional otherwise. Recommend it when a change is large or the tests feel thin.
+9.2 Optional for a change to documents alone.
 
 9.3 The reviewer is a separate agent that did not write the code. It makes deliberate one-line breakages (mutation testing) and probes edge cases against the story. The author fixes what it finds and re-runs the survivors.
 
