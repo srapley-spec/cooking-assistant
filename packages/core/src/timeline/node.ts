@@ -1,0 +1,45 @@
+import { omit } from '../lookup.ts';
+import type { PlannedStep, PrepTime } from './types.ts';
+
+/** A step on its way to becoming a row: what it is, and what decides its time. */
+export interface Node extends PlannedStep {
+  /** Its place in the plan as written, which settles any tie. */
+  order: number;
+  /** The end the meal sets for it, from its own anchor. */
+  dueMs?: number;
+  /** An exact start, for a row that has one. */
+  startMs?: number;
+  /** The serve time of its course, which it ends by if nothing else follows it. */
+  serveMs: number;
+  prep?: PrepTime;
+}
+
+/** The row on its own, without what decided its time. */
+export const plannedStep = (node: Node): PlannedStep =>
+  omit(node, ['order', 'dueMs', 'startMs', 'serveMs', 'prep']);
+
+export type Followers = ReadonlyMap<string, readonly Node[]>;
+
+/** For each step, the steps that wait for it. */
+export function followersOf(nodes: readonly Node[]): Followers {
+  const followers = new Map<string, Node[]>(nodes.map(({ id }) => [id, []]));
+  for (const node of nodes) {
+    for (const id of node.after) followers.get(id)?.push(node);
+  }
+  return followers;
+}
+
+/** The steps with each after everything it waits for, or the ones caught in a circle. */
+export function inOrder(nodes: readonly Node[]): { sorted: Node[]; stuck: Node[] } {
+  const known = new Set(nodes.map(({ id }) => id));
+  const done = new Set<string>();
+  const sorted: Node[] = [];
+  let waiting = [...nodes];
+  for (;;) {
+    const next = waiting.find(({ after }) => after.every((id) => done.has(id) || !known.has(id)));
+    if (!next) return { sorted, stuck: waiting };
+    done.add(next.id);
+    sorted.push(next);
+    waiting = waiting.filter((node) => node !== next);
+  }
+}

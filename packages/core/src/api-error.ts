@@ -1,5 +1,7 @@
 /** The error envelope every Worker endpoint answers with (docs/interfaces.md section 2). */
 
+import type { Problem } from './problem.ts';
+
 export const CONTRACT_VERSION = 1;
 
 export const API_ERROR_CODES = [
@@ -16,7 +18,12 @@ export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export interface ApiErrorBody {
   v: typeof CONTRACT_VERSION;
-  error: { code: ApiErrorCode; message: string };
+  error: {
+    code: ApiErrorCode;
+    message: string;
+    /** With `invalid`: each thing that is wrong, and where. */
+    details?: Problem[];
+  };
 }
 
 export function apiError(code: ApiErrorCode, message: string): ApiErrorBody {

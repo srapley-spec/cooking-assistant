@@ -35,6 +35,8 @@ test.each([
   ['config/kitchen.json', '{}', { path: 'config/kitchen.json' }],
   ['cooks/a.json', '{"a":[{"needs":1}]}', { message: 'has the private field "needs"' }],
   ['photos/a.heic', '', { path: 'photos/a.heic' }],
+  ['photos/A.HEIC', '', { path: 'photos/A.HEIC' }],
+  ['photos/A.JPG', photo(0x8825), { path: 'photos/A.JPG' }],
   ['photos/a.jpg', photo(0x8825), { path: 'photos/a.jpg' }],
   ['photos/a.jpg', photo(0x8825, BIG), { path: 'photos/a.jpg' }],
   ['photos/a.jpg', '<x exif:GPSLatitude="1"/>', { path: 'photos/a.jpg' }],

@@ -1,18 +1,13 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { Setting, StepKind } from '../types.ts';
 
 export type CookMode = 'home' | 'away';
-export type StepKind = 'action' | 'fixed' | 'probe' | 'hold';
 export type Mark = 'done' | 'skipped';
 export type Actor = 'person' | 'assistant';
 
 export type StepStatus =
   'not-started' | 'due' | 'under-way' | 'done' | 'overdue-unconfirmed' | 'skipped';
-
-export interface Setting {
-  mode?: string;
-  temperature?: number;
-}
 
 export interface MarkRecord {
   mark: Mark;
@@ -141,16 +136,7 @@ export interface DeviceAlerts {
   alerts: DeviceAlert[];
 }
 
-/** The numbers behind every alert rule. Data, never typed into code. */
-export interface AlertConfig {
-  /** Alerts due this close together become one sentence. */
-  mergeWindowSeconds: number;
-  /** How long the devices have to speak before the kitchen speaker does. */
-  speakerDelaySeconds: number;
-  /** When an unconfirmed alert is repeated, in minutes after it was due. */
-  chaseMinutes: number[];
-  /** How long one spoken announcement stays available to the house. */
-  announcementLifeSeconds: number;
-  /** How long after its time a step counts as passed and not confirmed. */
+/** How long after its time a step counts as passed and not confirmed. Data, not code. */
+export interface OverdueRule {
   overdueAfterMinutes: number;
 }
