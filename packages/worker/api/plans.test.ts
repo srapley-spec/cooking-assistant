@@ -168,11 +168,11 @@ test('needs are on every timeline, for everyone until it is known who is coming'
 });
 
 test('a cook starts from the timeline and the commit of each recipe in it', async () => {
-  const planned = await plannedTimeline(env, saved.plan.id);
+  const planned = await plannedTimeline(env, saved.plan.id, 'home');
   expect(planned.plan).toEqual(saved.plan);
   expect(planned.timeline.steps).toEqual((await timeline()).timeline.steps);
   expect(Object.keys(planned.pins)).toContain(CARROTS);
-  await expect(plannedTimeline(env, 'gone')).rejects.toMatchObject({ code: 'not-found' });
+  await expect(plannedTimeline(env, 'gone', 'home')).rejects.toMatchObject({ code: 'not-found' });
 });
 
 test('what someone already has stays said when the plan is rebuilt', async () => {

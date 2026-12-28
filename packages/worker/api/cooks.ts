@@ -27,7 +27,7 @@ export const cookRoutes = [
     access: 'device',
     shape: shapes.newCook,
     async handle({ env, body }) {
-      const seed = seedFor(body.plan, body.mode, new Date().toISOString());
+      const seed = await seedFor(env, { ...body, now: new Date().toISOString() });
       await addActiveCook(env, seed.id, seed.mode);
       try {
         unwrap(await cookObject(env, seed.id).start(seed));
@@ -63,6 +63,13 @@ export const cookRoutes = [
     access: 'device',
     handle: async ({ env, param }) =>
       json(unwrap(await (await knownCook(env, param('id'))).state())),
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/:id/curves',
+    access: 'device',
+    handle: async ({ env, param }) =>
+      json(unwrap(await (await knownCook(env, param('id'))).curves())),
   }),
   route({
     method: 'POST',

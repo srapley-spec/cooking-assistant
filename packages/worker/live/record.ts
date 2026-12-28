@@ -1,4 +1,5 @@
-import type { CookMode, CookState, LiveStep, Marks } from '@cooking-assistant/core';
+import type { CookMode, CookState, LiveStep, Marks, ProbeCurve } from '@cooking-assistant/core';
+import type { LoggedAnnouncement } from './alert-log.ts';
 
 /** A change the assistant made, with what is needed to put it back. */
 export interface Change {
@@ -10,9 +11,13 @@ export interface Change {
   before: LiveStep | null;
 }
 
-/** What a cook starts from. Later built from a plan's timeline; today from an example. */
+/** What a cook starts from: a plan's timeline, or an invented example. */
 export interface CookSeed {
   id: string;
+  /** The plan it was started from. Null for an invented example. */
+  plan: string | null;
+  /** By recipe id: the commit of the recipe as it was cooked. */
+  pins: Record<string, string>;
   mode: CookMode;
   courses: CookState['courses'];
   steps: LiveStep[];
@@ -27,6 +32,8 @@ export interface LiveRecord extends CookSeed {
   shiftMinutes: number;
   speakerOn: boolean;
   marks: Marks;
+  /** When each step was first meant to happen, kept for the record of the cook. */
+  planned: Record<string, { start: string; end: string }>;
   changes: Change[];
 }
 
@@ -39,6 +46,23 @@ export function newRecord(seed: CookSeed, now: string): LiveRecord {
     shiftMinutes: 0,
     speakerOn: true,
     marks: {},
+    planned: Object.fromEntries(seed.steps.map(({ id, start, end }) => [id, { start, end }])),
     changes: [],
+  };
+}
+
+/** What happened in a cook, for the lasting record. */
+export interface CookHistory extends ReturnType<typeof lastingPart> {
+  probes: ProbeCurve[];
+  announcements: LoggedAnnouncement[];
+}
+
+/** The part of a record worth keeping once nobody is watching the cook. */
+export function lastingPart(record: LiveRecord) {
+  const { id, plan, pins, mode, startedAt, finishedAt } = record;
+  const { courses, shiftMinutes, steps, marks, planned } = record;
+  return {
+    ...{ id, plan, pins, mode, startedAt, finishedAt },
+    ...{ courses, shiftMinutes, steps, marks, planned },
   };
 }

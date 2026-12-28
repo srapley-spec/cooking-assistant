@@ -15,6 +15,10 @@ beforeEach(async () => {
   await freshStore();
   client = await startCook();
   await vi.waitFor(() => expect(outside.nudges()).toHaveLength(1));
+  // The oven has to go on at once. The phone says so, which leaves the first timer to test.
+  const [oven] = (await client.state()).alerts;
+  expect(oven?.text).toBe('Heat the main oven.');
+  await client.post('/spoken', { alertId: oven?.id, device: 'phone' });
   outside.sent.length = 0;
 });
 afterEach(() => vi.useRealTimers());
@@ -52,7 +56,7 @@ test('the speaker says it when no device has, and the nudge carries nothing', as
   await nudged(1);
   const [nudge] = outside.nudges();
   expect(nudge?.method).toBe('POST');
-  expect(await nudge?.text()).toBe('');
+  expect(await nudge?.body).toBe('');
   expect(new URL(nudge?.url ?? '').search).toBe('');
   expect([...(nudge?.headers.keys() ?? [])]).toEqual([]);
 
@@ -88,6 +92,20 @@ test('an unconfirmed alert is repeated at two and five minutes, then never again
     await house('POST', `/speak/${id}/spoken`);
   }
   expect(ids.size).toBe(3);
+});
+
+test('a timer that nothing hands over to is announced once, when it starts', async () => {
+  await client.post('/shift', { minutes: 10 });
+  const texts = (await deviceAlerts()).alerts.map(({ body }) => body);
+  // The oven timer still ends on time, so its alert no longer says when to begin roasting.
+  expect(texts).toContain('Roast until the probe reaches target.');
+  await pass(12 * 60 + 10);
+  const spoken = await (await nextToSpeak()).json<{ id: string; text: string }>();
+  expect(spoken.text).toBe('Roast until the probe reaches target.');
+  await house('POST', `/speak/${spoken.id}/spoken`);
+  await pass(120);
+  const { alerts } = await client.state();
+  expect(alerts.map(({ id }) => id)).not.toContain(spoken.id);
 });
 
 test('confirming the step stops everything about it', async () => {
