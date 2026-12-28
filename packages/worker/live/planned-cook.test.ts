@@ -43,6 +43,15 @@ test('a step keeps what the kitchen needs to know about it', async () => {
   expect(step('/steam-soft')?.method).toContain('Soft: for 2.');
 });
 
+test('a step keeps how long it may take, so that re-timing can protect it', async () => {
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  const { state } = await start();
+  const limits = (steps: { id: string; minutes?: unknown; maxMinutes?: number }[]) =>
+    steps.map(({ id, minutes, maxMinutes }) => ({ id, minutes, maxMinutes }));
+  expect(limits(state.steps)).toEqual(limits(timeline.steps));
+  expect(state.steps.some(({ maxMinutes }) => maxMinutes !== undefined)).toBe(true);
+});
+
 test('the cook does not carry the plan’s id where it could become public', async () => {
   const { id } = await start();
   expect(id).not.toContain(plan);

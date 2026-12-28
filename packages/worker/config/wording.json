@@ -1,5 +1,7 @@
 {
   "alertTitle": "Time to act",
   "unconfirmedTitle": "Not confirmed yet",
+  "checkTemperature": "Check the temperature.",
+  "probeWanted": "{label}: it should reach {target} degrees.",
   "speakerName": "kitchen speaker"
 }
