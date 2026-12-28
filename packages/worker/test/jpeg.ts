@@ -1,6 +1,6 @@
 /** The smallest files that are laid out as a JPEG is. There is no real picture in them. */
 
-const letters = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const letters = (text: string) => [...new TextEncoder().encode(text)];
 
 /** One labelled piece of a JPEG, such as 0xe1 for where and when it was taken. */
 export function segment(kind: number, body: string): number[] {

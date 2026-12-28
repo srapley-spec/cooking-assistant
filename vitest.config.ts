@@ -22,7 +22,12 @@ export default defineConfig({
             miniflare: { bindings: TEST_BINDINGS },
           }),
         ],
-        test: { name: 'worker', root: 'packages/worker', include },
+        test: {
+          name: 'worker',
+          root: 'packages/worker',
+          include,
+          setupFiles: ['test/load-worker.ts'],
+        },
       },
     ],
   },

@@ -122,7 +122,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /cooks` | `{ plan, mode }` | `{ id }` |
+| `POST /cooks` | `{ plan, mode }` | `{ id }`. `plan` is a stored plan's id, or the name of an invented example. `mode` may differ from the kitchen the plan was made for; `away` uses the generic one |
 | `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by?, at? }` | state. `at` is for a mark made without signal and sent later; it is refused if it is in the future or before the cook. Marking a step again keeps the first time |
 | `GET /cooks/:id/curves` | | `{ curves: [{ number, label, target, readings: [{ at, value }] }] }`, about one point a minute |
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
