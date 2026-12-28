@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "id": "example-lunch",
+  "name": "Example lunch",
+  "typeOfMeal": ["Lunch"],
+  "timeOfYear": ["Winter"],
+  "courses": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "dishes": ["example-soup"]
+    },
+    {
+      "id": "main",
+      "name": "Main",
+      "dishes": ["example-roast", "example-steamed-veg", "example-batch-puddings"]
+    }
+  ]
+}

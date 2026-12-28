@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "recipe.schema.json",
   "title": "Recipe",
-  "description": "One recipe. A dish and a part are both recipes. Version 1, proposed 28 Dec 2026, not yet reviewed. Hearts, photos and feedback are not stored in the recipe: they live with cooks and in their own files.",
+  "description": "One recipe. A dish and a part are both recipes. Version 1. Hearts, photos and feedback are not stored in the recipe: they live with cooks and in their own files. Rules that JSON Schema cannot express (references between steps, ingredients, choices and parts) are checked by validateRecipe in packages/core.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,56 +10,21 @@
     "id",
     "name",
     "source",
+    "serves",
     "ingredients",
     "steps"
   ],
-  "$defs": {
-    "minutes": {
-      "oneOf": [
-        {
-          "type": "number",
-          "minimum": 0
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "min",
-            "max"
-          ],
-          "properties": {
-            "min": {
-              "type": "number",
-              "minimum": 0
-            },
-            "max": {
-              "type": "number",
-              "minimum": 0
-            }
-          }
-        }
-      ],
-      "description": "A duration in minutes, or a range. The planner uses the midpoint of a range and shows both ends."
-    },
-    "when": {
-      "type": "object",
-      "description": "Applies only when this choice is made. Keys are choice ids, values are option ids.",
-      "additionalProperties": {
-        "type": "string"
-      }
-    }
-  },
   "properties": {
     "v": {
       "const": 1
     },
     "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-      "description": "Same as the file name without .json."
+      "description": "Same as the file name without .json.",
+      "$ref": "common.schema.json#/$defs/id"
     },
     "name": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "summary": {
       "type": "string"
@@ -73,17 +38,19 @@
       "description": "A reference only. The original text is never stored.",
       "properties": {
         "title": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "publisher": {
           "type": "string"
         },
         "url": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^https?://[^\\s]+$",
+          "description": "A web address. No other kind of link is accepted, because it is shown as a link on a public page."
         },
         "captured": {
-          "type": "string",
-          "format": "date"
+          "$ref": "common.schema.json#/$defs/date"
         },
         "note": {
           "type": "string"
@@ -92,6 +59,7 @@
     },
     "serves": {
       "type": "number",
+      "minimum": 1,
       "description": "What the quantities as written make. A plan scales from this."
     },
     "time": {
@@ -144,8 +112,7 @@
         ],
         "properties": {
           "recipe": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "$ref": "common.schema.json#/$defs/id"
           },
           "note": {
             "type": "string"
@@ -164,18 +131,19 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "$ref": "common.schema.json#/$defs/id"
           },
           "group": {
             "type": "string"
           },
           "item": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "quantity": {
             "type": "number",
-            "description": "Omit when the amount is not a number; use amount."
+            "description": "Omit when the amount is not a number; use amount.",
+            "exclusiveMinimum": 0
           },
           "unit": {
             "type": "string",
@@ -183,7 +151,8 @@
           },
           "amount": {
             "type": "string",
-            "description": "For amounts that are not numbers: to taste, enough to cover."
+            "description": "For amounts that are not numbers: to taste, enough to cover.",
+            "minLength": 1
           },
           "pack": {
             "type": "string",
@@ -200,7 +169,7 @@
             "type": "boolean"
           },
           "when": {
-            "$ref": "#/$defs/when"
+            "$ref": "common.schema.json#/$defs/when"
           },
           "status": {
             "enum": [
@@ -210,6 +179,12 @@
             ],
             "description": "Omit when confirmed."
           }
+        },
+        "not": {
+          "required": [
+            "quantity",
+            "amount"
+          ]
         }
       }
     },
@@ -226,8 +201,7 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "$ref": "common.schema.json#/$defs/id"
           },
           "label": {
             "type": "string"
@@ -252,8 +226,7 @@
               ],
               "properties": {
                 "id": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  "$ref": "common.schema.json#/$defs/id"
                 },
                 "label": {
                   "type": "string"
@@ -279,8 +252,7 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "$ref": "common.schema.json#/$defs/id"
           },
           "label": {
             "type": "string"
@@ -304,15 +276,15 @@
         ],
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            "$ref": "common.schema.json#/$defs/id"
           },
           "stage": {
             "type": "string"
           },
           "text": {
             "type": "string",
-            "description": "What to do, as an instruction."
+            "description": "What to do, as an instruction.",
+            "minLength": 1
           },
           "detail": {
             "type": "array",
@@ -331,16 +303,17 @@
             "description": "action: something you do, taking activeMinutes. fixed: a timer of known length. probe: ends when a probe reaches its target. hold: resting or keeping warm, which can stretch."
           },
           "activeMinutes": {
-            "$ref": "#/$defs/minutes",
-            "description": "Hands-on time. Default 0 for timers, 5 for actions."
+            "$ref": "common.schema.json#/$defs/minutes",
+            "description": "action only: hands-on time. Default 5."
           },
           "minutes": {
-            "$ref": "#/$defs/minutes",
-            "description": "fixed: the timer length. probe: the estimate used for planning until readings arrive. hold: the minimum."
+            "$ref": "common.schema.json#/$defs/minutes",
+            "description": "fixed: the timer length. probe: the estimate used for planning until readings arrive. hold: the minimum, default 0. Not used on an action."
           },
           "maxMinutes": {
             "type": "number",
-            "description": "hold only: the longest it can wait. Omit if it can wait indefinitely."
+            "description": "hold only: the longest it can wait. Omit if it can wait indefinitely.",
+            "minimum": 0
           },
           "endText": {
             "type": "string",
@@ -349,9 +322,11 @@
           "after": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "description": "A step id in this recipe, or part-id/step-id for a step in one of its parts.",
+              "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)?$"
             },
-            "description": "Step ids that must finish first. A step in a part is written part-id/step-id. Default: the previous step in this recipe."
+            "description": "What must finish first. Default: the previous step in this recipe. An empty list means nothing."
           },
           "anchor": {
             "type": "object",
@@ -406,7 +381,8 @@
               "properties": {
                 "place": {
                   "type": "string",
-                  "description": "Where it goes: thickest part of the thigh."
+                  "description": "Where it goes: thickest part of the thigh.",
+                  "minLength": 1
                 },
                 "target": {
                   "type": "number",
@@ -414,8 +390,31 @@
                 },
                 "safeMinimum": {
                   "type": "number",
-                  "description": "Degrees C. Must also appear in config/food-safety.json for this kind of food; the lower of the two is never used."
+                  "description": "Degrees C. The lowest safe temperature for this food in this place. The target can never be below it, and a plan's adaptation can never lower or remove it."
+                },
+                "food": {
+                  "$ref": "common.schema.json#/$defs/id",
+                  "description": "What it is in, as a key of config/food-safety.json, for example poultry. The target can never be below that food's minimum. A probe with a target needs this, a safeMinimum, or both."
                 }
+              },
+              "if": {
+                "required": [
+                  "target"
+                ]
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "food"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "safeMinimum"
+                    ]
+                  }
+                ]
               }
             }
           },
@@ -425,7 +424,7 @@
             "required": [
               "times"
             ],
-            "description": "The step, with any steps listed in with, is done this many times in a row: batches.",
+            "description": "The step, with the steps listed in with, is done this many times in a row: batches. The steps in with must be the ones straight after this one.",
             "properties": {
               "times": {
                 "type": "integer",
@@ -450,7 +449,7 @@
             "description": "Ingredient ids used in this step."
           },
           "when": {
-            "$ref": "#/$defs/when"
+            "$ref": "common.schema.json#/$defs/when"
           },
           "status": {
             "enum": [
@@ -463,8 +462,100 @@
             "type": "boolean",
             "description": "True if every probe on this step must reach its target before the step ends. Default false."
           }
-        }
-      }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "action"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "minutes": false,
+                "maxMinutes": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "fixed"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "minutes"
+              ],
+              "properties": {
+                "activeMinutes": false,
+                "maxMinutes": false
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "probe"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "minutes",
+                "probes"
+              ],
+              "properties": {
+                "activeMinutes": false,
+                "maxMinutes": false,
+                "probes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "place",
+                      "target"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "hold"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "activeMinutes": false
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1
     },
     "gaps": {
       "type": "array",

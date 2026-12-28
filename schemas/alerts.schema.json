@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "alerts.schema.json",
+  "title": "Alert timings",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Every timing in spec section 4.7, as data.",
+  "required": [
+    "v",
+    "speakerDelaySeconds",
+    "mergeWindowSeconds",
+    "repeatAfterMinutes",
+    "degradedAfterSeconds"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "speakerDelaySeconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How long to wait for a device to say it spoke before using the kitchen speaker."
+    },
+    "mergeWindowSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Alerts closer together than this become one sentence."
+    },
+    "repeatAfterMinutes": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "description": "When the speaker repeats an unconfirmed alert, then stops."
+    },
+    "degradedAfterSeconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "No reading for this long and a home cook behaves as away."
+    }
+  }
+}

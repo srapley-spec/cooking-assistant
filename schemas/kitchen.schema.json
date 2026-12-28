@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kitchen.schema.json",
+  "title": "Kitchen",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "What a kitchen has. The home one is private: held by the Worker, never committed (D26). The generic one, for cooking away, is packages/core/src/data/generic-kitchen.json.",
+  "required": [
+    "v",
+    "probes",
+    "equipment"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "probes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many temperature probes there are."
+    },
+    "unlisted": {
+      "enum": [
+        "flag",
+        "assume-one"
+      ],
+      "description": "What to do when a recipe names equipment that is not listed: flag it (the default), or assume there is one."
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "The short name recipes and timelines use."
+          },
+          "label": {
+            "type": "string",
+            "description": "How it is written on a screen."
+          },
+          "alsoFor": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "description": "Other names in recipes that this piece stands in for."
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many steps it can hold at once: shelves for an oven, rings for a hob. Default 1."
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The settings it has. Omit if unknown."
+          },
+          "model": {
+            "type": "string",
+            "description": "Private kitchen only."
+          },
+          "notes": {
+            "type": "string",
+            "description": "How it behaves."
+          }
+        }
+      }
+    }
+  }
+}
