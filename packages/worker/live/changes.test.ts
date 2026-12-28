@@ -12,7 +12,14 @@ const steam: LiveStep = {
   ...{ kind: 'fixed', changed: false },
 };
 const boil = { ...steam, id: 'boil', start: at(5), end: at(10) };
-const seed = { id: 'cook', plan: null, mode: 'away', courses: [], steps: [steam, boil] } as const;
+const seed = {
+  id: 'cook',
+  plan: null,
+  pins: {},
+  mode: 'away',
+  courses: [],
+  steps: [steam, boil],
+} as const;
 const record = newRecord({ ...seed, courses: [], steps: [...seed.steps] }, at(-5));
 const change = (from: LiveRecord, timerId: string, minutes: number) =>
   changeTimer(from, { timerId, minutes, actor: 'assistant' }, NOW);

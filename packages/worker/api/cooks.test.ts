@@ -47,7 +47,10 @@ test('a cook that fails to start does not stand in the way of the next', async (
     call('POST', '/cooks', { token: client.token, body: { plan: 'example', mode: 'away' } });
   const taken = '00000000-0000-4000-8000-000000000000';
   const sameId = vi.spyOn(crypto, 'randomUUID').mockReturnValue(taken);
-  const seed = seedFor('example', 'away', new Date().toISOString());
+  const seed = await seedFor(env, {
+    ...{ plan: 'example', mode: 'away' },
+    now: new Date().toISOString(),
+  });
   await cookObject(env, seed.id).start(seed);
   expect((await start()).status).toBe(409);
   sameId.mockRestore();
