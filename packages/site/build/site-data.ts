@@ -20,7 +20,7 @@ export function readSiteData(folder: string): Catalogue {
   return {
     v: 1,
     recipes,
-    menus,
+    menus: Object.fromEntries(menus.map((menu) => [menu.id, menu])),
     cooks: cooks.toSorted((a, b) => b.date.localeCompare(a.date)),
     categories: categories ?? listsInUse([...Object.values(recipes), ...menus]),
   };
