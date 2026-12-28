@@ -47,7 +47,7 @@ export {
   type Forecast as ProbeForecast,
   type Reading,
 } from './probes/forecast.ts';
-export { goAheadOfChecks, losesSafety } from './meal/safety.ts';
+export { goAheadOfChecks } from './meal/safety.ts';
 export * from './probes/forecast.ts';
 export * from './probes/hold-safety.ts';
 export { endStepAt, type Ending, type Retimable } from './timeline/retime.ts';
