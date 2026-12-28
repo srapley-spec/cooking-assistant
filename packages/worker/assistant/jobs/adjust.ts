@@ -7,7 +7,13 @@ import { tableFor } from '../../proposals/table.ts';
 import { addProposals } from '../../store/proposals.ts';
 import { askModel } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
-import { equipmentFor, feedbackAbout, mealRecipes, needsWithoutNames } from '../facts.ts';
+import {
+  equipmentFor,
+  feedbackAbout,
+  mealFacts,
+  mealRecipes,
+  needsWithoutNames,
+} from '../facts.ts';
 import type { Job } from '../job.ts';
 
 const answerShape = z.object({ changes: valueChanges, answer: z.string().optional() });
@@ -21,11 +27,11 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
     job: 'adjust',
     text,
     facts: {
-      plan,
+      meal: mealFacts(plan),
       recipes,
       equipment: await equipmentFor(env, plan),
       ...needsWithoutNames(table.household),
-      feedback: await feedbackAbout(env, recipes),
+      feedback: await feedbackAbout(env, recipes, table.household),
     },
     shape: answerShape,
     judge(given) {

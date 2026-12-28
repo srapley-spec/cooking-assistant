@@ -10,7 +10,7 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 - A proposal is refused if it lowers a safe temperature or breaks the need of somebody who is eating, both when it is made and when it is accepted (F15, F16, N5).
 - "Robin likes carrots soft" becomes a preference without the model hearing a name (F16, N3).
 - Hearts are per person. Feedback is kept against a menu, course, recipe or step, and a part's shows on every dish that uses it (F17).
-- The public record of a cook has real times, temperatures, gaps and the version of every recipe used. Words and photos are in it only if ticked, and the preview is exactly what is committed (F18).
+- The public record of a cook has real times, temperatures, gaps and the version of every recipe used. Words and photos are in it only if ticked, and what is committed is exactly what was previewed: if anything changed in between, publishing is refused until somebody looks again (F18).
 - Every answer from the model ends in a draft, a proposal or words (N6). The monthly cap is checked before each request (N13).
 
 ## Not in this story
@@ -26,7 +26,7 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 - The privacy check finds equipment makes and private fields. It cannot recognise a person's name in a note, which is why notes need a tick.
 - Only JPEG photos are accepted. The screens resize and convert before sending.
 - Some websites refuse to be read by a program. The answer then asks for the text to be pasted instead.
-- What a person types to the assistant is sent to the model as typed, except names in the preference job.
+- What a person types to the assistant is sent to the model as typed, except names in the preference job. Names are recognised only if the person or group is listed.
 
 ## Needs Sam
 
