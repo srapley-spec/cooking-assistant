@@ -1,0 +1,30 @@
+.meal-steps {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.meal-steps__step {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+  font: var(--type-label);
+  text-decoration: none;
+}
+
+.meal-steps__step--done {
+  background: var(--color-herb-tint);
+}
+
+.meal-steps__step--current {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.meal-steps__step[aria-disabled] {
+  color: var(--color-ink-muted);
+}
