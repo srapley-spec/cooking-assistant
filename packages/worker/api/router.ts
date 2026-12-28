@@ -23,7 +23,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
   const { route, params } = find(request.method, new URL(request.url).pathname);
   const device = await authorise(route.access, request, env);
   // Read only after the caller is known, so a stranger cannot make the Worker parse anything.
-  const body = route.shape ? await readBody(request, route.shape) : undefined;
+  const body = route.shape ? await readBody(request, route.shape, route.maxBodyBytes) : undefined;
   return route.handle({
     request,
     env,

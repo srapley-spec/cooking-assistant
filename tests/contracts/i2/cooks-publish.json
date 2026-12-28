@@ -1,0 +1,53 @@
+{
+  "name": "cooks-publish",
+  "request": {
+    "method": "POST",
+    "path": "/cooks/:id/publish",
+    "access": "device",
+    "body": {
+      "notes": false,
+      "feedback": false,
+      "photos": []
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-1",
+        "commit": "0123abc"
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "This cook has not ended yet."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

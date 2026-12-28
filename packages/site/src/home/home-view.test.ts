@@ -1,6 +1,7 @@
 import type { CookRecord, Plan } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { categories, cook, menu, plan, recipes } from '../../../../tests/fixtures/index.ts';
+import { recipe } from '../../../../tests/fixtures/invent.ts';
 import type { Household } from '../api/household.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { toHomeView } from './home-view.ts';
@@ -69,11 +70,10 @@ test('something two people love is shown once, and what no longer exists is left
 
 test('however much there is, Home shows a few of each', () => {
   const many = Array.from({ length: 50 }, (_, n) => n);
-  const soup = recipes['example-soup']!;
   const all: Catalogue = {
     ...catalogue,
     recipes: Object.fromEntries(
-      many.map((n) => [`r${n}`, { ...soup, id: `r${n}`, timeOfYear: ['Winter'] }]),
+      many.map((n) => [`r${n}`, recipe(`r${n}`, [], { timeOfYear: ['Winter'] })]),
     ),
     menus: {},
     cooks: many.map((n): CookRecord => ({ ...cook, id: `c${n}` })),

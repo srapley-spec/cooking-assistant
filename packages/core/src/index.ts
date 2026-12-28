@@ -1,6 +1,8 @@
 export * from './api-error.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export * from './live/index.ts';
+export type * from './assistant/types.ts';
+export { adaptedSafely, adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/meal.ts';

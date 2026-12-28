@@ -1,0 +1,50 @@
+{
+  "name": "photos-add",
+  "request": {
+    "method": "POST",
+    "path": "/photos",
+    "access": "device",
+    "body": {
+      "image": {
+        "type": "image/jpeg",
+        "data": "/9j/4AAC/9k="
+      },
+      "target": {
+        "level": "recipe",
+        "id": "example-soup"
+      },
+      "cook": "example-1",
+      "caption": "The soup"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "photo-1",
+        "url": "/api/v1/photos/photo-1"
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
