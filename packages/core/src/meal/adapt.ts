@@ -1,41 +1,9 @@
 import { lookup } from '../lookup.ts';
 import { withValueAt } from '../paths.ts';
 import type { Problem } from '../problem.ts';
-import type { Adaptation, Probe, Recipe, RecipeMap, Step } from '../types.ts';
+import type { Adaptation, RecipeMap } from '../types.ts';
 
 const FIXED_FIELDS = new Set(['id', 'v', 'source']);
-
-const isGuarded = ({ safeMinimum, food }: Probe) => (safeMinimum ?? food) !== undefined;
-
-const sameWhen = (one: Step, other: Step) =>
-  JSON.stringify(one.when ?? {}) === JSON.stringify(other.when ?? {});
-
-function keepsProbe(was: Probe, now: Probe): boolean {
-  const floor = was.safeMinimum ?? -Infinity;
-  const isLower = (now.safeMinimum ?? -Infinity) < floor || (now.target ?? Infinity) < floor;
-  return now.food === was.food && !isLower;
-}
-
-/** The step is still there, still waits for its probes, and none has a lower limit. */
-const isAsSafe = (was: Step, now: Step): boolean =>
-  now.kind === was.kind &&
-  sameWhen(was, now) &&
-  (!was.allProbes || now.allProbes === true) &&
-  (was.probes ?? [])
-    .filter(isGuarded)
-    .every((probe) =>
-      (now.probes ?? []).some((other) => other.place === probe.place && keepsProbe(probe, other)),
-    );
-
-/** What an adaptation did to make a recipe less safe than it was written. */
-export const adaptedSafely = (before: Recipe, after: Recipe): Problem[] =>
-  before.steps
-    .filter(({ probes = [] }) => probes.some(isGuarded))
-    .filter((was) => !after.steps.some((now) => now.id === was.id && isAsSafe(was, now)))
-    .map(({ id }) => ({
-      path: `steps/${id}`,
-      message: 'an adaptation cannot remove or lower a safe minimum',
-    }));
 
 export interface Adapted {
   recipes: RecipeMap;

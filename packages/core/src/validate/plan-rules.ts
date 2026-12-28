@@ -58,6 +58,14 @@ export function choiceProblems(plan: Plan, { recipes }: Context): Problem[] {
   });
 }
 
+/** The first course is on the day of the plan. A later one can run past midnight. */
+export function dateProblems({ date, courses }: Plan): Problem[] {
+  const served = courses[0]?.serveAt.slice(0, date.length) ?? date;
+  return served === date
+    ? []
+    : [{ path: 'date', message: `the plan is for ${date} but the first course is on ${served}` }];
+}
+
 export function rowProblems({ extraRows = [], courses }: Plan): Problem[] {
   const twice = repeated(extraRows.map(({ id }) => id)).map((id) => ({
     path: 'extraRows',

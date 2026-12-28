@@ -3,18 +3,14 @@ import { kitchen } from '../../../../tests/fixtures/index.ts';
 import { recipe, served, serving, timer, times } from '../../../../tests/fixtures/invent.ts';
 import type { ExtraRow, Step } from '../types.ts';
 
+const options = [
+  { id: 'a', label: 'A' },
+  { id: 'b', label: 'B' },
+];
+
 describe('order', () => {
   test('a step follows the one kept before it when the one between is left out', () => {
-    const choices = [
-      {
-        id: 'x',
-        label: 'X',
-        options: [
-          { id: 'a', label: 'A' },
-          { id: 'b', label: 'B' },
-        ],
-      },
-    ];
+    const choices = [{ id: 'x', label: 'X', options }];
     const steps = [timer('one', 10), timer('two', 10, { when: { x: 'b' } }), timer('three', 10)];
     const dish = recipe('d', steps, { choices });
     expect(times(served([dish], { choices: { d: { x: 'a' } } }))).toEqual({
@@ -32,10 +28,6 @@ describe('order', () => {
   });
 
   test('an option that comes after a shared step does not make it wait for itself', () => {
-    const options = [
-      { id: 'a', label: 'A' },
-      { id: 'b', label: 'B' },
-    ];
     const steps = [
       timer('early', 10, { when: { x: 'a' } }),
       timer('shared', 10),
@@ -46,6 +38,20 @@ describe('order', () => {
       'd/early': ['11:30:00', '11:40:00'],
       'd/shared': ['11:40:00', '11:50:00'],
       'd/late': ['11:50:00', '12:00:00'],
+    });
+  });
+
+  test('an option pinned to serving does not hold up what waits for the other', () => {
+    const steps = [
+      timer('one', 10, { when: { x: 'a' }, after: [] }),
+      timer('two', 10, { when: { x: 'b' }, after: [], anchor: { to: 'serve' } }),
+      timer('dress', 5, { after: ['one'] }),
+    ];
+    const dish = recipe('d', steps, { choices: [{ id: 'x', label: 'X', split: true, options }] });
+    expect(times(served([dish], { choices: { d: { x: { a: 3, b: 3 } } } }))).toEqual({
+      'd/one': ['11:45:00', '11:55:00'],
+      'd/two': ['11:50:00', '12:00:00'],
+      'd/dress': ['11:55:00', '12:00:00'],
     });
   });
 
@@ -74,6 +80,18 @@ describe('batches and parts', () => {
       'd/cool': ['11:55:00', '12:00:00'],
     });
     expect(timeline.steps[0]?.batch).toEqual({ number: 1, of: 2, label: 'Batch' });
+  });
+
+  test('a batch waits for the one before, even when its first step names what it follows', () => {
+    const steps = [
+      timer('mix', 5),
+      timer('fill', 5, { after: ['mix'], repeat: { times: 2, with: ['fry'] } }),
+      timer('fry', 10),
+    ];
+    const found = times(served([recipe('d', steps)]));
+    expect(found['d/fry.1']).toEqual(['11:35:00', '11:45:00']);
+    expect(found['d/fill.2']).toEqual(['11:45:00', '11:50:00']);
+    expect(found['d/mix']).toEqual(['11:25:00', '11:30:00']);
   });
 
   test('a part used by two dishes appears in both, under different ids', () => {

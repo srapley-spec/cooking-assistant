@@ -6,7 +6,7 @@ export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptedSafely, adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
-export type { Notice } from './meal/meal.ts';
+export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
 export { comingProblems } from './people/eaters.ts';
 export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
