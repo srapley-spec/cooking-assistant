@@ -1,10 +1,21 @@
 export * from './api-error.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
+export type * from './api/private.ts';
 export * from './live/index.ts';
 export * from './meal/ingredients.ts';
 export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/meal.ts';
 export * from './minutes.ts';
+export { comingProblems } from './people/eaters.ts';
+export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
+export {
+  countComing,
+  countMissing,
+  type CountedPlan,
+  type Undecided,
+  type UndecidedReason,
+} from './people/preferences.ts';
+export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
 export { buildTimeline } from './timeline/build.ts';
 export {
@@ -14,7 +25,8 @@ export {
   type ClashKind,
   type ClashOptions,
 } from './timeline/clashes.ts';
-export { shift, type ShiftOptions } from './timeline/shift.ts';
+export { startsAlone } from './timeline/hand-over.ts';
+export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';
 export * from './types.ts';
 export * from './validate/documents.ts';
