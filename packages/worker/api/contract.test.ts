@@ -53,6 +53,7 @@ test.each([
   ['cooks-speaker', {}],
   ['cooks-spoken', {}],
   ['cooks-finish', {}],
+  ['connectors-list', {}],
   ['devices-list', {}],
   ['devices-me', {}],
   ['push-register', {}],
@@ -74,6 +75,10 @@ test('devices-sign-in answers as agreed', async () => {
 test('devices-remove answers as agreed', async () => {
   await expectKept(await send('devices-remove', { ':id': 'none' }), 'devices-remove', 'not-found');
   await expectKept(await send('devices-remove', { ':id': client.id }), 'devices-remove', 'ok');
+});
+
+test('connectors-remove answers as agreed', async () => {
+  await expectKept(await send('connectors-remove'), 'connectors-remove', 'not-found');
 });
 
 test('cooks-start answers as agreed', async () => {
