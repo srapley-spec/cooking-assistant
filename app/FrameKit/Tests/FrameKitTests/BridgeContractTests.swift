@@ -12,13 +12,10 @@ final class BridgeContractTests: XCTestCase {
         let event: JSONValue?
     }
 
-    private static let folder = URL(filePath: #filePath)
-        .deletingLastPathComponent().appending(path: "../../../../tests/contracts/i13").standardized
-
     private func fixtures() throws -> [String: Fixture] {
-        let files = try FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
-        let all = try files.map { try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: $0)) }
+        let all = try ContractFixtures.names(in: "i13").map {
+            try ContractFixtures.read(Fixture.self, from: "i13/\($0)")
+        }
         return Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
     }
 
