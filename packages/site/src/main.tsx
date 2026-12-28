@@ -4,6 +4,7 @@ import './styles/layout.css';
 import './styles/base.css';
 import { ApiClient } from './api/client.ts';
 import { SCREENS } from './app.tsx';
+import { createCatalogueLoader } from './catalogue/load-catalogue.ts';
 import './components/recipe-details.tsx';
 import { openLiveSocket } from './live/live-socket.ts';
 import { createPlatform } from './platform/index.ts';
@@ -15,6 +16,7 @@ const platform = createPlatform(window);
 const session = new Session(localStorage, platform);
 const services: Services = {
   api: new ApiClient((path, init) => fetch(path, init), session),
+  loadCatalogue: createCatalogueLoader((path) => fetch(path)),
   session,
   platform,
   openSocket: openLiveSocket,
@@ -29,4 +31,5 @@ render(
   </ServicesContext.Provider>,
   root,
 );
+session.handOver();
 void platform.ready();

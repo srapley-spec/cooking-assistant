@@ -1,0 +1,19 @@
+.course > .button {
+  width: 100%;
+  border-color: var(--color-surface-sunken);
+  background: var(--color-surface-sunken);
+}
+
+.course__head {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.course__dishes {
+  margin-left: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: var(--edge) solid var(--color-line);
+}

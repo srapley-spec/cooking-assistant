@@ -1,23 +1,27 @@
-/** Reads the recipes and menus the site is built from: the data repository, or invented examples. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+/** The one file of data the screens read, from the data repository or from invented examples. */
+import type { Categories, Menu, Recipe } from '@cooking-assistant/core';
 import type { Catalogue } from '../src/catalogue/catalogue.ts';
+import { readDataFolder } from './data-folder.ts';
 
-const readFolder = (folder: string): unknown[] =>
-  existsSync(folder)
-    ? readdirSync(folder)
-        .filter((file) => file.endsWith('.json'))
-        .sort()
-        .map((file): unknown => JSON.parse(readFileSync(join(folder, file), 'utf8')))
-    : [];
-
-/** The data has passed its schemas before it gets here, so it is trusted to have their shapes. */
-export function readSiteData(folder: string): Catalogue {
-  const recipes = readFolder(join(folder, 'recipes')) as Catalogue['recipes'][string][];
-  if (recipes.length === 0) throw new Error(`No recipes in ${folder}: is DATA_DIR right?`);
+/** Until a person has edited the two lists, they hold whatever the recipes and menus use. */
+function listsInUse(items: (Recipe | Menu)[]): Categories {
+  const used = (key: 'typeOfMeal' | 'timeOfYear') => [
+    ...new Set(items.flatMap((item) => item[key] ?? [])),
+  ];
   return {
     v: 1,
-    recipes: Object.fromEntries(recipes.map((recipe) => [recipe.id, recipe])),
-    menus: readFolder(join(folder, 'menus')) as Catalogue['menus'],
+    typeOfMeal: used('typeOfMeal'),
+    timeOfYear: used('timeOfYear').map((name) => ({ name })),
+  };
+}
+
+export function readSiteData(folder: string): Catalogue {
+  const { recipes, menus, cooks, categories } = readDataFolder(folder);
+  return {
+    v: 1,
+    recipes,
+    menus,
+    cooks: cooks.toSorted((a, b) => b.date.localeCompare(a.date)),
+    categories: categories ?? listsInUse([...Object.values(recipes), ...menus]),
   };
 }

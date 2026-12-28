@@ -167,10 +167,40 @@ test('a used ticket is replaced by a new one', async () => {
   expect(sockets[1]?.path).toContain('ticket=t2');
 });
 
+test('a device that wakes does not call what it holds live until it has heard again', async () => {
+  const { connection, worker, say } = invent();
+  connection.start();
+  await settle();
+  say(state(EARLY));
+  worker.online = false;
+  connection.start();
+  expect(connection.state.value).toMatchObject({ link: 'connecting', cook: { now: EARLY } });
+});
+
+test('each message starts the wait for silence again', async () => {
+  const { connection, say } = invent();
+  connection.start();
+  await settle();
+  say(state(EARLY));
+  await vi.advanceTimersByTimeAsync(20_000);
+  say(state(LATE));
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(connection.state.value.link).toBe('live');
+});
+
+test('a state in a version it does not know is not shown', async () => {
+  const { connection, say } = invent();
+  connection.start();
+  await settle();
+  say({ ...state(EARLY), v: 2 as 1 });
+  expect(connection.state.value.cook).toBeNull();
+});
+
 test('nothing happens after it is stopped, even for an answer already on its way', async () => {
-  const { connection, sockets } = invent();
+  const { connection, sockets, fetch } = invent();
   connection.start();
   connection.stop();
   await vi.advanceTimersByTimeAsync(60_000);
   expect(sockets).toHaveLength(0);
+  expect(fetch).toHaveBeenCalledOnce();
 });

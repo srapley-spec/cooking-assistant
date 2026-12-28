@@ -1,5 +1,12 @@
 /** What a recipe page shows, worked out once for the app, the generated page and the text copy. */
-import type { Ingredient, Recipe, RecipeMap, Step } from '@cooking-assistant/core';
+import {
+  flatten,
+  resolveRecipe,
+  type Ingredient,
+  type Recipe,
+  type RecipeMap,
+  type Step,
+} from '@cooking-assistant/core';
 import type { IngredientGroup } from '../components/ingredient-list.tsx';
 import type { MethodStage, MethodStep } from '../components/method-list.tsx';
 import type { Flag } from '../components/status-flag.tsx';
@@ -115,19 +122,34 @@ const toSection = (recipe: Recipe, note?: string): RecipeSection => ({
   stages: groupSteps(recipe),
 });
 
+/** Only a web address may become a link: this page shares its origin with the sign-in token. */
+const webAddress = (url: string | undefined): string | undefined =>
+  url && /^https?:\/\//i.test(url) ? url : undefined;
+
 function toSource({ source }: Recipe): RecipeViewModel['source'] {
   return {
     text: [source.title, source.publisher].filter(Boolean).join(', '),
-    url: source.url,
+    url: webAddress(source.url),
     note: source.note,
   };
 }
 
+/** Everything the recipe is made of, at every depth, each once, parts before what uses them. */
+function partsOf(recipe: Recipe, recipes: RecipeMap): Recipe[] {
+  const resolution = resolveRecipe(recipe.id, { ...recipes, [recipe.id]: recipe });
+  if (!resolution.ok) throw new Error(resolution.errors.map(({ message }) => message).join('. '));
+  const all = new Set(flatten(resolution.resolved).map((resolved) => resolved.recipe));
+  all.delete(recipe);
+  return [...all];
+}
+
 export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewModel {
-  const parts = (recipe.parts ?? []).flatMap(({ recipe: id, note }) => {
-    const part = recipes[id];
-    return part ? [toSection(part, note)] : [];
-  });
+  const inside = partsOf(recipe, recipes);
+  const noteOn = (id: string) => recipe.parts?.find((part) => part.recipe === id)?.note;
+  const parts = inside.map((part) => toSection(part, noteOn(part.id)));
+  const contains = [...new Set([recipe, ...inside].flatMap((one) => one.contains ?? []))];
+  /** What comes from a part says which, because the dish may have the same choice or gap itself. */
+  const named = (from: Recipe, text: string) => (from === recipe ? text : `${from.name}: ${text}`);
   return {
     ...toSection(recipe),
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
@@ -137,13 +159,17 @@ export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewMode
       ...(recipe.diet ?? []).map(readable),
       ...(recipe.equipment ?? []).map(readable),
     ],
-    contains: recipe.contains?.length ? `Contains ${inWords(recipe.contains)}.` : undefined,
-    choices: (recipe.choices ?? []).map(({ label, options }) => ({
-      label,
-      options: options.map((option) => ({ label: option.label, detail: option.detail })),
-    })),
+    contains: contains.length > 0 ? `Contains ${inWords(contains)}.` : undefined,
+    choices: [recipe, ...inside].flatMap((one) =>
+      (one.choices ?? []).map(({ label, options }) => ({
+        label: named(one, label),
+        options: options.map((option) => ({ label: option.label, detail: option.detail })),
+      })),
+    ),
     parts,
-    gaps: (recipe.gaps ?? []).map(({ text }) => readable(text)),
+    gaps: [recipe, ...inside].flatMap((one) =>
+      (one.gaps ?? []).map(({ text }) => named(one, readable(text))),
+    ),
     source: toSource(recipe),
   };
 }

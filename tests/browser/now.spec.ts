@@ -50,7 +50,7 @@ test('a tap that did not arrive says so and leaves the step as it was', async ({
   await expect(page.getByText(first)).toBeVisible();
   worker.online = false;
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('not saved');
+  await expect(page.getByRole('status')).toContainText('may not have been saved');
   await expect(page.getByRole('region', { name: 'Current step' })).toContainText(first);
 });
 
