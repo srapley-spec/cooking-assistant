@@ -1,6 +1,7 @@
 /** What the Worker answers with for the private store (docs/interfaces.md section 2). */
 import type { BrokenNeed } from '../people/needs.ts';
 import type { Undecided } from '../people/preferences.ts';
+import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
 import type { Timeline } from '../timeline/types.ts';
 import type { Coming, Household, Kitchen, Plan } from '../types.ts';
@@ -38,4 +39,13 @@ export interface PlanTimeline {
   equipmentLabels: Record<string, string>;
   /** `generic` when cooking away, or when no kitchen list has been saved yet. */
   kitchen: 'home' | 'generic';
+}
+
+export interface ShoppingItem extends ShoppingLine {
+  /** Someone has said it is already in the house. It stays said when the plan is rebuilt. */
+  have: boolean;
+}
+
+export interface PlanShopping {
+  items: ShoppingItem[];
 }
