@@ -48,6 +48,7 @@ function NotPublished(props: PublishProps) {
       <WhatIsPublic page={page} />
       <Notice>{page.problem}</Notice>
       <SureButton
+        key={page.asks}
         warning="Once published, a record stays in the public history even if it is removed."
         yes="Publish it"
         no="Keep it private"

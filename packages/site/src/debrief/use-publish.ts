@@ -1,4 +1,4 @@
-import type { CookRecord } from '@cooking-assistant/core';
+import type { CookRecord, PublishChoice } from '@cooking-assistant/core';
 import { useCallback, useState } from 'preact/hooks';
 import { getRecordPreview, publishCook } from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
@@ -28,6 +28,8 @@ export interface Publish {
   hasWords: boolean;
   publish: () => void;
   canPublish: boolean;
+  /** Changes when there is something new to look at before agreeing. */
+  asks: number;
   problem: string | null;
 }
 
@@ -69,8 +71,8 @@ export function usePublish({ known, saves, onPublished }: Setting): Publish {
   // Held as text, because a new object each time would fetch it again.
   const key = JSON.stringify({ choice: { notes, feedback, photos: picked }, saves, tries });
   const load = useCallback(async () => {
-    const { choice } = JSON.parse(key) as { choice: Parameters<typeof publishCook>[2] };
-    return { key, choice, record: await inWorkerWords(getRecordPreview(api, cook, choice)) };
+    const { choice } = JSON.parse(key) as { choice: PublishChoice };
+    return { key, choice, ...(await inWorkerWords(getRecordPreview(api, cook, choice))) };
   }, [api, cook, key]);
   const { state } = useLoaded(load);
   const shown = state.kind === 'ready' && state.value.key === key ? state.value : null;
@@ -83,7 +85,9 @@ export function usePublish({ known, saves, onPublished }: Setting): Publish {
   async function publish(): Promise<void> {
     if (!shown) return;
     const done = await run(async () => {
-      await inWorkerWords(publishCook(api, cook, shown.choice));
+      await inWorkerWords(
+        publishCook(api, cook, { ...shown.choice, fingerprint: shown.fingerprint }),
+      );
     });
     if (done) onPublished();
     else setTries((n) => n + 1);
@@ -101,6 +105,7 @@ export function usePublish({ known, saves, onPublished }: Setting): Publish {
       setChosen((all) => (on ? [...all, id] : all.filter((photo) => photo !== id))),
     hasWords: notes || feedback || picked.length > 0,
     publish: () => void publish(),
+    asks: tries,
     canPublish: shown !== null && !saving,
     problem,
   };

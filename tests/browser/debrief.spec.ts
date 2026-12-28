@@ -1,4 +1,4 @@
-import type { Debrief, Proposal } from '@cooking-assistant/core';
+import type { Debrief, Proposal, RecordPreview } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -155,8 +155,9 @@ test('publishing sends exactly what was shown, and nothing that was not switched
   expect(worker.sentTo('POST', PUBLISH)).toEqual([]);
   await page.getByRole('button', { name: 'Publish it' }).click();
   await expect(page.getByText('This cook has been published.')).toBeVisible();
+  const { fingerprint } = agreed<RecordPreview>('cooks-record-preview');
   expect(worker.sentTo('POST', PUBLISH)).toEqual([
-    { notes: false, feedback: false, photos: ['photo-1'] },
+    { notes: false, feedback: false, photos: ['photo-1'], fingerprint },
   ]);
 });
 
@@ -181,6 +182,31 @@ test('nothing can be published until the record for these choices is on the scre
   await page.getByRole('switch', { name: 'What people said' }).click();
   await expect(page.getByText('It names a person.')).toBeVisible();
   await expect(publish).toBeDisabled();
+});
+
+test('a record that changed since it was looked at is shown again before anything is public', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const changed = 'This has changed since you looked at it. Look again first.';
+  worker.answer('cooks-publish', {
+    status: 409,
+    body: { v: 1, error: { code: 'conflict', message: changed } },
+  });
+  await page.goto(DEBRIEF);
+  await page.getByRole('button', { name: 'Publish this cook' }).click();
+  const newer = { ...agreed<RecordPreview>('cooks-record-preview'), fingerprint: 'newer' };
+  worker.answer('cooks-record-preview', { status: 200, body: newer });
+  await page.getByRole('button', { name: 'Publish it' }).click();
+  await expect(page.getByText(changed)).toBeVisible();
+  await expect(page.getByText('This cook has been published.')).toHaveCount(0);
+
+  // The first yes was for the older record, so it is asked again, for the newer one.
+  await expect(page.getByRole('button', { name: 'Publish it' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Publish this cook' }).click();
+  await page.getByRole('button', { name: 'Publish it' }).click();
+  await expect.poll(() => worker.sentTo('POST', PUBLISH)).toHaveLength(2);
+  expect(worker.sentTo('POST', PUBLISH).at(-1)).toMatchObject({ fingerprint: 'newer' });
 });
 
 test('what is saved while the page is open is in the record before it is published', async ({

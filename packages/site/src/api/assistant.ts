@@ -3,7 +3,6 @@ import type {
   AssistantJob,
   AssistantReply,
   AssistantRequest,
-  CookRecord,
   Debrief,
   Draft,
   DraftContent,
@@ -13,6 +12,8 @@ import type {
   NewFeedback,
   Proposal,
   PublishChoice,
+  PublishRequest,
+  RecordPreview,
   Target,
 } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
@@ -106,21 +107,21 @@ export const addNote = (api: Asker, cook: string, note: { by: string; text: stri
   api.ask<undefined>('POST', at('cooks', cook, 'notes'), note);
 
 /** The public record exactly as publishing with the same choice would commit it. */
-export async function getRecordPreview(
+export function getRecordPreview(
   api: Asker,
   cook: string,
   { notes, feedback, photos }: PublishChoice,
-): Promise<CookRecord> {
+): Promise<RecordPreview> {
   const path = withQuery(at('cooks', cook, 'record-preview'), {
     notes: String(notes),
     feedback: String(feedback),
     photos: photos.join(','),
   });
-  const { record } = await api.ask<{ record: CookRecord }>('GET', path);
-  return record;
+  return api.ask('GET', path);
 }
 
-export const publishCook = (api: Asker, cook: string, choice: PublishChoice) =>
+/** Refused when the record is no longer the one with this fingerprint. */
+export const publishCook = (api: Asker, cook: string, choice: PublishRequest) =>
   api.ask<unknown>('POST', at('cooks', cook, 'publish'), choice, COMMIT_LIMIT_MS);
 
 export const addPhoto = (api: Asker, photo: NewPhoto) =>
