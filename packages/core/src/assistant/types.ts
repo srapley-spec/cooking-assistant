@@ -1,0 +1,141 @@
+/** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
+import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { Adaptation, Recipe, Target } from '../types.ts';
+
+interface Versioned {
+  v: typeof CONTRACT_VERSION;
+}
+
+export interface JpegImage {
+  type: 'image/jpeg';
+  /** Base64. */
+  data: string;
+}
+
+/** What each job needs to know besides the person's words. */
+export interface AssistantJobs {
+  adjust: { plan: string };
+  capture: { link?: string };
+  debrief: { cook: string };
+  'ask-step': { step: string } & ({ plan: string } | { cook: string });
+  preference: Record<string, never>;
+}
+
+export type AssistantJob = keyof AssistantJobs;
+
+export interface AssistantRequest<J extends AssistantJob = AssistantJob> {
+  job: J;
+  text: string;
+  context?: AssistantJobs[J];
+  image?: JpegImage;
+}
+
+export type ProposalStatus = 'waiting' | 'accepted' | 'rejected' | 'out-of-date';
+
+/** A change the assistant suggests. It does nothing until a person accepts it. */
+export interface Proposal {
+  id: string;
+  status: ProposalStatus;
+  /** What accepting it changes: this meal, a recipe, how someone likes things, or the cook's feedback. */
+  kind: 'meal' | 'recipe' | 'preference' | 'feedback';
+  title: string;
+  /** Null when it is about a person. */
+  target: Target | null;
+  /** Ready to show. Empty when there was nothing before, or when nothing is left after. */
+  before: string;
+  after: string;
+  reason: string;
+  from: 'app' | 'voice';
+  at: string;
+  plan?: string;
+  cook?: string;
+  change?: Pick<Adaptation, 'recipe' | 'path' | 'value'>;
+  /** Made up, because no model is connected. */
+  example?: boolean;
+}
+
+/** Exactly one of `proposals`, `draft` and `answer` is present, by job. */
+export interface AssistantReply extends Versioned {
+  proposals?: Proposal[];
+  draft?: { id: string };
+  answer?: string;
+  usage: { spent: number; cap: number; currency: string };
+  example?: boolean;
+}
+
+/** Something in a draft to check against the source. */
+export interface DraftFlag {
+  /** Where, written as in a plan's adaptations. */
+  path: string;
+  text: string;
+}
+
+export interface DraftSummary {
+  id: string;
+  kind: 'recipe';
+  summary: string;
+  flags: DraftFlag[];
+  at: string;
+  example?: boolean;
+}
+
+/** What confirming a draft saves: the recipe, and any new recipes that are parts of it. */
+export interface DraftContent {
+  recipe: Recipe;
+  parts: Recipe[];
+}
+
+export interface Draft extends Versioned, DraftSummary, DraftContent {
+  source?: { link?: string; text?: string };
+}
+
+export interface Heart {
+  by: string;
+  target: Target;
+}
+
+export type Verdict = 'keep' | 'change' | 'note';
+
+export interface NewFeedback {
+  by: string;
+  target: Target;
+  text: string;
+  verdict: Verdict;
+}
+
+export interface Feedback extends NewFeedback {
+  id: string;
+  cook: string;
+  at: string;
+}
+
+export interface FoodPhoto {
+  id: string;
+  /** Needs the sign-in header, so it cannot be used as an image address. */
+  url: string;
+  target: Target;
+  caption?: string;
+  cook?: string;
+}
+
+/** Everything the debrief shows about one cook. */
+export interface Debrief extends Versioned {
+  cook: {
+    id: string;
+    name: string;
+    date: string;
+    menu?: string;
+    finished: boolean;
+    published: boolean;
+  };
+  feedback: Feedback[];
+  photos: FoodPhoto[];
+  gaps: { about?: string; text: string }[];
+}
+
+/** What a person agrees to make public. Times, temperatures and counts always are. */
+export interface PublishChoice {
+  notes: boolean;
+  feedback: boolean;
+  photos: string[];
+}

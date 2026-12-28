@@ -37,9 +37,7 @@ export interface NamedRecipe {
 }
 
 const idOf = (document: unknown): string =>
-  typeof document === 'object' && document !== null && 'id' in document
-    ? String(document.id)
-    : '';
+  typeof document === 'object' && document !== null && 'id' in document ? String(document.id) : '';
 
 /** Everything wrong with some recipes that are to be stored together, parts included. */
 export function recipeProblems(sent: NamedRecipe[], { recipes, foodSafety }: Library): Problem[] {

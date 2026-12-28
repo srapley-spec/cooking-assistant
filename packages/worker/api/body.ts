@@ -32,6 +32,10 @@ export async function readBody(
   }
   const result = shape.safeParse(json);
   if (result.success) return result.data;
-  const problems = result.error.issues.map(({ path, message }) => `${path.join('.')}: ${message}`);
-  throw new ApiError('invalid', problems.join('; '));
+  const details = result.error.issues.map(({ path, message }) => ({
+    path: path.join('/'),
+    message,
+  }));
+  const problems = details.map(({ path, message }) => `${path}: ${message}`);
+  throw new ApiError('invalid', problems.join('; '), details);
 }

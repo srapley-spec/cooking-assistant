@@ -32,8 +32,9 @@ const keepFile = (env: Env, { path, blob, commit, content }: CopiedFile) =>
   ).bind(path, blob, commit, content);
 
 const keepHead = (env: Env, commit: string, now: number) =>
-  env.DB.prepare('INSERT OR REPLACE INTO data_head (id, commit_id, checked_at) VALUES (1, ?, ?)')
-    .bind(commit, now);
+  env.DB.prepare(
+    'INSERT OR REPLACE INTO data_head (id, commit_id, checked_at) VALUES (1, ?, ?)',
+  ).bind(commit, now);
 
 const copiedHead = (env: Env) =>
   env.DB.prepare('SELECT commit_id AS "commit", checked_at AS checkedAt FROM data_head').first<{
@@ -90,9 +91,8 @@ export async function keepCopyFresh(env: Env, now = Date.now()): Promise<void> {
   }
 }
 
-/** Git's name for a piece of text, worked out as Git does. */
-async function blobName(content: string): Promise<string> {
-  const bytes = new TextEncoder().encode(content);
+/** Git's name for a file's contents, worked out as Git does. */
+export async function blobName(bytes: Uint8Array): Promise<string> {
   const header = new TextEncoder().encode(`blob ${bytes.length}\0`);
   const digest = await crypto.subtle.digest('SHA-1', new Uint8Array([...header, ...bytes]));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -104,7 +104,11 @@ export async function keepCommitted(env: Env, commit: string, files: NewFile[]):
     typeof content === 'string' && isCopied(path) ? [{ path, content }] : [],
   );
   const copies = await Promise.all(
-    texts.map(async (file) => ({ ...file, commit, blob: await blobName(file.content) })),
+    texts.map(async (file) => ({
+      ...file,
+      commit,
+      blob: await blobName(new TextEncoder().encode(file.content)),
+    })),
   );
   await env.DB.batch([
     ...copies.map((file) => keepFile(env, file)),

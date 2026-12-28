@@ -111,9 +111,14 @@ test.each(examplesOf('unauthorised').filter((name) => name !== 'devices-sign-in'
   },
 );
 
-test.each(examplesOf('invalid'))('%s with a bad body answers as agreed', async (name) => {
-  await expectKept(await send(name, {}, { nonsense: true, readings: 'x' }), name, 'invalid');
-});
+const takesBody = (name: string) => contract(name).request.body !== undefined;
+
+test.each(examplesOf('invalid').filter(takesBody))(
+  '%s with a bad body answers as agreed',
+  async (name) => {
+    await expectKept(await send(name, {}, { nonsense: true, readings: 'x' }), name, 'invalid');
+  },
+);
 
 test.each(examplesOf('not-found').filter((name) => name.startsWith('cooks-')))(
   '%s on a cook or step that does not exist answers as agreed',

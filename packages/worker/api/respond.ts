@@ -1,4 +1,9 @@
-import { apiError, CONTRACT_VERSION, type ApiErrorCode, type Problem } from '@cooking-assistant/core';
+import {
+  apiError,
+  CONTRACT_VERSION,
+  type ApiErrorCode,
+  type Problem,
+} from '@cooking-assistant/core';
 import { ApiError } from './api-error.ts';
 
 const STATUS: Record<ApiErrorCode, number> = {
@@ -22,12 +27,11 @@ export function noContent(): Response {
   return new Response(null, { status: 204, headers: HEADERS });
 }
 
-export function errorResponse(
-  code: ApiErrorCode,
-  message: string,
-  details?: Problem[],
-): Response {
-  return Response.json(apiError(code, message, details), { status: STATUS[code], headers: HEADERS });
+export function errorResponse(code: ApiErrorCode, message: string, details?: Problem[]): Response {
+  return Response.json(apiError(code, message, details), {
+    status: STATUS[code],
+    headers: HEADERS,
+  });
 }
 
 /** Turns anything thrown into the error envelope. An unexpected error never leaks its text. */
