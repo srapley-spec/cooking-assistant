@@ -1,0 +1,4 @@
+[
+  { "id": "claude", "name": "Claude", "address": "https://claude.ai/new", "wordsIn": "q" },
+  { "id": "chatgpt", "name": "ChatGPT", "address": "https://chatgpt.com/", "wordsIn": "q" }
+]

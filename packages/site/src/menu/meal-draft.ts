@@ -1,5 +1,5 @@
 /** What has been chosen for one meal, while it is being chosen. It becomes a plan when saved. */
-import type { Choice, Choices, Menu, Plan, RecipeMap } from '@cooking-assistant/core';
+import type { Choice, Choices, Coming, Menu, Plan, RecipeMap, SavedPlan } from '@cooking-assistant/core';
 import meal from '../config/meal.json';
 import { addDeviceMinutes, dateOf, timeOf, zonedTime } from '../format/time.ts';
 
@@ -8,6 +8,8 @@ export interface MealDraft {
   /** The calendar day, `2031-01-05`. */
   date: string;
   headCount: number;
+  /** The people and groups named, or null when only a number was given. */
+  coming: Coming | null;
   /** When each course is eaten, by its id, as `18:30`. */
   serveAt: Readonly<Record<string, string>>;
   /** Dishes not being made this time. */
@@ -24,6 +26,7 @@ export function newDraft(menu: Menu, now: number): MealDraft {
     kitchen: 'home',
     date,
     headCount: meal.people,
+    coming: null,
     serveAt: Object.fromEntries(
       menu.courses.map(({ id }, index) => [
         id,
@@ -36,13 +39,14 @@ export function newDraft(menu: Menu, now: number): MealDraft {
 }
 
 /** Opens a saved plan again. A course left out of it entirely keeps its usual time. */
-export function draftOf(plan: Plan, menu: Menu, now: number): MealDraft {
+export function draftOf({ plan, coming }: SavedPlan, menu: Menu, now: number): MealDraft {
   const cooked = plan.courses.flatMap(({ dishes }) => dishes);
   const times = plan.courses.map(({ id, serveAt }) => [id, timeOf(serveAt)] as const);
   return {
     kitchen: plan.kitchen,
     date: plan.date,
     headCount: plan.headCount,
+    coming,
     serveAt: { ...newDraft(menu, now).serveAt, ...Object.fromEntries(times) },
     leftOut: menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !cooked.includes(id)),
     choices: plan.choices ?? {},

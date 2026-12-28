@@ -1,0 +1,51 @@
+{
+  "name": "assistant-preference",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "preference",
+      "text": "One of us likes carrots soft."
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "proposals": [
+          {
+            "id": "proposal-4",
+            "status": "waiting",
+            "kind": "preference",
+            "title": "Remember how someone likes something",
+            "target": null,
+            "before": "",
+            "after": "Prefers soft",
+            "reason": "You said so.",
+            "from": "app",
+            "at": "2027-01-03T12:00:00.000Z",
+            "example": true
+          }
+        ],
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

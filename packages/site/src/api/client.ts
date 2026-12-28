@@ -18,7 +18,7 @@ export type FailureCode = ApiErrorCode | 'offline';
 
 export class ApiFailure extends Error {
   readonly code: FailureCode;
-  /** What is wrong with what was sent, one reason each. */
+  /** With `invalid`: each thing that is wrong, and where. */
   readonly details: Problem[];
 
   constructor(code: FailureCode, message: string, details: Problem[] = []) {
@@ -34,9 +34,6 @@ export interface SignedIn {
   /** The names to offer when asking who uses this device. */
   people: string[];
 }
-
-const detailsOf = (error: object): Problem[] =>
-  'details' in error && Array.isArray(error.details) ? (error.details as Problem[]) : [];
 
 type Fetch = (path: string, init: RequestInit) => Promise<Response>;
 
@@ -83,11 +80,25 @@ export class ApiClient {
     this.session.end();
   }
 
-  /** As a signed-in device. A refused token is a revoked one, so the device is signed out. */
-  async ask<T>(method: string, path: string, body?: object): Promise<T> {
+  /** As a signed-in device. `limitMs` is for a request known to be slow, such as asking a model. */
+  ask<T>(method: string, path: string, body?: object, limitMs?: number): Promise<T> {
+    return this.signedIn((token) => this.send<T>(method, path, body, token, limitMs));
+  }
+
+  /** A picture, from the address the Worker gave. An image tag cannot send the sign-in itself. */
+  picture(url: string): Promise<Blob> {
+    return this.signedIn(async (token) => {
+      const path = url.slice(BASE.length);
+      const response = await this.fetchFrom('GET', path, undefined, token);
+      return response.ok ? response.blob() : read<never>(response);
+    });
+  }
+
+  /** A refused token is a revoked one, so the device is signed out. */
+  private async signedIn<T>(work: (token: string | null) => Promise<T>): Promise<T> {
     const token = this.session.token.value;
     try {
-      return await this.send<T>(method, path, body, token);
+      return await work(token);
     } catch (error) {
       const refused = error instanceof ApiFailure && error.code === 'unauthorised';
       // Not if the person has signed in again while this request was on its way.
@@ -96,31 +107,39 @@ export class ApiClient {
     }
   }
 
-  private async send<T>(
+  private async send<T>(...request: Parameters<ApiClient['fetchFrom']>): Promise<T> {
+    return read<T>(await this.fetchFrom(...request));
+  }
+
+  private fetchFrom(
     method: string,
     path: string,
     body: object | undefined,
     token: string | null,
-  ): Promise<T> {
+    limitMs = REQUEST_LIMIT_MS,
+  ): Promise<Response> {
     const headers: Record<string, string> = {};
     if (body) headers['content-type'] = 'application/json';
     if (token) headers['authorization'] = `Bearer ${token}`;
-    const signal = AbortSignal.timeout(REQUEST_LIMIT_MS);
+    const signal = AbortSignal.timeout(limitMs);
     const init = { method, headers, signal, ...(body && { body: JSON.stringify(body) }) };
-
-    const response = await this.fetch(`${BASE}${path}`, init).catch((cause: unknown) => {
+    return this.fetch(`${BASE}${path}`, init).catch((cause: unknown) => {
       throw new ApiFailure('offline', String(cause));
     });
-    if (response.status === NO_CONTENT) return undefined as T;
-    const answer: unknown = await response.json().catch(() => null);
-    if (isApiError(answer)) {
-      throw new ApiFailure(answer.error.code, answer.error.message, detailsOf(answer.error));
-    }
-    if (!response.ok || answer === null) {
-      throw new ApiFailure('unavailable', `${method} ${path} answered ${response.status}`);
-    }
-    return answer as T;
   }
+}
+
+async function read<T>(response: Response): Promise<T> {
+  if (response.status === NO_CONTENT) return undefined as T;
+  const answer: unknown = await response.json().catch(() => null);
+  if (isApiError(answer)) {
+    const { code, message, details } = answer.error;
+    throw new ApiFailure(code, message, details);
+  }
+  if (!response.ok || answer === null) {
+    throw new ApiFailure('unavailable', `${response.url} answered ${response.status}`);
+  }
+  return answer as T;
 }
 
 const cookPath = (cook: string): string => `/cooks/${encodeURIComponent(cook)}`;

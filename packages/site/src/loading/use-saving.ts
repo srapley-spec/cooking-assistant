@@ -10,8 +10,11 @@ export interface Saving {
   run: (work: () => Promise<void>, words?: ProblemWords) => Promise<boolean>;
 }
 
-/** `onConflict` is called when someone else saved first, to fetch what they saved. */
-export function useSaving(onConflict?: () => void): Saving {
+/**
+ * `onConflict` is called when someone else saved first, to fetch what they saved. `words` must keep
+ * its identity between draws: declare it outside the component.
+ */
+export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving {
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export function useSaving(onConflict?: () => void): Saving {
         setSaving(false);
       }
     },
-    [onConflict],
+    [onConflict, words],
   );
   return { saving, problem, run };
 }

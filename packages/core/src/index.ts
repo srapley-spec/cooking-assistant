@@ -1,4 +1,5 @@
 export * from './api-error.ts';
+export type * from './assistant/types.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export type * from './api/private.ts';
 export * from './live/index.ts';

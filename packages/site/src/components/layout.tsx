@@ -30,3 +30,18 @@ export function ListAndDetail({ list, detail, even }: ListAndDetailProps) {
     </div>
   );
 }
+
+/** Two halves of one screen, both always there: one after the other where there is no room. */
+export function SideBySide({ first, second }: Record<'first' | 'second', ComponentChildren>) {
+  return (
+    <div class="side-by-side">
+      <div class="list-detail__list">{first}</div>
+      <div class="list-detail__detail">{second}</div>
+    </div>
+  );
+}
+
+/** A heading and what belongs under it. */
+export function Section({ children }: { children: ComponentChildren }) {
+  return <section class="section">{children}</section>;
+}
