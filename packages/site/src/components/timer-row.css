@@ -37,3 +37,7 @@
 .timer--next .caption {
   color: var(--color-ink);
 }
+
+.timer .step-details {
+  align-self: stretch;
+}

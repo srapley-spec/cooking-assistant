@@ -3,7 +3,7 @@ import { OvenLines } from '../../components/oven-line.tsx';
 import { ProbeTiles } from '../../components/probe-tile.tsx';
 import { ReadingForm } from '../../components/reading-form.tsx';
 import { TemperaturePlot } from '../../components/temperature-plot.tsx';
-import { Label } from '../../components/text.tsx';
+import { Label, SectionTitle } from '../../components/text.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 
@@ -31,8 +31,10 @@ function ByHand({ view, page }: Props) {
 
 /** Everything measured: probes, their plot, and the ovens. */
 export function LiveData({ view, page }: Props) {
+  if (!view.measured) return null;
   return (
     <>
+      <SectionTitle>Temperatures and ovens</SectionTitle>
       <TemperaturePlot view={view.plot} />
       <ProbeTiles probes={view.probes} />
       <ByHand view={view} page={page} />

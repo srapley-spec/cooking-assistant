@@ -32,6 +32,7 @@ interface TimerRowProps {
 
 /** One time that matters, and what to do when it comes. It opens where it is. */
 export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
+  const toggle = open ? 'Hide the steps' : 'Show the steps';
   return (
     <li class={classes('row', 'timer', row.next && 'timer--next')}>
       <div class="timer__when">
@@ -50,8 +51,8 @@ export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
         )}
         <TagRow tags={row.tags} />
         {open && children}
-        <Button expanded={open} label={`Steps for: ${row.text}`} onPress={onToggle}>
-          {open ? 'Hide the steps' : 'Show the steps'}
+        <Button expanded={open} label={`${toggle}: ${row.text}`} onPress={onToggle}>
+          {toggle}
         </Button>
       </div>
     </li>

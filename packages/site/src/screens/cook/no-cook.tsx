@@ -2,14 +2,14 @@ import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
-import { Caption, CardTitle } from '../../components/text.tsx';
+import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 
 /** For trying timers and alerts on a real device before cooking anything. */
 function TryIt({ page }: { page: CookPage }) {
   return (
     <Card>
-      <CardTitle>Try it with an invented meal</CardTitle>
+      <SectionTitle>Try it with an invented meal</SectionTitle>
       <Caption>
         Half an hour of made-up steps, to see how timers and alerts work. Don’t cook from it.
       </Caption>

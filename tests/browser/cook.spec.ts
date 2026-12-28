@@ -1,0 +1,140 @@
+import { expect, test, type Page } from '@playwright/test';
+import { inventWorker, signIn } from './invented-cook.ts';
+import { inventCurves, inventMeal } from './invented-meal.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const PARSNIPS = 'Put the example parsnips in the oven';
+const COOK_TARGET = 64;
+
+test.use({ timezoneId: 'Europe/London' });
+
+async function open(page: Page) {
+  const worker = await inventWorker(page);
+  worker.cook = inventMeal();
+  worker.curves = inventCurves();
+  await page.goto('/cook/');
+  await signIn(page);
+  await expect(page.getByText(PARSNIPS).first()).toBeVisible();
+  return worker;
+}
+const isPhone = () => test.info().project.name.endsWith('phone');
+const isIpad = () => test.info().project.name.endsWith('ipad');
+const plot = (page: Page) => page.getByRole('img', { name: /Core temperatures/ });
+
+/** Opens the steps of one thing: in place on a phone, beside the list on an iPad. */
+async function openStep(page: Page, text: string): Promise<void> {
+  if (isPhone()) await page.getByRole('button', { name: `Show the steps: ${text}` }).click();
+  else await page.getByRole('button', { name: text }).first().click();
+}
+
+test('everything going on is on one screen', async ({ page }) => {
+  await open(page);
+  await expect(plot(page)).toHaveAccessibleName(/probe 4: 42\.1°C at 14:3\d, target 48°C/);
+  await expect(page.getByText('About 14:49 to reach 48°C')).toBeVisible();
+  await expect(page.getByText('Not what the step needs')).toBeVisible();
+  await expect(page.getByText('The step needs 200°C fan')).toBeVisible();
+  const list = page.getByRole('list', { name: isPhone() ? 'Timers' : 'Steps' });
+  await expect(list).toContainText(PARSNIPS);
+  await expect(list).toContainText('~14:49');
+  // On an iPad on its side the columns scroll, not the page, so the step's button stays in reach.
+  if (isIpad()) await expect(page.getByRole('button', { name: 'Mark as done' })).toBeInViewport();
+  await expectSoundScreen(page);
+});
+
+test('a step opens its method and can be marked done, and undone', async ({ page }) => {
+  const worker = await open(page);
+  await openStep(page, isPhone() ? 'Take the rare joint out of the small oven' : 'until rare');
+  await expect(page.getByText('Cover it loosely with foil.')).toBeVisible();
+  const done = page.getByRole('button', { name: 'Mark as done' });
+  expect((await done.boundingBox())?.height).toBeGreaterThanOrEqual(COOK_TARGET);
+  await done.click();
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done']);
+  if (isPhone()) await page.getByRole('button', { name: /^Undo: Roast/ }).click();
+  else {
+    await openStep(page, 'until rare');
+    await page.getByRole('button', { name: 'Not done after all' }).click();
+  }
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done', 'undo']);
+});
+
+test('running late, more time, a new timer and the speaker all reach the Worker', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  await page.getByRole('button', { name: /10 minutes later$/ }).click();
+  await expect.poll(() => worker.asked).toContainEqual({ action: 'shift', body: { minutes: 10 } });
+  await page.getByLabel('What to do when it ends').fill('Turn the example tray');
+  await page.getByLabel('Minutes from now').fill('7');
+  await page.getByRole('button', { name: 'Start the timer' }).click();
+  await expect
+    .poll(() => worker.asked)
+    .toContainEqual({ action: 'timers', body: { text: 'Turn the example tray', minutes: 7 } });
+  await page.getByRole('switch', { name: 'Kitchen speaker alerts' }).click();
+  await expect.poll(() => worker.asked).toContainEqual({ action: 'speaker', body: { on: false } });
+});
+
+test('what the assistant changed is kept or undone by a person', async ({ page }) => {
+  const worker = await open(page);
+  await expect(page.getByText('Changed by the assistant').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Undo: Steam the example carrots' }).click();
+  await expect.poll(() => worker.asked.map(({ action }) => action)).toContain('undo/change-1');
+});
+
+test('away from home, temperatures are typed in and nothing in the house is shown', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  const probes = inventMeal().probes.map((probe) => ({ ...probe, forecast: null }));
+  worker.cook = { ...inventMeal(), mode: 'away', ovens: [], probes };
+  worker.tell();
+  const reading = page.getByLabel('Example joint 4, °C');
+  await reading.fill('45,5');
+  await reading.press('Enter');
+  await expect
+    .poll(() => worker.asked)
+    .toContainEqual({ action: 'readings', body: { probe: 4, value: 45.5 } });
+  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByText('Ovens', { exact: true })).toHaveCount(0);
+  await expectSoundScreen(page);
+});
+
+test('finishing asks first', async ({ page }) => {
+  const worker = await open(page);
+  await page.getByRole('button', { name: 'Finish the cook' }).click();
+  expect(worker.asked).toEqual([]);
+  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('This cook has finished.')).toBeVisible();
+});
+
+test('with no signal the page opens, timers carry on, and marks are sent later', async ({
+  page,
+  context,
+}) => {
+  const worker = await open(page);
+  await page.evaluate('navigator.serviceWorker.ready');
+  worker.online = false;
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('status').first()).toContainText('Not connected since');
+  await openStep(page, PARSNIPS);
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(page.getByRole('status').first()).toContainText('1 mark made here will be sent');
+  expect(worker.marks).toEqual([]);
+
+  worker.online = true;
+  await context.setOffline(false);
+  await expect
+    .poll(() => worker.marks.map(({ mark }) => mark), { timeout: 20_000 })
+    .toEqual(['done']);
+  await expect(page.getByText(/Not connected since/)).toHaveCount(0);
+});
+
+test('with nothing cooking, an invented meal can be started to try it', async ({ page }) => {
+  const worker = await inventWorker(page);
+  worker.cook = null;
+  await page.goto('/cook/');
+  await signIn(page);
+  await expect(page.getByText('Nothing is cooking.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start it somewhere else' })).toBeVisible();
+  await expectSoundScreen(page);
+});

@@ -19,6 +19,8 @@ export interface CookView {
   /** The next instruction as a sentence to say aloud. */
   nextAloud: string | null;
   meal: MealView;
+  /** Whether anything at all is being measured. */
+  measured: boolean;
   probes: ProbeTileProps[];
   plot: PlotView | null;
   ovens: OvenLineView[];
@@ -52,6 +54,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     timers,
     nextAloud: toNextAloud(timers),
     meal: toMealView(cook, wishes),
+    measured: cook.probes.length + cook.ovens.length > 0,
     probes: cook.probes.map((probe) => toProbeTile(probe, { steps: cook.steps, curves })),
     plot: toPlotView({ curves, probes: cook.probes, now: Date.parse(cook.now) }),
     ovens: noReports ? [] : cook.ovens.map(toOvenLine),

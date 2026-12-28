@@ -74,16 +74,18 @@ function useSaving() {
 function useMarks(connection: CookConnection, setProblem: (problem: string | null) => void) {
   const { marks } = useServices().local;
   const queued = useStore(marks.marks);
-  const { link, cook } = useStore(connection.state);
+  const { link, cook, heardAt } = useStore(connection.state);
   const [lastDone, setLastDone] = useState<MarkedStep | null>(null);
 
   async function send(): Promise<void> {
     const refused = await marks.send((state) => connection.accept(state));
     if (refused.length > 0) setProblem(REFUSED);
   }
+  // The Worker speaks every few seconds even when nothing changes. Each time is a chance to send
+  // what failed on its own while the connection stayed open.
   useEffect(() => {
     if (link === 'live') void send();
-  }, [link]);
+  }, [link, heardAt]);
 
   const id = cook?.id ?? '';
   return {

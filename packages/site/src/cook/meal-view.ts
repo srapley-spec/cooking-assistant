@@ -41,11 +41,15 @@ function toRow(step: CookStep, { probes }: CookState, current: CookStep | null):
   };
 }
 
-/** How many finished steps, from the start of the list, come before the first unfinished one. */
-function countEarlier(steps: CookStep[]): number {
-  const first = steps.findIndex((step) => !isFinishedWith(step));
-  const finished = first === -1 ? steps.length : first;
-  return Math.max(0, finished - cookConfig.finishedStepsShown);
+/** Finished steps as they were planned, then the rest by the time each row shows. */
+function inOrder({ steps, probes }: CookState): { finished: CookStep[]; ahead: CookStep[] } {
+  const timeOf = (step: CookStep) => Date.parse(stepTime(step, probes).at);
+  return {
+    finished: steps.filter(isFinishedWith),
+    ahead: steps
+      .filter((step) => !isFinishedWith(step))
+      .sort((one, other) => timeOf(one) - timeOf(other)),
+  };
 }
 
 function selectedStep(cook: CookState, wanted: string | null) {
@@ -64,12 +68,13 @@ function selectedStep(cook: CookState, wanted: string | null) {
 export function toMealView(cook: CookState, { selected, showEarlier }: MealWishes): MealView {
   const { steps } = cook;
   const { current } = currentAndNext(steps);
-  const earlier = countEarlier(steps);
-  const shown = showEarlier ? steps : steps.slice(earlier);
+  const { finished, ahead } = inOrder(cook);
+  const earlier = Math.max(0, finished.length - cookConfig.finishedStepsShown);
+  const shown = [...(showEarlier ? finished : finished.slice(earlier)), ...ahead];
   return {
     rows: shown.map((step) => toRow(step, cook, current)),
     earlier,
-    progress: `${steps.filter(isFinishedWith).length} of ${steps.length} done`,
+    progress: `${finished.length} of ${steps.length} done`,
     selected: selectedStep(cook, selected),
   };
 }

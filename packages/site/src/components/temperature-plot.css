@@ -18,6 +18,7 @@
 .plot {
   display: block;
   width: 100%;
+  max-width: var(--plot-width);
   height: auto;
 }
 

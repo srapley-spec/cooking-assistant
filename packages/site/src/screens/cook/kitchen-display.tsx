@@ -19,6 +19,7 @@ function WholeMeal({ view, page }: Props) {
   const { meal } = view;
   return (
     <section class="cook__column" aria-label="The whole meal" tabIndex={0}>
+      <Messages view={view} page={page} />
       <div class="cook__head">
         <SectionTitle>The whole meal</SectionTitle>
         <Caption>{meal.progress}</Caption>
@@ -63,7 +64,6 @@ export function KitchenDisplay({ view, page }: Props) {
         <WholeMeal view={view} page={page} />
         <SelectedStep view={view} page={page} />
         <section class="cook__column" aria-label="Live data" tabIndex={0}>
-          <Messages view={view} page={page} />
           <LiveData view={view} page={page} />
           <Controls view={view} page={page} />
         </section>

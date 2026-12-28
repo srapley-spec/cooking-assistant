@@ -30,7 +30,7 @@ export function RunningLate({ shifted, onShift, disabled }: RunningLateProps) {
             key={minutes}
             cook
             disabled={disabled}
-            label={`${minutes} minutes later`}
+            label={`+${minutes} min: ${minutes} minutes later`}
             onPress={() => onShift(minutes)}
           >
             {`+${minutes} min`}
@@ -39,7 +39,7 @@ export function RunningLate({ shifted, onShift, disabled }: RunningLateProps) {
         <Button
           cook
           disabled={disabled}
-          label={`${cook.earlierMinutes} minutes earlier`}
+          label={`−${cook.earlierMinutes} min: ${cook.earlierMinutes} minutes earlier`}
           onPress={() => onShift(-cook.earlierMinutes)}
         >
           {`−${cook.earlierMinutes} min`}

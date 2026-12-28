@@ -15,7 +15,13 @@
   display: grid;
   flex: 1;
   grid-template-columns: var(--list-width) minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-4);
+}
+
+.cook__columns > .step-card {
+  position: sticky;
+  top: var(--space-4);
 }
 
 .cook__column {
@@ -33,12 +39,19 @@
 @media (min-width: 1100px) {
   .cook__columns {
     grid-template-columns: var(--list-width) minmax(0, 1fr) var(--live-width);
-    height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1 1 0px;
+    align-items: stretch;
     min-height: 0;
   }
 
   .cook__columns > .cook__column:last-child {
     grid-column: auto;
+  }
+
+  .cook__columns > .step-card {
+    position: static;
+    overflow-y: auto;
   }
 
   .cook__column {
