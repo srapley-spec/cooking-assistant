@@ -22,6 +22,7 @@ const state = (now: string, over: Partial<CookState> = {}): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
+  rules: { overdueAfterMinutes: 2 },
   ...over,
 });
 

@@ -7,13 +7,13 @@ import { asOfNow } from './as-of-now.ts';
 import { toCookView } from './cook-view.ts';
 import type { MealWishes } from './meal-view.ts';
 import { toOvenLine } from './oven-view.ts';
+import { toProbeTile } from './probe-view.ts';
 
 const MINUTE = 60_000;
 const NONE: MealWishes = { selected: null, showEarlier: false };
-const RULES = { rules: { overdueAfterMinutes: 2 } };
 
 function look(state: object, { minutes = 0, wishes = NONE } = {}) {
-  const heard = { link: 'live', heardAt: 0, cook: { ...state, ...RULES } as CookState } as const;
+  const heard = { link: 'live', heardAt: 0, cook: state as CookState } as const;
   const live = asOfNow(heard, minutes * MINUTE, []);
   if (!live.cook) throw new Error('no cook');
   return toCookView(live, { cook: live.cook, waiting: 0, curves: [], wishes });
@@ -100,6 +100,23 @@ describe('away from home, or with no readings from it', () => {
     expect(look(running).speakerOn).toBe(true);
     expect(look(running).byHand).toEqual([]);
   });
+});
+
+test('a joint that is out says when, and how far it has risen since', () => {
+  const out = new Date(Date.parse(running.now) - 5 * MINUTE).toISOString();
+  const steps = running.steps.map((step) =>
+    step.kind === 'probe'
+      ? { ...step, status: 'done', marked: { mark: 'done', at: out, by: 'shared' } }
+      : step,
+  );
+  const cook = { ...running, steps } as CookState;
+  const [state] = cook.probes;
+  if (!state) throw new Error('no probe');
+  const curves = [{ ...state, readings: [{ at: out, value: 40 }] }];
+  expect(toProbeTile(state, { steps: cook.steps, curves }).meaning).toMatch(
+    /^Out at \d\d:01\. Up 2\.1°C since\.$/,
+  );
+  expect(toProbeTile(state, cook).meaning).toMatch(/^Out at \d\d:01\.$/);
 });
 
 describe('ovens', () => {

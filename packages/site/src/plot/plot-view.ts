@@ -1,8 +1,10 @@
 /** Works out a temperature plot: where every line, mark and label goes. No drawing here. */
-import type { ProbeCurve, ProbeReading, ProbeState } from '@cooking-assistant/core';
+import type { ProbeCurve, ProbeState } from '@cooking-assistant/core';
 import { formatTemperature } from '../format/measures.ts';
 import { formatClock } from '../format/time.ts';
 import { chooseStep, linear, multiples, spread, type Scale } from './scale.ts';
+
+type ProbeReading = ProbeCurve['readings'][number];
 
 const MINUTE = 60_000;
 

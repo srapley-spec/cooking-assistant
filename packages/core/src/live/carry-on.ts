@@ -16,17 +16,13 @@ function withLocalMark(step: CookStep, local: LocalMark | undefined): CookStep {
 }
 
 /**
- * The state as it stands at a later time, with this device's own marks applied. Without the
- * Worker's rules in the state there is nothing to work statuses out from, so only the marks show.
+ * The state as it stands at a later time, with this device's own marks applied.
  */
 export function carryOn(state: CookState, now: string, marks: LocalMark[] = []): CookState {
-  const { rules } = state;
   const steps = state.steps.map((step): CookStep => {
     const local = marks.find(({ stepId }) => stepId === step.id);
     const own = withLocalMark(step, local);
-    if (rules) return { ...own, status: stepStatus(own, now, own.marked, rules) };
-    if (!local) return step;
-    return { ...own, status: local.mark?.mark ?? 'due' };
+    return { ...own, status: stepStatus(own, now, own.marked, state.rules) };
   });
   return {
     ...state,

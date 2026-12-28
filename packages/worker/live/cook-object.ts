@@ -6,26 +6,30 @@ import {
   type CookState,
   type DeviceAlerts,
   type LiveStep,
-  type Mark,
+  type ProbeCurve,
+  type ProbeCurves,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nudgeHouse } from '../adapters/house.ts';
-import { pushToAll } from '../adapters/push/index.ts';
-import { alertPush, refreshPush } from '../adapters/push/payload.ts';
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
-import wording from '../config/wording.json';
 import type { Env } from '../env.ts';
 import { AlertLog } from './alert-log.ts';
-import type { Announcement } from './announcements.ts';
+import { Announcer, deviceAlert } from './announcer.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
-import { nextLook, pushesDue, speakerQueue } from './dispatch.ts';
+import { nextLook, speakerQueue } from './dispatch.ts';
 import { isKnownSource, probeSource } from './house.ts';
 import { outcome, type Outcome } from './outcome.ts';
-import { noticeTargets } from './probes.ts';
+import { noticeTargets, probeCurves } from './probes.ts';
 import { ReadingStore, type Reading } from './readings.ts';
-import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
+import {
+  lastingPart,
+  newRecord,
+  type CookHistory,
+  type CookSeed,
+  type LiveRecord,
+} from './record.ts';
 import { RequestLimit } from './request-limit.ts';
 import { buildState } from './state.ts';
 import { isAfter, later, SECOND } from './time.ts';
@@ -40,6 +44,7 @@ export class CookObject extends DurableObject<Env> {
   readonly #readings: ReadingStore;
   readonly #log: AlertLog;
   readonly #connections: Connections;
+  readonly #announcer: Announcer;
   readonly #ingestLimit = new RequestLimit(live.ingest);
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -47,6 +52,7 @@ export class CookObject extends DurableObject<Env> {
     this.#readings = new ReadingStore(ctx.storage.sql);
     this.#log = new AlertLog(ctx.storage.sql);
     this.#connections = new Connections(ctx);
+    this.#announcer = new Announcer(env, this.#log);
   }
 
   // --- What the API and the assistant call ---
@@ -65,7 +71,7 @@ export class CookObject extends DurableObject<Env> {
     return outcome(() => this.#state(this.#record()));
   }
 
-  mark(request: { stepId: string; mark: Mark | 'undo'; by: string }): Promise<Outcome<CookState>> {
+  mark(request: change.MarkRequest): Promise<Outcome<CookState>> {
     return this.#change((record) => change.markStep(record, request, now()));
   }
 
@@ -116,7 +122,7 @@ export class CookObject extends DurableObject<Env> {
       if (!this.#ingestLimit.allow()) {
         throw new ApiError('rate-limited', 'Send readings less often.');
       }
-      const latest = later(now(), live.ingest.futureToleranceSeconds * SECOND);
+      const latest = later(now(), live.clockToleranceSeconds * SECOND);
       const usable = readings.filter((item) => isKnownSource(item) && !isAfter(item.at, latest));
       const next = this.#withReadings({ ...record, heardAt: now() }, usable);
       const reached = next.steps.some(
@@ -124,6 +130,19 @@ export class CookObject extends DurableObject<Env> {
       );
       await this.#save(next, reached);
       return null;
+    });
+  }
+
+  curves(): Promise<Outcome<ProbeCurves>> {
+    return outcome(() => ({ v: CONTRACT_VERSION, curves: this.#curves(this.#record()) }));
+  }
+
+  /** What happened, for the lasting record. Can be asked for before or after the end. */
+  history(): Promise<Outcome<CookHistory>> {
+    return outcome(() => {
+      const record = this.#record();
+      const announcements = this.#log.all();
+      return { ...lastingPart(record), probes: this.#curves(record), announcements };
     });
   }
 
@@ -228,6 +247,10 @@ export class CookObject extends DurableObject<Env> {
     return buildState(record, { readings: this.#readings, log: this.#log }, now());
   }
 
+  #curves(record: Pick<LiveRecord, 'steps' | 'marks'>): ProbeCurve[] {
+    return probeCurves(record, this.#readings.thinned.bind(this.#readings), now());
+  }
+
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
     this.#readings.add(readings);
     const curves = this.#readings.curve.bind(this.#readings);
@@ -249,30 +272,17 @@ export class CookObject extends DurableObject<Env> {
     const state = this.#state(record);
     this.#connections.send(state);
     await this.#schedule(record);
-    this.#pushDue(record);
-    if (scheduleChanged) this.ctx.waitUntil(pushToAll(this.env, refreshPush(record.id)));
-    this.ctx.waitUntil(this.#nudgeIfNeeded(record));
+    this.ctx.waitUntil(this.#announce(record, scheduleChanged));
     return state;
   }
 
-  #pushDue(record: LiveRecord) {
-    for (const item of pushesDue(record, this.#log, now())) {
-      this.#log.add(item.id, 'pushed', now());
-      this.ctx.waitUntil(pushToAll(this.env, alertPush(record.id, deviceAlert(item))));
-    }
-  }
-
-  /** Asks the house to come and fetch a sentence. If it does not answer, tries again soon. */
-  async #nudgeIfNeeded(record: LiveRecord) {
-    const waiting = speakerQueue(record, this.#log, now()).filter(
-      ({ id }) => !this.#log.has(id, 'nudged'),
-    );
-    if (waiting.length === 0) return;
-    // Logged before the request, so nothing arriving meanwhile sends a second one.
-    for (const { id } of waiting) this.#log.add(id, 'nudged', now());
-    if (await nudgeHouse(this.env)) return;
-    for (const { id } of waiting) this.#log.remove(id, 'nudged');
-    await this.#schedule(this.#record(), true);
+  async #announce(record: LiveRecord, scheduleChanged: boolean) {
+    const [houseTookIt] = await Promise.all([
+      this.#announcer.nudgeIfNeeded(record, now()),
+      this.#announcer.pushDue(record, now()),
+      ...(scheduleChanged ? [this.#announcer.pushRefresh(record.id)] : []),
+    ]);
+    if (!houseTookIt) await this.#schedule(this.#record(), true);
   }
 
   async #schedule(record: LiveRecord, retry = false) {
@@ -285,9 +295,4 @@ export class CookObject extends DurableObject<Env> {
 
 function now(): string {
   return new Date().toISOString();
-}
-
-function deviceAlert({ id, text, repeat }: Omit<Announcement, 'at'>) {
-  const title = repeat ? wording.unconfirmedTitle : wording.alertTitle;
-  return { alertId: id, title, body: text, speak: text };
 }

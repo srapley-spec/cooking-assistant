@@ -47,6 +47,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     alerts: [],
     speaker: { on: true },
     changes: [],
+    rules: { overdueAfterMinutes: 2 },
     ...cook,
   },
 });

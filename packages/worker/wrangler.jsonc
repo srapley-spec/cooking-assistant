@@ -9,7 +9,7 @@
   "assets": {
     "directory": "../site/dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/*"],
+    "run_worker_first": ["/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/oauth-*"],
   },
   // One object per running cook.
   "durable_objects": { "bindings": [{ "name": "COOKS", "class_name": "CookObject" }] },

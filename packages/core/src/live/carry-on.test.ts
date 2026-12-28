@@ -3,7 +3,7 @@ import running from '../../../../tests/contracts/i2/states/running.json' with { 
 import { carryOn, expectedEnd, extendCurves } from './index.ts';
 import type { CookState, LiveStep, ProbeState } from './types.ts';
 
-const state = { ...running, rules: { overdueAfterMinutes: 2 } } as CookState;
+const state = running as CookState;
 const at = (minute: number) => `2027-01-03T12:${String(minute).padStart(2, '0')}:00.000Z`;
 const statusOf = (cook: CookState, id: string) => cook.steps.find((step) => step.id === id)?.status;
 const CHOP = 'example-vegetables/chop';
@@ -29,13 +29,6 @@ describe('carryOn', () => {
     const undone = carryOn(done, at(6), [{ stepId: CHOP, mark: null }]);
     expect(statusOf(undone, CHOP)).toBe('due');
     expect(undone.steps.find(({ id }) => id === CHOP)).not.toHaveProperty('marked');
-  });
-
-  test('without the rules it changes only what was marked here', () => {
-    const mark = { mark: 'skipped', at: at(6), by: 'this device' } as const;
-    const later = carryOn(running as CookState, at(40), [{ stepId: CHOP, mark }]);
-    expect(statusOf(later, STEAM)).toBe('not-started');
-    expect(statusOf(later, CHOP)).toBe('skipped');
   });
 });
 

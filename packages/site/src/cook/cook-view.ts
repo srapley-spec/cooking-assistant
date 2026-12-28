@@ -52,7 +52,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     timers,
     nextAloud: toNextAloud(timers),
     meal: toMealView(cook, wishes),
-    probes: cook.probes.map(toProbeTile),
+    probes: cook.probes.map((probe) => toProbeTile(probe, { steps: cook.steps, curves })),
     plot: toPlotView({ curves, probes: cook.probes, now: Date.parse(cook.now) }),
     ovens: noReports ? [] : cook.ovens.map(toOvenLine),
     byHand: noReports ? cook.probes.map(({ number, label }) => ({ number, label })) : [],

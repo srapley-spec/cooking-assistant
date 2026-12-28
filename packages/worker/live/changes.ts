@@ -1,9 +1,9 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
-import type { Actor, LiveStep, Mark } from '@cooking-assistant/core';
+import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
-import { shift } from './pending-core.ts';
+import live from '../config/live.json';
 import type { Change, LiveRecord } from './record.ts';
-import { isAfter, later, MINUTE } from './time.ts';
+import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
 export type Settlement = 'confirm' | 'undo';
 
@@ -34,24 +34,56 @@ function remember(
   return { ...record, changes: [...others, latest] };
 }
 
+export interface MarkRequest {
+  stepId: string;
+  mark: Mark | 'undo';
+  by: string;
+  /** When it was really done, for a mark made without signal and sent later. */
+  at?: string | undefined;
+}
+
+function markTime(record: LiveRecord, at: string | undefined, now: string): string {
+  if (at === undefined) return now;
+  if (isAfter(at, later(now, live.clockToleranceSeconds * SECOND))) {
+    throw new ApiError('invalid', 'at: That time has not come yet.');
+  }
+  if (isAfter(record.startedAt, at)) throw new ApiError('invalid', 'at: That is before the cook.');
+  return new Date(at).toISOString();
+}
+
 export function markStep(
   record: LiveRecord,
-  { stepId, mark, by }: { stepId: string; mark: Mark | 'undo'; by: string },
+  { stepId, mark, by, at }: MarkRequest,
   now: string,
 ): LiveRecord {
   findStep(record, stepId);
+  const time = markTime(record, at, now);
   const { [stepId]: existing, ...others } = record.marks;
   if (mark === 'undo') return { ...record, marks: others };
   // Two devices both press Done: the first one's time stands.
   if (existing?.mark === mark) return record;
-  return { ...record, marks: { ...others, [stepId]: { mark, at: now, by } } };
+  return { ...record, marks: { ...others, [stepId]: { mark, at: time, by } } };
+}
+
+/** Moves what has not started. A hold under way lasts until whatever waits for it. */
+function shiftSteps({ steps, marks }: LiveRecord, minutes: number, now: string): LiveStep[] {
+  const [next] = steps
+    .filter(({ start }) => isAfter(start, now))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  if (!next) return steps;
+  // Stored times are always written the same way, whatever offset a plan used.
+  return shift(steps, minutes, { fromStepId: next.id, marks }).map((step) => ({
+    ...step,
+    start: later(step.start, 0),
+    end: later(step.end, 0),
+  }));
 }
 
 export function shiftCook(record: LiveRecord, minutes: number, now: string): LiveRecord {
   return {
     ...record,
     shiftMinutes: record.shiftMinutes + minutes,
-    steps: shift(record.steps, minutes, { marks: record.marks, now }),
+    steps: shiftSteps(record, minutes, now),
     courses: record.courses.map((course) =>
       isAfter(course.serveAt, now)
         ? { ...course, serveAt: later(course.serveAt, minutes * MINUTE) }

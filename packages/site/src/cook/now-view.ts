@@ -40,6 +40,6 @@ export function toNowView(live: LiveCook, waiting = 0): NowView {
     current: current && toStepView(current, moment),
     next: next && toStepView(next, moment),
     quiet: quietText(next),
-    probes: cook.probes.map(toProbeTile),
+    probes: cook.probes.map((probe) => toProbeTile(probe, cook)),
   };
 }

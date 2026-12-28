@@ -1,9 +1,9 @@
 import { lookup } from '../lookup.ts';
-import type { Failed, Problem } from '../problem.ts';
+import { under, type Failed, type Problem } from '../problem.ts';
 import type { FoodSafety, Plan, PlannedCourse, Recipe, RecipeMap } from '../types.ts';
 import { validatePlan } from '../validate/documents.ts';
 import { validateRecipe } from '../validate/recipe.ts';
-import { adaptedSafely, adaptRecipes } from './adapt.ts';
+import { adaptRecipes } from './adapt.ts';
 import { chooseOptions, type Selection } from './choose.ts';
 import { flatten, resolveRecipe, type ResolvedRecipe } from './resolve.ts';
 import { feeds } from './scale.ts';
@@ -42,19 +42,12 @@ function recipesUsed(dishes: Dish[]): Recipe[] {
 }
 
 /** Checks every recipe the dishes use, in the form this meal uses it. */
-function recipeProblems(dishes: Dish[], written: RecipeMap, options: MealOptions): Problem[] {
+function recipeProblems(dishes: Dish[], { foodSafety }: MealOptions): Problem[] {
   const used = recipesUsed(dishes);
-  const context = {
-    recipes: Object.fromEntries(used.map((recipe) => [recipe.id, recipe])),
-    foodSafety: options.foodSafety,
-  };
-  return used.flatMap((recipe) => {
-    const { errors } = validateRecipe(recipe, context);
-    if (errors.length > 0) {
-      return errors.map(({ path, message }) => ({ path: `recipes/${recipe.id}/${path}`, message }));
-    }
-    return adaptedSafely(lookup(written, recipe.id) ?? recipe, recipe);
-  });
+  const recipes = Object.fromEntries(used.map((recipe) => [recipe.id, recipe]));
+  return used.flatMap((recipe) =>
+    under(`recipes/${recipe.id}`, validateRecipe(recipe, { recipes, foodSafety }).errors),
+  );
 }
 
 function choose({ dishes, plan }: Pick<Meal, 'dishes' | 'plan'>, written: RecipeMap) {
@@ -80,10 +73,9 @@ export function prepareMeal(
   written: RecipeMap,
   options: MealOptions = {},
 ): PreparedMeal {
-  const problems = validatePlan(plan, { recipes: written }).errors;
+  const problems = validatePlan(plan, { ...options, recipes: written }).errors;
   if (problems.length > 0) return { ok: false, errors: problems };
-  const { recipes, errors } = adaptRecipes(written, plan.adaptations ?? []);
-  if (errors.length > 0) return { ok: false, errors };
+  const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
 
   const dishes: Dish[] = [];
   for (const course of plan.courses) {
@@ -93,7 +85,7 @@ export function prepareMeal(
       dishes.push({ course, resolved: resolution.resolved });
     }
   }
-  const unusable = recipeProblems(dishes, written, options);
+  const unusable = recipeProblems(dishes, options);
   if (unusable.length > 0) return { ok: false, errors: unusable };
   return { ok: true, meal: { plan, dishes, ...choose({ dishes, plan }, written) } };
 }
