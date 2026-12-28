@@ -1,6 +1,9 @@
 import type { CookMode, LiveStep } from '@cooking-assistant/core';
-import { ApiError } from '../api/api-error.ts';
 import example from '../data/example-cook.json';
+import type { Env } from '../env.ts';
+import { newMealId } from '../meals/plans.ts';
+import { plannedTimeline } from '../meals/timeline.ts';
+import { liveStep } from './planned-step.ts';
 import type { CookSeed } from './record.ts';
 import { later, MINUTE, SECOND } from './time.ts';
 
@@ -10,19 +13,18 @@ const EXAMPLES: Record<string, { courses: { name: string; serveAt: number }[]; s
   example,
 };
 
-/**
- * What a new cook starts from. Only the invented examples exist until plans are stored
- * (docs/stories/slice-1.md item 12); their clock starts when the cook does.
- */
-export function seedFor(plan: string, mode: CookMode, now: string): CookSeed {
-  const found = Object.hasOwn(EXAMPLES, plan) ? EXAMPLES[plan] : undefined;
-  if (!found) throw new ApiError('not-found', 'There is no such plan.');
+/** An invented cook, for trying the app without a plan. Its clock starts when the cook does. */
+function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | undefined {
+  const found = Object.hasOwn(EXAMPLES, name) ? EXAMPLES[name] : undefined;
+  if (!found) return undefined;
   // Core moves times in whole seconds, so a plan starts on one.
   const begin = new Date(Math.floor(Date.parse(now) / SECOND) * SECOND).toISOString();
   const at = (minutes: number) => later(begin, minutes * MINUTE);
   return {
-    id: `${plan}-${crypto.randomUUID()}`,
+    id: `${name}-${crypto.randomUUID()}`,
     plan: null,
+    pins: {},
+    prep: [],
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
     steps: (found.steps as Timed<LiveStep>[]).map((step) => ({
@@ -32,3 +34,28 @@ export function seedFor(plan: string, mode: CookMode, now: string): CookSeed {
     })),
   };
 }
+
+/**
+ * A stored plan, at the times it was planned for. Steps for the day before or that morning
+ * have no time, so they are marked on the plan and only recorded in the cook.
+ */
+async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<CookSeed> {
+  const { plan, timeline, pins, marks } = await plannedTimeline(env, planId, mode);
+  return {
+    // Not made from the plan's id, because a cook's record is public and a plan is private.
+    id: newMealId(plan),
+    ...{ plan: plan.id, pins, mode },
+    courses: plan.courses.map(({ name, serveAt }) => ({ name, serveAt: later(serveAt, 0) })),
+    prep: timeline.prep.map(({ id, recipeId, text }) => {
+      const marked = marks[id];
+      return { id, recipeId, text, ...(marked && { marked }) };
+    }),
+    steps: timeline.steps.map(liveStep),
+  };
+}
+
+/** What a new cook starts from. */
+export const seedFor = async (
+  env: Env,
+  { plan, mode, now }: { plan: string; mode: CookMode; now: string },
+): Promise<CookSeed> => exampleSeed(plan, mode, now) ?? (await plannedSeed(env, plan, mode));

@@ -2,9 +2,8 @@
 import {
   CONTRACT_VERSION,
   expectedSetting,
-  pendingAlerts,
   settingMatches,
-  stepStatus,
+  statusAmong,
   type AlertState,
   type CookState,
   type CookStep,
@@ -13,6 +12,7 @@ import {
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
 import type { AlertLog } from './alert-log.ts';
+import { cookAlerts, isForeseen } from './cook-alerts.ts';
 import { isOpen } from './announcements.ts';
 import { OVENS } from './house.ts';
 import { probeStates } from './probes.ts';
@@ -38,7 +38,7 @@ function cookSteps(record: LiveRecord, now: string): CookStep[] {
       const changeId = changes.get(step.id);
       return {
         ...step,
-        status: stepStatus(step, now, marked, live),
+        status: statusAmong(step, record, now, live),
         ...(marked && { marked }),
         ...(changeId && { changedBy: 'assistant' as const, changeId }),
       };
@@ -52,13 +52,15 @@ function ovenState(id: string, steps: CookStep[], readings: ReadingStore): OvenS
   return { id, reported, expected, matches: settingMatches(reported, expected) };
 }
 
-function alertStates(record: LiveRecord, log: AlertLog, now: string): AlertState[] {
-  return pendingAlerts(record.steps, record.marks, timings)
+function alertStates(record: LiveRecord, { readings, log }: Stores, now: string): AlertState[] {
+  return cookAlerts(record, readings)
+    .filter((alert) => isForeseen(alert, now))
     .filter((alert) => alert.chaseText !== null || isAfter(alert.at, now) || isOpen(alert, now))
     .map(({ id, text, at }) => ({ id, text, due: at, spokenBy: log.spokenBy(id) }));
 }
 
-export function buildState(record: LiveRecord, { readings, log }: Stores, now: string): CookState {
+export function buildState(record: LiveRecord, stores: Stores, now: string): CookState {
+  const { readings } = stores;
   const steps = cookSteps(record, now);
   const degraded = isDegraded(record, now);
   const checksOvens = record.mode === 'home' && !degraded;
@@ -75,7 +77,7 @@ export function buildState(record: LiveRecord, { readings, log }: Stores, now: s
     steps,
     probes: probeStates(record, (...args) => readings.curve(...args), now),
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings)) : [],
-    alerts: alertStates(record, log, now),
+    alerts: alertStates(record, stores, now),
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),
     rules: { overdueAfterMinutes: live.overdueAfterMinutes },
