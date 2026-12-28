@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
 import { recipe, timer } from '../../../../tests/fixtures/invent.ts';
 import type { Ingredient, Plan, Recipe } from '../types.ts';
+import { writeAmount } from './quantity.ts';
 import { shoppingList } from './shopping-list.ts';
 
 const linesOf = (thePlan: Plan, all = recipes) => {
@@ -103,4 +104,12 @@ test('an adaptation changes the list, and a plan that cannot be made has none', 
   expect(shoppingList({ ...plan, adaptations: adaptations('steps/gone', null) }, recipes).ok).toBe(
     false,
   );
+});
+
+test('from ten up, what is counted is rounded up and what is measured to the nearest', () => {
+  const write = (quantity: number, unit?: string) => writeAmount({ item: 'x', quantity, unit });
+  expect(write(11.25)).toBe('12 x');
+  expect(write(11.25, 'g')).toBe('11 g x');
+  expect(write(11.000000001)).toBe('11 x');
+  expect(write(6.75)).toBe('6.75 x');
 });
