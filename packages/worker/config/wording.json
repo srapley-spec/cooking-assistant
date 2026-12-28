@@ -1,5 +1,7 @@
 {
   "alertTitle": "Time to act",
   "unconfirmedTitle": "Not confirmed yet",
-  "speakerName": "kitchen speaker"
+  "speakerName": "kitchen speaker",
+  "movedLater": "Everything not started moved {minutes} minutes later",
+  "movedEarlier": "Everything not started moved {minutes} minutes earlier"
 }

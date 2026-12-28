@@ -1,14 +1,27 @@
-import type { CookMode, CookState, LiveStep, Marks, ProbeCurve } from '@cooking-assistant/core';
+import type {
+  CookMode,
+  CookState,
+  LiveStep,
+  MarkRecord,
+  Marks,
+  PendingChange,
+  ProbeCurve,
+} from '@cooking-assistant/core';
 import type { LoggedAnnouncement } from './alert-log.ts';
 
 /** A change the assistant made, with what is needed to put it back. */
-export interface Change {
-  id: string;
-  stepId: string;
-  text: string;
-  at: string;
+export interface Change extends PendingChange {
+  before: Before;
+}
+
+/** What undoing puts back. Anything left out was not touched. */
+export interface Before {
   /** The step as it was, or null if the change created it. */
-  before: LiveStep | null;
+  step?: LiveStep | null;
+  /** The step's mark as it was, or null if it had none. */
+  mark?: MarkRecord | null;
+  /** How far the schedule was moved. */
+  movedMinutes?: number;
 }
 
 /** What a cook starts from. Later built from a plan's timeline; today from an example. */

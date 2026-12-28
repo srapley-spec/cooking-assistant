@@ -75,8 +75,8 @@ export class CookObject extends DurableObject<Env> {
     return this.#change((record) => change.markStep(record, request, now()));
   }
 
-  shift(minutes: number): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.shiftCook(record, minutes, now()));
+  shift(request: { minutes: number; actor: Actor }): Promise<Outcome<CookState>> {
+    return this.#change((record) => change.shiftCook(record, request, now()));
   }
 
   addTimer(request: {
@@ -99,7 +99,7 @@ export class CookObject extends DurableObject<Env> {
   }
 
   settleChange(id: string, settlement: change.Settlement): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.settleChange(record, id, settlement));
+    return this.#change((record) => change.settleChange(record, id, settlement, now()));
   }
 
   setSpeaker(on: boolean): Promise<Outcome<CookState>> {

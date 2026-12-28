@@ -29,7 +29,8 @@ export function consentPage(details: ConsentDescription, handle: string): string
     `Let ${details.clientName} help you cook?`,
     `<p>${publisher} Access goes to <strong>${escape(details.redirectHost)}</strong>.</p>
 ${warning}
-<p>It will be able to see the cook in progress and start timers.</p>
+<p>It will be able to read your recipes, your kitchen list and the cook in progress. When you ask, it
+can start timers, mark steps and move the schedule, and you can undo each of these in the app.</p>
 <form method="post">
 <input type="hidden" name="handle" value="${escape(handle)}">
 <p><label>Who are you? <select name="person">${people}</select></label></p>

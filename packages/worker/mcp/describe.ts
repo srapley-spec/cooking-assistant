@@ -1,15 +1,18 @@
-/** The cook in a few plain sentences, for an assistant to read aloud from. Pure. */
+/** What the tools say in a few plain sentences, for an assistant to read aloud from. Pure. */
 import {
   attentionAt,
   currentAndNext,
   isWaitingForProbe,
   type CookState,
   type CookStep,
+  type Kitchen,
+  type ProbeCurve,
   type ProbeState,
+  type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE } from '../live/time.ts';
 
-function fromNow(time: string, now: string): string {
+export function fromNow(time: string, now: string): string {
   const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);
   if (minutes === 0) return 'now';
   const size = `${Math.abs(minutes)} minute${Math.abs(minutes) === 1 ? '' : 's'}`;
@@ -21,7 +24,7 @@ function ending(step: CookStep, now: string): string {
   return `ends ${fromNow(step.end, now)}`;
 }
 
-function describeProbe({ number, label, value, target, stale }: ProbeState): string {
+export function describeProbe({ number, label, value, target, stale }: ProbeState): string {
   if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
   const age = stale ? ' This reading is old: check by hand.' : '';
   return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${age}`;
@@ -50,4 +53,25 @@ export function describeCook(state: CookState): string {
       .map(({ id }) => `The ${id} is not set to what the step needs.`),
     ...state.courses.map(({ name, serveAt }) => `${name} is served ${fromNow(serveAt, now)}.`),
   ].join('\n');
+}
+
+export function describeCurve({ label, readings }: ProbeCurve): string[] {
+  const [first] = readings;
+  const last = readings.at(-1);
+  if (!first || !last) return [];
+  const minutes = Math.round((Date.parse(last.at) - Date.parse(first.at)) / MINUTE);
+  return [`${label} went from ${first.value}°C to ${last.value}°C in ${minutes} minutes.`];
+}
+
+export function describeMark({ text, marked }: CookStep): string {
+  return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
+}
+
+export function describeRecipe({ name, serves, ingredients, steps }: Recipe): string {
+  return `${name}, for ${serves}: ${ingredients.length} ingredients and ${steps.length} steps.`;
+}
+
+export function describeKitchen({ equipment, probes }: Kitchen): string {
+  const names = equipment.map(({ id, label }) => label ?? id);
+  return `The kitchen has: ${names.join(', ')}. Temperature probes: ${probes}.`;
 }
