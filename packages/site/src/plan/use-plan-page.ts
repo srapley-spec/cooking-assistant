@@ -2,7 +2,6 @@ import type { PlanTimeline, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { getPlan, getTimeline, savePlan } from '../api/plans.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
-import { fetchCatalogue } from '../catalogue/fetch-catalogue.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { mealSteps } from '../meal/meal-steps.ts';
@@ -39,7 +38,7 @@ const ALREADY_COOKING = { conflict: 'Something is already being cooked. Open Coo
 
 function toReady({ saved, timeline, catalogue }: Fetched): ReadyPlan {
   const { plan } = saved;
-  const menu = catalogue.menus.find(({ id }) => id === plan.menu);
+  const menu = catalogue.menus[plan.menu ?? ''];
   return {
     id: plan.id,
     steps: mealSteps({ current: 'plan', menu: plan.menu, plan: plan.id }),
@@ -54,15 +53,15 @@ function toReady({ saved, timeline, catalogue }: Fetched): ReadyPlan {
 }
 
 export function usePlanPage(id: string): PlanPage {
-  const { api } = useServices();
+  const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Fetched> => {
     const [saved, timeline, catalogue] = await Promise.all([
       getPlan(api, id),
       getTimeline(api, id),
-      fetchCatalogue(),
+      loadCatalogue(),
     ]);
     return { saved, timeline, catalogue };
-  }, [api, id]);
+  }, [api, loadCatalogue, id]);
   const { state, set, reload } = useLoaded(load);
   const { saving, problem, run } = useSaving(reload);
   const [moved, setMoved] = useState(0);

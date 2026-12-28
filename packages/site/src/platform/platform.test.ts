@@ -190,4 +190,16 @@ describe('in a plain browser', () => {
     await platform.setCookActive(false);
     expect(release).toHaveBeenCalledOnce();
   });
+
+  test('a cook that ends while the screen is being held lets it go', async () => {
+    const release = vi.fn(() => Promise.resolve());
+    const lock = Promise.withResolvers<WakeLockSentinel>();
+    const wakeLock = { request: () => lock.promise };
+    const platform = createPlatform(browserHost({ navigator: { wakeLock } }));
+    const started = platform.setCookActive(true);
+    await platform.setCookActive(false);
+    lock.resolve({ released: false, release } as unknown as WakeLockSentinel);
+    await started;
+    expect(release).toHaveBeenCalledOnce();
+  });
 });

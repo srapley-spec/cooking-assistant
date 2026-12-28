@@ -29,6 +29,7 @@ test.each([
   [0, '0 min'],
   [60, '1 hr'],
   [118, '1 hr 58 min'],
+  [119.7, '2 hr'],
   [{ min: 15, max: 20 }, '15 min to 20 min'],
 ])('%j minutes reads as "%s"', (minutes, text) => {
   expect(formatMinutes(minutes)).toBe(text);

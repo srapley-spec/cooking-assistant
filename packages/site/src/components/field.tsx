@@ -14,6 +14,16 @@ interface FieldProps {
   pick?: 'date' | 'time';
 }
 
+type BoxType = 'text' | 'search' | 'date' | 'time';
+
+/** The types of input take different attributes, so each is named to the checker by itself. */
+const BOXES = {
+  text: { type: 'text' },
+  search: { type: 'search' },
+  date: { type: 'date' },
+  time: { type: 'time' },
+} as const satisfies Record<BoxType, { type: BoxType }>;
+
 export function Field({
   label,
   value,
@@ -28,7 +38,7 @@ export function Field({
     <label class="field">
       <span class={hideLabel ? 'visually-hidden' : 'caption'}>{label}</span>
       <input
-        type={pick ?? (search ? 'search' : 'text')}
+        {...BOXES[pick ?? (search ? 'search' : 'text')]}
         class="field__input"
         value={value}
         placeholder={placeholder}

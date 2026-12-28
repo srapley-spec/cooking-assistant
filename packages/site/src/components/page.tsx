@@ -8,6 +8,8 @@ const NAVIGATION: { route: RouteName; label: string }[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
   { route: 'now', label: 'Cook' },
+  { route: 'kitchen', label: 'Kitchen' },
+  { route: 'people', label: 'People' },
 ];
 
 /** One set of links: a bar along the bottom on a phone, a sidebar on an iPad. */

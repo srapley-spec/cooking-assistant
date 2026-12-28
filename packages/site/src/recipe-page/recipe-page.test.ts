@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Recipe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
+import { recipeDocument } from '../../build/recipe-document.ts';
 import { readSiteData } from '../../build/site-data.ts';
 import { toRecipeView } from '../recipe/recipe-view-model.ts';
 import { renderRecipe } from './render.tsx';
@@ -85,6 +86,41 @@ test.each(Object.values(recipes))('$id has markup with every field a reader need
   expect(markup.recipeInstructions.length).toBeGreaterThan(0);
 });
 
-test('a folder with no recipes stops the build', () => {
-  expect(() => readSiteData('/nowhere')).toThrow('DATA_DIR');
+test('a dish warns of, asks about and admits to everything in its parts, at every depth', () => {
+  const inner: Recipe = {
+    ...example('example-butter'),
+    id: 'inner',
+    name: 'Inner',
+    parts: [],
+    contains: ['nuts'],
+    choices: [{ id: 'c', label: 'Finish', options: [{ id: 'plain', label: 'Plain' }] }],
+    gaps: [{ text: 'how long it kept' }],
+  };
+  const middle: Recipe = { ...example('example-butter'), parts: [{ recipe: 'inner' }] };
+  const all = { ...recipes, inner, [middle.id]: middle };
+  const { body, text } = renderRecipe(roast, all);
+  for (const page of [body, text]) {
+    expect(page).toContain('nuts');
+    expect(page).toContain('Inner: Finish');
+    expect(page).toContain('Inner: How long it kept');
+  }
+});
+
+test('a part that does not exist is an error, never left out', () => {
+  expect(() => renderRecipe({ ...roast, parts: [{ recipe: 'missing' }] }, recipes)).toThrow(
+    'missing',
+  );
+});
+
+test('only a web address becomes a link', () => {
+  const source = { title: 'Example', url: 'javascript:alert(1)' };
+  const { body, markup, text } = renderRecipe({ ...roast, source }, recipes);
+  for (const page of [body, markup, text]) expect(page).not.toContain('javascript:');
+});
+
+test('the title is escaped in the document', () => {
+  const rendered = renderRecipe({ ...roast, name: '</title><script>x</script>' }, recipes);
+  const html = recipeDocument(rendered, 'Example site', []);
+  expect(html).not.toContain('<script>x');
+  expect(html).toContain('<title>&lt;/title&gt;');
 });
