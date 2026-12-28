@@ -49,3 +49,17 @@ test('a step is named by the dish or part it belongs to', () => {
     soup.name,
   ]);
 });
+
+test('a note that names nothing is about the whole meal', () => {
+  const note = {
+    id: 'n',
+    by: 'sam',
+    cook: 'one',
+    target: null,
+    text: 'Started late.',
+    verdict: 'note' as const,
+    at: '2027-01-03T12:00:00Z',
+  };
+  const { said } = toDebriefView({ ...debrief(), feedback: [note] }, library);
+  expect(said[0]).toMatchObject({ about: 'The whole meal', verdict: 'Note', by: 'Sam' });
+});

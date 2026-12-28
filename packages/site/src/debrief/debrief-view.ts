@@ -45,6 +45,8 @@ const VERDICTS: Record<Verdict, { tone: FlagTone; text: string }> = {
   note: { tone: 'neutral', text: 'Note' },
 };
 
+const WHOLE_MEAL = 'The whole meal';
+
 /** The recipe a step belongs to is the part of its id before the last slash. */
 const recipeOf = (stepId: string): string => stepId.split('/').at(-2) ?? stepId;
 
@@ -59,7 +61,7 @@ const toSaid = ({ id, verdict, target, text, by }: Feedback, library: Library): 
   id,
   tone: VERDICTS[verdict].tone,
   verdict: VERDICTS[verdict].text,
-  about: nameOf(target, library),
+  about: target ? nameOf(target, library) : WHOLE_MEAL,
   text,
   by: readable(by),
 });
@@ -70,7 +72,7 @@ function subjectsOf({ cook: { menu: id, dishes } }: Debrief, library: Library): 
   if (id !== undefined) targets.unshift({ level: 'menu', id });
   return targets.map((target) => ({
     target,
-    name: target.level === 'menu' ? 'The whole meal' : nameOf(target, library),
+    name: target.level === 'menu' ? WHOLE_MEAL : nameOf(target, library),
   }));
 }
 
