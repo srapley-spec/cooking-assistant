@@ -134,12 +134,14 @@ test('away from home, temperatures are typed in and nothing in the house is show
   await expectSoundScreen(page);
 });
 
-test('finishing asks first', async ({ page }) => {
+test('finishing asks first, then leads to saying how it went', async ({ page }) => {
   const worker = await open(page);
   await page.getByRole('button', { name: 'Finish the cook' }).click();
   expect(worker.asked).toEqual([]);
   await page.getByRole('button', { name: 'Finish now' }).click();
   await expect(page.getByText('This cook has finished.')).toBeVisible();
+  const debrief = page.getByRole('link', { name: 'Say how it went' });
+  await expect(debrief).toHaveAttribute('href', '/debrief/?id=example-cook');
 });
 
 test('with no signal the page opens, timers carry on, and marks are sent later', async ({

@@ -19,7 +19,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 ## Not in this story
 
 - **Last time's curve** behind this one. The plot can draw it, but nothing supplies it yet.
-- The hand-off to a voice assistant (item 17), and the way from a finished cook to its debrief (item 19).
+- The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it, but only on a page that was open when the cook ended.
 
 ## Choices made here, pending Sam
 
