@@ -1,4 +1,5 @@
 /** When people are asked to check a temperature themselves, and when they must not be. */
+import { env } from 'cloudflare:workers';
 import type { LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import live from '../config/live.json';
@@ -23,6 +24,8 @@ const joint: LiveStep = {
 };
 const second: LiveStep = { ...joint, id: 'second', after: ['joint'], start: at(60), end: at(90) };
 
+const seed = await seedFor(env, { plan: 'example', mode: 'away', now: START });
+
 /** The times people would be asked to check, given the last thing each probe said. */
 function checks(
   steps: LiveStep[],
@@ -31,7 +34,6 @@ function checks(
 ) {
   const curve = (probe: number) => (last[probe] ? [last[probe]] : []);
   const readings = { curve, thinned: curve } as unknown as ReadingStore;
-  const seed = seedFor('example', 'away', START);
   const record = { ...newRecord({ ...seed, courses: [], steps }, START), ...over };
   return cookAlerts(running(record, readings, at(61)), readings)
     .filter(({ text }) => text.startsWith(wording.checkTemperature))
