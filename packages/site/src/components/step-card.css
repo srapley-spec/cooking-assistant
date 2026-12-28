@@ -1,0 +1,70 @@
+.step-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.step-card--now {
+  border-left: var(--edge-now) solid var(--color-ember);
+}
+
+.step-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.step-card__when {
+  color: var(--color-ink-muted);
+  font: var(--type-clock);
+}
+
+.step-card__clock {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.step-card__text {
+  font: var(--type-title);
+}
+
+.step-card--now .step-card__text {
+  font: var(--type-step);
+  font-weight: 700;
+}
+
+.step-card--now .step-card__clock {
+  font: var(--type-readout);
+}
+
+.step-card__method {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-left: var(--space-5);
+  font: var(--type-clock);
+  font-weight: 400;
+  list-style: decimal;
+}
+
+.step-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+@media (min-width: 768px) {
+  .step-card--now .step-card__text {
+    font: var(--type-step-large);
+    font-weight: 700;
+  }
+}

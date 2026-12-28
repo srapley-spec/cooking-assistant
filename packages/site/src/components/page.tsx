@@ -23,6 +23,23 @@ function Navigation({ current }: { current: RouteName | undefined }) {
   );
 }
 
+/**
+ * A screen left open in the kitchen: all of the screen, no navigation, and only a way home.
+ */
+export function KitchenPage({ title, children }: Pick<PageProps, 'title' | 'children'>) {
+  return (
+    <main class="kitchen">
+      <header class="kitchen__head">
+        <h1 class="kitchen__title">{title}</h1>
+        <a class="text-link" href={ROUTES.home}>
+          Home
+        </a>
+      </header>
+      {children}
+    </main>
+  );
+}
+
 interface PageProps {
   title: string;
   /** The small line above the title. */

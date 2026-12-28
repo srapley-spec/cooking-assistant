@@ -238,7 +238,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1).
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 

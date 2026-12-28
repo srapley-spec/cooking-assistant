@@ -15,7 +15,8 @@
   color: var(--color-herb);
 }
 
-.flag--planned {
+.flag--planned,
+.flag--unconfirmed {
   background: var(--color-saffron-tint);
   color: var(--color-saffron);
 }

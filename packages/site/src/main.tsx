@@ -2,10 +2,31 @@ import { render } from 'preact';
 import 'virtual:tokens.css';
 import './styles/layout.css';
 import './styles/base.css';
+import { ApiClient } from './api/client.ts';
+import { SCREENS } from './app.tsx';
 import './components/recipe-details.tsx';
-import site from '../site.config.json';
-import { Home } from './screens/home/home.tsx';
+import { openLiveSocket } from './live/live-socket.ts';
+import { createPlatform } from './platform/index.ts';
+import { routeAt } from './routes.ts';
+import { ServicesContext, type Services } from './services.ts';
+import { Session } from './session/session.ts';
+
+const platform = createPlatform(window);
+const session = new Session(localStorage, platform);
+const services: Services = {
+  api: new ApiClient((path, init) => fetch(path, init), session),
+  session,
+  platform,
+  openSocket: openLiveSocket,
+};
 
 const root = document.getElementById('app');
 if (!root) throw new Error('index.html has no #app element');
-render(<Home siteName={site.name} />, root);
+const Screen = SCREENS[routeAt(location.pathname) ?? 'home'];
+render(
+  <ServicesContext.Provider value={services}>
+    <Screen />
+  </ServicesContext.Provider>,
+  root,
+);
+void platform.ready();

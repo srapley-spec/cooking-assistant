@@ -24,7 +24,7 @@ Nothing is built, so no feature has a proving test yet. Each pull request that b
 | F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
 | F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | none yet |
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
-| F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | none yet |
+| F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | `tests/browser/now.spec.ts#the current and next step are shown` `tests/browser/now.spec.ts#Done moves on to the next step` |
 | — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | none yet |
 | — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | none yet |
 

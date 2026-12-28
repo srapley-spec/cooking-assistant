@@ -47,6 +47,25 @@
   color: var(--color-paper);
 }
 
+.kitchen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  padding: var(--space-4);
+}
+
+.kitchen__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.kitchen__title {
+  font: var(--type-clock);
+}
+
 /* Media queries cannot read variables; 768px is where an iPad begins. */
 @media (min-width: 768px) {
   .shell {

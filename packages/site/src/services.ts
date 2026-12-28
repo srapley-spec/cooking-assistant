@@ -1,0 +1,42 @@
+import { createContext } from 'preact';
+import { useContext, useEffect, useState } from 'preact/hooks';
+import type { ApiClient } from './api/client.ts';
+import type { LiveSocket } from './live/live-socket.ts';
+import type { Platform } from './platform/index.ts';
+import type { Session } from './session/session.ts';
+import type { Store } from './store.ts';
+
+/** Everything outside the page that a screen's hooks may use. Made once, in main.tsx. */
+export interface Services {
+  api: ApiClient;
+  session: Session;
+  platform: Platform;
+  openSocket: (path: string) => LiveSocket;
+}
+
+export const ServicesContext = createContext<Services | null>(null);
+
+export function useServices(): Services {
+  const services = useContext(ServicesContext);
+  if (!services) throw new Error('No services: draw this inside ServicesContext');
+  return services;
+}
+
+export function useStore<T>(store: Store<T>): T {
+  const [value, setValue] = useState(store.value);
+  useEffect(() => {
+    setValue(() => store.value);
+    return store.subscribe((next) => setValue(() => next));
+  }, [store]);
+  return value;
+}
+
+/** This device's clock, ticking. */
+export function useDeviceClock(everyMs = 1_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(timer);
+  }, [everyMs]);
+  return now;
+}
