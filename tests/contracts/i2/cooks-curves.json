@@ -1,0 +1,53 @@
+{
+  "name": "cooks-curves",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/:id/curves",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "curves": [
+          {
+            "number": 1,
+            "label": "Example roast, centre",
+            "target": 60,
+            "readings": [
+              {
+                "at": "2027-01-03T12:05:58.000Z",
+                "value": 40.7
+              },
+              {
+                "at": "2027-01-03T12:06:00.000Z",
+                "value": 42.1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    }
+  }
+}

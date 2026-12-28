@@ -58,7 +58,7 @@ Rules for every workflow:
 - Third-party actions pinned to a full commit, not a tag.
 - A queued, cancelled or unavailable check blocks the merge (rule 4.3).
 - `9.1 PASS` counts only from accounts with write access to the repository, never from an outside commenter. Agents here act through Sam's account, so this gate proves that a review was recorded for the exact commit, not who did it; the pull request must link the reviewer's findings (D62, Proposed; Sam had no preference).
-- Database migrations in `packages/worker/migrations/` are applied by the Worker's own `deploy` script, before it deploys. None exist yet.
+- Database migrations in `packages/worker/migrations/` are applied by the Worker's own `deploy` script, before it deploys. A later migration takes the next free number; two branches must not use the same one.
 - The `workflows` and `workflow-syntax` checks enforce what a machine can of this list.
 
 ## Releasing the app
@@ -76,7 +76,7 @@ Listed here so the workflow pull request can name them. An agent does not change
 3. Create the public data repository and a token for the Worker limited to its contents.
 4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set `DATA_REPOSITORY` (owner/name) when the data repository exists; until then the site is built from this repository's `recipes/`. None is a secret. Before the first deploy an agent empties the list in `tools/config/compatibility.json`; until then the deploy stops and says so.
 5a. In his Apple developer account: the app's identifier with push notifications enabled, a push key for the Worker, the TestFlight app, and Laura as a tester.
-6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`.
+6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`. The database (D1) and the key-value store (KV) each have an id, which is not a secret: an agent puts both in `packages/worker/wrangler.jsonc` in place of the zeros. Once the app's address is known, `PUBLIC_ORIGIN` is set there too, and the voice connector starts to work.
 
 ## Data commits
 

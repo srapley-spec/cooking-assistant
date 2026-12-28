@@ -5,6 +5,7 @@ import {
   pendingAlerts,
   settingMatches,
   stepStatus,
+  type AlertState,
   type CookState,
   type CookStep,
   type OvenState,
@@ -12,11 +13,12 @@ import {
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
 import type { AlertLog } from './alert-log.ts';
+import { isOpen } from './announcements.ts';
 import { OVENS } from './house.ts';
 import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
-import { secondsBetween } from './time.ts';
+import { isAfter, secondsBetween } from './time.ts';
 
 export interface Stores {
   readings: ReadingStore;
@@ -50,6 +52,12 @@ function ovenState(id: string, steps: CookStep[], readings: ReadingStore): OvenS
   return { id, reported, expected, matches: settingMatches(reported, expected) };
 }
 
+function alertStates(record: LiveRecord, log: AlertLog, now: string): AlertState[] {
+  return pendingAlerts(record.steps, record.marks, timings)
+    .filter((alert) => alert.chaseText !== null || isAfter(alert.at, now) || isOpen(alert, now))
+    .map(({ id, text, at }) => ({ id, text, due: at, spokenBy: log.spokenBy(id) }));
+}
+
 export function buildState(record: LiveRecord, { readings, log }: Stores, now: string): CookState {
   const steps = cookSteps(record, now);
   const degraded = isDegraded(record, now);
@@ -65,15 +73,11 @@ export function buildState(record: LiveRecord, { readings, log }: Stores, now: s
     shiftMinutes: record.shiftMinutes,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
-    probes: probeStates(steps, record.marks, (...args) => readings.curve(...args), now),
+    probes: probeStates(record, (...args) => readings.curve(...args), now),
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings)) : [],
-    alerts: pendingAlerts(record.steps, record.marks, timings).map(({ id, text, at }) => ({
-      id,
-      text,
-      due: at,
-      spokenBy: log.spokenBy(id),
-    })),
+    alerts: alertStates(record, log, now),
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),
+    rules: { overdueAfterMinutes: live.overdueAfterMinutes },
   };
 }
