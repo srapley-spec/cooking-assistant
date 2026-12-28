@@ -37,11 +37,11 @@ export function dropChange(
   return { ...record, changes };
 }
 
-/** Moves the steps that the change held back or let go. One since marked or timed stays. */
-function owed({ steps, marks }: LiveRecord, moves: StepMoves): LiveStep[] {
+/** Moves the steps that the change held back or let go. One given a time since stays. */
+function owed({ steps }: LiveRecord, moves: StepMoves): LiveStep[] {
   return steps.map((step) => {
     const by = moves[step.id];
-    return !by || step.timeSet || marks[step.id] ? step : moveStep(step, by, 1);
+    return !by || step.timeSet ? step : moveStep(step, by, 1);
   });
 }
 

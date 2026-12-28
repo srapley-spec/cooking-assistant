@@ -167,9 +167,22 @@ test('undoing a move leaves alone what a person has marked since', () => {
   expect(starts(undo(marked))).toEqual([at(-5), at(14), at(10)]);
 });
 
-test('undoing a move puts back a step that had begun before the move was made', () => {
-  const begun = { ...meal, steps: [keep, { ...steam, id: 'soon', after: ['keep'] }] };
-  expect(undo(move(begun, 10), at(30))).toEqual(begun);
+test('undoing a later move leaves only the earlier one a person made straight after', () => {
+  expect(undo(moveBy(move(meal, 10), -15))).toEqual(moveBy(meal, -15));
+});
+
+test.each<[string, (from: LiveRecord) => LiveRecord]>([
+  [
+    'marks the step before',
+    (from) => mark(from, { stepId: 'keep', mark: 'done', actor: 'person' }),
+  ],
+  [
+    'sets when the step before ends',
+    (from) => changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW),
+  ],
+])('undoing a mark after the schedule has moved, and a person %s, leaves both', (_name, act) => {
+  const marked = mark(three, { stepId: 'soon', mark: 'skipped' });
+  expect(undo(act(moveBy(marked, 20)))).toEqual(act(moveBy(three, 20)));
 });
 
 test('moving by nothing leaves nothing to confirm', () => {
