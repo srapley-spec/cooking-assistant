@@ -7,7 +7,9 @@ const SOURCES = new Map(Object.entries(house.sources) as [string, Source][]);
 export const OVENS = [...SOURCES].filter(([, { kind }]) => kind === 'oven').map(([name]) => name);
 
 export function probeSource(number: number): string | undefined {
-  return [...SOURCES].find(([, source]) => source.kind === 'probe' && source.number === number)?.[0];
+  return [...SOURCES].find(
+    ([, source]) => source.kind === 'probe' && source.number === number,
+  )?.[0];
 }
 
 /** False for a name this app does not know, or one reporting the wrong kind of thing. */

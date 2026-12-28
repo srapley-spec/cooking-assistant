@@ -36,7 +36,7 @@ export function route<Shape extends z.ZodType>(
     handle: (call: Call<z.infer<Shape>>) => Promise<Response>;
   },
 ): Route {
-  return definition as Route;
+  return definition;
 }
 
 /** The varying parts of the address if it matches, or null. */

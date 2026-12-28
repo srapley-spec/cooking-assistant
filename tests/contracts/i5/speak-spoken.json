@@ -1,0 +1,23 @@
+{
+  "name": "speak-spoken",
+  "request": {
+    "method": "POST",
+    "path": "/speak/:alertId/spoken",
+    "access": "house"
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    }
+  }
+}

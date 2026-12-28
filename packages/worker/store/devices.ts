@@ -21,12 +21,16 @@ export async function addDevice(
     `INSERT INTO devices (id, name, person, token_hash, created_at, last_used_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
   )
-      .bind(id, name, person, await hash(token), now, now)
+    .bind(id, name, person, await hash(token), now, now)
     .run();
   return { id, token };
 }
 
-export async function findDevice(env: Env, token: string, now = Date.now()): Promise<Device | null> {
+export async function findDevice(
+  env: Env,
+  token: string,
+  now = Date.now(),
+): Promise<Device | null> {
   const row = await env.DB.prepare(
     'SELECT id, name, person, last_used_at AS lastUsed FROM devices WHERE token_hash = ?',
   )
@@ -34,7 +38,9 @@ export async function findDevice(env: Env, token: string, now = Date.now()): Pro
     .first<Device & { lastUsed: number }>();
   if (!row) return null;
   if (now - row.lastUsed > LAST_USED_STEP) {
-    await env.DB.prepare('UPDATE devices SET last_used_at = ? WHERE id = ?').bind(now, row.id).run();
+    await env.DB.prepare('UPDATE devices SET last_used_at = ? WHERE id = ?')
+      .bind(now, row.id)
+      .run();
   }
   return { id: row.id, name: row.name, person: row.person };
 }

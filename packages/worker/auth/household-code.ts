@@ -29,7 +29,9 @@ export async function checkHouseholdCode(
     .bind(address, now)
     .first<{ id: number }>();
   const forget = () =>
-    env.DB.prepare('DELETE FROM code_attempts WHERE id = ?').bind(attempt?.id ?? -1).run();
+    env.DB.prepare('DELETE FROM code_attempts WHERE id = ?')
+      .bind(attempt?.id ?? -1)
+      .run();
 
   const counts = await env.DB.prepare(
     `SELECT

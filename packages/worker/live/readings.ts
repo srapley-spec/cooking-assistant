@@ -16,7 +16,10 @@ export interface Point {
   value: number;
 }
 
-type Row = { at: number; body: string };
+interface Row extends Record<string, SqlStorageValue> {
+  at: number;
+  body: string;
+}
 const isoTime = (milliseconds: number) => new Date(milliseconds).toISOString();
 
 /** The readings of one cook. Repeats and late arrivals are harmless: each has one place by time. */

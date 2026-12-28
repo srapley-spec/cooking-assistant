@@ -1,0 +1,31 @@
+{
+  "name": "speak-next",
+  "request": {
+    "method": "GET",
+    "path": "/speak/next",
+    "access": "house"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "a-4a0cf8751431eb2f",
+        "text": "Take the example vegetables off the heat."
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    },
+    "nothing": {
+      "status": 204
+    }
+  }
+}

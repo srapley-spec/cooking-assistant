@@ -1,6 +1,11 @@
 {
   "note": "Invented, for trying the app on real devices. Do not cook from it. Times are minutes after the cook is started.",
-  "courses": [{ "name": "Main", "serveAt": 30 }],
+  "courses": [
+    {
+      "name": "Main",
+      "serveAt": 30
+    }
+  ],
   "steps": [
     {
       "id": "example-roast/heat",
@@ -11,7 +16,10 @@
       "start": 0,
       "end": 2,
       "equipment": "main-oven",
-      "setting": { "mode": "fan", "temperature": 160 },
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      },
       "method": ["Turn the main oven on.", "Put a shelf in the middle."],
       "changed": false
     },
@@ -24,8 +32,17 @@
       "start": 2,
       "end": 18,
       "equipment": "main-oven",
-      "setting": { "mode": "fan", "temperature": 160 },
-      "probes": [{ "number": 1, "label": "Example roast, centre", "target": 60 }],
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      },
+      "probes": [
+        {
+          "number": 1,
+          "label": "Example roast, centre",
+          "target": 60
+        }
+      ],
       "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
       "changed": false
     },
@@ -49,6 +66,16 @@
       "end": 10,
       "method": ["Cut everything to the same size."],
       "changed": true
+    },
+    {
+      "id": "example-vegetables/put-on",
+      "recipeId": "example-vegetables",
+      "text": "Put the example vegetables on to steam",
+      "kind": "action",
+      "start": 14,
+      "end": 16,
+      "method": ["Wait for the water to boil first."],
+      "changed": false
     },
     {
       "id": "example-vegetables/steam",
