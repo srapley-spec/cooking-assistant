@@ -1,0 +1,100 @@
+{
+  "name": "people-read",
+  "request": {
+    "method": "GET",
+    "path": "/private/people",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 1,
+        "household": {
+          "v": 1,
+          "people": [
+            {
+              "id": "robin",
+              "name": "Robin"
+            },
+            {
+              "id": "ash",
+              "name": "Ash"
+            },
+            {
+              "id": "kit",
+              "name": "Kit"
+            }
+          ],
+          "groups": [
+            {
+              "id": "hill-walkers",
+              "name": "Hill walkers",
+              "members": ["ash", "kit"],
+              "others": 2
+            },
+            {
+              "id": "book-club",
+              "name": "Book club",
+              "members": ["kit"]
+            }
+          ],
+          "preferences": [
+            {
+              "id": "walkers-soft",
+              "who": "hill-walkers",
+              "kind": "vegetable-doneness",
+              "option": "soft",
+              "from": "Invented for tests"
+            },
+            {
+              "id": "club-crunchy",
+              "who": "book-club",
+              "kind": "vegetable-doneness",
+              "option": "crunchy"
+            },
+            {
+              "id": "ash-carrots",
+              "who": "ash",
+              "recipe": "example-steamed-carrots",
+              "option": "crunchy"
+            }
+          ],
+          "needs": [
+            {
+              "id": "robin-celery",
+              "who": "robin",
+              "label": "No celery",
+              "avoid": ["celery"]
+            },
+            {
+              "id": "club-vegetarian",
+              "who": "book-club",
+              "label": "Vegetarian",
+              "diet": ["vegetarian"]
+            }
+          ]
+        }
+      }
+    },
+    "nothing": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 0,
+        "household": null
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

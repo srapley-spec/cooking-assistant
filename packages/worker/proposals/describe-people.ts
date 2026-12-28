@@ -1,5 +1,4 @@
-import { valueAt, type Household, type RecipeMap } from '@cooking-assistant/core';
-import { describeValue } from './describe.ts';
+import type { Household, RecipeMap } from '@cooking-assistant/core';
 import type { FeedbackChange, PreferenceChange, Shown } from './types.ts';
 
 const VERDICTS = { keep: 'Keep', change: 'Change', note: 'Note' } as const;
@@ -18,18 +17,19 @@ export const describeFeedback = (change: FeedbackChange, recipes: RecipeMap): Sh
 });
 
 export function describePreference(
-  { preference: { who, kind, recipe, option } }: PreferenceChange,
+  { preference: { who, kind, option } }: PreferenceChange,
   { people, groups }: Pick<Household, 'people' | 'groups'>,
   recipes: RecipeMap,
 ): Shown {
-  const name = [...people, ...groups].find(({ id }) => id === who)?.name ?? who;
-  const choices = Object.values(recipes).flatMap(({ choices = [] }) => choices);
-  const choice = choices.find((one) => one.kind === kind && valueAt(one, `options/${option}`));
-  const about = recipe ? recipes[recipe]?.name : choice?.label;
+  const person = [...people, ...groups].find(({ id }) => id === who);
+  const choice = Object.values(recipes)
+    .flatMap(({ choices = [] }) => choices)
+    .find((one) => one.kind === kind && one.options.some(({ id }) => id === option));
+  const chosen = choice?.options.find(({ id }) => id === option);
   return {
-    title: `${name}: ${about ?? describeValue('', kind ?? recipe)}`,
+    title: `${person?.name ?? who}: ${choice?.label ?? kind}`,
     target: null,
     before: '',
-    after: choice?.options.find(({ id }) => id === option)?.label ?? option,
+    after: chosen?.label ?? option,
   };
 }

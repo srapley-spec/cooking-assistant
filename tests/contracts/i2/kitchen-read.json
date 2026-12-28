@@ -1,0 +1,62 @@
+{
+  "name": "kitchen-read",
+  "request": {
+    "method": "GET",
+    "path": "/private/kitchen",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 1,
+        "kitchen": {
+          "v": 1,
+          "name": "Example kitchen",
+          "probes": 4,
+          "equipment": [
+            {
+              "id": "main-oven",
+              "label": "Main oven",
+              "capacity": 2,
+              "modes": ["fan"]
+            },
+            {
+              "id": "small-oven",
+              "label": "Small oven"
+            },
+            {
+              "id": "hob",
+              "label": "Hob",
+              "capacity": 4
+            },
+            {
+              "id": "steamer",
+              "label": "Steamer",
+              "capacity": 2
+            }
+          ]
+        }
+      }
+    },
+    "nothing": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 0,
+        "kitchen": null
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

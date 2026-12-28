@@ -42,10 +42,7 @@ export async function reserve(
     .bind(id, month, job, config.model, most.inputTokens, most.outputTokens, cost, now, cap)
     .run();
   if (meta.changes === 0) {
-    throw new ApiError(
-      'cap-reached',
-      'This month’s spending limit for the assistant is used up.',
-    );
+    throw new ApiError('cap-reached', 'This month’s spending limit for the assistant is used up.');
   }
   return id;
 }

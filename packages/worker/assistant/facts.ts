@@ -20,7 +20,9 @@ export const mealRecipes = (plan: Plan, written: RecipeMap): Recipe[] =>
 /** What has to be true for everybody eating, without saying who needs it. */
 export function needsWithoutNames(household: Household | null) {
   const needs = household?.needs ?? [];
-  const every = (lists: (string[] | undefined)[]) => [...new Set(lists.flatMap((list) => list ?? []))];
+  const every = (lists: (string[] | undefined)[]) => [
+    ...new Set(lists.flatMap((list) => list ?? [])),
+  ];
   return {
     mustAvoid: every(needs.map(({ avoid }) => avoid)),
     mustSuit: every(needs.map(({ diet }) => diet)),

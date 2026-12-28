@@ -27,7 +27,10 @@ export const preference: Job<unknown> = async ({ env, model, text }) => {
   const choices = Object.values(recipes)
     .flatMap((recipe): Choice[] => recipe.choices ?? [])
     .filter(({ split, kind }) => split && kind)
-    .map(({ kind, options }) => ({ kind, options: options.map(({ id, label }) => ({ id, label })) }));
+    .map(({ kind, options }) => ({
+      kind,
+      options: options.map(({ id, label }) => ({ id, label })),
+    }));
 
   const toProposal = ({ who, kind, option }: z.infer<typeof liking>): NewProposal | null => {
     const id = hidden.reveal(who);

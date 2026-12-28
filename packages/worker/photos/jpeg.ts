@@ -43,31 +43,45 @@ function endOfScan(bytes: Uint8Array, from: number): number {
   throw notAJpeg();
 }
 
+interface Segment {
+  kind: number;
+  from: number;
+  /** Where the next one starts. A scan's picture data belongs to it. */
+  end: number;
+  body: Uint8Array;
+}
+
+/** Any number of marker bytes may pad the space before a marker. */
+function skipPadding(bytes: Uint8Array, at: number): number {
+  let from = at;
+  while (bytes[from] === MARKER && bytes[from + 1] === MARKER) from += 1;
+  return from;
+}
+
+function segmentAt(bytes: Uint8Array, at: number): Segment {
+  const from = skipPadding(bytes, at);
+  const [marker, kind, high = 0, low = 0] = bytes.subarray(from, from + 4);
+  if (marker !== MARKER || kind === undefined) throw notAJpeg();
+  if (kind === END) return { kind, from, end: from + 2, body: new Uint8Array() };
+  const length = (high << 8) | low;
+  const after = from + 2 + length;
+  if (length < 2 || after > bytes.length) throw notAJpeg();
+  const end = kind === SCAN ? endOfScan(bytes, after) : after;
+  return { kind, from, end, body: bytes.subarray(from + 4, after) };
+}
+
 function withoutMetadata(bytes: Uint8Array): Uint8Array {
   if (bytes[0] !== MARKER || bytes[1] !== START) throw notAJpeg();
-  const kept = [bytes.subarray(0, 2)];
-  let hasPicture = false;
+  const segments: Segment[] = [];
   let at = 2;
-  for (;;) {
-    const kind = bytes[at + 1];
-    if (bytes[at] !== MARKER || kind === undefined) throw notAJpeg();
-    if (kind === MARKER) {
-      at += 1;
-      continue;
-    }
-    if (kind === END) {
-      if (!hasPicture) throw notAJpeg();
-      kept.push(bytes.subarray(at, at + 2));
-      return joined(kept);
-    }
-    const length = ((bytes[at + 2] ?? 0) << 8) | (bytes[at + 3] ?? 0);
-    const after = at + 2 + length;
-    if (length < 2 || after > bytes.length) throw notAJpeg();
-    const end = kind === SCAN ? endOfScan(bytes, after) : after;
-    if (isKept(kind, bytes.subarray(at + 4, after))) kept.push(bytes.subarray(at, end));
-    hasPicture ||= kind === SCAN;
-    at = end;
+  while (segments.at(-1)?.kind !== END) {
+    const segment = segmentAt(bytes, at);
+    segments.push(segment);
+    at = segment.end;
   }
+  if (!segments.some(({ kind }) => kind === SCAN)) throw notAJpeg();
+  const kept = segments.filter(({ kind, body }) => isKept(kind, body));
+  return joined([bytes.subarray(0, 2), ...kept.map(({ from, end }) => bytes.subarray(from, end))]);
 }
 
 function joined(pieces: Uint8Array[]): Uint8Array {

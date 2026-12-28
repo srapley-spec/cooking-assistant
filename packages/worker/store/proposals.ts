@@ -38,14 +38,12 @@ function fromRow({ id, createdAt, status, origin, example, content }: Row): Stor
 /** Stores several together, so an answer is kept whole or not at all. */
 export async function addProposals(env: Env, added: NewProposal[]): Promise<StoredProposal[]> {
   const now = Date.now();
-  const stored = added.map(
-    (proposal): StoredProposal => ({
-      ...proposal,
-      id: crypto.randomUUID(),
-      status: 'waiting',
-      at: new Date(now).toISOString(),
-    }),
-  );
+  const stored = added.map((proposal): StoredProposal => ({
+    ...proposal,
+    id: crypto.randomUUID(),
+    status: 'waiting',
+    at: new Date(now).toISOString(),
+  }));
   const insert = env.DB.prepare(
     `INSERT INTO proposals (id, created_at, status, kind, origin, example, plan, cook, content)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,

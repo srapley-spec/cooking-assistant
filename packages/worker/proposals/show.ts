@@ -1,5 +1,10 @@
 /** Proposals as the screens see them, saying which no longer fit what they would change. */
-import { valueAt, type Proposal, type ProposalStatus, type RecipeMap } from '@cooking-assistant/core';
+import {
+  valueAt,
+  type Proposal,
+  type ProposalStatus,
+  type RecipeMap,
+} from '@cooking-assistant/core';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { getPlan } from '../store/plans.ts';

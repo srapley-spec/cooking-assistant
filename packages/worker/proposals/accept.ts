@@ -7,12 +7,7 @@ import { addFeedback } from '../store/feedback.ts';
 import { addPreference } from '../store/household.ts';
 import { savePlan } from '../meals/plans.ts';
 import { settleProposal, type StoredProposal } from '../store/proposals.ts';
-import {
-  judgeMealChange,
-  judgeRecipeChange,
-  withAdaptation,
-  type Judgement,
-} from './judge.ts';
+import { judgeMealChange, judgeRecipeChange, withAdaptation, type Judgement } from './judge.ts';
 import { tableFor } from './table.ts';
 import type { MealChange, RecipeChange } from './types.ts';
 

@@ -39,7 +39,9 @@ function recordProbes(history: CookHistory): RecordedProbe[] {
   const uses = plannedSteps(history).flatMap((step) =>
     (step.probes ?? []).map((probe) => ({ step, probe })),
   );
-  const curves = new Map(history.probes.map((curve): [number, ProbeCurve] => [curve.number, curve]));
+  const curves = new Map(
+    history.probes.map((curve): [number, ProbeCurve] => [curve.number, curve]),
+  );
   return uses.map(({ step, probe }) => {
     const next = uses
       .filter((other) => other.probe.number === probe.number && other.step.start > step.start)
@@ -126,7 +128,7 @@ export function cookRecord(parts: RecordParts, choice: PublishChoice): CookRecor
       id: course.id,
       name: course.name,
       plannedServeAt: course.serveAt,
-    })) as CookRecord['courses'],
+    })),
     steps,
     ...(probes.length > 0 && { probes }),
     gaps: gapsIn(steps, probes),

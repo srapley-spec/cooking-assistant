@@ -3,7 +3,6 @@ import {
   validateCook,
   type CookRecord,
   type Debrief,
-  type FoodPhoto,
   type PublishChoice,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
@@ -14,7 +13,7 @@ import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import { isPublished, markPublished } from '../store/published-cooks.ts';
-import { cookedMeal, type CookedMeal } from './meal.ts';
+import { cookedMeal, dishesOf, type CookedMeal } from './meal.ts';
 import { cookRecord, gapsOf, photoFile } from './record.ts';
 
 const nameOf = ({ plan }: CookedMeal, menus: Readonly<Record<string, { name: string }>>) =>
@@ -80,10 +79,15 @@ export async function debriefOf(env: Env, cook: string) {
   const { history, plan } = meal;
   const { menus } = await copiedLibrary(env);
   const about: Debrief['cook'] = {
-    ...{ id: cook, name: nameOf(meal, menus) ?? '', date: plan?.date ?? history.startedAt.slice(0, 10) },
+    ...{
+      id: cook,
+      name: nameOf(meal, menus) ?? '',
+      date: plan?.date ?? history.startedAt.slice(0, 10),
+    },
     ...(plan?.menu && { menu: plan.menu }),
+    ...{ dishes: dishesOf(meal) },
     ...{ finished: history.finishedAt !== null, published: await isPublished(env, cook) },
   };
-  const photos: FoodPhoto[] = await photosOfCook(env, cook);
+  const photos = await photosOfCook(env, cook);
   return { cook: about, feedback: await feedbackOnCook(env, cook), photos, gaps: gapsOf(history) };
 }

@@ -5,7 +5,10 @@ export async function listHearts(env: Env): Promise<Heart[]> {
   const { results } = await env.DB.prepare(
     'SELECT person, level, target FROM hearts ORDER BY level, target, person',
   ).all<{ person: string; level: Target['level']; target: string }>();
-  return results.map(({ person, level, target }) => ({ by: person, target: { level, id: target } }));
+  return results.map(({ person, level, target }) => ({
+    by: person,
+    target: { level, id: target },
+  }));
 }
 
 export async function setHeart(env: Env, { by, target }: Heart, on: boolean): Promise<void> {

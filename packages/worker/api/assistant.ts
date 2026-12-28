@@ -15,6 +15,12 @@ import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
 const noDraft = () => new ApiError('not-found', 'There is no such draft.');
+/** Nothing made up is kept: a recipe would be public, and a meal or a note would be wrong. */
+const onlyAnExample = () =>
+  new ApiError(
+    'conflict',
+    'This is an example and cannot be saved. No assistant is connected yet.',
+  );
 const noProposal = () => new ApiError('not-found', 'There is no such proposal.');
 
 const draftRoutes = [
@@ -40,7 +46,9 @@ const draftRoutes = [
     access: 'device',
     shape: shapes.draft,
     async handle({ env, param, body, device }) {
-      if (!(await getDraft(env, param('id')))) throw noDraft();
+      const draft = await getDraft(env, param('id'));
+      if (!draft) throw noDraft();
+      if (draft.example) throw onlyAnExample();
       const commit = await save(env, device.person, (library) =>
         recipeChange(library, inDraft(body), 'new'),
       );
@@ -77,6 +85,7 @@ const proposalRoutes = [
     async handle({ env, param, device }) {
       const proposal = await getProposal(env, param('id'));
       if (!proposal) throw noProposal();
+      if (proposal.isExample) throw onlyAnExample();
       await acceptProposal(env, proposal, device.person);
       return noContent();
     },

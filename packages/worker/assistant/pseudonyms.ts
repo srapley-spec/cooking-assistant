@@ -23,7 +23,10 @@ export function pseudonyms({ people, groups }: Pick<Household, 'people' | 'group
     hide: (text) =>
       byLength.reduce(
         (hidden, { name, alias }) =>
-          hidden.replaceAll(new RegExp(`(?<![\\p{L}-])${escaped(name)}(?![\\p{L}-])`, 'giu'), alias),
+          hidden.replaceAll(
+            new RegExp(`(?<![\\p{L}-])${escaped(name)}(?![\\p{L}-])`, 'giu'),
+            alias,
+          ),
         text,
       ),
     reveal: (id) => known.find(({ alias }) => alias === id)?.id,

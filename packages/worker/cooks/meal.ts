@@ -26,6 +26,17 @@ export async function cookedMeal(env: Env, cook: string): Promise<CookedMeal> {
   return { history, plan: saved?.plan ?? null, recipeIds: [...new Set(recipeIds)] };
 }
 
+/** The dishes, in the order of the meal. Without a plan, in the order they were started. */
+export const dishesOf = ({ plan, recipeIds, history }: CookedMeal): string[] => [
+  ...new Set(
+    plan
+      ? plan.courses.flatMap(({ dishes }) => dishes)
+      : history.steps
+          .map(({ id }) => id.split('/')[0] ?? '')
+          .filter((id) => recipeIds.includes(id)),
+  ),
+];
+
 /** Everything about this cook that feedback, a heart or a photo can be about. */
 export const targetsOf = ({ history, plan, recipeIds }: CookedMeal): Target[] => [
   ...(plan?.menu ? [{ level: 'menu' as const, id: plan.menu }] : []),

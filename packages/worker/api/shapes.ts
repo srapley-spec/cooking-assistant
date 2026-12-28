@@ -10,7 +10,9 @@ const minutes = z.number().positive().max(limits.maxTimerMinutes);
 /** Who can be said to use a device, the shared ones last. */
 export const PEOPLE = [...people.people, people.shared];
 export const SHARED = people.shared;
-export const person = z.string().refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
+export const person = z
+  .string()
+  .refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
 
 export const signIn = z.object({ code: z.string().min(1).max(200), name: text });
 export const whoUses = z.object({ person });

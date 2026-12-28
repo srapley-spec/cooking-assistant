@@ -63,8 +63,7 @@ export async function getDraft(env: Env, id: string) {
     .bind(id)
     .first<
       Row & { link: string | null; text: string | null } & (
-          | { type: 'image/jpeg'; image: string }
-          | { type: null; image: null }
+          { type: 'image/jpeg'; image: string } | { type: null; image: null }
         )
     >();
   if (!row) return null;

@@ -59,7 +59,13 @@ const namesTaken = (sent: NamedRecipe[], { recipes }: Library): Problem[] =>
     .filter(({ recipe }) => Object.hasOwn(recipes, (recipe as Recipe).id))
     .map(({ at }) => ({ path: `${at}/id`, message: 'is the id of a recipe there is already' }));
 
-export const inDraft = ({ recipe, parts }: { recipe: unknown; parts: unknown[] }): NamedRecipe[] => [
+export const inDraft = ({
+  recipe,
+  parts,
+}: {
+  recipe: unknown;
+  parts: unknown[];
+}): NamedRecipe[] => [
   { at: 'recipe', recipe },
   ...parts.map((part, index) => ({ at: `parts/${index}`, recipe: part })),
 ];

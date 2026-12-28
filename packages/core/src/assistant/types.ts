@@ -1,6 +1,9 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
+import type { Heart } from '../library/up-next.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Adaptation, Recipe, Target } from '../types.ts';
+
+export type { Heart };
 
 interface Versioned {
   v: typeof CONTRACT_VERSION;
@@ -86,12 +89,7 @@ export interface DraftContent {
 }
 
 export interface Draft extends Versioned, DraftSummary, DraftContent {
-  source?: { link?: string; text?: string };
-}
-
-export interface Heart {
-  by: string;
-  target: Target;
+  source?: { link?: string; text?: string; image?: JpegImage };
 }
 
 export type Verdict = 'keep' | 'change' | 'note';
@@ -125,6 +123,8 @@ export interface Debrief extends Versioned {
     name: string;
     date: string;
     menu?: string;
+    /** The dishes, in the order of the meal. */
+    dishes: string[];
     finished: boolean;
     published: boolean;
   };

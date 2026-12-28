@@ -19,7 +19,7 @@ export interface RecipeChange extends ValueChange {
 
 export interface PreferenceChange {
   kind: 'preference';
-  preference: Omit<Preference, 'id'>;
+  preference: Pick<Preference, 'who' | 'option'> & { kind: string };
 }
 
 export interface FeedbackChange extends Pick<Feedback, 'cook' | 'by' | 'text' | 'verdict'> {

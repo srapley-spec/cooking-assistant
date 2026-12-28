@@ -1,6 +1,7 @@
 import type { Menu, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { menu, recipes } from '../../../tests/fixtures/index.ts';
+import privacyRules from '../../../tools/config/privacy.json';
 import { call, freshStore, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 
@@ -42,16 +43,15 @@ test('a recipe is never replaced by a new one, nor changed under another id', as
   expect((await send('PUT', '/recipes/gone', { ...soup, id: 'gone' })).status).toBe(404);
 });
 
-const withProbe = (probe: object): Recipe =>
-  ({
-    ...roast,
-    id: 'new-roast',
-    steps: roast.steps.map((step) =>
-      step.id === 'roast'
-        ? { ...step, allProbes: false, probes: [{ place: 'middle', ...probe }] }
-        : step,
-    ),
-  });
+const withProbe = (probe: object): Recipe => ({
+  ...roast,
+  id: 'new-roast',
+  steps: roast.steps.map((step) =>
+    step.id === 'roast'
+      ? { ...step, allProbes: false, probes: [{ place: 'middle', ...probe }] }
+      : step,
+  ),
+});
 
 test.each([
   ['below the food’s minimum', { food: 'example-bird', target: 65 }, 'below the safe minimum'],
@@ -82,10 +82,11 @@ test('changing a part cannot break a dish that uses it', async () => {
 });
 
 test('an equipment make or a private field never reaches the public repository', async () => {
-  const named = { ...soup, id: 'x', summary: 'Made in the Hotpoint.' };
+  const [make = ''] = privacyRules.equipmentMakes;
+  const named = { ...soup, id: 'x', summary: `Made in the ${make}.` };
   const response = await send('POST', '/recipes', named);
   expect(await detailsOf(response)).toEqual([
-    { path: 'summary', message: 'names an equipment make: Hotpoint' },
+    { path: 'summary', message: `names an equipment make: ${make}` },
   ]);
   expect((await send('POST', '/recipes', { ...soup, id: 'x', needs: [] })).status).toBe(422);
 });
