@@ -175,10 +175,10 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 
 ### 6.3 Private store (behind the Worker, never committed)
 
-- `kitchen`: equipment list.
-- `people`, `groups`, `preferences` (person or group, kind of food or recipe id, option, where it came from), `needs`.
+- `kitchen`: equipment list (`schemas/kitchen.schema.json`).
+- `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47).
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) and which shopping lines are already in the house.
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 
