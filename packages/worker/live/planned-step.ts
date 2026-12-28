@@ -17,7 +17,7 @@ const forWhom = ({ options }: TimelineStep): string[] =>
 /** A planned step as the running cook keeps it. Its id is the same, and its times are in UTC. */
 export function liveStep(step: TimelineStep): LiveStep {
   const { id, recipeId, kind, after, allProbes, changed } = step;
-  const { endText, equipment, setting, minutes, maxMinutes } = step;
+  const { endText, equipment, setting, minutes, maxMinutes, dueBy } = step;
   const probes = liveProbes(step);
   const method = [...forWhom(step), ...step.detail];
   return {
@@ -25,6 +25,7 @@ export function liveStep(step: TimelineStep): LiveStep {
     text: inBatch(step, step.text),
     minutes,
     ...(maxMinutes !== undefined && { maxMinutes }),
+    ...(dueBy !== undefined && { dueBy: later(dueBy, 0) }),
     start: later(step.start, 0),
     end: later(step.end, 0),
     ...(endText !== undefined && { endText: inBatch(step, endText) }),

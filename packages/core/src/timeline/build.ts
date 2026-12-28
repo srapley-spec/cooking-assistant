@@ -4,6 +4,7 @@ import type { Problem } from '../problem.ts';
 import { offsetOf, toIso } from '../time.ts';
 import type { Kitchen, Plan, RecipeMap } from '../types.ts';
 import type { Slot } from './bookings.ts';
+import { estimatedSteps } from './estimated.ts';
 import { expandDish } from './expand.ts';
 import { extraRowNodes } from './extra-rows.ts';
 import { inOrder, plannedStep, type Node } from './node.ts';
@@ -11,17 +12,6 @@ import { placeSteps } from './place.ts';
 import { splitPrep } from './prep.ts';
 import { assignProbes } from './probes.ts';
 import type { TimelineResult, TimelineStep } from './types.ts';
-
-/** A probe's end is a forecast, and so is everything after it until a hold takes up the slack. */
-function estimatedSteps(sorted: readonly Node[]): Set<string> {
-  const estimated = new Set<string>();
-  const holds = new Set(sorted.filter(({ kind }) => kind === 'hold').map(({ id }) => id));
-  for (const { id, kind, after } of sorted) {
-    const follows = after.some((other) => estimated.has(other));
-    if (kind === 'probe' || (follows && !holds.has(id))) estimated.add(id);
-  }
-  return estimated;
-}
 
 function timelineSteps(timed: Node[], slots: Map<string, Slot>, offset: number): TimelineStep[] {
   const awaited = new Set(timed.flatMap(({ after }) => after));
