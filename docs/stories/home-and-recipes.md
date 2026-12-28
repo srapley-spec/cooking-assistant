@@ -25,3 +25,7 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - Home shows two planned meals and six of anything else.
 
 The numbers are in `packages/site/src/config/home.json`.
+
+## Trying it on a computer
+
+`npm run try` builds the site and runs it with the real Worker, invented recipes and no account or secret. It prints the address and the code to sign in with. Saving a recipe answers "unavailable", because there is no data repository to save to, and the assistant gives example replies, because no model is connected.
