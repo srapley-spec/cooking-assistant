@@ -10,8 +10,9 @@ import {
   type Plan,
   type SavedPlan,
 } from '@cooking-assistant/core';
-import { ApiError, refuseProblems } from '../api/api-error.ts';
-import { library, type DataLibrary } from '../data/library.ts';
+import { ApiError } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
+import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
 import { getPlan, insertPlan, replacePlan } from '../store/plans.ts';
@@ -26,7 +27,7 @@ export async function requirePlan(env: Env, id: string): Promise<SavedPlan> {
 }
 
 /** Works the whole meal through, so a plan that could not be cooked is never saved. */
-function checkedPlan(json: unknown, { recipes, menus, foodSafety }: DataLibrary): Plan {
+function checkedPlan(json: unknown, { recipes, menus, foodSafety }: Library): Plan {
   const plan = json as Plan;
   const worked = planIngredients(plan, recipes, { foodSafety });
   refuseProblems('The plan is not right yet.', worked.ok ? [] : worked.errors);

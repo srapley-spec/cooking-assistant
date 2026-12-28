@@ -41,11 +41,11 @@ export interface PlanTimeline {
   kitchen: 'home' | 'generic';
 }
 
-export interface ShoppingItem extends ShoppingLine {
+export interface PlannedShoppingLine extends ShoppingLine {
   /** Someone has said it is already in the house. It stays said when the plan is rebuilt. */
   have: boolean;
 }
 
 export interface PlanShopping {
-  items: ShoppingItem[];
+  lines: PlannedShoppingLine[];
 }

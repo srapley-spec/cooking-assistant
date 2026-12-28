@@ -12,7 +12,7 @@ CREATE TABLE plans (
 CREATE INDEX plans_date ON plans(date);
 
 -- Shopping lines someone already has. The list itself is worked out from the plan each time.
-CREATE TABLE shopping_have (
+CREATE TABLE plan_shopping (
   plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
   line_id TEXT NOT NULL,
   PRIMARY KEY (plan_id, line_id)

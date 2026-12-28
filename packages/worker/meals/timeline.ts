@@ -9,8 +9,8 @@ import {
   type SavedPlan,
   type Timeline,
 } from '@cooking-assistant/core';
-import { refuseProblems } from '../api/api-error.ts';
-import { library, type DataLibrary } from '../data/library.ts';
+import { refuseProblems } from '../api/refuse.ts';
+import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
@@ -37,11 +37,7 @@ function lateFrom({ courses }: Plan, now: Date): string | undefined {
   return isAhead ? now.toISOString() : undefined;
 }
 
-async function work(
-  env: Env,
-  { plan, coming }: SavedPlan,
-  data: DataLibrary,
-): Promise<PlanTimeline> {
+async function work(env: Env, { plan, coming }: SavedPlan, data: Library): Promise<PlanTimeline> {
   const { recipes, foodSafety } = data;
   const { kitchen, list } = await kitchenFor(env, plan);
   const built = buildTimeline(plan, recipes, list, { foodSafety });

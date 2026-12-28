@@ -1,5 +1,5 @@
 import { validateKitchen, type Kitchen, type SavedKitchen } from '@cooking-assistant/core';
-import { refuseProblems } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
 import type { Env } from '../env.ts';
 import { getDocument, saveDocument } from './private-documents.ts';
 

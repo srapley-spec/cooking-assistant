@@ -5,6 +5,7 @@ import { listPlans, removePlan } from '../store/plans.ts';
 import { setInHouse } from '../store/shopping.ts';
 import { ApiError } from './api-error.ts';
 import * as shapes from './private-shapes.ts';
+import { refuseProblems } from './refuse.ts';
 import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
@@ -34,9 +35,13 @@ export const planRoutes = [
     access: 'device',
     shape: shapes.savePlan,
     async handle({ env, param, body }) {
-      const plan = { ...body.plan, id: param('id') };
-      await requirePlan(env, plan.id);
-      return json(await savePlan(env, plan, body.revision));
+      const { plan } = await requirePlan(env, param('id'));
+      if (body.plan['id'] !== plan.id) {
+        refuseProblems('The id cannot be changed.', [
+          { path: 'id', message: 'does not match the address' },
+        ]);
+      }
+      return json(await savePlan(env, body.plan, body.revision));
     },
   }),
   route({

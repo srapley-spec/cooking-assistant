@@ -1,5 +1,5 @@
 import { shoppingList, type PlanShopping } from '@cooking-assistant/core';
-import { refuseProblems } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { linesInHouse } from '../store/shopping.ts';
@@ -12,8 +12,8 @@ export async function shoppingFor(env: Env, planId: string): Promise<PlanShoppin
   const list = shoppingList(plan, recipes, { foodSafety });
   if (!list.ok) {
     refuseProblems('This plan no longer works with its recipes.', list.errors);
-    return { items: [] };
+    return { lines: [] };
   }
   const have = await linesInHouse(env, planId);
-  return { items: list.lines.map((line) => ({ ...line, have: have.has(line.id) })) };
+  return { lines: list.lines.map((line) => ({ ...line, have: have.has(line.id) })) };
 }

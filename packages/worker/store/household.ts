@@ -4,7 +4,8 @@ import {
   type Preference,
   type SavedHousehold,
 } from '@cooking-assistant/core';
-import { ApiError, refuseProblems } from '../api/api-error.ts';
+import { ApiError } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
 import type { Env } from '../env.ts';
 import { getDocument, saveDocument } from './private-documents.ts';
 

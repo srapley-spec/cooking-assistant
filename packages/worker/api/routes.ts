@@ -1,5 +1,6 @@
 import { cookChangeRoutes } from './cook-changes.ts';
 import { cookRoutes } from './cooks.ts';
+import { dataRoutes } from './data.ts';
 import { deviceRoutes } from './devices.ts';
 import { houseRoutes } from './house.ts';
 import { householdRoutes } from './household.ts';
@@ -14,4 +15,5 @@ export const ROUTES: Route[] = [
   ...houseRoutes,
   ...householdRoutes,
   ...planRoutes,
+  ...dataRoutes,
 ];
