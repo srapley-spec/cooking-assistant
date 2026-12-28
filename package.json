@@ -21,7 +21,8 @@
     "format": "prettier --write .",
     "test:unit": "npm run build && vitest run",
     "test:browser": "npm run build && playwright test",
-    "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p tools && tsc -p ."
+    "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p tools && tsc -p .",
+    "generate:types": "node tools/generate-types.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -34,6 +35,7 @@
     "ajv-formats": "3.0.1",
     "eslint": "10.17.0",
     "globals": "17.15.1",
+    "json-schema-to-typescript": "17.0.2",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.79.0",

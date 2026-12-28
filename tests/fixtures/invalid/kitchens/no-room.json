@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "name": "Example kitchen",
+  "probes": 4,
+  "equipment": [
+    {
+      "id": "main-oven",
+      "label": "Main oven",
+      "capacity": 0,
+      "modes": ["fan"]
+    },
+    {
+      "id": "small-oven",
+      "label": "Small oven"
+    },
+    {
+      "id": "hob",
+      "label": "Hob",
+      "capacity": 4
+    },
+    {
+      "id": "steamer",
+      "label": "Steamer",
+      "capacity": 2
+    }
+  ]
+}
