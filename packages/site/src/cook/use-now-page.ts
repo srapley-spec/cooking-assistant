@@ -21,7 +21,8 @@ export interface NowPage {
   undo: () => void;
 }
 
-const NOT_SAVED = 'That was not saved. Check the connection and tap again.';
+/** After a timeout nobody knows whether the Worker has it. Marking a step twice does no harm. */
+const NOT_SAVED = 'That may not have been saved. Check the connection and tap again.';
 
 export function useNowPage(): NowPage {
   const { api, openSocket, platform } = useServices();

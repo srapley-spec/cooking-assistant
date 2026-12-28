@@ -24,6 +24,14 @@ export class Session {
     this.token.set(token);
   }
 
+  /**
+   * Run each time the page loads. An earlier hand-over may have failed, which would leave a locked
+   * phone with no token, or with one that has been signed out.
+   */
+  handOver(): void {
+    void this.platform.setSession(this.token.value);
+  }
+
   end(): void {
     this.storage.removeItem(TOKEN_KEY);
     void this.platform.setSession(null);

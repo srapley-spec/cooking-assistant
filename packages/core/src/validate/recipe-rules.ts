@@ -122,6 +122,14 @@ const targetsAreSafe = eachStep((step) =>
   ),
 );
 
+/** A probe is known by its place, so an adaptation cannot swap a safer one for another. */
+const placesAreClear = eachStep(({ probes = [] }) =>
+  repeated(probes.map(({ place }) => place)).map((place) => ({
+    path: 'probes',
+    message: `two probes are in the same place, "${place}"`,
+  })),
+);
+
 /** A batch is a run of neighbouring steps, and a recipe has at most one, so its yield is clear. */
 const batchesAreClear: Rule = (recipe) => {
   const repeats = recipe.steps.flatMap(({ repeat }, index) => (repeat ? [{ repeat, index }] : []));
@@ -155,6 +163,7 @@ const RULES: readonly Rule[] = [
   timersHaveLength,
   holdsCanBeKept,
   targetsAreSafe,
+  placesAreClear,
   batchesAreClear,
 ];
 

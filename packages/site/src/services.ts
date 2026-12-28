@@ -1,6 +1,7 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { ApiClient } from './api/client.ts';
+import type { Catalogue } from './catalogue/catalogue.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import type { Platform } from './platform/index.ts';
 import type { Session } from './session/session.ts';
@@ -9,6 +10,8 @@ import type { Store } from './store.ts';
 /** Everything outside the page that a screen's hooks may use. Made once, in main.tsx. */
 export interface Services {
   api: ApiClient;
+  /** The recipes and menus. Safe to call from every screen: it is fetched once. */
+  loadCatalogue: () => Promise<Catalogue>;
   session: Session;
   platform: Platform;
   openSocket: (path: string) => LiveSocket;

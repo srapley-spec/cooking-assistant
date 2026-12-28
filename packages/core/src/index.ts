@@ -3,9 +3,10 @@ export type * from './assistant/types.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export * from './live/index.ts';
 export * from './meal/ingredients.ts';
-export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
+export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/meal.ts';
 export * from './minutes.ts';
+export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
 export { buildTimeline } from './timeline/build.ts';
 export {
@@ -15,8 +16,12 @@ export {
   type ClashKind,
   type ClashOptions,
 } from './timeline/clashes.ts';
-export { shift, type ShiftOptions } from './timeline/shift.ts';
+export { startsAlone } from './timeline/hand-over.ts';
+export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';
 export * from './types.ts';
 export * from './validate/documents.ts';
 export * from './validate/recipe.ts';
+export * from './library/browse.ts';
+export { usedIn, type Library, type Uses } from './library/library.ts';
+export * from './library/up-next.ts';
