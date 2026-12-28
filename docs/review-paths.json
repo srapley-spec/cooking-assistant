@@ -5,6 +5,7 @@
   "neverExempt": [
     "docs/review-paths.json",
     "docs/development-rules.md",
+    "docs/features.md",
     "docs/design-system/tokens.json",
     "CLAUDE.md",
     "AGENTS.md"

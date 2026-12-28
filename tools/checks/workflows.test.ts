@@ -22,6 +22,11 @@ test.each([
   ['a tag instead of a commit', good.replace(/@a+/, '@v1'), 'pin the action'],
   ['a short commit', good.replace(/@a+/, '@aaaaaaa'), 'pin the action'],
   ['no permissions', good.replace(/permissions:\n.*\n/, ''), 'permissions'],
+  [
+    'permissions for one job only',
+    good.replace(/^permissions:\n {2}/m, '  permissions:\n    '),
+    'permissions',
+  ],
   ['pull_request_target', good.replace('push', 'pull_request_target'), 'never pull_request_target'],
   ['a self-hosted runner', good.replace('ubuntu-latest', '[self-hosted]'), 'self-hosted'],
   [
