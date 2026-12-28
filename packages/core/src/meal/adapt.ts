@@ -27,14 +27,14 @@ const isAsSafe = (was: Step, now: Step): boolean =>
       (now.probes ?? []).some((other) => other.place === probe.place && keepsProbe(probe, other)),
     );
 
-/** What an adaptation did to make a recipe less safe than it was written. */
-export const adaptedSafely = (before: Recipe, after: Recipe): Problem[] =>
+/** Steps a change has made less safe, by lowering or removing a limit the recipe had. */
+export const losesSafety = (before: Recipe, after: Recipe): Problem[] =>
   before.steps
     .filter(({ probes = [] }) => probes.some(isGuarded))
     .filter((was) => !after.steps.some((now) => now.id === was.id && isAsSafe(was, now)))
     .map(({ id }) => ({
       path: `steps/${id}`,
-      message: 'an adaptation cannot remove or lower a safe minimum',
+      message: 'a change cannot remove or lower a safe minimum',
     }));
 
 export interface Adapted {
