@@ -8,7 +8,11 @@ on:
     types: [completed]
   issue_comment:
     types: [created, edited]
+  # The checks start this when they pass on main.
   workflow_dispatch:
+  # In case one of the others was missed.
+  schedule:
+    - cron: '13,43 * * * *'
 
 permissions:
   actions: write
