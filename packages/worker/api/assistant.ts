@@ -1,0 +1,111 @@
+import { configuredModel } from '../assistant/model.ts';
+import { runJob } from '../assistant/run.ts';
+import config from '../config/assistant.json';
+import { inDraft } from '../assistant/jobs/capture.ts';
+import { recipeChange } from '../data/documents.ts';
+import { save } from '../data/save.ts';
+import { acceptProposal } from '../proposals/accept.ts';
+import { showProposals } from '../proposals/show.ts';
+import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
+import { monthSoFar } from '../store/model-usage.ts';
+import { getProposal, listProposals, settleProposal } from '../store/proposals.ts';
+import { ApiError } from './api-error.ts';
+import * as shapes from './assistant-shapes.ts';
+import { json, noContent } from './respond.ts';
+import { route } from './route.ts';
+
+const noDraft = () => new ApiError('not-found', 'There is no such draft.');
+const noProposal = () => new ApiError('not-found', 'There is no such proposal.');
+
+const draftRoutes = [
+  route({
+    method: 'GET',
+    path: '/drafts',
+    access: 'device',
+    handle: async ({ env }) => json({ drafts: await listDrafts(env) }),
+  }),
+  route({
+    method: 'GET',
+    path: '/drafts/:id',
+    access: 'device',
+    async handle({ env, param }) {
+      const draft = await getDraft(env, param('id'));
+      if (!draft) throw noDraft();
+      return json(draft);
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/drafts/:id/confirm',
+    access: 'device',
+    shape: shapes.draft,
+    async handle({ env, param, body, device }) {
+      if (!(await getDraft(env, param('id')))) throw noDraft();
+      const commit = await save(env, device.person, (library) =>
+        recipeChange(library, inDraft(body), 'new'),
+      );
+      await removeDraft(env, param('id'));
+      return json({ id: body.recipe.id, commit }, 201);
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/drafts/:id/reject',
+    access: 'device',
+    async handle({ env, param }) {
+      if (!(await removeDraft(env, param('id')))) throw noDraft();
+      return noContent();
+    },
+  }),
+];
+
+const proposalRoutes = [
+  route({
+    method: 'GET',
+    path: '/proposals',
+    access: 'device',
+    async handle({ env, request }) {
+      const { searchParams } = new URL(request.url);
+      const about = { plan: searchParams.get('plan'), cook: searchParams.get('cook') };
+      return json({ proposals: await showProposals(env, await listProposals(env, about)) });
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/proposals/:id/accept',
+    access: 'device',
+    async handle({ env, param, device }) {
+      const proposal = await getProposal(env, param('id'));
+      if (!proposal) throw noProposal();
+      await acceptProposal(env, proposal, device.person);
+      return noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/proposals/:id/reject',
+    access: 'device',
+    async handle({ env, param }) {
+      if (!(await settleProposal(env, param('id'), 'rejected'))) throw noProposal();
+      return noContent();
+    },
+  }),
+];
+
+export const assistantRoutes = [
+  route({
+    method: 'POST',
+    path: '/assistant',
+    access: 'device',
+    shape: shapes.assistant,
+    maxBodyBytes: config.maxBodyBytes,
+    async handle({ env, body, device }) {
+      const model = configuredModel();
+      const reply = await runJob(env, model, body, device.person);
+      const usage = await monthSoFar(env);
+      return json({ ...reply, usage, ...(model.isExample && { example: true }) });
+    },
+  }),
+  ...draftRoutes,
+  ...proposalRoutes,
+];

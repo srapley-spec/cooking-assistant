@@ -1,5 +1,12 @@
 export type AlertEvent = 'device-spoke' | 'speaker-spoke' | 'nudged' | 'pushed';
 
+export interface LoggedAnnouncement {
+  alert: string;
+  event: AlertEvent;
+  at: string;
+  by: string | null;
+}
+
 /** What was announced, when and by what. Kept so the timings can be tuned after a cook. */
 export class AlertLog {
   readonly #sql: SqlStorage;
@@ -29,6 +36,15 @@ export class AlertLog {
       ...[alert, event],
     );
     return found.toArray().length > 0;
+  }
+
+  all(): LoggedAnnouncement[] {
+    return this.#sql
+      .exec<{ alert: string; event: AlertEvent; at: number; by: string | null }>(
+        'SELECT alert, event, at, by FROM alert_log ORDER BY at',
+      )
+      .toArray()
+      .map((row) => ({ ...row, at: new Date(row.at).toISOString() }));
   }
 
   /** What said it aloud first, or null. */

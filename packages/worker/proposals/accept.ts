@@ -5,7 +5,7 @@ import { asFile, save } from '../data/save.ts';
 import type { Env } from '../env.ts';
 import { addFeedback } from '../store/feedback.ts';
 import { addPreference } from '../store/household.ts';
-import { savePlan } from '../store/plans.ts';
+import { savePlan } from '../meals/plans.ts';
 import { settleProposal, type StoredProposal } from '../store/proposals.ts';
 import {
   judgeMealChange,

@@ -1,5 +1,6 @@
 import type { OvenState } from '@cooking-assistant/core';
 import { probeSource } from './house.ts';
+import { isAfter, MINUTE } from './time.ts';
 
 export interface Reading {
   source: string;
@@ -53,6 +54,16 @@ export class ReadingStore {
       const { value } = JSON.parse(body) as Point;
       return { at: isoTime(at), value };
     });
+  }
+
+  /** The last reading of each minute, between two times. Enough for a plot of a long roast. */
+  thinned(probe: number, since: string, until: string): Point[] {
+    const minutes = new Map<number, Point>();
+    for (const point of this.curve(probe, since)) {
+      if (isAfter(point.at, until)) break;
+      minutes.set(Math.floor(Date.parse(point.at) / MINUTE), point);
+    }
+    return [...minutes.values()];
   }
 
   oven(id: string): OvenState['reported'] {

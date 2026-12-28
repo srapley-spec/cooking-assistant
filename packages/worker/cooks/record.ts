@@ -1,0 +1,136 @@
+/** The public record of a cook: what was planned, what happened and what nobody recorded. */
+import type {
+  CookRecord,
+  FoodPhoto,
+  Plan,
+  ProbeCurve,
+  PublishChoice,
+} from '@cooking-assistant/core';
+import type { CookHistory } from '../live/record.ts';
+import type { StoredFeedback } from '../store/feedback.ts';
+
+type RecordedStep = CookRecord['steps'][number];
+type RecordedProbe = NonNullable<CookRecord['probes']>[number];
+
+export interface RecordParts {
+  history: CookHistory;
+  plan: Plan;
+  name?: string | undefined;
+  feedback: StoredFeedback[];
+  photos: FoodPhoto[];
+}
+
+/** Steps that came from a recipe. A timer somebody added by hand is not part of the meal. */
+const plannedSteps = ({ steps }: CookHistory) => steps.filter(({ id }) => id.includes('/'));
+
+function recordStep(step: CookHistory['steps'][number], history: CookHistory): RecordedStep {
+  const { id, text } = step;
+  const marked = history.marks[id];
+  const planned = history.planned[id];
+  return {
+    ...{ id, text, status: marked?.mark ?? 'not-confirmed' },
+    ...(planned && { planned }),
+    ...(marked?.mark === 'done' && { actual: { end: marked.at } }),
+  };
+}
+
+/** A probe can move from one thing to the next, so each step has the readings of its own time. */
+function recordProbes(history: CookHistory): RecordedProbe[] {
+  const uses = plannedSteps(history).flatMap((step) =>
+    (step.probes ?? []).map((probe) => ({ step, probe })),
+  );
+  const curves = new Map(history.probes.map((curve): [number, ProbeCurve] => [curve.number, curve]));
+  return uses.map(({ step, probe }) => {
+    const next = uses
+      .filter((other) => other.probe.number === probe.number && other.step.start > step.start)
+      .map((other) => other.step.start)
+      .sort()[0];
+    const isFirst = !uses.some(
+      (other) => other.probe.number === probe.number && other.step.start < step.start,
+    );
+    const readings = (curves.get(probe.number)?.readings ?? []).filter(
+      ({ at }) => (isFirst || at >= step.start) && (next === undefined || at < next),
+    );
+    return {
+      ...{ number: probe.number, step: step.id, place: probe.label, target: probe.target },
+      readings,
+    };
+  });
+}
+
+/** Shown as gaps, never filled in. */
+const gapsIn = (steps: RecordedStep[], probes: RecordedProbe[]): CookRecord['gaps'] => [
+  ...steps
+    .filter(({ status }) => status === 'not-confirmed')
+    .map(({ id }) => ({ about: id, text: 'Nobody confirmed when this was done.' })),
+  ...probes
+    .filter(({ readings }) => readings.length === 0)
+    .map(({ step, place }) => ({
+      about: step,
+      text: `No temperatures were recorded for: ${place}.`,
+    })),
+];
+
+export function gapsOf(history: CookHistory): CookRecord['gaps'] {
+  const steps = plannedSteps(history).map((step) => recordStep(step, history));
+  return gapsIn(steps, recordProbes(history));
+}
+
+export const photoFile = (id: string): string => `${id}.jpg`;
+
+/** Only what somebody ticked: free text can name a person, and no check here could tell. */
+function sharedWords(
+  { feedback, plan, history }: RecordParts,
+  choice: PublishChoice,
+): Pick<CookRecord, 'feedback'> {
+  const wholeMeal = { level: 'menu' as const, id: plan.menu ?? history.id };
+  const shared = feedback
+    .filter(({ target }) => (target ? choice.feedback : choice.notes))
+    .map(({ by, target, text }) => ({ by, target: target ?? wholeMeal, text }));
+  return shared.length > 0 ? { feedback: shared } : {};
+}
+
+function sharedPhotos({ photos }: RecordParts, choice: PublishChoice): Pick<CookRecord, 'photos'> {
+  const shared = photos
+    .filter(({ id }) => choice.photos.includes(id))
+    .map(({ id, target, caption }) => ({
+      ...{ file: photoFile(id), target },
+      ...(caption && { caption }),
+    }));
+  return shared.length > 0 ? { photos: shared } : {};
+}
+
+/** The reasons for a meal's changes are left out: they can say who is eating and why. */
+function planned({ plan }: RecordParts): Partial<CookRecord> {
+  const { menu, choices, adaptations, pins } = plan;
+  return {
+    ...(menu && { menu }),
+    ...(choices && { choices }),
+    ...(adaptations && {
+      adaptations: adaptations.map(({ recipe, path, value }) => ({ recipe, path, value })),
+    }),
+    ...(pins && { pins }),
+  };
+}
+
+export function cookRecord(parts: RecordParts, choice: PublishChoice): CookRecord {
+  const { history, plan, name } = parts;
+  const steps = plannedSteps(history).map((step) => recordStep(step, history));
+  const probes = recordProbes(history);
+  return {
+    ...{ v: 1, id: history.id },
+    ...(name && { name }),
+    ...planned(parts),
+    ...{ date: plan.date, away: history.mode === 'away', headCount: plan.headCount },
+    courses: plan.courses.map((course) => ({
+      id: course.id,
+      name: course.name,
+      plannedServeAt: course.serveAt,
+    })) as CookRecord['courses'],
+    steps,
+    ...(probes.length > 0 && { probes }),
+    gaps: gapsIn(steps, probes),
+    ...sharedWords(parts, choice),
+    ...sharedPhotos(parts, choice),
+  };
+}

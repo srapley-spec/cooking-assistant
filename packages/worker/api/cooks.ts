@@ -1,4 +1,5 @@
 import { seedFor } from '../live/seeds.ts';
+import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
 import {
   activeCook,
@@ -65,6 +66,13 @@ export const cookRoutes = [
       json(unwrap(await (await knownCook(env, param('id'))).state())),
   }),
   route({
+    method: 'GET',
+    path: '/cooks/:id/curves',
+    access: 'device',
+    handle: async ({ env, param }) =>
+      json(unwrap(await (await knownCook(env, param('id'))).curves())),
+  }),
+  route({
     method: 'POST',
     path: '/cooks/:id/ticket',
     access: 'device',
@@ -89,14 +97,12 @@ export const cookRoutes = [
     path: '/cooks/:id/finish',
     access: 'device',
     shape: shapes.finish,
-    async handle({ env, param, body }) {
-      const { notes, feedback, photos = [] } = body.publish ?? {};
-      if (notes || feedback || photos.length > 0) {
-        throw new ApiError('unavailable', 'Publishing a cook is not built yet.');
-      }
+    async handle({ env, param, body, device }) {
       const id = param('id');
       const cook = unwrap(await (await knownCook(env, id)).finish());
       await endCook(env, id);
+      // The cook is over whatever happens next, and can be published again if this fails.
+      if (body.publish) await publishCook(env, id, body.publish, device.person);
       return json({ cook });
     },
   }),

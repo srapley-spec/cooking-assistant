@@ -6,16 +6,17 @@ None exist yet. These are the ones the design needs; each is added to the table 
 
 | Name (proposed) | What it is | Where it lives | Used by | Last changed | Expires | How to rotate | What fails when wrong |
 |---|---|---|---|---|---|---|---|
-| `HOUSEHOLD_CODE` | The code typed once into each device to sign it in; the device then holds its own token, not the code. Lets a device write, read private data and use the assistant | Worker secret; typed into each device by Sam | Worker auth | not created | none | Set a new value; re-enter on each device | Every write and private read returns unauthorised |
+| `HOUSEHOLD_CODE` | The code typed once into each device to sign it in; the device then holds its own token, not the code. Lets a device write, read private data and use the assistant | Worker secret; typed into each device by Sam | Worker auth | not created | none | At least 20 random characters. Set a new value; devices already signed in stay signed in, so also remove any you no longer trust | Nobody can sign in a new device or voice assistant |
 | `MODEL_API_KEY` | Key for the model provider | Worker secret | `packages/worker/assistant/` | not created | per provider | New key at the provider; update the secret | In-app assistant returns unavailable |
 | `GITHUB_DATA_TOKEN` | Fine-grained token limited to the contents of the separate data repository (D61). It must have no access to this repository | Worker secret | `packages/worker/store/` commits | not created | set at creation | New fine-grained token; update the secret | Confirmed data is not saved to the data repository |
 | `HA_INGEST_SECRET` | What Home Assistant presents when pushing readings and fetching the sentence to speak | Worker secret; Home Assistant's secrets | The four house endpoints only (`interfaces.md` section 4) | not created | none | New value in both places | No live readings; no speaker fallback |
 | `HA_NUDGE_URL` | The Home Assistant Cloud webhook address the Worker calls with an empty body | Worker secret | Speaker fallback | not created | none | Recreate the webhook; update the secret | No speaker fallback |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | Apple push key and its identifiers | Worker secrets | `adapters/push` | not created | none | New key in the Apple developer account; update the secrets | No pushed notifications; local ones still fire |
 | App signing and App Store Connect credentials | Sign the app and upload to TestFlight | GitHub Actions secrets, in a workflow Sam writes | App release | Sam's, named when he adds them | TestFlight builds expire after 90 days | Sam | No new app builds |
-| `MCP_SIGNING_KEY` | Signs sign-in for the MCP server | Worker secret | `packages/worker/mcp/` | not created | none | New key; each person signs in again | Voice assistant cannot connect |
 | `CLOUDFLARE_API_TOKEN` | Deploys the Worker; scoped to this one Worker | GitHub Actions secret in the `production` environment, which only `main` can use | Deploy workflow (merged by Sam) | not created | set at creation | New token; update the secret | Worker deploy fails |
 
 ## Change log
 
-None yet.
+28 Dec 2026: the Worker now reads `HOUSEHOLD_CODE`, `HA_INGEST_SECRET`, `HA_NUDGE_URL`, `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID`. None has been created. `MCP_SIGNING_KEY` is no longer needed: the sign-in library keeps hashed tokens instead of signing them.
+
+Settings that are not secrets: `PUBLIC_ORIGIN` (the app's own address) and `APNS_TOPIC` (the app's bundle identifier), both variables of the Worker.

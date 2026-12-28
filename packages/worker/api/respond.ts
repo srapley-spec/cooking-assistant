@@ -23,6 +23,10 @@ export function json(body: object, status = 200): Response {
   return Response.json({ v: CONTRACT_VERSION, ...body }, { status, headers: HEADERS });
 }
 
+export function file(content: Uint8Array, type: string): Response {
+  return new Response(content, { headers: { ...HEADERS, 'Content-Type': type } });
+}
+
 export function noContent(): Response {
   return new Response(null, { status: 204, headers: HEADERS });
 }

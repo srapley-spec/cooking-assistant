@@ -48,6 +48,15 @@ test('a step can be marked twice, keeps the first time, and can be undone', asyn
   expect(step(undone, STEP)?.status).toBe('not-started');
 });
 
+test('a mark made without signal keeps its own time, if that time is possible', async () => {
+  const at = new Date().toISOString();
+  const marked = await client.post(stepPath(STEP), { mark: 'done', at });
+  expect(step(await marked.json(), STEP)?.marked?.at).toBe(at);
+  for (const wrong of ['2020-01-01T00:00:00Z', '2099-01-01T00:00:00Z']) {
+    expect((await client.post(stepPath(STEP), { mark: 'skipped', at: wrong })).status).toBe(422);
+  }
+});
+
 test('running late moves what has not started, and the time to eat', async () => {
   const before = await client.state();
   const after = await (await client.post('/shift', { minutes: 10 })).json<CookState>();

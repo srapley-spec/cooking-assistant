@@ -37,6 +37,8 @@ export interface LiveStep {
   start: string;
   end: string;
   kind: StepKind;
+  /** The steps this one waits for. */
+  after?: string[];
   equipment?: string;
   setting?: Setting;
   probes?: StepProbe[];
@@ -118,6 +120,21 @@ export interface CookState {
   alerts: AlertState[];
   speaker: { on: boolean };
   changes: PendingChange[];
+  /** What a device with no signal needs to carry the statuses on by itself. */
+  rules: OverdueRule;
+}
+
+/** What one probe measured in one step, thinned for a plot (GET /cooks/:id/curves). */
+export interface ProbeCurve {
+  number: number;
+  label: string;
+  target: number;
+  readings: { at: string; value: number }[];
+}
+
+export interface ProbeCurves {
+  v: typeof CONTRACT_VERSION;
+  curves: ProbeCurve[];
 }
 
 /** One alert as a device schedules it (GET /cooks/active/alerts, and the bridge). */

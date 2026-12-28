@@ -44,7 +44,8 @@
         }
       ],
       "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
-      "changed": false
+      "changed": false,
+      "after": ["example-roast/heat"]
     },
     {
       "id": "example-roast/rest",
@@ -55,7 +56,8 @@
       "start": 18,
       "end": 26,
       "method": ["Cover loosely with foil."],
-      "changed": false
+      "changed": false,
+      "after": ["example-roast/roast"]
     },
     {
       "id": "example-vegetables/chop",
@@ -75,7 +77,8 @@
       "start": 14,
       "end": 16,
       "method": ["Wait for the water to boil first."],
-      "changed": false
+      "changed": false,
+      "after": ["example-vegetables/chop"]
     },
     {
       "id": "example-vegetables/steam",
@@ -87,7 +90,8 @@
       "end": 26,
       "equipment": "steamer",
       "method": ["Start timing when the steam is steady."],
-      "changed": false
+      "changed": false,
+      "after": ["example-vegetables/put-on"]
     },
     {
       "id": "example-roast/serve",
@@ -97,7 +101,8 @@
       "start": 28,
       "end": 30,
       "method": [],
-      "changed": false
+      "changed": false,
+      "after": ["example-roast/rest", "example-vegetables/steam"]
     }
   ]
 }
