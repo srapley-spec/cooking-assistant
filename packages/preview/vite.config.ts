@@ -22,6 +22,8 @@ export default defineConfig({
     alias: [
       { find: '#server', replacement: here('server/index.ts') },
       { find: 'cloudflare:workers', replacement: here('server/cloudflare-workers.ts') },
+      // Only tests use it, beside the made-up GitHub that is wanted from them.
+      { find: /^\.\/app\.ts$/, replacement: here('server/no-tests.ts') },
       { find: /^.*\/mcp\/index\.ts$/, replacement: here('server/no-voice.ts') },
     ],
   },

@@ -5,7 +5,7 @@ import { knownCook } from '../../worker/api/cooks.ts';
 import { handleApi } from '../../worker/api/router.ts';
 import type { Env } from '../../worker/env.ts';
 import { TEST_BINDINGS } from '../../worker/test/bindings.ts';
-import { FakeGitHub } from '../../worker/test/fake-github.ts';
+import { FakeGitHub } from '../../worker/test/github.ts';
 import { cookObjects } from './cooks.ts';
 import { asD1 } from './database.ts';
 import { becomeWorker, socketFrom } from './platform.ts';

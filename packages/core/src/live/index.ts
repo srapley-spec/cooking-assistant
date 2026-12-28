@@ -6,3 +6,4 @@ export * from './ovens.ts';
 export * from './curves.ts';
 export * from './carry-on.ts';
 export * from './expected-end.ts';
+export * from './waiting.ts';
