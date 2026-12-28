@@ -25,10 +25,14 @@ export interface StepMove {
   dueBy: number;
 }
 
+/** By step id. */
+export type StepMoves = Record<string, StepMove>;
+
 /** How far things moved, in milliseconds. Kept as distances, so undoing leaves later moves alone. */
 export interface Moved {
-  /** By step id. */
-  steps: Record<string, StepMove>;
+  steps: StepMoves;
+  /** By the step of each change then waiting: how far things would have moved without it. */
+  beneath: Record<string, StepMoves>;
   /** By place in the list of courses. */
   courses: number[];
   /** What it added to the total said to be running late. */
@@ -37,10 +41,12 @@ export interface Moved {
 
 /** What undoing puts back. Anything left out was not touched. */
 export interface Before {
-  /** The step as it was, or null if the change created it. */
+  /** The step as it would be without the change, or null if the change created it. */
   step?: LiveStep | null;
   /** The step's mark as it was, or null if it had none. */
   mark?: MarkRecord | null;
+  /** How far other steps would have moved, had the change not been made. */
+  others?: StepMoves;
   /** What a move of the schedule did. */
   moved?: Moved;
 }

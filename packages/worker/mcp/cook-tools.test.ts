@@ -1,6 +1,7 @@
-import type { CookState, ProbeCurves } from '@cooking-assistant/core';
+import type { CookState, LiveStep, ProbeCurves } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test } from 'vitest';
+import { MINUTE } from '../live/time.ts';
 import { seedFor } from '../live/seeds.ts';
 import { addActiveCook, cookObject } from '../store/cooks.ts';
 import { call, fakeOutside, freshStore, startCook, type Client } from '../test/app.ts';
@@ -66,12 +67,14 @@ test("a person marking a step takes over the assistant's mark", async () => {
   expect(step(state, STEP)?.status).toBe('done');
 });
 
-test('undoing a mark leaves a later move of the schedule alone', async () => {
+test('undoing a mark puts the step where the schedule has moved to since', async () => {
+  const planned = async () =>
+    Date.parse(step(await client.state(), 'example-roast/rest')?.start ?? '');
+  const before = await planned();
   await tell('mark_step', { id: 'example-roast/rest', mark: 'skipped' });
   await client.post('/shift', { minutes: 10 });
-  const start = step(await client.state(), 'example-roast/rest')?.start;
   await undoOnly();
-  expect(step(await client.state(), 'example-roast/rest')?.start).toBe(start);
+  expect(await planned()).toBe(before + 10 * MINUTE);
 });
 
 test('the schedule moves by voice, says what is new, and moves back when undone', async () => {
@@ -111,20 +114,40 @@ test('a timer is given a new time by voice, and undoing gives the old one back',
   expect(step(await client.state(), id)?.end).toBe(timer?.end);
 });
 
-/** The example, but with its roast already in and watched by two probes. */
-async function startWithTwoProbes() {
+/** The example, begun now with some of its steps changed. */
+async function startWith(change: (step: LiveStep, now: string) => LiveStep) {
   await client.post('/finish');
   const now = new Date().toISOString();
   const seed = await seedFor(env, { plan: 'example', mode: 'away', now });
-  const [probe] = seed.steps.flatMap(({ probes = [] }) => probes);
-  if (!probe) throw new Error('The example has no probe');
-  const probes = [probe, { ...probe, number: 2, label: 'Middle' }];
-  const steps = seed.steps.map((one) => (one.probes ? { ...one, start: now, probes } : one));
+  const steps = seed.steps.map((one) => change(one, now));
   await addActiveCook(env, seed);
   await cookObject(env, seed.id).start({ ...seed, steps });
   return (method: string, path: string, body?: object) =>
     call(method, `/cooks/${seed.id}${path}`, { token: client.token, body });
 }
+
+/** With its roast already in and watched by two probes. */
+const startWithTwoProbes = () =>
+  startWith((one, now) => {
+    const [probe] = one.probes ?? [];
+    if (!probe) return one;
+    return { ...one, start: now, probes: [probe, { ...probe, number: 2, label: 'Middle' }] };
+  });
+
+test('a move by voice counts a hold under way that now lasts longer', async () => {
+  await startWith((one, now) => {
+    const from = (minutes: number) => new Date(Date.parse(now) + minutes * MINUTE).toISOString();
+    const alone = { ...one, after: [] };
+    if (one.id === 'example-roast/rest') {
+      return { ...alone, kind: 'hold', start: from(-1), end: from(5) };
+    }
+    return one.id === STEP
+      ? { ...alone, after: ['example-roast/rest'], start: from(5), end: from(8) }
+      : { ...alone, start: from(-9), end: from(-8) };
+  });
+  const said = await tell('shift_schedule', { minutes: 10 });
+  expect(wordsOf(said)).toContain('Steps with new times: 2.');
+});
 
 test('the history of a probe is what the screens plot, for that probe only', async () => {
   const ask = await startWithTwoProbes();

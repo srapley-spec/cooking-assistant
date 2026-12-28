@@ -17,6 +17,10 @@ Build item 19 of `slice-1.md`. Status: built, awaiting independent review. Contr
 - Finding a recipe by name. The assistant takes ids from the cook in progress.
 - Showing a schedule move on the screens, where a person confirms or undoes it.
 
+## Known limits
+
+- A step that has been marked does not move with the schedule. Undoing the assistant's mark puts the step where the schedule has moved to. Taking a mark back by pressing undo on the step itself, or asking the assistant to, does not: the step keeps its old planned time.
+
 ## Not proven
 
 Tested in Cloudflare's local runtime, through the real sign-in, with an invented assistant and a fake GitHub. Nothing has been tried with Claude or ChatGPT (T5).

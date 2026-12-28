@@ -1,11 +1,5 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
-import {
-  shift,
-  type Actor,
-  type LiveStep,
-  type Mark,
-  type MarkRecord,
-} from '@cooking-assistant/core';
+import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import limits from '../config/limits.json';
 import live from '../config/live.json';
@@ -13,6 +7,7 @@ import wording from '../config/wording.json';
 import { moveBack, movesBetween } from './moves.ts';
 import type { Change, LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
+import { dropChange, retime, withMark, without, withStep } from './without.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
 /** How the id of a timer someone added begins. */
@@ -26,15 +21,6 @@ function findStep(record: LiveRecord, stepId: string): LiveStep {
   return step;
 }
 
-function withStep(record: LiveRecord, step: LiveStep): LiveRecord {
-  return { ...record, steps: [...record.steps.filter(({ id }) => id !== step.id), step] };
-}
-
-function withMark(record: LiveRecord, stepId: string, mark: MarkRecord | null): LiveRecord {
-  const others = Object.fromEntries(Object.entries(record.marks).filter(([id]) => id !== stepId));
-  return { ...record, marks: mark ? { ...others, [stepId]: mark } : others };
-}
-
 /** Remembers how to put a step back. A person's own change needs no confirming. */
 function remember(
   record: LiveRecord,
@@ -43,9 +29,9 @@ function remember(
   now: string,
 ): LiveRecord {
   const earlier = record.changes.find(({ stepId }) => stepId === change.stepId);
-  const others = record.changes.filter((other) => other !== earlier);
   // A person changing what the assistant did takes it over, so there is nothing left to confirm.
-  if (actor === 'person') return { ...record, changes: others };
+  if (actor === 'person') return earlier ? dropChange(record, earlier, 'kept') : record;
+  const others = record.changes.filter((other) => other !== earlier);
   // A second change to one step keeps the oldest "before", so undo goes back to a person's own.
   const before = { ...change.before, ...earlier?.before };
   const latest = { ...change, before, id: crypto.randomUUID(), at: now };
@@ -110,9 +96,8 @@ function shiftSteps({ record, ...cook }: RunningCook, minutes: number, now: stri
 function moveSchedule(cook: RunningCook, minutes: number, now: string): LiveRecord {
   const { record } = cook;
   return {
-    ...record,
+    ...retime(cook, (one) => shiftSteps(one, minutes, now)),
     shiftMinutes: record.shiftMinutes + minutes,
-    steps: shiftSteps(cook, minutes, now),
     courses: record.courses.map((course) =>
       isAfter(course.serveAt, now)
         ? { ...course, serveAt: later(course.serveAt, minutes * MINUTE) }
@@ -193,18 +178,8 @@ export function settleChange(
   const { record } = cook;
   const change = record.changes.find(({ id }) => id === changeId);
   if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
-  const settled = { ...record, changes: record.changes.filter((other) => other !== change) };
-  if (settlement === 'confirm') return settled;
-  return putBack({ ...cook, record: settled }, change, now);
-}
-
-function putBack(cook: RunningCook, { stepId, before, at }: Change, now: string): LiveRecord {
-  const record = before.moved ? moveBack(cook, before.moved, { at, now }) : cook.record;
-  if (stepId === null) return record;
-  if (before.step === null) {
-    const steps = record.steps.filter(({ id }) => id !== stepId);
-    return { ...withMark(record, stepId, null), steps };
-  }
-  const stepped = before.step ? withStep(record, before.step) : record;
-  return before.mark === undefined ? stepped : withMark(stepped, stepId, before.mark);
+  if (settlement === 'confirm') return dropChange(record, change, 'kept');
+  const undone = without(record, change);
+  const { at, before } = change;
+  return before.moved ? moveBack(cook.asIf(undone), before.moved, { at, now }) : undone;
 }

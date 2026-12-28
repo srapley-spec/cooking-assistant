@@ -69,7 +69,7 @@ test('undoing a mark on a probe step puts back the times of what waited for it',
 test('undoing a mark keeps what a person has done since', () => {
   const marked = mark(waiting, { mark: 'done' });
   const moved = shiftCook(live(marked), { minutes: 10, actor: 'person' }, NOW);
-  expect(undo(moved)).toEqual({ ...moved, marks: {}, changes: [] });
+  expect(undo(moved)).toEqual(shiftCook(live(waiting), { minutes: 10, actor: 'person' }, NOW));
   const rested = mark(marked, { stepId: 'rest', mark: 'done', actor: 'person' });
   expect(Object.keys(undo(rested).marks)).toEqual(['rest']);
 });
@@ -114,17 +114,62 @@ test('a hold under way lasts longer after a move, and as long as before once und
 test('a time someone set stands, whether the move came before it or after', () => {
   const set = (from: LiveRecord) =>
     changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW);
-  expect(ends(move(set(held), 10)).toSorted()).toEqual([at(7), at(19)]);
-  expect(ends(undo(move(set(held), 10))).toSorted()).toEqual([at(7), at(9)]);
-  expect(ends(undo(set(move(held, 10)))).toSorted()).toEqual([at(7), at(9)]);
+  expect(ends(move(set(held), 10))).toEqual([at(7), at(19)]);
+  expect(ends(undo(move(set(held), 10)))).toEqual([at(7), at(9)]);
+  expect(ends(undo(set(move(held, 10))))).toEqual([at(7), at(9)]);
 });
 
-test('a move and a new time are undone in either order', () => {
-  const both = change(move(held, 10), 'keep', 7);
-  const byId = ({ steps }: LiveRecord) => new Map(steps.map((step) => [step.id, step]));
-  expect(both.changes).toHaveLength(2);
-  expect(byId(undo(undo(both, NOW, 0)))).toEqual(byId(held));
-  expect(byId(undo(undo(both, NOW, 1)))).toEqual(byId(held));
+const early = later(NOW, 1);
+const does = {
+  'gives a timer a new time': (from) => change(from, 'keep', 7),
+  'marks what is under way': (from) => mark(from, { stepId: 'keep', mark: 'done' }),
+  'marks what is still to come': (from) => mark(from, { stepId: 'soon', mark: 'skipped' }),
+  'gives a new time, then marks it': (from) =>
+    mark(change(from, 'keep', 7), { stepId: 'keep', mark: 'done' }),
+  'moves the schedule': (from) => move(from, 10),
+} satisfies Record<string, (from: LiveRecord) => LiveRecord>;
+const three = { ...held, steps: [...held.steps, { ...carve, after: ['soon'] }] };
+const moveBy = (from: LiveRecord, minutes: number, now = NOW) =>
+  shiftCook(live(from, now), { minutes, actor: 'person' }, now);
+
+test.each(
+  Object.entries(does).flatMap(([name, act]) => [20, -2].map((by) => [name, by, act] as const)),
+)(
+  'the assistant %s, a person moves the schedule %i minutes, and undoing leaves only that',
+  (_name, by, act) => {
+    expect(undo(moveBy(act(three), by))).toEqual(moveBy(three, by));
+    // The same after two moves, the second a moment later.
+    const twice = moveBy(moveBy(act(three), by), 5, early);
+    expect(undo(twice, early)).toEqual(moveBy(moveBy(three, by), 5, early));
+  },
+);
+
+test.each(Object.entries(does))(
+  'the assistant moves the schedule and %s, and the two are undone in either order',
+  (_name, act) => {
+    for (const both of [act(move(three, 20)), move(act(three), 20)]) {
+      expect(both.changes).toHaveLength(2);
+      expect(undo(undo(both, NOW, 0))).toEqual(three);
+      expect(undo(undo(both, NOW, 1))).toEqual(three);
+    }
+  },
+);
+
+test('a confirmed mark still holds back what it did once the move after it is undone', () => {
+  const marked = mark(three, { stepId: 'soon', mark: 'skipped' });
+  const both = move(marked, 20);
+  const confirmed = settleChange(live(both), both.changes[0]?.id ?? '', 'confirm', NOW);
+  expect(undo(confirmed)).toEqual({ ...marked, changes: [] });
+});
+
+test('undoing a move leaves alone what a person has marked since', () => {
+  const marked = mark(move(meal, 10), { stepId: 'soon', mark: 'done', actor: 'person' });
+  expect(starts(undo(marked))).toEqual([at(-5), at(14), at(10)]);
+});
+
+test('undoing a move puts back a step that had begun before the move was made', () => {
+  const begun = { ...meal, steps: [keep, { ...steam, id: 'soon', after: ['keep'] }] };
+  expect(undo(move(begun, 10), at(30))).toEqual(begun);
 });
 
 test('moving by nothing leaves nothing to confirm', () => {

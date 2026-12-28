@@ -124,7 +124,7 @@ test('a recipe is read as it is written', async () => {
   const said = await tell('get_recipe', { id: RECIPE });
   expect(JSON.parse(wordsOf(said, 1))).toMatchObject({ id: RECIPE, v: 1 });
   for (const id of ['none', 'constructor']) {
-    expect((await tell('get_recipe', { id })).result.isError).toBe(true);
+    expect(wordsOf(await tell('get_recipe', { id }))).toBe('There is no recipe with that id.');
   }
 });
 
