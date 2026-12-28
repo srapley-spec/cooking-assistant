@@ -16,7 +16,7 @@ const look = ({ kind = 'secondary', cook }: Look) =>
 
 interface ButtonProps extends Look {
   onPress: () => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Set for a button that shows and hides something. */
   expanded?: boolean;
 }

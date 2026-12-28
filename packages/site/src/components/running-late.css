@@ -1,0 +1,9 @@
+.running-late {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.running-late > .button {
+  flex: 1 1 auto;
+}

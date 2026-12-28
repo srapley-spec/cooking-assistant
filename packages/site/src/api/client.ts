@@ -1,5 +1,11 @@
 /** Every request to the Worker (docs/interfaces.md section 2). */
-import { isApiError, type ApiErrorCode, type CookState, type Mark } from '@cooking-assistant/core';
+import {
+  isApiError,
+  type ApiErrorCode,
+  type CookMode,
+  type CookState,
+  type Mark,
+} from '@cooking-assistant/core';
 import type { Session } from '../session/session.ts';
 
 const BASE = '/api/v1';
@@ -49,6 +55,12 @@ export class ApiClient {
   async activeCook(): Promise<string | null> {
     const active = await this.ask<{ id: string } | undefined>('GET', '/cooks/active');
     return active?.id ?? null;
+  }
+
+  /** Starts cooking a plan, and answers with the cook's id. Only one can run at a time. */
+  async startCook(plan: string, mode: CookMode): Promise<string> {
+    const { id } = await this.ask<{ id: string }>('POST', '/cooks', { plan, mode });
+    return id;
   }
 
   async liveTicket(cook: string): Promise<string> {
