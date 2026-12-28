@@ -1,0 +1,38 @@
+.hearts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.heart {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--type-body-strong);
+  cursor: pointer;
+}
+
+.heart[aria-pressed='true'] {
+  background: var(--color-ember-tint);
+}
+
+.heart__shape {
+  width: 1.25rem;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.heart[aria-pressed='true'] .heart__shape {
+  fill: var(--color-ember);
+  stroke: var(--color-ember);
+}

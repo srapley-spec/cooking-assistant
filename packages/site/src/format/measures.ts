@@ -2,9 +2,10 @@ import type { Minutes, Setting } from '@cooking-assistant/core';
 
 const MINUTES_IN_HOUR = 60;
 
-function length(minutes: number): string {
+function length(exact: number): string {
+  const minutes = Math.round(exact);
   const hours = Math.floor(minutes / MINUTES_IN_HOUR);
-  const rest = Math.round(minutes % MINUTES_IN_HOUR);
+  const rest = minutes % MINUTES_IN_HOUR;
   return [hours > 0 && `${hours} hr`, (rest > 0 || hours === 0) && `${rest} min`]
     .filter(Boolean)
     .join(' ');

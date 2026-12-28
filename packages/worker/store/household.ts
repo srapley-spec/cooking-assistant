@@ -1,0 +1,40 @@
+import {
+  validateHousehold,
+  type Household,
+  type Preference,
+  type SavedHousehold,
+} from '@cooking-assistant/core';
+import { ApiError } from '../api/api-error.ts';
+import { refuseProblems } from '../api/refuse.ts';
+import type { Env } from '../env.ts';
+import { getDocument, saveDocument } from './private-documents.ts';
+
+export async function getHousehold(env: Env): Promise<SavedHousehold> {
+  const { revision, body } = await getDocument<Household>(env, 'household');
+  return { revision, household: body };
+}
+
+export async function saveHousehold(
+  env: Env,
+  household: unknown,
+  revision: number,
+): Promise<SavedHousehold> {
+  refuseProblems('The list of people is not right yet.', validateHousehold(household).errors);
+  const body = household as Household;
+  return { revision: await saveDocument(env, 'household', { revision, body }), household: body };
+}
+
+type Unsaved<T> = T extends unknown ? Omit<T, 'id'> : never;
+export type NewPreference = Unsaved<Preference>;
+
+const isAboutTheSame = (one: NewPreference, other: NewPreference) =>
+  one.who === other.who && one.kind === other.kind && one.recipe === other.recipe;
+
+/** Adds what a person has confirmed. It replaces what was said before about the same thing. */
+export async function addPreference(env: Env, added: NewPreference): Promise<SavedHousehold> {
+  const { revision, household } = await getHousehold(env);
+  if (!household) throw new ApiError('conflict', 'Add the people first.');
+  const kept = household.preferences.filter((preference) => !isAboutTheSame(preference, added));
+  const preferences = [...kept, { ...added, id: `preference-${crypto.randomUUID()}` }];
+  return saveHousehold(env, { ...household, preferences }, revision);
+}

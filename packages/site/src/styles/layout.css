@@ -11,6 +11,7 @@
   --sidebar-width: 230px;
   --list-width: 330px;
   --live-width: 320px;
+  --card-width: 260px;
   --tile-width: 240px;
   --quantity-width: 5.25rem;
   --plot-width: 480px;
@@ -18,4 +19,5 @@
   --probe-width: 9rem;
   --switch-width: 3.75rem;
   --photo-shape: 16 / 10;
+  --photo-width: 200px;
 }

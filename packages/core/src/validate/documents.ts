@@ -1,16 +1,25 @@
 /** Validators for everything that is stored, other than a recipe. */
 import alerts from '../../../../schemas/alerts.schema.json' with { type: 'json' };
 import categories from '../../../../schemas/categories.schema.json' with { type: 'json' };
+import coming from '../../../../schemas/coming.schema.json' with { type: 'json' };
 import cook from '../../../../schemas/cook.schema.json' with { type: 'json' };
 import foodSafety from '../../../../schemas/food-safety.schema.json' with { type: 'json' };
+import household from '../../../../schemas/household.schema.json' with { type: 'json' };
 import kitchen from '../../../../schemas/kitchen.schema.json' with { type: 'json' };
 import menu from '../../../../schemas/menu.schema.json' with { type: 'json' };
 import plan from '../../../../schemas/plan.schema.json' with { type: 'json' };
 import { repeated } from '../lookup.ts';
 import { checked, type Checked, type Problem } from '../problem.ts';
-import type { CookRecord, Kitchen, Menu, Plan } from '../types.ts';
+import type { CookRecord, Household, Kitchen, Menu, Plan } from '../types.ts';
 import { adaptationProblems } from './adaptations.ts';
-import { choiceProblems, coursesAreClear, recipesExist, rowProblems } from './plan-rules.ts';
+import { householdIsClear } from './household-rules.ts';
+import {
+  choiceProblems,
+  coursesAreClear,
+  dateProblems,
+  recipesExist,
+  rowProblems,
+} from './plan-rules.ts';
 import type { RecipeContext } from './recipe.ts';
 import { schemaCheck } from './schema.ts';
 
@@ -43,10 +52,13 @@ export const validatePlan = validator<Plan>(
   coursesAreClear,
   recipesExist,
   choiceProblems,
+  dateProblems,
   rowProblems,
   adaptationProblems,
 );
 export const validateKitchen = validator<Kitchen>(kitchen, namesAreClear);
+export const validateHousehold = validator<Household>(household, householdIsClear);
+export const validateComing = validator(coming);
 export const validateCook = validator<CookRecord>(cook, stepsAreClear);
 export const validateCategories = validator(categories);
 export const validateAlerts = validator(alerts);

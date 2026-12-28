@@ -1,0 +1,46 @@
+{
+  "name": "plans-shopping-have",
+  "request": {
+    "method": "PUT",
+    "path": "/plans/:id/shopping/:lineId",
+    "access": "device",
+    "body": {
+      "have": true
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "have: Invalid input: expected boolean, received undefined"
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

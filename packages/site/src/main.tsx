@@ -4,6 +4,7 @@ import './styles/layout.css';
 import './styles/base.css';
 import { ApiClient } from './api/client.ts';
 import { SCREENS } from './app.tsx';
+import { createCatalogueLoader } from './catalogue/load-catalogue.ts';
 import './components/recipe-details.tsx';
 import { LocalCook } from './live/local-cook.ts';
 import { openLiveSocket } from './live/live-socket.ts';
@@ -24,6 +25,7 @@ const services: Services = {
   api,
   local,
   offline: createOffline('caches' in window ? caches : undefined),
+  loadCatalogue: createCatalogueLoader((path) => fetch(path)),
   session,
   platform,
   openSocket: openLiveSocket,
@@ -38,5 +40,6 @@ render(
   </ServicesContext.Provider>,
   root,
 );
+session.handOver();
 void platform.ready();
 startServiceWorker('serviceWorker' in navigator ? navigator.serviceWorker : undefined);

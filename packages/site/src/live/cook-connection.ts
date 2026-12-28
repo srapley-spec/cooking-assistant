@@ -50,8 +50,10 @@ export class CookConnection {
     this.timing = timing;
   }
 
+  /** Until it has heard again, what it holds may be old, so it does not go on saying `live`. */
   start(): void {
     this.stop();
+    this.setLink('connecting');
     void this.open(this.run);
   }
 

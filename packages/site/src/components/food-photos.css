@@ -1,0 +1,19 @@
+.food-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--photo-width)), 1fr));
+  gap: var(--space-3);
+}
+
+.food-photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.food-photo__picture {
+  width: 100%;
+  aspect-ratio: var(--photo-shape);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  object-fit: cover;
+}

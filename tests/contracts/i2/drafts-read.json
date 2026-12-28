@@ -1,0 +1,103 @@
+{
+  "name": "drafts-read",
+  "request": {
+    "method": "GET",
+    "path": "/drafts/:id",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "draft-1",
+        "kind": "recipe",
+        "summary": "Example new soup",
+        "flags": [
+          {
+            "path": "steps/simmer",
+            "text": "The page did not say how long. Check this against it."
+          }
+        ],
+        "at": "2027-01-03T12:00:00.000Z",
+        "example": true,
+        "recipe": {
+          "v": 1,
+          "id": "example-new-soup",
+          "name": "Example new soup",
+          "summary": "Invented. A starter with its own serve time.",
+          "source": {
+            "title": "Invented for tests",
+            "note": "Not a real recipe. Do not cook from this."
+          },
+          "serves": 4,
+          "typeOfMeal": ["Lunch"],
+          "equipment": ["hob"],
+          "ingredients": [
+            {
+              "id": "leeks",
+              "item": "leeks",
+              "quantity": 3
+            },
+            {
+              "id": "stock",
+              "item": "stock",
+              "quantity": 800,
+              "unit": "ml",
+              "pack": "500ml carton"
+            }
+          ],
+          "steps": [
+            {
+              "id": "chop",
+              "text": "Slice the leeks.",
+              "kind": "action",
+              "activeMinutes": 10,
+              "uses": ["leeks"]
+            },
+            {
+              "id": "simmer",
+              "text": "Simmer the leeks in the stock.",
+              "kind": "fixed",
+              "minutes": 20,
+              "equipment": "hob",
+              "uses": ["leeks", "stock"],
+              "endText": "Take the soup off the hob.",
+              "status": "not-recorded"
+            },
+            {
+              "id": "ladle",
+              "text": "Ladle into bowls.",
+              "kind": "action"
+            }
+          ]
+        },
+        "parts": [],
+        "source": {
+          "link": "https://example.test/soup",
+          "text": "A leek soup for four."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such draft."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

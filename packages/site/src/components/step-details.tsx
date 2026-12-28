@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { TagRow } from './status-flag.tsx';
 import './step-details.css';
 import { Label } from './text.tsx';
 
@@ -8,6 +9,10 @@ export interface StepDetailsView {
   /** What to have ready, one line each. */
   needs: string[];
   method: string[];
+  /** How long, how hot, and what to look for. */
+  facts?: string[];
+  /** What to do when it ends. */
+  then?: string;
 }
 
 /** What a step needs and how to do it, with whatever can be done about it below. */
@@ -15,11 +20,14 @@ export function StepDetails({
   dish,
   needs,
   method,
+  facts = [],
+  then,
   children,
 }: StepDetailsView & { children?: ComponentChildren }) {
   return (
     <div class="step-details">
       {dish && <Label>{dish}</Label>}
+      <TagRow tags={facts} />
       {needs.length > 0 && (
         <div class="step-details__needs">
           <Label>You need</Label>
@@ -37,6 +45,7 @@ export function StepDetails({
           ))}
         </ol>
       )}
+      {then !== undefined && <p>{`When it’s done: ${then}`}</p>}
       {children && <div class="step-details__actions">{children}</div>}
     </div>
   );

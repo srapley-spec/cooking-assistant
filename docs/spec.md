@@ -158,7 +158,7 @@ The full design is in `docs/interfaces.md` section 2.
 | `cooks/<id>.json` | What happened: `menu`, `date`, `away`, `headCount`, `courses[]` with planned and real serve times, `choices`, `adaptations[]` without their reasons, `pins`, `steps[]` with planned and real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts[]`. It does not name the private plan. |
 | `config/categories.json` | The two editable lists. |
 | `config/alerts.json` | Every alert timing in section 4.7. |
-| `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
+| `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). It can also hold `hotHolding`, the lowest temperature for food kept hot. Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
 
 Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and a kitchen have schemas even though they are not stored in the repo. They hold `headCount`, not `people`, because `people` is the private list and the privacy check refuses that word in public data.
 
@@ -175,10 +175,10 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 
 ### 6.3 Private store (behind the Worker, never committed)
 
-- `kitchen`: equipment list.
-- `people`, `groups`, `preferences` (person or group, kind of food or recipe id, option, where it came from), `needs`.
+- `kitchen`: equipment list (`schemas/kitchen.schema.json`).
+- `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47).
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) and which shopping lines are already in the house.
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 
