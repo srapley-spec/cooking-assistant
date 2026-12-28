@@ -44,12 +44,13 @@ Rules for every contract here (development rule 11.6):
 | `startsAlone(step, steps)` | a step and all of them | whether a timer starts with nothing before it to announce it, so its own `text` has to be announced |
 | `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }` or `null` when the rate is not positive. Method: to be chosen from the recorded curves when built (`docs/timeline.md`); a straight line is known to be wrong early in a roast; state it in the docs and test it against the Christmas 2026 curves |
 | `scheduleDrift(forecast, step)` | | minutes ahead or behind |
-| `shoppingList(plan, recipes)` | | merged `[{ item, quantity, unit, fromRecipes[] }]`, same item and unit summed |
+| `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
 | `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
 | `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
 | `holdSafety(readings, rule)` | | whether food held warm has dropped below the hot-holding line, with the reason |
-| `usedIn(recipes, menus)` | | index of where each recipe is used |
-| `upNext(plans, recipes, today, hearts)` | | planned meals soonest first, then ideas for the time of year, favourites first |
+| `usedIn(library)` | `{ recipes, menus }`, each by id | by recipe id, `{ menus[], recipes[] }`: the ids of what uses it |
+| `browse(library, filter?)` | library; `filter` is `{ text, typeOfMeal, timeOfYear }` | `{ menus, looseDishes, dishes, parts }`. Text matches names and ingredients, parts' included, ignoring case and accents, every word needed. A menu that matches keeps all its dishes; otherwise only those that match |
+| `upNext({ plans, library, categories, today, hearts })` | `today` is a date; `hearts` are `{ by, target: { level, id } }` | `{ planned, ideas }`: planned meals soonest first, none past; then menus and dishes for the time of year, most hearts first. A dish on a suggested menu is not suggested again |
 
 Contract tests: table-driven fixtures in `tests/contracts/core/`, including the Christmas 2026 timeline and probe curves as a worked example with invented names.
 
