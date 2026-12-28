@@ -15,6 +15,8 @@ export interface ProposalView {
   /** Null when it takes something away. */
   after: string | null;
   reason: string;
+  /** Whose words these are, when it is something a person said. */
+  saidBy: string | null;
   /** Where it was asked for. */
   from: 'app' | 'voice';
   status: ProposalStatus;
@@ -41,7 +43,7 @@ const CAME_FROM: Record<ProposalView['from'], string> = {
 };
 
 function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
-  const { id, title, before, after, reason, from, status, example } = proposal;
+  const { id, title, before, after, reason, saidBy, from, status, example } = proposal;
   return (
     <li class="proposal">
       <CardTitle>{title}</CardTitle>
@@ -51,6 +53,7 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
           <del>{before}</del>
         </p>
       )}
+      {saidBy !== null && <p>{`${saidBy} said:`}</p>}
       <p class="proposal__after">
         <span class="visually-hidden">After: </span>
         {after ?? 'Removed'}

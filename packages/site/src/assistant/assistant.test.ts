@@ -48,9 +48,10 @@ test('a reply is counted in words, and the assistant’s own answer is kept', ()
   expect(describeProposals(reply({}))).toMatch(/^It suggested no changes/);
 });
 
-test('nothing before or after is told apart from empty words', () => {
+test('a proposal says what is missing, and whose words it holds', () => {
   expect(toProposalView(proposal({ before: '' }))).toMatchObject({ before: null, example: false });
   expect(toProposalView(proposal({ after: '' })).after).toBeNull();
+  expect(toProposalView(proposal({ by: 'laura' })).saidBy).toBe('Laura');
 });
 
 test('the opening words go in the address of an assistant that is known', () => {
