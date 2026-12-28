@@ -1,5 +1,6 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { Duration } from '../minutes.ts';
 import type { Setting, StepKind } from '../types.ts';
 
 export type CookMode = 'home' | 'away';
@@ -39,6 +40,9 @@ export interface LiveStep {
   kind: StepKind;
   /** The steps this one waits for. */
   after?: string[];
+  /** How long it takes, as planned, and for a hold how long it can last. For re-timing. */
+  minutes?: Duration;
+  maxMinutes?: number;
   equipment?: string;
   setting?: Setting;
   probes?: StepProbe[];

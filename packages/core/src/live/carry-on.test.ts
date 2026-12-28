@@ -30,6 +30,22 @@ describe('carryOn', () => {
     expect(statusOf(undone, CHOP)).toBe('due');
     expect(undone.steps.find(({ id }) => id === CHOP)).not.toHaveProperty('marked');
   });
+
+  test('what waits for a probe is held back until someone says it is done, then follows it', () => {
+    const joint = state.steps.find(({ kind }) => kind === 'probe');
+    const waiting = state.steps.find(({ after }) => joint && after?.includes(joint.id));
+    if (!joint || !waiting) throw new Error('The example needs a step that waits for a probe');
+    const late = new Date(Date.parse(waiting.start) + 10 * 60_000).toISOString();
+    expect(statusOf(carryOn(state, late), waiting.id)).toBe('not-started');
+    const mark = { mark: 'done', at: late, by: 'this device' } as const;
+    const after = carryOn(state, late, [{ stepId: joint.id, mark }]);
+    const moved = after.steps.find(({ id }) => id === waiting.id);
+    expect(moved?.start).toBe(late);
+    expect(Date.parse(moved?.end ?? '') - Date.parse(late)).toBe(
+      Date.parse(waiting.end) - Date.parse(waiting.start),
+    );
+    expect(moved?.status).not.toBe('not-started');
+  });
 });
 
 const probe = (number: number, eta: string | null, over: Partial<ProbeState> = {}): ProbeState => ({

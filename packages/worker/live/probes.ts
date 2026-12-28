@@ -1,5 +1,12 @@
 /** Which probe is in what, and whether it has got there. */
-import type { LiveStep, Marks, ProbeCurve, ProbeState, StepProbe } from '@cooking-assistant/core';
+import {
+  startAfterEnd,
+  type LiveStep,
+  type Marks,
+  type ProbeCurve,
+  type ProbeState,
+  type StepProbe,
+} from '@cooking-assistant/core';
 import live from '../config/live.json';
 import { forecast } from './pending-core.ts';
 import type { Point } from './readings.ts';
@@ -7,14 +14,17 @@ import { isAfter, secondsBetween } from './time.ts';
 
 export type Curves = (probe: number, since: string) => Point[];
 
-/** Marks every probe step that has just reached its target. Its end stops being an estimate. */
+/**
+ * Marks every probe step that has just reached its target. Its end stops being an
+ * estimate, and what waits for it starts no earlier.
+ */
 export function noticeTargets(
   steps: LiveStep[],
   marks: Marks,
   curves: Curves,
   now: string,
 ): LiveStep[] {
-  return steps.map((step) => {
+  const noticed = steps.map((step) => {
     const { probes = [] } = step;
     const waiting = !step.reachedAt && !marks[step.id] && !isAfter(step.start, now);
     if (!waiting || probes.length === 0) return step;
@@ -25,6 +35,9 @@ export function noticeTargets(
     const done = step.allProbes ? probes.every(reached) : probes.some(reached);
     return done ? { ...step, reachedAt: now, end: now } : step;
   });
+  return noticed
+    .filter((step, index) => step !== steps[index])
+    .reduce((all, { id }) => startAfterEnd(all, marks, { stepId: id, endedAt: now }), noticed);
 }
 
 function probeState(step: LiveStep, probe: StepProbe, curves: Curves, now: string): ProbeState {
