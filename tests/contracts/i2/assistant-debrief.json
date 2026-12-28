@@ -1,0 +1,79 @@
+{
+  "name": "assistant-debrief",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "debrief",
+      "text": "The soup was just right. The skin was pale.",
+      "context": {
+        "cook": "example-1"
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "proposals": [
+          {
+            "id": "proposal-3",
+            "status": "accepted",
+            "kind": "feedback",
+            "title": "Keep: the soup",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            },
+            "before": "",
+            "after": "The soup was just right.",
+            "reason": "You said so.",
+            "from": "app",
+            "at": "2027-01-03T12:00:00.000Z",
+            "cook": "example-1",
+            "example": true
+          },
+          {
+            "id": "proposal-2",
+            "status": "out-of-date",
+            "kind": "recipe",
+            "title": "Crisp the skin for longer",
+            "target": {
+              "level": "step",
+              "id": "example-roast/crisp"
+            },
+            "before": "10 minutes",
+            "after": "12 minutes",
+            "reason": "The skin was pale last time.",
+            "from": "voice",
+            "at": "2027-01-03T12:00:00.000Z",
+            "cook": "example-1",
+            "change": {
+              "recipe": "example-roast",
+              "path": "steps/crisp/minutes",
+              "value": 12
+            }
+          }
+        ],
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "cooks-notes",
+  "request": {
+    "method": "POST",
+    "path": "/cooks/:id/notes",
+    "access": "device",
+    "body": {
+      "by": "sam",
+      "text": "Started ten minutes late."
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
