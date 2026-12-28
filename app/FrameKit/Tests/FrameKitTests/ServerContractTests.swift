@@ -18,9 +18,14 @@ final class ServerContractTests: XCTestCase {
     }
 
     func testReadsTheNextAlerts() async throws {
+        let fixture = try ContractFixtures.read(JSONValue.self, from: "i2/cooks-active-alerts.json")
+        guard case .array(let sent)? = fixture["responses"]?["ok"]?["body"]?["alerts"] else {
+            return XCTFail("The fixture has no alerts")
+        }
+        XCTAssertFalse(sent.isEmpty)
         let bench = try await bench(answering: "ok")
         let ids = bench.notifications.pending.map(\.alert.alertId)
-        XCTAssertEqual(ids, ["a-4a0cf8751431eb2f", "a-f4efc12d9fa7d6a2", "a-aa5b14c198fe35ed"])
+        XCTAssertEqual(ids, sent.compactMap { $0["alertId"]?.string })
         XCTAssertEqual(bench.notifications.pending.first?.cook, "example-1")
     }
 
