@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan.schema.json",
+  "title": "Plan",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "One occasion. Private: held by the Worker, never committed (D47). It says what is different this time; the recipes themselves are not changed. Head counts only, never names.",
+  "required": [
+    "v",
+    "id",
+    "date",
+    "kitchen",
+    "headCount",
+    "courses"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string"
+    },
+    "menu": {
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "The menu this came from. Omit for a meal made up of single dishes."
+    },
+    "date": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "kitchen": {
+      "enum": [
+        "home",
+        "away"
+      ]
+    },
+    "headCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many are eating."
+    },
+    "cooks": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many people are cooking. Default 2."
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "serveAt",
+          "dishes"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "serveAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "description": "Only the dishes being made this time."
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "choices": {
+      "$ref": "common.schema.json#/$defs/choices"
+    },
+    "adaptations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipe",
+          "path",
+          "value",
+          "reason"
+        ],
+        "properties": {
+          "recipe": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "path": {
+            "type": "string",
+            "description": "Where in the recipe: ids or property names joined by slashes. Items with an id are named by it, others by position from 0. Examples: steps/roast/probes/0/target, ingredients/salt.",
+            "pattern": "^[A-Za-z0-9-]+(/[A-Za-z0-9-]+)*$"
+          },
+          "value": {
+            "description": "The value to use at this meal. null removes the item. An object with a new id adds an ingredient or step."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Overrides for this meal, applied in order."
+    },
+    "extraRows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minutes": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Default 0."
+          },
+          "at": {
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "When it starts."
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "to"
+            ],
+            "properties": {
+              "to": {
+                "enum": [
+                  "serve",
+                  "day-before",
+                  "morning"
+                ]
+              },
+              "course": {
+                "$ref": "common.schema.json#/$defs/id",
+                "description": "serve only: which course. Default the last."
+              },
+              "offsetMinutes": {
+                "type": "number",
+                "description": "serve only: minutes before serving that it must end. Default 0."
+              }
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "at"
+            ]
+          },
+          {
+            "required": [
+              "anchor"
+            ]
+          }
+        ]
+      },
+      "description": "Things on the day that belong to no recipe."
+    },
+    "pins": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{7,40}$"
+      },
+      "description": "Recipe id to the commit of the recipe used."
+    }
+  }
+}

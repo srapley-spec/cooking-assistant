@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "categories.schema.json",
+  "title": "Categories",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The two editable lists recipes and menus are browsed by (D32).",
+  "required": [
+    "v",
+    "typeOfMeal",
+    "timeOfYear"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "typeOfMeal": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "timeOfYear": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "description": "Month and day it starts, for ideas on Home.",
+            "pattern": "^\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "type": "string",
+            "description": "Month and day it ends. May be earlier than from, for a season over new year.",
+            "pattern": "^\\d{2}-\\d{2}$"
+          }
+        }
+      }
+    }
+  }
+}

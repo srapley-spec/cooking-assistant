@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cook.schema.json",
+  "title": "Cook record",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "What happened at one cook. Public once a person has seen it (D59), so it carries head counts, never names or the reasons for a change.",
+  "required": [
+    "v",
+    "id",
+    "date",
+    "away",
+    "headCount",
+    "courses",
+    "steps",
+    "gaps"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string"
+    },
+    "menu": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "date": {
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "away": {
+      "type": "boolean"
+    },
+    "headCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How many are eating."
+    },
+    "choices": {
+      "$ref": "common.schema.json#/$defs/choices"
+    },
+    "adaptations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipe",
+          "path",
+          "value"
+        ],
+        "properties": {
+          "recipe": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "path": {
+            "type": "string",
+            "description": "Where in the recipe: ids or property names joined by slashes. Items with an id are named by it, others by position from 0. Examples: steps/roast/probes/0/target, ingredients/salt.",
+            "pattern": "^[A-Za-z0-9-]+(/[A-Za-z0-9-]+)*$"
+          },
+          "value": {
+            "description": "The value to use at this meal. null removes the item. An object with a new id adds an ingredient or step."
+          }
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{7,40}$"
+      },
+      "description": "Recipe id to the commit of the recipe used."
+    },
+    "courses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "plannedServeAt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plannedServeAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          },
+          "servedAt": {
+            "$ref": "common.schema.json#/$defs/dateTime"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/stepId"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "done",
+              "skipped",
+              "not-confirmed"
+            ]
+          },
+          "planned": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "$ref": "common.schema.json#/$defs/dateTime"
+              },
+              "end": {
+                "$ref": "common.schema.json#/$defs/dateTime"
+              }
+            }
+          },
+          "actual": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Only the times that were recorded.",
+            "properties": {
+              "start": {
+                "$ref": "common.schema.json#/$defs/dateTime"
+              },
+              "end": {
+                "$ref": "common.schema.json#/$defs/dateTime"
+              }
+            }
+          }
+        }
+      }
+    },
+    "probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "step",
+          "place",
+          "readings"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "step": {
+            "$ref": "common.schema.json#/$defs/stepId"
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "number"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "value"
+              ],
+              "properties": {
+                "at": {
+                  "$ref": "common.schema.json#/$defs/dateTime"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Planned but never recorded. Shown as gaps, never filled in."
+    },
+    "photos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "target"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "A file name under photos/.",
+            "pattern": "^[a-z0-9-]+\\.(jpg|jpeg|png|webp)$"
+          },
+          "target": {
+            "$ref": "common.schema.json#/$defs/target"
+          },
+          "caption": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "feedback": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "by",
+          "target",
+          "text"
+        ],
+        "properties": {
+          "by": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "target": {
+            "$ref": "common.schema.json#/$defs/target"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "hearts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "by",
+          "target"
+        ],
+        "properties": {
+          "by": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "target": {
+            "$ref": "common.schema.json#/$defs/target"
+          }
+        }
+      }
+    }
+  }
+}

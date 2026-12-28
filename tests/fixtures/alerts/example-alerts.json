@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "speakerDelaySeconds": 10,
+  "mergeWindowSeconds": 30,
+  "repeatAfterMinutes": [2, 5],
+  "degradedAfterSeconds": 120
+}

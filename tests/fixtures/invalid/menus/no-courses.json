@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "id": "example-lunch",
+  "name": "Example lunch",
+  "typeOfMeal": ["Lunch"],
+  "timeOfYear": ["Winter"],
+  "courses": []
+}
