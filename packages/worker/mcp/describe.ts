@@ -8,6 +8,7 @@ import {
   type Kitchen,
   type ProbeCurve,
   type ProbeState,
+  type Proposal,
   type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE } from '../live/time.ts';
@@ -65,6 +66,11 @@ export function describeCurve({ label, readings }: ProbeCurve): string[] {
 
 export function describeMark({ text, marked }: CookStep): string {
   return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
+}
+
+export function describeProposal({ title, before, after }: Proposal): string {
+  const change = [before && `now ${before}`, after ? `would be ${after}` : 'would be removed'];
+  return `Waiting for a yes in the app. ${title}: ${change.filter(Boolean).join(', ')}.`;
 }
 
 export function describeRecipe({ name, serves, ingredients, steps }: Recipe): string {

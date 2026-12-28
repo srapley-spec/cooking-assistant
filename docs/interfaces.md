@@ -178,7 +178,7 @@ Plans, who is coming, the household and the kitchen list are held by the Worker'
 
 Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are (this page shares the attempt limits of `POST /devices`, counted together), and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
 
-**Built so far** (Claude, 28 Dec 2026): the sign-in, `get_cook_state` and `start_timer`. The rest of the table is build item 19.
+**Built** (Claude, 28 Dec 2026): the sign-in and every tool in the table. Not yet tried with Claude or ChatGPT (T5).
 
 - The library is Cloudflare's OAuth provider for Workers. It follows the MCP authorisation rules of 28 July 2026, stores tokens only as hashes, and accepts a token only for this connector.
 - An assistant identifies itself by a page on its own domain (a client ID metadata document). Claude's and ChatGPT's documentation both say they support this (checked 28 Dec 2026, not tried). Open registration is off, so a stranger cannot write to the store.
@@ -189,18 +189,22 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 | Tool | Arguments | Returns |
 |---|---|---|
 | `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
-| `get_probe_history` | `probe` | readings and the forecast |
-| `get_recipe` | `id` | the recipe |
+| `get_probe_history` | `probe` | `{ curves, forecast }`: the readings, as `GET /cooks/:id/curves` gives them, and the forecast from the cook state |
+| `get_recipe` | `id` | the recipe as it is written, without any change made for one meal |
 | `get_kitchen` | none | the equipment list |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
-| `shift_schedule` | `minutes` | the changed steps |
-| `mark_step` | `id`, `mark` | the step |
-| `save_note` | `text` | saved against the cook |
-| `save_feedback` | `target`, `text`, `by` | saved against the cook |
-| `propose_change` | `target`, `after`, `reason` | a proposal, waiting for a person |
+| `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
+| `mark_step` | `id`, `mark`: `done`, `skipped` or `undo` | the step |
+| `save_note` | `text` | `{ proposals }`: a note about the whole cook, waiting for a person |
+| `save_feedback` | `target`, `text`, `by?`, `verdict?` | `{ proposals }`: feedback on the cook, waiting for a person. `by` is whose opinion it is; without it, the person signed in |
+| `propose_change` | `recipe`, `path`, `after`, `reason` | `{ proposals }`: a change to a recipe, for next time, waiting for a person. `path` is written as in a plan's adaptations; a null `after` removes what is there |
 
-No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint; every tool has one. The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). `get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
+No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint (`get_recipe` has none, because recipes are public files). The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). A schedule move is about no one step, so in the state's `changes` its `stepId` is null, and undoing it moves what has not started back by the same amount. A person marking or changing the same step takes the change over, and nothing is left to confirm.
+
+`save_note`, `save_feedback` and `propose_change` save nothing: each leaves a proposal (`GET /proposals`, `from: "voice"`). Notes and feedback are about the cook in progress, or the last one. Who is speaking comes from the sign-in.
+
+`get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
 
 Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`, a plain-text page of the same state. The key is random, made per cook, shown only to a signed-in device, and stops working when the cook is finished. The page contains step text and temperatures and no private data. Build this only if T5 fails.
 

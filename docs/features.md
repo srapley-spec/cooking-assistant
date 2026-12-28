@@ -26,7 +26,7 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | none yet |
 | F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | none yet |
 | — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | none yet |
-| — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | `packages/worker/mcp/voice.test.ts` |
+| — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | `packages/worker/mcp/voice.test.ts`, `packages/worker/mcp/cook-tools.test.ts`, `packages/worker/mcp/keeping-tools.test.ts` |
 
 ## Agreements that must not be reversed (rule 11.1)
 

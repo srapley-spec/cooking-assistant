@@ -1,0 +1,130 @@
+import type { CookState } from '@cooking-assistant/core';
+import { beforeEach, expect, test } from 'vitest';
+import { fakeOutside, freshStore, startCook, type Client } from '../test/app.ts';
+import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
+
+const STEP = 'example-vegetables/chop';
+const step = (state: CookState, id: string) => state.steps.find((item) => item.id === id);
+
+let token: string;
+let client: Client;
+beforeEach(async () => {
+  fakeOutside((url) => assistantsPage({ url }));
+  await freshStore();
+  token = await connect();
+  client = await startCook('away');
+});
+
+const tell = (name: string, args: object) => use(token, name, args);
+const undoOnly = async () => {
+  const { changes } = await client.state();
+  expect(changes).toHaveLength(1);
+  return client.post(`/undo/${changes[0]?.id ?? ''}`);
+};
+
+test('a step marked by voice is done by the person who signed in, and can be undone', async () => {
+  const said = await tell('mark_step', { id: STEP, mark: 'done' });
+  expect(wordsOf(said)).toBe('Marked done: Chop the example vegetables.');
+  const marked = step(await client.state(), STEP);
+  expect(marked).toMatchObject({
+    status: 'done',
+    changedBy: 'assistant',
+    marked: { mark: 'done', by: 'sam' },
+  });
+  await undoOnly();
+  const undone = step(await client.state(), STEP);
+  expect(undone).not.toHaveProperty('marked');
+  expect(undone).not.toHaveProperty('changedBy');
+});
+
+test("undoing what the assistant did to a step brings back the person's own mark", async () => {
+  await client.post(`/steps/${encodeURIComponent(STEP)}`, { mark: 'done', by: 'laura' });
+  const before = step(await client.state(), STEP)?.marked;
+  await tell('mark_step', { id: STEP, mark: 'undo' });
+  await tell('mark_step', { id: STEP, mark: 'skipped' });
+  expect(step(await client.state(), STEP)?.marked?.mark).toBe('skipped');
+  await undoOnly();
+  expect(step(await client.state(), STEP)?.marked).toEqual(before);
+});
+
+test('marking what is already marked changes nothing and leaves nothing to confirm', async () => {
+  await client.post(`/steps/${encodeURIComponent(STEP)}`, { mark: 'done', by: 'laura' });
+  await tell('mark_step', { id: STEP, mark: 'done' });
+  const state = await client.state();
+  expect(step(state, STEP)?.marked?.by).toBe('laura');
+  expect(state.changes).toEqual([]);
+});
+
+test("a person marking a step takes over the assistant's mark", async () => {
+  await tell('mark_step', { id: STEP, mark: 'done' });
+  await client.post(`/steps/${encodeURIComponent(STEP)}`, { mark: 'done' });
+  const state = await client.state();
+  expect(state.changes).toEqual([]);
+  expect(step(state, STEP)?.status).toBe('done');
+});
+
+test('undoing a mark leaves a later move of the schedule alone', async () => {
+  await tell('mark_step', { id: 'example-roast/rest', mark: 'skipped' });
+  await client.post('/shift', { minutes: 10 });
+  const start = step(await client.state(), 'example-roast/rest')?.start;
+  await undoOnly();
+  expect(step(await client.state(), 'example-roast/rest')?.start).toBe(start);
+});
+
+test('the schedule moves by voice, says what is new, and moves back when undone', async () => {
+  const before = await client.state();
+  const said = await tell('shift_schedule', { minutes: 10 });
+  expect(wordsOf(said)).toContain('Main is now served in 40 minutes.');
+  const moved = await client.state();
+  expect(moved.shiftMinutes).toBe(10);
+  expect(moved.changes).toMatchObject([
+    { stepId: null, text: 'Everything not started moved 10 minutes later' },
+  ]);
+  await undoOnly();
+  const after = await client.state();
+  expect(after.shiftMinutes).toBe(0);
+  expect(after.courses).toEqual(before.courses);
+  expect(after.steps.map(({ start }) => start)).toEqual(before.steps.map(({ start }) => start));
+});
+
+test('two moves are two changes, and undoing one keeps the other', async () => {
+  await tell('shift_schedule', { minutes: 10 });
+  await tell('shift_schedule', { minutes: -4 });
+  const { changes } = await client.state();
+  expect(changes).toHaveLength(2);
+  await client.post(`/undo/${changes[0]?.id ?? ''}`);
+  const state = await client.state();
+  expect(state.shiftMinutes).toBe(-4);
+  expect(state.changes).toHaveLength(1);
+});
+
+test('a timer is given a new time by voice, and undoing gives the old one back', async () => {
+  await client.post('/timers', { text: 'Stir the sauce', minutes: 5 });
+  const timer = (await client.state()).steps.find(({ recipeId }) => recipeId === null);
+  const id = timer?.id ?? '';
+  const said = await tell('change_timer', { id, minutes: 12 });
+  expect(wordsOf(said)).toBe('Changed: Stir the sauce, ends in 12 minutes.');
+  await undoOnly();
+  expect(step(await client.state(), id)?.end).toBe(timer?.end);
+});
+
+test('the history of a probe is what the screens plot', async () => {
+  await client.post('/readings', { probe: 1, value: 21 });
+  const said = await tell('get_probe_history', { probe: 1 });
+  const curves = await (await client.get('/curves')).json<{ curves: object[] }>();
+  expect(JSON.parse(wordsOf(said, 1))).toEqual({ curves: curves.curves, forecast: null });
+});
+
+test.each([
+  ['mark_step', { id: 'none', mark: 'done' }],
+  ['mark_step', { id: STEP, mark: 'eaten' }],
+  ['change_timer', { id: 'none', minutes: 5 }],
+  ['change_timer', { id: STEP, minutes: 0 }],
+  ['shift_schedule', { minutes: 'ten' }],
+  ['get_probe_history', { probe: 9 }],
+])('%s refuses %j in words, and changes nothing', async (name, args) => {
+  const { result } = await tell(name, args);
+  expect(result.isError).toBe(true);
+  expect(result.content?.[0]?.text).toBeTruthy();
+  expect((await client.state()).changes).toEqual([]);
+});

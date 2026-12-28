@@ -1,4 +1,5 @@
 /** How every tool answers, and how each one is registered. */
+import type { Problem } from '@cooking-assistant/core';
 import type { CallToolResult, McpServer, ToolAnnotations } from '@modelcontextprotocol/server';
 import type * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
@@ -33,18 +34,23 @@ export const say = (text: string, data?: object): CallToolResult => ({
   content: [asText(text), ...(data ? [asText(JSON.stringify(data))] : [])],
 });
 
+const formatDetail = ({ path, message }: Problem) => `${path}: ${message}`;
+
 /** Offers a tool. A refusal is told to the assistant in words. */
 export function offer<Shape extends z.ZodObject>(
   server: McpServer,
   name: string,
-  { run, ...details }: Tool<Shape>,
+  { run, inputSchema, ...details }: Tool<Shape>,
 ) {
-  server.registerTool(name, details, async (request: z.infer<Shape>) => {
+  const shape: z.ZodObject = inputSchema;
+  server.registerTool(name, { ...details, inputSchema: shape }, async (request) => {
     try {
-      return await run(request);
+      // The server has already checked the request against this shape.
+      return await run(request as z.infer<Shape>);
     } catch (thrown) {
-      if (thrown instanceof ApiError) return { ...say(thrown.message), isError: true };
-      throw thrown;
+      if (!(thrown instanceof ApiError)) throw thrown;
+      const { message, details } = thrown;
+      return { ...say([message, ...details.map(formatDetail)].join('\n')), isError: true };
     }
   });
 }

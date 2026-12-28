@@ -2,6 +2,7 @@
   "alertTitle": "Time to act",
   "unconfirmedTitle": "Not confirmed yet",
   "speakerName": "kitchen speaker",
+  "saidByVoice": "Said aloud to a voice assistant.",
   "movedLater": "Everything not started moved {minutes} minutes later",
   "movedEarlier": "Everything not started moved {minutes} minutes earlier"
 }

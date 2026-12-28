@@ -1,0 +1,26 @@
+# Story: the voice connector's full tool list
+
+Build item 19 of `slice-1.md`. Status: built, awaiting independent review. Contract: `interfaces.md` section 3.
+
+## Acceptance criteria
+
+- The connector offers exactly the eleven tools in the contract, and none confirms, deletes, reads a secret or reaches the house.
+- A step marked, a timer changed or a schedule moved by voice applies at once, is marked as the assistant's, and can be undone without disturbing anything a person did since.
+- Notes, feedback and recipe changes by voice change nothing until a person accepts them in the app (N6).
+- A recipe change that lowers a safe temperature is refused, and the assistant is told why.
+- The kitchen list is given only to a signed-in person's assistant.
+- Every refusal reaches the assistant in words it can read out.
+
+## Not in this story
+
+- Changing one meal's plan by voice (D151).
+- Finding a recipe by name. The assistant takes ids from the cook in progress.
+- Showing a schedule move on the screens, where a person confirms or undoes it.
+
+## Not proven
+
+Tested in Cloudflare's local runtime, through the real sign-in, with an invented assistant and a fake GitHub. Nothing has been tried with Claude or ChatGPT (T5).
+
+## Needs Sam
+
+Nothing for this story beyond T5.
