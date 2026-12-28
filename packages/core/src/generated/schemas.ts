@@ -247,6 +247,19 @@ export interface FoodSafety {
       source: string;
     };
   };
+  /**
+   * The lowest core temperature for food being kept hot to serve later.
+   */
+  hotHolding?: {
+    /**
+     * Degrees C.
+     */
+    minimum: number;
+    /**
+     * Where the figure comes from.
+     */
+    source: string;
+  };
 }
 /**
  * The people who eat together, how they like things, and what they cannot have. Private: held by the Worker, never committed (D40). Every example in this repository is invented.

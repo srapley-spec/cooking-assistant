@@ -2,6 +2,7 @@
 import { minutesToMs } from '../time.ts';
 import type { Kitchen } from '../types.ts';
 import { Bookings, type Slot } from './bookings.ts';
+import { closeGap, type Line } from './slack.ts';
 import { followersOf, type Followers, type Node } from './node.ts';
 
 const lengthOf = (node: Node) => minutesToMs(node.minutes.planned);
@@ -9,10 +10,16 @@ const lengthOf = (node: Node) => minutesToMs(node.minutes.planned);
 class Placer {
   readonly #bookings: Bookings;
   readonly #followers: Followers;
+  readonly #line: Line<Node>;
 
   constructor(nodes: readonly Node[], kitchen: Kitchen) {
     this.#bookings = new Bookings(kitchen);
     this.#followers = followersOf(nodes);
+    this.#line = {
+      bookings: this.#bookings,
+      next: (node) => this.#next(node),
+      isPinned: ({ dueMs }) => dueMs !== undefined,
+    };
   }
 
   #slot(node: Node): Slot {
@@ -45,74 +52,12 @@ class Placer {
     }
     const slot = this.#bookings.latest(node, this.limit(node), length);
     this.#bookings.place(node, slot);
-    this.#closeGap(node);
+    closeGap(node, this.#line);
     return slot;
   }
 
   slotOf(node: Node): Slot {
     return this.#slot(node);
-  }
-
-  /** The steps that start soonest after this one: the ones a gap is measured to. */
-  #soonest(node: Node): { nodes: Node[]; gap: number } {
-    const next = this.#next(node);
-    const start = Math.min(...next.map((other) => this.#slot(other).start));
-    return {
-      nodes: next.filter((other) => this.#slot(other).start === start),
-      gap: next.length === 0 ? 0 : start - this.#slot(node).end,
-    };
-  }
-
-  /** A step that had to move earlier leaves a gap. Let a hold further on take it up if one can. */
-  #closeGap(node: Node): void {
-    const { nodes, gap } = this.#soonest(node);
-    if (gap <= 0) return;
-    const moving = new Set([node.id]);
-    const by = Math.min(gap, ...nodes.map((next) => this.#slack(next, gap, moving)));
-    if (by > 0) for (const next of nodes) this.#bringForward(next, by);
-  }
-
-  /** How much earlier a step can start, up to `by`, with a hold taking up all of it. */
-  #slack(node: Node, by: number, moving: ReadonlySet<string>): number {
-    const { start, end } = this.#slot(node);
-    const most = Math.min(by, this.#waitRoom(node, moving));
-    if (most <= 0) return 0;
-    if (node.kind === 'hold') {
-      const longest = minutesToMs(node.maxMinutes ?? Infinity);
-      const stretch = Math.min(most, longest - (end - start));
-      return this.#fits(node, { start: start - stretch, end }, moving) ? stretch : 0;
-    }
-    const { nodes, gap } = this.#soonest(node);
-    if (node.dueMs !== undefined || nodes.length === 0 || gap > 0) return 0;
-    const also = new Set([...moving, node.id]);
-    const shift = Math.min(most, ...nodes.map((next) => this.#slack(next, most, also)));
-    return this.#fits(node, { start: start - shift, end: end - shift }, moving) ? shift : 0;
-  }
-
-  /** How much earlier a step can start before it meets something else it waits for. */
-  #waitRoom(node: Node, moving: ReadonlySet<string>): number {
-    const { start } = this.#slot(node);
-    const ends = node.after
-      .filter((id) => !moving.has(id))
-      .flatMap((id) => this.#bookings.slot(id)?.end ?? []);
-    return start - Math.max(-Infinity, ...ends);
-  }
-
-  #fits(node: Node, slot: Slot, moving: ReadonlySet<string>): boolean {
-    return (
-      this.#bookings.hasRoom(node, slot, moving) && this.#bookings.settingFits(node, slot, moving)
-    );
-  }
-
-  #bringForward(node: Node, by: number): void {
-    const { start, end } = this.#slot(node);
-    if (node.kind === 'hold') {
-      this.#bookings.place(node, { start: start - by, end });
-      return;
-    }
-    const { nodes } = this.#soonest(node);
-    this.#bookings.place(node, { start: start - by, end: end - by });
-    for (const next of nodes) this.#bringForward(next, by);
   }
 }
 

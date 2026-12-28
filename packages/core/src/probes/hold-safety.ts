@@ -1,0 +1,29 @@
+import { toMs } from '../time.ts';
+import type { FoodSafety } from '../types.ts';
+import type { Reading } from './forecast.ts';
+
+export type HoldRule = NonNullable<FoodSafety['hotHolding']>;
+
+export interface HoldSafety {
+  /** `never-hot` when it has not yet been at the line, so it cannot have dropped below it. */
+  state: 'hot' | 'dropped' | 'never-hot';
+  /** When it went below, for `dropped`. */
+  since?: string;
+  /** Why, ready to show, for `dropped`. */
+  message?: string;
+}
+
+/** Whether food being kept hot has dropped below the hot-holding line. `null` with no readings. */
+export function holdSafety(readings: readonly Reading[], { minimum }: HoldRule): HoldSafety | null {
+  const inTime = readings
+    .filter(({ value }) => Number.isFinite(value))
+    .toSorted((a, b) => toMs(a.at) - toMs(b.at));
+  const last = inTime.at(-1);
+  if (!last) return null;
+  if (last.value >= minimum) return { state: 'hot' };
+  const lastHot = inTime.findLastIndex(({ value }) => value >= minimum);
+  const since = inTime[lastHot + 1];
+  if (lastHot < 0 || !since) return { state: 'never-hot' };
+  const message = `${last.value}°C is below the ${minimum}°C that food kept hot must stay at`;
+  return { state: 'dropped', since: since.at, message };
+}
