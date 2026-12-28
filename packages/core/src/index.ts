@@ -14,7 +14,8 @@ export {
   type ClashKind,
   type ClashOptions,
 } from './timeline/clashes.ts';
-export { shift, type ShiftOptions } from './timeline/shift.ts';
+export { startsAlone } from './timeline/hand-over.ts';
+export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';
 export * from './types.ts';
 export * from './validate/documents.ts';

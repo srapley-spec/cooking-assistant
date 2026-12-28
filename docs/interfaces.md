@@ -41,6 +41,7 @@ Rules for every contract here (development rule 11.6):
 | `planIngredients(plan, recipes, options?)` | plan, map | `{ ok: true, ingredients[] }`: every ingredient of every dish, scaled, with each option's share. Replaces `splitByPreference` |
 | `findClashes(steps, kitchen, options?)` | steps, kitchen; `options` is `{ cooks, now }` | `clashes[]`, each `{ kind, severity, stepIds, equipment?, minutes?, message }`. `severity` is `clash` or `warning`; `message` is ready to show. Kinds are listed in `docs/timeline.md` |
 | `shift(steps, minutes, options?)` | steps; `options` is `{ fromStepId, marks }` | new steps. Every step starting at or after `fromStepId` moves, with when it is due. A marked step never moves. A hold under way lasts until what follows it. Call `findClashes` on the result |
+| `startsAlone(step, steps)` | a step and all of them | whether a timer starts with nothing before it to announce it, so its own `text` has to be announced |
 | `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }` or `null` when the rate is not positive. Method: to be chosen from the recorded curves when built (`docs/timeline.md`); a straight line is known to be wrong early in a roast; state it in the docs and test it against the Christmas 2026 curves |
 | `scheduleDrift(forecast, step)` | | minutes ahead or behind |
 | `shoppingList(plan, recipes)` | | merged `[{ item, quantity, unit, fromRecipes[] }]`, same item and unit summed |
