@@ -17,6 +17,7 @@ export type ClashKind =
   | 'hold-too-short'
   | 'too-many-hands'
   | 'no-probe-free'
+  | 'probe-shared'
   | 'already-passed';
 
 export interface Clash {
@@ -186,6 +187,19 @@ const noProbeFree: Finder = ({ rows, kitchen }) =>
       message: `${quoted([row])} needs a probe, and all ${kitchen.probes} are in use`,
     }));
 
+/** Moving steps keeps their probe numbers, so two can come to need the same one. */
+const probeShared: Finder = ({ rows }) =>
+  overlappingPairs(rows).flatMap((pair) => {
+    const [one, other] = pair.map(({ step }) => step.probes.flatMap(({ number }) => number ?? []));
+    const shared = one?.filter((number) => other?.includes(number)) ?? [];
+    return shared.map((number) => ({
+      kind: 'probe-shared',
+      severity: 'clash',
+      stepIds: idsOf(pair),
+      message: `Probe ${number} is needed in two places at once: ${quoted(pair)}`,
+    }));
+  });
+
 const alreadyPassed: Finder = ({ rows, now }) => {
   const passed = rows.filter(({ start }) => now !== undefined && start < now);
   const [first] = passed;
@@ -204,6 +218,7 @@ const FINDERS: readonly Finder[] = [
   between,
   holds,
   noProbeFree,
+  probeShared,
   tooManyHands,
 ];
 

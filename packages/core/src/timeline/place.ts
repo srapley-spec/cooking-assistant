@@ -83,8 +83,7 @@ class Placer {
       return this.#fits(node, { start: start - stretch, end }, moving) ? stretch : 0;
     }
     const { nodes, gap } = this.#soonest(node);
-    const isPinned = node.dueMs !== undefined || node.startMs !== undefined;
-    if (isPinned || nodes.length === 0 || gap > 0) return 0;
+    if (node.dueMs !== undefined || nodes.length === 0 || gap > 0) return 0;
     const also = new Set([...moving, node.id]);
     const shift = Math.min(most, ...nodes.map((next) => this.#slack(next, most, also)));
     return this.#fits(node, { start: start - shift, end: end - shift }, moving) ? shift : 0;
