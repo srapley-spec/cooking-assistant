@@ -223,3 +223,34 @@ test('nothing private is ever sent to the data repository', async () => {
   await invite(coming);
   expect(client.github.asked.filter((what) => !what.startsWith('GET'))).toEqual([]);
 });
+
+const MIX = 'example-roast/example-butter/mix';
+const mark = (body: object, step = MIX) =>
+  client.ask('POST', `${at}/steps/${encodeURIComponent(step)}`, body);
+const marksNow = async () => (await client.get<PlanTimeline>('GET', `${at}/timeline`)).marks;
+
+test('a step for the day before is marked once, keeps its time, and can be undone', async () => {
+  expect(await marksNow()).toEqual({});
+  expect((await mark({ mark: 'done' })).status).toBe(200);
+  const first = await marksNow();
+  expect(first[MIX]).toMatchObject({ mark: 'done', by: 'shared' });
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+  await mark({ mark: 'done' });
+  expect(await marksNow()).toEqual(first);
+  await mark({ mark: 'skipped' });
+  expect((await marksNow())[MIX]).toMatchObject({ mark: 'skipped' });
+  vi.useRealTimers();
+  expect(await (await mark({ mark: 'undo' })).json()).toMatchObject({ marks: {} });
+  expect(await marksNow()).toEqual({});
+});
+
+test('what was done beforehand stays done when the plan changes', async () => {
+  await mark({ mark: 'done' });
+  expect((await change({ headCount: 6 })).status).toBe(200);
+  expect(Object.keys(await marksNow())).toEqual([MIX]);
+});
+
+test('a timed step cannot be marked on the plan', async () => {
+  expect((await mark({ mark: 'done' }, 'example-roast/prep')).status).toBe(404);
+  expect(await marksNow()).toEqual({});
+});

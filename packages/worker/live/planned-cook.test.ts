@@ -4,8 +4,10 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { plannedTimeline } from '../meals/timeline.ts';
 import { cookObject } from '../store/cooks.ts';
+import { unwrap } from './outcome.ts';
 import { newPlan, privateClient, type PrivateClient } from '../test/private.ts';
 
+const MIX = 'example-roast/example-butter/mix';
 let client: PrivateClient;
 let plan: string;
 beforeEach(async () => {
@@ -64,6 +66,16 @@ test('its history names the plan and the recipes as they were', async () => {
   expect(history).toMatchObject({ ok: true, value: { plan } });
   const { pins } = await plannedTimeline(env, plan, 'home');
   expect(history).toMatchObject({ value: { pins } });
+});
+
+test('its history has what was done beforehand', async () => {
+  const at = `/plans/${plan}/steps/${encodeURIComponent(MIX)}`;
+  await client.get('POST', at, { mark: 'done' });
+  const { id } = await start();
+  const history = unwrap(await cookObject(env, id).history());
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  expect(history.prep.map((row) => row.id)).toEqual(timeline.prep.map((row) => row.id));
+  expect(history.prep.find((row) => row.id === MIX)?.marked).toMatchObject({ mark: 'done' });
 });
 
 test('a plan for home can be cooked somewhere else', async () => {

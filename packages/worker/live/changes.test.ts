@@ -2,7 +2,7 @@ import type { LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import limits from '../config/limits.json';
 import { addTimer, changeTimer, settleChange } from './changes.ts';
-import { newRecord, type LiveRecord } from './record.ts';
+import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
 import { later, MINUTE } from './time.ts';
 
 const NOW = '2027-01-03T12:00:00.000Z';
@@ -12,11 +12,11 @@ const steam: LiveStep = {
   ...{ kind: 'fixed', changed: false },
 };
 const boil = { ...steam, id: 'boil', start: at(5), end: at(10) };
-const seed = {
-  ...({ id: 'cook', plan: null, pins: {}, mode: 'away', courses: [] } as const),
-  steps: [steam, boil],
+const seed: CookSeed = {
+  ...{ id: 'cook', plan: null, pins: {}, mode: 'away', courses: [] },
+  ...{ prep: [], steps: [steam, boil] },
 };
-const record = newRecord({ ...seed, courses: [] }, at(-5));
+const record = newRecord(seed, at(-5));
 const change = (from: LiveRecord, timerId: string, minutes: number) =>
   changeTimer(from, { timerId, minutes, actor: 'assistant' }, NOW);
 
