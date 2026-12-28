@@ -1,0 +1,147 @@
+import type { CookState } from '@cooking-assistant/core';
+import { describe, expect, test } from 'vitest';
+import away from '../../../../tests/contracts/i2/states/away.json' with { type: 'json' };
+import degraded from '../../../../tests/contracts/i2/states/degraded.json' with { type: 'json' };
+import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
+import { asOfNow } from './as-of-now.ts';
+import { toCookView } from './cook-view.ts';
+import type { MealWishes } from './meal-view.ts';
+import { toOvenLine } from './oven-view.ts';
+import { toProbeTile } from './probe-view.ts';
+
+const MINUTE = 60_000;
+const NONE: MealWishes = { selected: null, showEarlier: false };
+
+function look(state: object, { minutes = 0, wishes = NONE } = {}) {
+  const heard = { link: 'live', heardAt: 0, cook: state as CookState } as const;
+  const live = asOfNow(heard, minutes * MINUTE, []);
+  if (!live.cook) throw new Error('no cook');
+  return toCookView(live, { cook: live.cook, waiting: 0, curves: [], wishes });
+}
+const row = (view: ReturnType<typeof look>, id: string) =>
+  view.timers.find((timer) => timer.row.id === id);
+
+describe('timers', () => {
+  test('everything unfinished is there once, soonest first, and one is next', () => {
+    const { timers } = look(running);
+    const ids = running.steps.filter(({ status }) => status !== 'done').map(({ id }) => id);
+    expect(timers.map(({ row: { id } }) => id).sort()).toEqual(ids.sort());
+    expect(timers.map(({ row: { next } }) => next)).toEqual(timers.map((_, index) => index === 0));
+    expect(timers[0]?.row.text).toBe('Chop the example vegetables');
+  });
+
+  test('a probe’s time is a forecast, says so, and says what the probe reads', () => {
+    const roast = row(look(running), 'example-roast/roast')?.row;
+    expect(roast?.clock).toMatch(/^~\d\d:19$/);
+    expect(roast?.text).toBe('Take the example roast out of the main oven');
+    expect(roast?.detail).toBe('Probe 1 is 42.1°C, rising 1.4°C a minute. Target 60°C.');
+    expect(roast?.tags).toContain('Probe 1');
+  });
+
+  test('a timer says when to start it, then what to do when it ends', () => {
+    const steam = 'example-vegetables/steam';
+    expect(row(look(running), steam)?.row.text).toBe('Steam the example vegetables');
+    const started = row(look(running, { minutes: 12 }), steam);
+    expect(started?.row.text).toBe('Take the example vegetables off the heat');
+    expect(started?.row.away).toBe('In 8 minutes');
+  });
+
+  test('a running timer can be given more time; an action or a probe cannot', () => {
+    const view = look(running);
+    expect(row(view, 'timer-1')?.choices.moreTime).toBe(15);
+    expect(row(view, 'example-vegetables/chop')?.choices.moreTime).toBeNull();
+    expect(row(view, 'example-roast/roast')?.choices.moreTime).toBeNull();
+    expect(row(view, 'example-vegetables/steam')?.choices.moreTime).toBeNull();
+  });
+
+  test('what was changed is marked, and by whom', () => {
+    const flags = (id: string) => row(look(running), id)?.row.flags.map(({ text }) => text);
+    expect(flags('timer-1')).toEqual(['Changed by the assistant']);
+    expect(flags('example-vegetables/chop')).toEqual(['Due now', 'Changed for this meal']);
+  });
+
+  test('the next one can be said aloud', () => {
+    expect(look(running).nextAloud).toMatch(/: Chop the example vegetables\.$/);
+  });
+});
+
+describe('the whole meal', () => {
+  test('the current step is open until another is picked', () => {
+    expect(look(running).meal.selected?.step.id).toBe('example-vegetables/chop');
+    const wishes = { ...NONE, selected: 'example-roast/serve' };
+    expect(look(running, { wishes }).meal.selected?.step.id).toBe('example-roast/serve');
+  });
+
+  test('a long run of finished steps is folded away and can be shown', () => {
+    const steps = running.steps.map((step, index) =>
+      index < 5 ? { ...step, marked: { mark: 'done', at: running.now, by: 'shared' } } : step,
+    );
+    const folded = look({ ...running, steps }).meal;
+    expect(folded).toMatchObject({ earlier: 3, progress: '5 of 8 done' });
+    expect(folded.rows).toHaveLength(5);
+    const wishes = { ...NONE, showEarlier: true };
+    expect(look({ ...running, steps }, { wishes }).meal.rows).toHaveLength(8);
+  });
+});
+
+describe('away from home, or with no readings from it', () => {
+  test.each([
+    ['away', away],
+    ['degraded', degraded],
+  ])('%s: temperatures are typed in and ovens are not checked', (_name, state) => {
+    const view = look(state);
+    expect(view.byHand).toEqual([{ number: 1, label: 'Example roast, centre' }]);
+    expect(view.ovens).toEqual([]);
+    expect(row(view, 'example-roast/roast')?.row.detail).toContain('Type in what you read');
+  });
+
+  test('only a cook at home has a kitchen speaker to switch', () => {
+    expect(look(away).speakerOn).toBeNull();
+    expect(look(running).speakerOn).toBe(true);
+    expect(look(running).byHand).toEqual([]);
+  });
+});
+
+test('a joint that is out says when, and how far it has risen since', () => {
+  const out = new Date(Date.parse(running.now) - 5 * MINUTE).toISOString();
+  const steps = running.steps.map((step) =>
+    step.kind === 'probe'
+      ? { ...step, status: 'done', marked: { mark: 'done', at: out, by: 'shared' } }
+      : step,
+  );
+  const cook = { ...running, steps } as CookState;
+  const [state] = cook.probes;
+  if (!state) throw new Error('no probe');
+  const curves = [{ ...state, readings: [{ at: out, value: 40 }] }];
+  expect(toProbeTile(state, { steps: cook.steps, curves }).meaning).toMatch(
+    /^Out at \d\d:01\. Up 2\.1°C since\.$/,
+  );
+  expect(toProbeTile(state, cook).meaning).toMatch(/^Out at \d\d:01\.$/);
+});
+
+describe('ovens', () => {
+  const setting = { mode: 'fan', temperature: 160 };
+  const reported = { ...setting, on: true, at: running.now };
+  test.each([
+    ['matches', { reported, expected: setting, matches: true }, '160°C fan', null, 'done'],
+    [
+      'differs',
+      { reported: { ...reported, temperature: 200 }, expected: setting, matches: false },
+      '200°C fan',
+      'The step needs 160°C fan',
+      'unconfirmed',
+    ],
+    [
+      'is off',
+      { reported: { ...reported, on: false }, expected: setting, matches: false },
+      'Off',
+      'The step needs 160°C fan',
+      'unconfirmed',
+    ],
+    ['is silent', { reported: null, expected: null, matches: null }, 'Not reporting', null, null],
+  ])('an oven that %s', (_name, state, said, wanted, tone) => {
+    const line = toOvenLine({ id: 'main-oven', ...state });
+    expect(line).toMatchObject({ name: 'Main oven', reported: said, wanted });
+    expect(line.flag?.tone ?? null).toBe(tone);
+  });
+});

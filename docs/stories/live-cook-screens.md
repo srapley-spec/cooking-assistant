@@ -1,0 +1,36 @@
+# Story: the live cook, on the screens
+
+Item 13 of [the build](slice-1.md) and the screen side of item 16. The server side is in [live-cook-server.md](live-cook-server.md). Status: built, not reviewed, not deployed.
+
+## Done when
+
+- One screen shows every timer that still matters, in order of time, each saying what to do when it ends and where its time comes from: the clock or a probe (F7).
+- A timer opens its steps where it is. On an iPad the step opens beside the whole meal, and its buttons stay in reach while the lists scroll.
+- Any step can be marked done, skipped, undone or, for a running timer, given more time (F6).
+- The meal can be moved later or earlier, and a timer added (F5).
+- Probe temperatures are plotted with their targets and the forecast (F8). With no forecast it says to check by hand.
+- Each oven is shown against what the step needs. Nothing sets an oven (F9).
+- Away, or when the house goes quiet, temperatures are typed in, and away hides ovens and the kitchen speaker (F11).
+- What the voice assistant changed is marked until a person keeps or undoes it.
+- Before any timer it says when food being kept hot has cooled too far, what no longer works, and how late the meal is, with one button to move it by that much. If nobody has set the lowest temperature for hot food, it says there will be no warning.
+- With no signal the page still opens, times still count down, and marks are kept and sent later (F12).
+- An alert is said aloud once, by a page that is open, and the Worker is told only if it was really said (F10).
+
+## Not in this story
+
+- **Last time's curve** behind this one. The plot can draw it, but nothing supplies it yet.
+- The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it, but only on a page that was open when the cook ended.
+
+## Choices made here, pending Sam
+
+- Decisions D130 to D132 in [decisions.md](../decisions.md).
+- On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps come first, and all but the last two are folded away.
+- An iPad held upright was never drawn. It has two columns, with the temperatures and controls below.
+- Finishing a cook asks once more, because it cannot be undone.
+- The minutes offered for running late, and the other numbers, are in `packages/site/src/config/cook.json`.
+
+## Not known
+
+- Whether the service worker runs inside the iPhone and iPad app ([interfaces.md](../interfaces.md) section 13). If not, opening the app with no signal fails there. A cook already open still carries on.
+- Whether a browser says an alert aloud when nobody has touched the page. Browsers may refuse. The page then does not claim to have spoken, so the kitchen speaker still does.
+- WebKit, the engine of every iPhone and iPad browser, was not available where this was built. The browser tests ran in Chromium only.

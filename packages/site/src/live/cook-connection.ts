@@ -63,6 +63,11 @@ export class CookConnection {
     this.dropSocket();
   }
 
+  /** Shows a cook kept from before, until the Worker answers. */
+  restore({ cook, heardAt }: Pick<LiveCook, 'cook' | 'heardAt'>): void {
+    if (this.state.value.cook === null) this.state.set({ link: 'connecting', cook, heardAt });
+  }
+
   /** Takes a state from the socket or from the answer to a change, whichever is newer. */
   accept(cook: CookState): void {
     const held = this.state.value.cook;

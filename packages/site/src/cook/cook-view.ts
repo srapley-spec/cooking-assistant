@@ -1,0 +1,69 @@
+/** Everything the cook screen says, worked out from the live state. */
+import type { CookState, PendingChange, ProbeCurve } from '@cooking-assistant/core';
+import type { OvenLineView } from '../components/oven-line.tsx';
+import type { ProbeTileProps } from '../components/probe-tile.tsx';
+import { formatClock } from '../format/time.ts';
+import type { LiveCook } from '../live/cook-connection.ts';
+import { toPlotView, type PlotView } from '../plot/plot-view.ts';
+import { noticeFor, servingText } from './cook-notice.ts';
+import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
+import { toOvenLine } from './oven-view.ts';
+import { toProbeTile } from './probe-view.ts';
+import { toTimerViews, type TimerView } from './timer-view.ts';
+import { toWarnings, type WarningsView } from './warnings-view.ts';
+
+export interface CookView {
+  serving: string;
+  clock: string;
+  notice: string | null;
+  warnings: WarningsView;
+  timers: TimerView[];
+  /** The next instruction as a sentence to say aloud. */
+  nextAloud: string | null;
+  meal: MealView;
+  /** Whether anything at all is being measured. */
+  measured: boolean;
+  probes: ProbeTileProps[];
+  plot: PlotView | null;
+  ovens: OvenLineView[];
+  /** Probes whose temperature a person has to type in, because nothing reports it. */
+  byHand: { number: number; label: string }[];
+  /** Null where there is no kitchen speaker to switch. */
+  speakerOn: boolean | null;
+  shifted: number;
+  changes: PendingChange[];
+}
+
+interface CookParts {
+  cook: CookState;
+  waiting: number;
+  curves: ProbeCurve[];
+  wishes: MealWishes;
+}
+
+function toNextAloud(timers: TimerView[]): string | null {
+  const [first] = timers;
+  return first ? `${first.row.away}: ${first.row.text}.` : null;
+}
+
+export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: CookParts): CookView {
+  const noReports = cook.mode === 'away' || cook.degraded;
+  const timers = toTimerViews(cook);
+  return {
+    serving: servingText(cook),
+    clock: formatClock(cook.now),
+    notice: noticeFor(live, cook, waiting),
+    warnings: toWarnings(cook),
+    timers,
+    nextAloud: toNextAloud(timers),
+    meal: toMealView(cook, wishes),
+    measured: cook.probes.length + cook.ovens.length > 0,
+    probes: cook.probes.map((probe) => toProbeTile(probe, { steps: cook.steps, curves })),
+    plot: toPlotView({ curves, probes: cook.probes, now: Date.parse(cook.now) }),
+    ovens: noReports ? [] : cook.ovens.map(toOvenLine),
+    byHand: noReports ? cook.probes.map(({ number, label }) => ({ number, label })) : [],
+    speakerOn: cook.mode === 'home' ? cook.speaker.on : null,
+    shifted: cook.shiftMinutes,
+    changes: cook.changes,
+  };
+}

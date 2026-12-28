@@ -65,6 +65,20 @@ test('a step keeps its limits on time, so that re-timing can protect it', async 
   expect(state.steps.some(({ dueBy }) => dueBy?.endsWith('Z'))).toBe(true);
 });
 
+test('a step the meal needs by a time keeps it, so that lateness can be told', async () => {
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  const { state } = await start();
+  const dueBy = (steps: { id: string; dueBy?: string }[]) =>
+    steps.map(({ id, dueBy: by }) => [id, by === undefined ? null : Date.parse(by)]);
+  expect(dueBy(state.steps)).toEqual(dueBy(timeline.steps));
+  expect(state.steps.some(({ dueBy: by }) => by !== undefined)).toBe(true);
+});
+
+test('the kitchen it is cooked in is never sent out', async () => {
+  const { state } = await start();
+  expect(state).not.toHaveProperty('kitchen');
+});
+
 test('the cook does not carry the plan’s id where it could become public', async () => {
   const { id } = await start();
   expect(id).not.toContain(plan);

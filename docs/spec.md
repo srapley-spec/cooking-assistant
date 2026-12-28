@@ -244,7 +244,7 @@ docs/               spec.md, design-history.md, timeline.md, stories/, prototype
 
 TypeScript for the site, Worker and core; Swift for the frame; Vite and Preact for the site; Cloudflare Workers with Wrangler; Vitest and Playwright for tests; npm workspaces. The full list, the reasons, the workflows and what merging to `main` deploys are in `docs/stories/pipeline.md`.
 
-Offline (Proposed): the site registers a service worker that keeps the app's own files and the recipes of the cook in progress. A loaded cook keeps counting its timers and showing its steps without signal; marks made offline are queued and sent on reconnect, and the Worker's order wins if two devices disagree. Notifications and the speaker need the network.
+Offline (Proposed): the site registers a service worker that keeps the app's own files and the recipes of the cook in progress. It never answers for the API. A loaded cook keeps counting its timers and showing its steps without signal; marks made offline are shown at once, queued and sent on reconnect, and the Worker's order wins if two devices disagree. Everything else that changes a cook (moving it, adding a timer, typing a temperature, finishing) needs the network, because doing it twice is not harmless (D130). Notifications and the speaker need the network.
 
 ## 12. Build order
 

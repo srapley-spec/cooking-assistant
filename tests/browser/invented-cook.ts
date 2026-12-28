@@ -1,5 +1,5 @@
 /** A cook in progress, and a Worker that answers for it, so a screen can be tested by itself. */
-import type { CookState, CookStep } from '@cooking-assistant/core';
+import type { CookState, CookStep, ProbeCurve } from '@cooking-assistant/core';
 import type { Page, WebSocketRoute } from '@playwright/test';
 
 export const TOKEN = 'example-token';
@@ -13,8 +13,8 @@ const step = (id: string, over: Partial<CookStep>): CookStep => ({
   start: '2027-01-03T14:47:00+00:00',
   end: '2027-01-03T14:52:00+00:00',
   kind: 'action',
-  estimated: false,
   changed: false,
+  estimated: false,
   status: 'not-started',
   ...over,
 });
@@ -53,7 +53,7 @@ export const inventCook = (): CookState => ({
       value: 42.1,
       at: '2027-01-03T14:46:40+00:00',
       target: 48,
-      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'low' },
+      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'high' },
       stepId: 'example-roast/roast',
       behindMinutes: 0,
       holdSafety: null,
@@ -73,15 +73,25 @@ export interface InventedWorker {
   online: boolean;
   /** Paths of the steps marked, with what each was marked as. */
   marks: { path: string; mark: string }[];
+  /** Every other change asked for, as the end of its path and its body. */
+  asked: { action: string; body: unknown }[];
+  curves: ProbeCurve[];
   /** Sends the current state down the live connection. */
   tell: () => void;
+  /** Ends the live connection, as losing the network does. */
+  drop: () => Promise<void>;
 }
 
 /** Applies a mark the way the Worker would, so the screen sees its tap take effect. */
 function applyMark(cook: CookState, path: string, mark: string): CookState {
   const steps = cook.steps.map((one): CookStep => {
     if (!path.endsWith(encodeURIComponent(one.id))) return one;
-    return { ...one, status: mark === 'done' ? 'done' : 'due' };
+    if (mark !== 'done' && mark !== 'skipped') {
+      const unmarked = { ...one, status: 'due' as const };
+      delete unmarked.marked;
+      return unmarked;
+    }
+    return { ...one, status: mark, marked: { mark, at: cook.now, by: 'shared' } };
   });
   return { ...cook, steps };
 }
@@ -108,11 +118,23 @@ export function answerDevice({ path, body, signedIn }: Asked): Answer {
   return { json: { v: 1, id: 'd1', token: TOKEN, people: ['one', 'shared'] } };
 }
 
+/** The answer to any change but a mark. A test that needs its effect sets `worker.cook` itself. */
+function applyChange(worker: InventedWorker, path: string, body: unknown): Answer {
+  const action = path.slice(path.indexOf(COOK) + COOK.length + 1);
+  worker.asked.push({ action, body });
+  if (action === 'spoken') return NOTHING;
+  if (action !== 'finish') return { json: worker.cook };
+  worker.cook = worker.cook && { ...worker.cook, finished: true };
+  return { json: { v: 1, cook: worker.cook } };
+}
+
 function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): Answer {
   if (!signedIn) return REFUSED;
   if (!worker.cook) return NOTHING;
   if (path.endsWith('/active')) return { json: { v: 1, id: COOK } };
   if (path.endsWith('/ticket')) return { json: { v: 1, ticket: 'example' } };
+  if (path.endsWith('/curves')) return { json: { v: 1, curves: worker.curves } };
+  if (!path.includes('/steps/')) return applyChange(worker, path, body);
   const mark = body?.['mark'] ?? '';
   worker.marks.push({ path, mark });
   worker.cook = applyMark(worker.cook, path, mark);
@@ -125,7 +147,10 @@ export async function inventWorker(page: Page): Promise<InventedWorker> {
     cook: inventCook(),
     online: true,
     marks: [],
+    asked: [],
+    curves: [],
     tell: () => live?.send(JSON.stringify({ type: 'state', ...worker.cook })),
+    drop: async () => live?.close(),
   };
   await page.routeWebSocket(/\/live\?ticket=/, (socket) => {
     live = socket;

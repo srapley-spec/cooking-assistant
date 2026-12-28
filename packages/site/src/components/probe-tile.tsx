@@ -10,12 +10,14 @@ export interface ProbeTileProps {
   meaning: string;
   /** Too old to trust, or never received. */
   stale: boolean;
+  /** Food kept hot that has cooled too far. */
+  unsafe: boolean;
 }
 
-function ProbeTile({ number, label, reading, meaning, stale }: ProbeTileProps) {
+function ProbeTile({ number, label, reading, meaning, stale, unsafe }: ProbeTileProps) {
   return (
-    <li class={classes('probe', stale && 'probe--stale')}>
-      <Label>{`${label} · P${number}`}</Label>
+    <li class={classes('probe', stale && 'probe--stale', unsafe && 'probe--unsafe')}>
+      <Label tone={unsafe ? 'safety' : 'muted'}>{`${label} · P${number}`}</Label>
       <p class="probe__reading">{reading}</p>
       <Caption>{meaning}</Caption>
     </li>

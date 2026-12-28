@@ -26,3 +26,11 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.step-details__actions > .button {
+  flex: 1 1 auto;
+}
+
+.step-details__actions > .button--primary {
+  flex-basis: 100%;
+}

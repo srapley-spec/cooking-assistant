@@ -19,3 +19,15 @@
 .probe--stale .probe__reading {
   color: var(--color-ink-muted);
 }
+
+.probe--unsafe {
+  background: var(--color-safety-tint);
+}
+
+.probe--unsafe .probe__reading {
+  color: var(--color-safety);
+}
+
+.probe--unsafe .caption {
+  color: var(--color-ink);
+}
