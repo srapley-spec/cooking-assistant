@@ -1,0 +1,13 @@
+{
+  "name": "@cooking-assistant/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@cooking-assistant/core": "0.0.0"
+  }
+}

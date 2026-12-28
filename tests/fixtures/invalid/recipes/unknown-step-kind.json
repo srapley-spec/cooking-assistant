@@ -1,0 +1,40 @@
+{
+  "v": 1,
+  "id": "unknown-step-kind",
+  "name": "Example herb butter",
+  "summary": "Invented. A part used by another recipe, with a make-ahead step.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "ingredients": [
+    {
+      "id": "butter",
+      "item": "butter",
+      "quantity": 100,
+      "unit": "g"
+    },
+    {
+      "id": "herbs",
+      "item": "chopped herbs",
+      "quantity": 2,
+      "unit": "tbsp"
+    }
+  ],
+  "steps": [
+    {
+      "id": "mix",
+      "text": "Beat the herbs into the butter.",
+      "kind": "someday",
+      "activeMinutes": 5,
+      "anchor": {
+        "to": "morning"
+      },
+      "uses": [
+        "butter",
+        "herbs"
+      ]
+    }
+  ]
+}

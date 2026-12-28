@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "id": "no-source",
+  "name": "Example herb butter",
+  "summary": "Invented. A part used by another recipe, with a make-ahead step.",
+  "serves": 6,
+  "ingredients": [
+    {
+      "id": "butter",
+      "item": "butter",
+      "quantity": 100,
+      "unit": "g"
+    },
+    {
+      "id": "herbs",
+      "item": "chopped herbs",
+      "quantity": 2,
+      "unit": "tbsp"
+    }
+  ],
+  "steps": [
+    {
+      "id": "mix",
+      "text": "Beat the herbs into the butter.",
+      "kind": "action",
+      "activeMinutes": 5,
+      "anchor": {
+        "to": "morning"
+      },
+      "uses": [
+        "butter",
+        "herbs"
+      ]
+    }
+  ]
+}
