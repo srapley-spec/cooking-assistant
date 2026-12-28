@@ -14,13 +14,20 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F6 | Every step can be opened, closed, marked done, with status always clear | Sam, 28 Dec 2026 | `packages/worker/api/cooks.test.ts#a step can be marked twice, keeps the first time, and can be undone`. Screens: none yet |
 | F7 | Built-in timers that say what they mean | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts#a device is given the alerts to come, in order, with stable short ids` `packages/worker/live/alerts.test.ts#a timer that nothing hands over to is announced once, when it starts`. Screens: none yet |
 | F8 | Probe temperatures plotted with a forecast | Sam, 28 Dec 2026 | none yet |
+<<<<<<< .merge_file_CDOL9M
 | F9 | Ovens compared with what the step needs; never controlled | Sam, 28 Dec 2026 | `packages/worker/live/readings.test.ts`. Screens: none yet |
 | F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts` `packages/worker/adapters/push/push.test.ts`. Screens: none yet |
 | F11 | Away mode | Sam, 28 Dec 2026 | `packages/worker/live/alerts.test.ts#an away cook never touches the house` `packages/worker/live/alerts.test.ts#a home cook that loses the house goes quiet, says so, and recovers`. Screens: none yet |
 | F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | none yet |
+=======
+| F9 | Ovens compared with what the step needs; never controlled | Sam, 28 Dec 2026 | none yet |
+| F10 | Alerts on the phone and spoken, kitchen speaker as fallback, unconfirmed steps chased | Sam, 28 Dec 2026 | none yet |
+| F11 | Away mode | Sam, 28 Dec 2026 | none yet |
+| F13 | Shopping list to Reminders | Sam, 28 Dec 2026 | `packages/core/src/shopping/shopping-list.test.ts`, `packages/worker/api/plans.test.ts#what someone already has stays said when the plan is rebuilt`. Screens and Reminders: none yet |
+>>>>>>> .merge_file_OMtihA
 | F14 | Add a recipe from a page, photo or voice note, confirmed before saving | Sam, 28 Dec 2026 | none yet |
 | F15 | Adjust a meal with the assistant; changes shown as before and after | Sam, 28 Dec 2026 | none yet |
-| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | none yet |
+| F16 | How people like things cooked is captured and used | Sam, 28 Dec 2026 | `packages/core/src/people/people.test.ts`, `packages/core/src/people/needs.test.ts`, `packages/worker/api/household.test.ts`. Screens: none yet |
 | F17 | A heart each and feedback that feeds next time | Sam, 28 Dec 2026 | none yet |
 | F19 | Home with one thing in progress and "Up next" | Sam, 28 Dec 2026 | `tests/browser/home.spec.ts#it shows the meal planned, what is waiting, favourites and ideas for now`, `tests/browser/home.spec.ts#the one thing in progress is a cook, when there is one`, `packages/site/src/home/home-view.test.ts` |
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | Recipes: `tests/browser/recipes.spec.ts#a recipe opens beside the list where there is room, and on its own page where not`. Other screens: none yet |
