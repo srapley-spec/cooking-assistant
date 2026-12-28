@@ -1,10 +1,59 @@
 import { expect, test } from '@playwright/test';
 import site from '../../packages/site/site.config.json' with { type: 'json' };
+import { menu, plan, recipes } from '../fixtures/index.ts';
+import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
 
-test('Home opens, is titled, and is sound', async ({ page }) => {
+const soup = recipes['example-soup']?.name ?? '';
+
+test('it shows the meal planned, what is waiting, favourites and ideas for now', async ({
+  page,
+}) => {
+  await inventHousehold(page);
   await page.goto('/');
   await expect(page).toHaveTitle(site.name);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(site.name);
+  const planned = page.getByRole('region', { name: 'Planned · Sunday 5 January' });
+  await expect(planned).toContainText(menu.name);
+  await expect(planned.getByRole('link')).toHaveAttribute('href', `/plan/?id=${plan.id}`);
+  await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
+  await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
+  await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
+});
+
+test('the one thing in progress is a cook, when there is one', async ({ page }) => {
+  const household = await inventHousehold(page);
+  await page.goto('/');
+  await expect(page.getByText('Waiting for you')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Cooking now' })).toHaveCount(0);
+  household.cooking = true;
+  await page.reload();
+  const now = page.getByRole('region', { name: 'Cooking now' });
+  await expect(now.getByRole('link')).toHaveAttribute('href', '/cook/');
+});
+
+test('without signing in it shows only what is public', async ({ page }) => {
+  await inventHousehold(page, false);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Cooked recently' })).toBeVisible();
+  await expect(page.getByText('Waiting for you')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Favourites' })).toHaveCount(0);
+  await expectSoundScreen(page);
+});
+
+test('one request failing hides nothing else, and is admitted', async ({ page }) => {
+  const household = await inventHousehold(page);
+  household.broken = ['/drafts'];
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('something may be missing');
+  await expect(page.getByRole('region', { name: /^Planned/ })).toBeVisible();
+});
+
+test('a search goes to Recipes with what was typed', async ({ page }) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  await page.getByLabel('Search recipes').fill('leeks');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/recipes/?text=leeks');
+  await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
 });

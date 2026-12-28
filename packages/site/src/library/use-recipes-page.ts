@@ -1,0 +1,38 @@
+import { useMemo, useState } from 'preact/hooks';
+import { useDetailFits } from '../components/use-detail-fits.ts';
+import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import { useServices } from '../services.ts';
+import { readFilters, recipesPath, type Filters } from './filters.ts';
+import { toRecipesView, type RecipesView } from './recipes-view.ts';
+
+export interface RecipesPage {
+  filters: Filters;
+  change: (over: Partial<Filters>) => void;
+  view: Loaded<RecipesView>;
+}
+
+export function useRecipesPage(): RecipesPage {
+  const { state } = useLoaded(useServices().loadCatalogue);
+  const [filters, setFilters] = useState(() => readFilters(location.search));
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const detailFits = useDetailFits();
+
+  /** The address is replaced, not added to, so Back leaves the screen rather than undoing letters. */
+  const change = (over: Partial<Filters>) => {
+    const next = { ...filters, ...over };
+    history.replaceState(null, '', recipesPath(next));
+    setFilters(next);
+  };
+
+  const view = useMemo((): Loaded<RecipesView> => {
+    if (state.kind !== 'ready') return state;
+    const value = toRecipesView(state.value, filters, {
+      openRecipe: detailFits ? (open) => change({ open }) : undefined,
+      folds,
+      fold: (course, open) => setFolds((held) => ({ ...held, [course]: open })),
+    });
+    return { kind: 'ready', value };
+  }, [state, filters, folds, detailFits]);
+
+  return { filters, change, view };
+}

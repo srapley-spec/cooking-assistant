@@ -5,15 +5,20 @@ export interface Option {
   label: string;
 }
 
-interface ChoicesProps {
+interface ChoicesProps<Id extends string> {
   label: string;
-  options: Option[];
-  selected: string;
-  onSelect: (id: string) => void;
+  options: readonly { id: Id; label: string }[];
+  selected: Id;
+  onSelect: (id: Id) => void;
 }
 
 /** A row of chips where exactly one is on. */
-export function Choices({ label, options, selected, onSelect }: ChoicesProps) {
+export function Choices<Id extends string>({
+  label,
+  options,
+  selected,
+  onSelect,
+}: ChoicesProps<Id>) {
   return (
     <fieldset class="choices">
       <legend class="label">{label}</legend>

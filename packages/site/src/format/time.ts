@@ -1,4 +1,5 @@
 const MINUTE = 60_000;
+const MINUTES_IN_HOUR = 60;
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /** The time on the wall where this device is. */
@@ -12,3 +13,38 @@ export function formatAway(at: string, now: number): string {
   const words = `${size} ${size === 1 ? 'minute' : 'minutes'}`;
   return minutes > 0 ? `In ${words}` : `${words} ago`;
 }
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/** The calendar day here, as a date box holds it: `2031-01-05`. */
+export function dateOf(at: string | number): string {
+  const day = new Date(at);
+  return [day.getFullYear(), two(day.getMonth() + 1), two(day.getDate())].join('-');
+}
+
+/** The time here, as a time box holds it: `18:30`. */
+export function timeOf(at: string | number): string {
+  const time = new Date(at);
+  return `${two(time.getHours())}:${two(time.getMinutes())}`;
+}
+
+/** Written with this device's offset, so that whoever reads it knows which half past six. */
+function withOffset(at: Date): string {
+  const offset = -at.getTimezoneOffset();
+  const size = Math.abs(offset);
+  const sign = offset < 0 ? '-' : '+';
+  const zone = `${sign}${two(Math.floor(size / MINUTES_IN_HOUR))}:${two(size % MINUTES_IN_HOUR)}`;
+  return `${dateOf(at.getTime())}T${timeOf(at.getTime())}:${two(at.getSeconds())}${zone}`;
+}
+
+/** A day and a clock time here, as one moment. */
+export const zonedTime = (date: string, time: string): string =>
+  withOffset(new Date(`${date}T${time}`));
+
+export const addDeviceMinutes = (at: string, minutes: number): string =>
+  withOffset(new Date(Date.parse(at) + minutes * MINUTE));
+
+const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "Sunday 5 January". */
+export const formatDay = (at: string | number): string => DAY.format(new Date(at));

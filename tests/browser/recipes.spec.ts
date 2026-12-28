@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+import { menu, recipes } from '../fixtures/index.ts';
+import { inventHousehold } from './invented-home.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const nameOf = (id: string): string => recipes[id]?.name ?? '';
+const soup = nameOf('example-soup');
+const roast = nameOf('example-roast');
+const butter = nameOf('example-butter');
+
+const row = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
+/** The iPad and the HomeView are wide enough for the list and the recipe together. */
+const isWide = () => !test.info().project.name.endsWith('phone');
+
+test.beforeEach(({ page }) => inventHousehold(page, false));
+
+test('a menu holds its courses, and they hold their dishes', async ({ page }) => {
+  await page.goto('/recipes/');
+  await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
+  const starter = page.getByRole('button', { name: /^Starter/ });
+  await expect(starter).toContainText('1 dish');
+  await expect(row(page, soup)).toBeVisible();
+  await starter.click();
+  await expect(row(page, soup)).toBeHidden();
+  await expect(row(page, roast)).toBeVisible();
+  await expectSoundScreen(page);
+});
+
+test('a search finds a dish by an ingredient, says so when nothing matches, and stays in the address', async ({
+  page,
+}) => {
+  await page.goto('/recipes/');
+  const search = page.getByLabel('Search by name or ingredient');
+  await search.fill('leeks');
+  await expect(row(page, soup)).toBeVisible();
+  await expect(row(page, roast)).toHaveCount(0);
+  await page.reload();
+  await expect(search).toHaveValue('leeks');
+  await expect(row(page, roast)).toHaveCount(0);
+  await search.fill('nothing like this');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
+});
+
+test('parts have a list of their own, which says where each is used', async ({ page }) => {
+  await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'All parts' }).click();
+  await expect(row(page, butter)).toContainText(`Part of ${roast}`);
+  await expect(page.getByRole('heading', { name: menu.name })).toHaveCount(0);
+});
+
+test('a filter narrows the list, and All brings it back', async ({ page }) => {
+  await page.goto('/recipes/?view=dishes');
+  const meals = page.getByRole('group', { name: 'Type of meal' });
+  await meals.getByRole('button', { name: 'Lunch' }).click();
+  await expect(row(page, roast)).toHaveCount(0);
+  await meals.getByRole('button', { name: 'All' }).click();
+  await expect(row(page, roast)).toBeVisible();
+});
+
+test('a recipe opens beside the list where there is room, and on its own page where not', async ({
+  page,
+}) => {
+  await page.goto('/recipes/');
+  await row(page, roast).click();
+  if (isWide()) {
+    await expect(page).toHaveURL('/recipes/?open=example-roast');
+    await expect(row(page, roast)).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recipes');
+  } else {
+    await expect(page).toHaveURL('/recipes/example-roast');
+  }
+  await expect(page.getByRole('heading', { name: roast })).toBeVisible();
+});
+
+test('if the recipes cannot be fetched it says so, and trying again works', async ({ page }) => {
+  let online = false;
+  await page.route('**/data/catalogue.json', (route) =>
+    online ? route.fallback() : route.abort(),
+  );
+  await page.goto('/recipes/');
+  await expect(page.getByRole('status')).toContainText('Something went wrong');
+  online = true;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
+});

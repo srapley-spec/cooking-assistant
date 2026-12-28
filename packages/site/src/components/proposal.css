@@ -1,0 +1,28 @@
+.proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.proposal__before {
+  color: var(--color-ink-muted);
+}
+
+.proposal__after {
+  font: var(--type-body-strong);
+}
+
+.proposal__decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
