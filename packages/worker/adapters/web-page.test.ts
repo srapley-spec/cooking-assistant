@@ -43,6 +43,7 @@ test.each([
   'http://[::1]/soup',
   'https://recipes.example.test:8443/soup',
   'https://name:password@recipes.example.test/soup',
+  'https://name@recipes.example.test/soup',
 ])('%s is not fetched', async (link) => {
   const { sent } = page('<p>Soup</p>');
   await expect(readPage(link)).rejects.toMatchObject({ code: 'invalid' });
@@ -56,7 +57,7 @@ test.each([
   [
     'a page that never ends',
     () =>
-      new Response(new Uint8Array(config.page.maxBytes + 1), {
+      new Response(`<p>Soup</p>${' '.repeat(config.page.maxBytes)}`, {
         headers: { 'Content-Type': 'text/html' },
       }),
   ],
