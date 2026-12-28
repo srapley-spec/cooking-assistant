@@ -35,3 +35,5 @@ export * from './validate/recipe.ts';
 export * from './library/browse.ts';
 export { usedIn, type Library, type Uses } from './library/library.ts';
 export * from './library/up-next.ts';
+export { writeAmount, writeQuantity } from './shopping/quantity.ts';
+export * from './shopping/shopping-list.ts';
