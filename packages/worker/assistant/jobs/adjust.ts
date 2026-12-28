@@ -1,0 +1,45 @@
+/** Changes one meal: "make it work with one oven". */
+import * as z from 'zod';
+import { library } from '../../data/library.ts';
+import { judgeMealChange } from '../../proposals/judge.ts';
+import { showProposals } from '../../proposals/show.ts';
+import { tableFor } from '../../proposals/table.ts';
+import { addProposals } from '../../store/proposals.ts';
+import { askModel } from '../ask.ts';
+import { judgeChanges, valueChanges } from '../changes.ts';
+import { equipmentFor, feedbackAbout, mealRecipes, needsWithoutNames } from '../facts.ts';
+import type { Job } from '../job.ts';
+
+const answerShape = z.object({ changes: valueChanges, answer: z.string().optional() });
+
+export const adjust: Job<{ plan: string }> = async ({ env, model, text, context }) => {
+  const books = await library(env);
+  const table = await tableFor(env, context.plan);
+  const { plan } = table.saved;
+  const recipes = mealRecipes(plan, books.recipes);
+  const { proposals, answer } = await askModel(env, model, {
+    job: 'adjust',
+    text,
+    facts: {
+      plan,
+      recipes,
+      equipment: await equipmentFor(env, plan),
+      ...needsWithoutNames(table.household),
+      feedback: await feedbackAbout(env, recipes),
+    },
+    shape: answerShape,
+    judge(given) {
+      const judged = judgeChanges(
+        given.changes,
+        (change) => judgeMealChange(change, books, table),
+        (change) => ({ kind: 'meal', plan: context.plan, ...change }),
+        model.isExample,
+      );
+      return judged.ok
+        ? { ok: true, value: { proposals: judged.value, answer: given.answer } }
+        : judged;
+    },
+  });
+  const stored = await addProposals(env, proposals);
+  return { proposals: await showProposals(env, stored), ...(answer && { answer }) };
+};

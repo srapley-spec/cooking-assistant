@@ -1,0 +1,110 @@
+{
+  "name": "kitchen-save",
+  "request": {
+    "method": "PUT",
+    "path": "/private/kitchen",
+    "access": "device",
+    "body": {
+      "revision": 0,
+      "kitchen": {
+        "v": 1,
+        "name": "Example kitchen",
+        "probes": 4,
+        "equipment": [
+          {
+            "id": "main-oven",
+            "label": "Main oven",
+            "capacity": 2,
+            "modes": ["fan"]
+          },
+          {
+            "id": "small-oven",
+            "label": "Small oven"
+          },
+          {
+            "id": "hob",
+            "label": "Hob",
+            "capacity": 4
+          },
+          {
+            "id": "steamer",
+            "label": "Steamer",
+            "capacity": 2
+          }
+        ]
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 1,
+        "kitchen": {
+          "v": 1,
+          "name": "Example kitchen",
+          "probes": 4,
+          "equipment": [
+            {
+              "id": "main-oven",
+              "label": "Main oven",
+              "capacity": 2,
+              "modes": ["fan"]
+            },
+            {
+              "id": "small-oven",
+              "label": "Small oven"
+            },
+            {
+              "id": "hob",
+              "label": "Hob",
+              "capacity": 4
+            },
+            {
+              "id": "steamer",
+              "label": "Steamer",
+              "capacity": 2
+            }
+          ]
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The kitchen list is not right yet.",
+          "details": [
+            {
+              "path": "equipment",
+              "message": "\"main-oven\" is used more than once"
+            }
+          ]
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Someone else changed this first. Load it again."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

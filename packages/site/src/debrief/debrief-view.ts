@@ -66,9 +66,7 @@ const toSaid = ({ id, verdict, target, text, by }: Feedback, library: Library): 
 
 /** The whole menu, then each dish that was cooked. */
 function subjectsOf({ cook: { menu: id, dishes } }: Debrief, library: Library): Subject[] {
-  const menu = id === undefined ? undefined : library.menus[id];
-  const cooked = dishes ?? menu?.courses.flatMap((course) => course.dishes) ?? [];
-  const targets: Target[] = [...new Set(cooked)].map((dish) => ({ level: 'recipe', id: dish }));
+  const targets: Target[] = [...new Set(dishes)].map((dish) => ({ level: 'recipe', id: dish }));
   if (id !== undefined) targets.unshift({ level: 'menu', id });
   return targets.map((target) => ({
     target,

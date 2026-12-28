@@ -1,4 +1,4 @@
-import type { Debrief, Proposal } from '@cooking-assistant/core';
+import type { Debrief } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
 import { getDebrief, getDeviceOwner } from '../api/assistant.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
@@ -52,15 +52,14 @@ export function useDebriefPage(cook: string): DebriefPage {
     };
   }, [api, loadCatalogue, cook]);
   const debrief = useLoaded(load);
-  const isAboutCook = useCallback((proposal: Proposal) => proposal.cook === cook, [cook]);
-  const proposals = useProposals(isAboutCook, debrief.reload);
+  const proposals = useProposals({ cook }, debrief.reload);
 
   return {
     debrief,
     conversation: useAssistant({
       job: 'debrief',
       context: () => ({ cook }),
-      inWords: (reply) => describeProposals(reply.proposals),
+      inWords: describeProposals,
       onReply: proposals.loading.reload,
     }),
     handOff: useHandOff(BY_VOICE, () => {

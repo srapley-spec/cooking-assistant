@@ -1,6 +1,6 @@
 import type { Proposal, ProposalStatus } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
-import { decideProposal, getProposals } from '../api/assistant.ts';
+import { decideProposal, getProposals, type ProposalsAbout } from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
 import type { ProposalView } from '../components/proposal.tsx';
 import type { ProblemWords } from '../loading/problem-text.ts';
@@ -25,16 +25,10 @@ const PROBLEMS: ProblemWords = {
 };
 const DECIDED: Record<Decision, ProposalStatus> = { accept: 'accepted', reject: 'rejected' };
 
-/**
- * The proposals one screen shows. `wanted` must keep its identity between draws. `onAccepted` runs
- * after one is accepted, for a screen that shows what it changed.
- */
-export function useProposals(
-  wanted: (proposal: Proposal) => boolean,
-  onAccepted?: () => void,
-): Proposals {
+/** The proposals one screen shows. `onAccepted` runs after one is accepted, to show its effect. */
+export function useProposals({ plan, cook }: ProposalsAbout, onAccepted?: () => void): Proposals {
   const { api } = useServices();
-  const load = useCallback(async () => (await getProposals(api)).filter(wanted), [api, wanted]);
+  const load = useCallback(() => getProposals(api, { plan, cook }), [api, plan, cook]);
   const loading = useLoaded(load);
   const { saving, problem, run } = useSaving(undefined, PROBLEMS);
 
@@ -64,6 +58,6 @@ export function useProposals(
 
 /** The contract writes nothing as an empty string; the card needs to know there was nothing. */
 export const toProposalView = (proposal: Proposal): ProposalView => {
-  const { id, title, before, after, reason, status } = proposal;
-  return { id, title, before: before || null, after: after || null, reason, status };
+  const { id, title, before, after, reason, status, example = false } = proposal;
+  return { id, title, before: before || null, after: after || null, reason, status, example };
 };

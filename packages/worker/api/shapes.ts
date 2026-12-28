@@ -4,13 +4,15 @@ import limits from '../config/limits.json';
 import people from '../config/sign-in.json';
 
 const time = z.iso.datetime({ offset: true });
-const text = z.string().trim().min(1).max(limits.maxTextLength);
+export const text = z.string().trim().min(1).max(limits.maxTextLength);
 const minutes = z.number().positive().max(limits.maxTimerMinutes);
 
 /** Who can be said to use a device, the shared ones last. */
 export const PEOPLE = [...people.people, people.shared];
 export const SHARED = people.shared;
-const person = z.string().refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
+export const person = z
+  .string()
+  .refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
 
 export const signIn = z.object({ code: z.string().min(1).max(200), name: text });
 export const whoUses = z.object({ person });
@@ -36,12 +38,13 @@ export const typedReading = z.object({
 });
 export const speaker = z.object({ on: z.boolean() });
 export const spoken = z.object({ alertId: z.string().min(1).max(64), device: text });
-export const finish = z.object({
-  publish: z
-    .object({ notes: z.boolean(), feedback: z.boolean(), photos: z.array(z.string()) })
-    .partial()
-    .optional(),
+/** What a person agreed to make public. Nothing is, unless they said so. */
+export const publish = z.object({
+  notes: z.boolean().default(false),
+  feedback: z.boolean().default(false),
+  photos: z.array(z.string()).max(limits.maxReadings).default([]),
 });
+export const finish = z.object({ publish: publish.optional() });
 
 const temperature = z.number().min(limits.temperature.min).max(limits.temperature.max);
 const measured = (kind: 'core-temperature' | 'ambient-temperature') =>

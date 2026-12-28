@@ -34,6 +34,8 @@ export interface DraftEditor {
   setCategories: (list: 'typeOfMeal' | 'timeOfYear', names: string[]) => void;
   save: () => void;
   canSave: boolean;
+  /** Made up, because no model is connected. It can be looked at and thrown away. */
+  example: boolean;
   throwAway: () => void;
   saving: boolean;
   problem: string | null;
@@ -58,6 +60,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     [edited, draft.flags, refused],
   );
   const { recipe } = edited.content;
+  const example = draft.example ?? false;
 
   const save = () =>
     void run(async () => {
@@ -81,7 +84,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     setCategories: (list, names) =>
       setContent((was) => ({ ...was, recipe: { ...was.recipe, [list]: names } })),
     save,
-    canSave: !saving && Object.keys(edited.problems).length === 0,
+    example,
+    canSave: !saving && !example && Object.keys(edited.problems).length === 0,
     throwAway: () =>
       void run(async () => {
         await rejectDraft(api, draft.id);

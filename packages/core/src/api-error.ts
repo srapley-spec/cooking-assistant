@@ -26,8 +26,15 @@ export interface ApiErrorBody {
   };
 }
 
-export function apiError(code: ApiErrorCode, message: string): ApiErrorBody {
-  return { v: CONTRACT_VERSION, error: { code, message } };
+export function apiError(
+  code: ApiErrorCode,
+  message: string,
+  details: Problem[] = [],
+): ApiErrorBody {
+  return {
+    v: CONTRACT_VERSION,
+    error: { code, message, ...(details.length > 0 && { details }) },
+  };
 }
 
 /** True for an error envelope of any version: readers ignore fields they do not know. */

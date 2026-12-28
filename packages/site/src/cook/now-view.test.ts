@@ -40,6 +40,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     courses: [],
     shiftMinutes: 0,
     unconfirmed: [],
+    rules: { overdueAfterMinutes: 2 },
     steps: [],
     probes: [],
     ovens: [],

@@ -1,0 +1,126 @@
+/** Whether a change to a recipe may be proposed or accepted, for one meal or for good. */
+import {
+  adaptedSafely,
+  adaptRecipes,
+  brokenNeeds,
+  buildTimeline,
+  genericKitchen,
+  valueAt,
+  type BrokenNeed,
+  type Household,
+  type Plan,
+  type Problem,
+  type Recipe,
+  type RecipeMap,
+  type SavedPlan,
+} from '@cooking-assistant/core';
+import { recipeProblems } from '../data/documents.ts';
+import type { Library } from '../data/library.ts';
+import { describeChange } from './describe.ts';
+import type { Shown, ValueChange } from './types.ts';
+
+/** The change can be made, and how it reads; or everything that is wrong with it. */
+export type Judgement =
+  | {
+      ok: true;
+      /** The value now, as text, to notice later that it has changed. */
+      was: string;
+      shown: Shown;
+      after: Recipe;
+    }
+  | { ok: false; errors: Problem[] };
+
+export interface Table {
+  saved: SavedPlan;
+  household: Household | null;
+}
+
+export const asText = (value: unknown): string => JSON.stringify(value ?? null);
+
+const lowered = (list: string[] | undefined) => (list ?? []).map((entry) => entry.toLowerCase());
+
+/**
+ * What a recipe says it contains, and which diets it suits, decide whether a need is met. So an
+ * assistant may add a warning, but only a person may take one away.
+ */
+function hiddenWarnings(before: Recipe, after: Recipe): Problem[] {
+  const contains = lowered(after.contains);
+  const diet = lowered(before.diet);
+  const isSilenced =
+    (before.contains !== undefined && after.contains === undefined) ||
+    lowered(before.contains).some((entry) => !contains.includes(entry)) ||
+    (before.contains === undefined && after.contains !== undefined);
+  const isPromised = lowered(after.diet).some((entry) => !diet.includes(entry));
+  const problem = (path: string) => ({
+    path,
+    message: 'only a person can change what a recipe declares, in the recipe itself',
+  });
+  return [...(isSilenced ? [problem('contains')] : []), ...(isPromised ? [problem('diet')] : [])];
+}
+
+/** Makes the change to one recipe, and stops at the first kind of thing that is wrong with it. */
+function judge(
+  change: ValueChange,
+  recipes: RecipeMap,
+  problemsWith: (after: Recipe) => Problem[],
+): Judgement {
+  const { path, recipe, value } = change;
+  const { recipes: adapted, errors } = adaptRecipes(recipes, [{ ...change, reason: '' }]);
+  const before = recipes[recipe];
+  const after = adapted[recipe];
+  const refuse = (message: string): Judgement => ({ ok: false, errors: [{ path, message }] });
+  if (errors.length > 0 || !before || !after) {
+    return refuse('there is nothing here that can be changed');
+  }
+  const was = asText(valueAt(before, path));
+  if (was === asText(value)) return refuse('it is so already');
+  const unsafe = [...adaptedSafely(before, after), ...hiddenWarnings(before, after)];
+  const problems = unsafe.length > 0 ? unsafe : problemsWith(after);
+  return problems.length > 0
+    ? { ok: false, errors: problems }
+    : { ok: true, was, after, shown: describeChange(change, before, after) };
+}
+
+/** A change to the recipe itself, for good. */
+export const judgeRecipeChange = (change: ValueChange, library: Library): Judgement =>
+  judge(change, library.recipes, (recipe) => recipeProblems([{ at: '', recipe }], library));
+
+export const recipesForMeal = ({ adaptations = [] }: Plan, recipes: RecipeMap): RecipeMap =>
+  adaptRecipes(recipes, adaptations).recipes;
+
+export const withAdaptation = (plan: Plan, change: ValueChange, reason: string): Plan => ({
+  ...plan,
+  adaptations: [
+    ...(plan.adaptations ?? []),
+    { recipe: change.recipe, path: change.path, value: change.value, reason },
+  ],
+});
+
+const keyOf = ({ needId, recipeId, kind, term }: BrokenNeed) =>
+  [needId, recipeId, kind, term].join('\n');
+
+/** Needs the change would break that were met before. The words never say whose they are. */
+function newlyBroken(before: Plan, after: Plan, { recipes }: Library, table: Table): Problem[] {
+  const { household } = table;
+  if (!household) return [];
+  const broken = (plan: Plan) =>
+    brokenNeeds({ plan, recipes, household, coming: table.saved.coming });
+  const already = new Set(broken(before).map(keyOf));
+  return broken(after)
+    .filter((need) => !already.has(keyOf(need)))
+    .map(({ recipeId, term }) => ({
+      path: `recipes/${recipeId}`,
+      message: `it would no longer suit somebody who is eating: ${term}`,
+    }));
+}
+
+/** A change for one meal only. The recipe itself stays as it is. */
+export function judgeMealChange(change: ValueChange, library: Library, table: Table): Judgement {
+  const { plan } = table.saved;
+  const { recipes, foodSafety } = library;
+  return judge(change, recipesForMeal(plan, recipes), () => {
+    const after = withAdaptation(plan, change, 'Proposed');
+    const timeline = buildTimeline(after, recipes, genericKitchen, { foodSafety });
+    return timeline.ok ? newlyBroken(plan, after, library, table) : timeline.errors;
+  });
+}

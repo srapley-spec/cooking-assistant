@@ -16,6 +16,8 @@ export interface ProposalView {
   after: string | null;
   reason: string;
   status: ProposalStatus;
+  /** Made up, because no model is connected. It can only be turned down. */
+  example: boolean;
 }
 
 interface Decisions {
@@ -32,7 +34,7 @@ const FLAGS: Record<ProposalStatus, Flag> = {
 };
 
 function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
-  const { id, title, before, after, reason, status } = proposal;
+  const { id, title, before, after, reason, status, example } = proposal;
   return (
     <li class="proposal">
       <CardTitle>{title}</CardTitle>
@@ -50,9 +52,14 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
       <div>
         <StatusFlag {...FLAGS[status]} />
       </div>
+      {example && <Caption>This is an example, so it cannot be accepted.</Caption>}
       {status === 'waiting' && (
         <div class="proposal__decide">
-          <Button label={`Accept: ${title}`} disabled={on.saving} onPress={() => on.accept(id)}>
+          <Button
+            label={`Accept: ${title}`}
+            disabled={on.saving || example}
+            onPress={() => on.accept(id)}
+          >
             Accept
           </Button>
           <Button label={`Reject: ${title}`} disabled={on.saving} onPress={() => on.reject(id)}>

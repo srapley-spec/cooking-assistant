@@ -56,6 +56,7 @@ function Decide({ editor }: { editor: DraftEditor }) {
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
         I’ve checked it: save the recipe
       </Button>
+      {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
       <SureButton
         warning="This draft will be gone for good."
         yes="Throw it away"

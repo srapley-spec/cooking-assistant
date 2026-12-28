@@ -1,4 +1,3 @@
-import type { Proposal } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
 import { getPlan } from '../api/plans.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
@@ -35,15 +34,14 @@ export function useAdjustPage(id: string): AdjustPage {
       changeHref: withQuery(ROUTES.menu, { id: plan.menu, plan: id }),
     };
   }, [api, id]);
-  const isForMeal = useCallback(({ plan, kind }: Proposal) => plan === id && kind === 'meal', [id]);
-  const proposals = useProposals(isForMeal);
+  const proposals = useProposals({ plan: id });
 
   return {
     meal: useLoaded(load),
     conversation: useAssistant({
       job: 'adjust',
       context: () => ({ plan: id }),
-      inWords: (reply) => describeProposals(reply.proposals),
+      inWords: describeProposals,
       onReply: proposals.loading.reload,
     }),
     proposals,

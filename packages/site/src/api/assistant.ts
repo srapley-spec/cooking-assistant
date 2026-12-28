@@ -15,6 +15,7 @@ import type {
   PublishChoice,
   Target,
 } from '@cooking-assistant/core';
+import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
@@ -60,8 +61,15 @@ export async function confirmDraft(api: Asker, id: string, draft: DraftContent):
 export const rejectDraft = (api: Asker, id: string): Promise<void> =>
   api.ask('POST', at('drafts', id, 'reject'));
 
-export async function getProposals(api: Asker): Promise<Proposal[]> {
-  const { proposals } = await api.ask<{ proposals: Proposal[] }>('GET', '/proposals');
+/** What proposals are about. With neither, it is every one still waiting. */
+export interface ProposalsAbout {
+  plan?: string | undefined;
+  cook?: string | undefined;
+}
+
+export async function getProposals(api: Asker, about: ProposalsAbout): Promise<Proposal[]> {
+  const path = withQuery('/proposals', { ...about });
+  const { proposals } = await api.ask<{ proposals: Proposal[] }>('GET', path);
   return proposals;
 }
 
