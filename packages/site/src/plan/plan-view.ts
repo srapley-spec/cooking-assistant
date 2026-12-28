@@ -1,11 +1,14 @@
 /** What the plan screen says: the timeline in words, with what stands in its way. */
 import type {
   Clash,
+  Mark,
+  Marks,
   Plan,
   PlannedStep,
   PlanTimeline,
   PrepStep,
   RecipeMap,
+  StepStatus,
   TimelineStep,
 } from '@cooking-assistant/core';
 import type { StepDetailsView } from '../components/step-details.tsx';
@@ -20,6 +23,8 @@ import type { StepNeeds } from '../meal/step-needs.ts';
 export interface PlanRow {
   row: StepRowView;
   details: StepDetailsView;
+  /** Null for a timed step, which is marked in the cook. */
+  marked: { finished: boolean } | null;
 }
 
 export interface PlanGroup {
@@ -79,7 +84,12 @@ function tagsOf(step: PlannedStep, { equipmentLabels }: Context): string[] {
   ].filter((tag): tag is string => Boolean(tag));
 }
 
-function toRow(step: PlannedStep, clock: string, context: Context): PlanRow {
+function toRow(
+  step: PlannedStep,
+  clock: string,
+  context: Context,
+  status: StepStatus = 'not-started',
+): PlanRow {
   const certainty = certaintyFlag(step.certainty);
   return {
     row: {
@@ -87,7 +97,8 @@ function toRow(step: PlannedStep, clock: string, context: Context): PlanRow {
       clock,
       text: step.text,
       tags: tagsOf(step, context),
-      flag: STEP_FLAGS['not-started'],
+      flag: STEP_FLAGS[status],
+      quiet: status !== 'not-started',
       changed: step.changed,
       ...(certainty && { certainty }),
     },
@@ -98,6 +109,7 @@ function toRow(step: PlannedStep, clock: string, context: Context): PlanRow {
       method: step.detail,
       ...(step.endText !== undefined && { then: step.endText }),
     },
+    marked: null,
   };
 }
 
@@ -107,12 +119,17 @@ const PREP_LABELS: Record<PrepStep['when'], string> = {
 };
 
 /** Prep has a length and an order but no time, so its length stands where the time would. */
-function prepGroups(prep: PrepStep[], context: Context): PlanGroup[] {
+function prepRow(step: PrepStep, context: Context, mark: Mark | undefined): PlanRow {
+  const row = toRow(step, formatMinutes(step.minutes.planned), context, mark);
+  return { ...row, marked: { finished: mark !== undefined } };
+}
+
+function prepGroups(prep: PrepStep[], context: Context, marks: Marks): PlanGroup[] {
   return (Object.keys(PREP_LABELS) as PrepStep['when'][]).map((when) => ({
     label: PREP_LABELS[when],
     rows: prep
       .filter((step) => step.when === when)
-      .map((step) => toRow(step, formatMinutes(step.minutes.planned), context)),
+      .map((step) => prepRow(step, context, marks[step.id]?.mark)),
   }));
 }
 
@@ -144,7 +161,7 @@ export function toPlanView(parts: PlanParts): PlanView {
     clashes: messages('clash'),
     warnings: [...messages('warning'), ...timeline.notices.map(({ message }) => message)],
     groups: [
-      ...prepGroups(timeline.prep, parts),
+      ...prepGroups(timeline.prep, parts, parts.marks),
       { label: 'On the day', rows: timeline.steps.map((step) => timedRow(step, parts)) },
     ].filter(({ rows }) => rows.length > 0),
   };

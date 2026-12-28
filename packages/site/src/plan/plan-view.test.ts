@@ -38,6 +38,18 @@ test('a step says what it needs, what it uses, and what to do when it ends', () 
   expect(simmer?.details.needs.join()).toContain('leeks');
 });
 
+test('only steps before the day can be marked here, and a mark shows on its row', () => {
+  const [early] = timeline.timeline.prep;
+  const id = early?.id ?? '';
+  const marked = view({ marks: { [id]: { mark: 'skipped', at: plan.date, by: 'one' } } });
+  const rows = marked.groups.flatMap((group) => group.rows);
+  expect(rows.filter((step) => step.marked)).toHaveLength(timeline.timeline.prep.length);
+  expect(rows.find(({ row }) => row.id === id)).toMatchObject({
+    row: { flag: { text: 'Skipped' } },
+    marked: { finished: true },
+  });
+});
+
 test('a time that is only an estimate looks like one', () => {
   const roast = rowsOf('On the day').find(({ row }) => row.id === 'example-roast/roast');
   expect(roast?.row.clock).toMatch(/^~/);

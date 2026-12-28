@@ -7,6 +7,8 @@ import {
   type Coming,
   type Household,
   type Kitchen,
+  type Mark,
+  type Marks,
   type Plan,
 } from '@cooking-assistant/core';
 import type { Page } from '@playwright/test';
@@ -21,7 +23,7 @@ import { answerDevice, REFUSED, TOKEN, type Answer, type Asked } from './invente
 
 export const PLAN = plan.id;
 
-interface HomeAsked extends Omit<Asked, 'body'> {
+interface StoreAsked extends Omit<Asked, 'body'> {
   method: string;
   body: Record<string, unknown> | null;
 }
@@ -34,6 +36,8 @@ export interface InventedStore {
   revision: number;
   /** The shopping lines already in the house. */
   have: Set<string>;
+  /** Early steps said to be done or skipped. */
+  marks: Marks;
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
   /** While set, every change is refused this way. */
@@ -52,13 +56,13 @@ const saved = (home: InventedStore) => ({
   coming: home.coming,
 });
 
-function savePlan(home: InventedStore, body: HomeAsked['body']): Answer {
+function savePlan(home: InventedStore, body: StoreAsked['body']): Answer {
   home.plan = { id: PLAN, ...(body?.['plan'] as Omit<Plan, 'id'>) };
   home.revision += 1;
   return { json: saved(home) };
 }
 
-function saveComing(home: InventedStore, body: HomeAsked['body']): Answer {
+function saveComing(home: InventedStore, body: StoreAsked['body']): Answer {
   const { household } = home;
   if (!household) return CONFLICT;
   const coming = body?.['coming'] as Coming;
@@ -67,19 +71,28 @@ function saveComing(home: InventedStore, body: HomeAsked['body']): Answer {
   return { json: { ...saved(home), undecided: counted.undecided } };
 }
 
-function saveHave(home: InventedStore, { path, body }: HomeAsked): Answer {
+function saveHave(home: InventedStore, { path, body }: StoreAsked): Answer {
   const line = decodeURIComponent(path.split('/').at(-1) ?? '');
   if (body?.['have'] === true) home.have.add(line);
   else home.have.delete(line);
   return { status: 204 };
 }
 
-function saveHousehold(home: InventedStore, body: HomeAsked['body']): Answer {
+function markStep(home: InventedStore, { path, body }: StoreAsked): Answer {
+  const step = decodeURIComponent(path.split('/').at(-1) ?? '');
+  const mark = body?.['mark'] as Mark | 'undo';
+  const others = Object.fromEntries(Object.entries(home.marks).filter(([id]) => id !== step));
+  const at = '2031-01-05T09:00:00+00:00';
+  home.marks = mark === 'undo' ? others : { ...others, [step]: { mark, at, by: 'one' } };
+  return { json: { v: 1, marks: home.marks } };
+}
+
+function saveHousehold(home: InventedStore, body: StoreAsked['body']): Answer {
   home.household = body?.['household'] as Household;
   return { json: { v: 1, revision: 1, household: home.household } };
 }
 
-function saveKitchen(home: InventedStore, body: HomeAsked['body']): Answer {
+function saveKitchen(home: InventedStore, body: StoreAsked['body']): Answer {
   home.kitchen = body?.['kitchen'] as Kitchen;
   return { json: { v: 1, revision: 1, kitchen: home.kitchen } };
 }
@@ -89,7 +102,7 @@ const shoppingOf = ({ have }: InventedStore) => ({
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
 });
 
-type Answerer = (home: InventedStore, asked: HomeAsked) => Answer;
+type Answerer = (home: InventedStore, asked: StoreAsked) => Answer;
 
 const ANSWERS: [string, RegExp, Answerer][] = [
   ['GET', /\/devices\/me$/, () => ({ json: { v: 1, person: 'one', people: ['one', 'shared'] } })],
@@ -99,7 +112,8 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],
   ['GET', /\/kitchen$/, ({ kitchen }) => ({ json: { v: 1, revision: 1, kitchen } })],
   ['PUT', /\/kitchen$/, (home, { body }) => saveKitchen(home, body)],
-  ['GET', /\/timeline$/, () => ({ json: timeline.responses.ok.body })],
+  ['GET', /\/timeline$/, ({ marks }) => ({ json: { ...timeline.responses.ok.body, marks } })],
+  ['POST', /\/plans\/[^/]+\/steps\//, markStep],
   ['GET', /\/shopping$/, (home) => ({ json: shoppingOf(home) })],
   ['PUT', /\/shopping\//, saveHave],
   ['PUT', /\/coming$/, (home, { body }) => saveComing(home, body)],
@@ -109,7 +123,7 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['POST', /\/cooks$/, () => ({ json: { v: 1, id: 'example-cook' } })],
 ];
 
-function answer(home: InventedStore, asked: HomeAsked): Answer {
+function answer(home: InventedStore, asked: StoreAsked): Answer {
   if (!asked.signedIn) return answerDevice(asked as Asked);
   if (asked.method !== 'GET') home.changes.push(`${asked.method} ${asked.path}`);
   if (home.refuseWith && asked.method !== 'GET') return home.refuseWith;
@@ -125,6 +139,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     coming: null,
     revision: 1,
     have: new Set(),
+    marks: {},
     changes: [],
     refuseWith: null,
   };
@@ -132,7 +147,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     const request = route.request();
     const { pathname: path } = new URL(request.url());
     const signedIn = request.headers()['authorization'] === `Bearer ${TOKEN}`;
-    const body = request.postDataJSON() as HomeAsked['body'];
+    const body = request.postDataJSON() as StoreAsked['body'];
     const asked = { method: request.method(), path: path.replace('/api/v1', ''), body, signedIn };
     if (!signedIn && !path.includes('/devices')) return route.fulfill(REFUSED);
     return route.fulfill(answer(home, asked));

@@ -57,6 +57,26 @@ test('the plan shows every step, what to check, and a step’s details', async (
   await expectSoundScreen(page);
 });
 
+test('an early step can be marked done and taken back, and a timed one is left to the cook', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const batter = page.getByRole('button', { name: /Make the batter/ });
+  await batter.click();
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(batter).toContainText('Done');
+  expect(Object.values(home.marks).map(({ mark }) => mark)).toEqual(['done']);
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Not done after all' }).click();
+  await expect(batter).toContainText('Not started');
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(batter).toContainText('Skipped');
+  await page.getByRole('button', { name: /Simmer the leeks/ }).click();
+  await expect(page.getByRole('button', { name: 'Mark as done' })).toHaveCount(0);
+});
+
 test('running late moves when the meal is eaten', async ({ page }) => {
   const home = await inventStore(page);
   await page.goto(`/plan/?id=${PLAN}`);
