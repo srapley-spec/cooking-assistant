@@ -6,7 +6,8 @@
   "workspaces": [
     "packages/core",
     "packages/site",
-    "packages/worker"
+    "packages/worker",
+    "packages/preview"
   ],
   "engines": {
     "node": ">=26"
@@ -22,7 +23,7 @@
     "format": "prettier --write .",
     "test:unit": "npm run build && vitest run",
     "test:browser": "npm run build && playwright test",
-    "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p tools && tsc -p .",
+    "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p packages/preview && tsc -p packages/preview/server && tsc -p tools && tsc -p .",
     "generate:types": "node tools/generate-types.ts"
   },
   "devDependencies": {
