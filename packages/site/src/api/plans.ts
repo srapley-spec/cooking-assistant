@@ -2,6 +2,8 @@
 import type {
   Coming,
   CountedSavedPlan,
+  Mark,
+  Marks,
   Plan,
   PlanShopping,
   PlanTimeline,
@@ -32,6 +34,10 @@ export const saveComing = (api: Asker, id: string, change: { revision: number; c
 
 export const getTimeline = (api: Asker, id: string): Promise<PlanTimeline> =>
   api.ask('GET', `${planPath(id)}/timeline`);
+
+/** Says an early step is done or skipped. Timed steps are marked in the cook. */
+export const markEarlyStep = (api: Asker, id: string, step: string, mark: Mark | 'undo') =>
+  api.ask<{ marks: Marks }>('POST', `${planPath(id)}/steps/${encodeURIComponent(step)}`, { mark });
 
 export const getShopping = (api: Asker, id: string): Promise<PlanShopping> =>
   api.ask('GET', `${planPath(id)}/shopping`);

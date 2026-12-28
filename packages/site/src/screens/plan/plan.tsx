@@ -4,6 +4,7 @@ import { Card } from '../../components/card.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MealSteps } from '../../components/meal-steps.tsx';
+import { MarkButtons } from '../../components/mark-buttons.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -48,6 +49,16 @@ function Notes({ view }: { view: PlanView }) {
   );
 }
 
+/** Only the steps before the day are marked here. The cook marks the rest. */
+const earlyMark = ({ row, marked }: PlanRow, page: PlanPage) =>
+  marked && (
+    <MarkButtons
+      finished={marked.finished}
+      disabled={page.saving}
+      onMark={(mark) => page.mark(row.id, mark)}
+    />
+  );
+
 function Actions({ ready, page }: PlanProps) {
   return (
     <>
@@ -70,14 +81,14 @@ function OneColumn({ ready, page }: PlanProps) {
       <Notes view={ready.view} />
       <Groups
         groups={ready.view.groups}
-        draw={({ row, details }) => (
+        draw={(step) => (
           <StepRow
-            key={row.id}
-            row={row}
-            open={open === row.id}
-            onPress={() => setOpen(open === row.id ? null : row.id)}
+            key={step.row.id}
+            row={step.row}
+            open={open === step.row.id}
+            onPress={() => setOpen(open === step.row.id ? null : step.row.id)}
           >
-            <StepDetails {...details} />
+            <StepDetails {...step.details}>{earlyMark(step, page)}</StepDetails>
           </StepRow>
         )}
       />
@@ -86,12 +97,13 @@ function OneColumn({ ready, page }: PlanProps) {
   );
 }
 
-function SelectedStep({ row, details }: PlanRow) {
+function SelectedStep({ step, page }: { step: PlanRow; page: PlanPage }) {
+  const { row, details } = step;
   return (
     <Card label="Selected step">
       <Caption>{row.clock}</Caption>
       <CardTitle>{row.text}</CardTitle>
-      <StepDetails {...details} />
+      <StepDetails {...details}>{earlyMark(step, page)}</StepDetails>
     </Card>
   );
 }
@@ -119,7 +131,7 @@ function TwoColumns({ ready, page }: PlanProps) {
       }
       detail={
         <>
-          {selected && <SelectedStep {...selected} />}
+          {selected && <SelectedStep step={selected} page={page} />}
           <Notes view={ready.view} />
           <Actions ready={ready} page={page} />
         </>

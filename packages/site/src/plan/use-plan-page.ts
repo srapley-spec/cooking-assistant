@@ -1,7 +1,7 @@
-import type { Household, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
+import type { Household, Mark, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
-import { getPlan, getTimeline, savePlan } from '../api/plans.ts';
+import { getPlan, getTimeline, markEarlyStep, savePlan } from '../api/plans.ts';
 import { useStartCook } from '../cook/use-start-cook.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { nameOf } from '../meal/name-of.ts';
@@ -36,6 +36,8 @@ export interface PlanPage {
   moved: number;
   move: (minutes: number) => void;
   start: () => void;
+  /** Says an early step is done or skipped, or takes that back. */
+  mark: (step: string, mark: Mark | 'undo') => void;
 }
 
 function toReady({ saved, timeline, catalogue, household }: Fetched): ReadyPlan {
@@ -65,7 +67,7 @@ export function usePlanPage(id: string): PlanPage {
     ]);
     return { saved, timeline, catalogue, household: people.value };
   }, [api, loadCatalogue, id]);
-  const { state, set, reload } = useLoaded(load);
+  const { state, set, change, reload } = useLoaded(load);
   const { saving, problem, run } = useSaving(reload);
   const [moved, setMoved] = useState(0);
 
@@ -79,6 +81,12 @@ export function usePlanPage(id: string): PlanPage {
     });
   };
 
+  const mark: PlanPage['mark'] = (step, as) =>
+    void run(async () => {
+      const { marks } = await markEarlyStep(api, id, step, as);
+      change((was) => ({ ...was, timeline: { ...was.timeline, marks } }));
+    });
+
   const startCook = useStartCook(run);
   const start = (): void => {
     if (state.kind === 'ready') startCook(state.value.saved.plan);
@@ -89,5 +97,5 @@ export function usePlanPage(id: string): PlanPage {
       state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value) } : state,
     [state],
   );
-  return { state: ready, saving, problem, moved, move, start };
+  return { state: ready, saving, problem, moved, move, start, mark };
 }
