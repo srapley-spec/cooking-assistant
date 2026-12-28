@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { inventWorker, signIn } from './invented-cook.ts';
-import { inventCurves, inventMeal } from './invented-meal.ts';
+import { inventCurves, inventLargeMeal, inventMeal } from './invented-meal.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const PARSNIPS = 'Put the example parsnips in the oven';
 const COOK_TARGET = 64;
+/** Longer than this between a tap and its effect feels slow. Generous, for a busy test machine. */
+const QUICK_MS = 500;
 
 test.use({ timezoneId: 'Europe/London' });
 
@@ -137,4 +139,27 @@ test('with nothing cooking, an invented meal can be started to try it', async ({
   await expect(page.getByText('Nothing is cooking.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start it somewhere else' })).toBeVisible();
   await expectSoundScreen(page);
+});
+
+test('it stays quick with 40 steps, 4 probes and 3 hours of readings', async ({ page }) => {
+  const worker = await open(page);
+  const { cook, curves } = inventLargeMeal();
+  worker.cook = cook;
+  worker.curves = curves;
+  await page.reload();
+  await expect(plot(page)).toHaveAccessibleName(/probe 1.*probe 4/);
+  const waited = await page.evaluate(async () => {
+    const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+    const button = [...document.querySelectorAll('button')].find((one) =>
+      one.textContent?.includes('Large example step 20'),
+    );
+    const opens = button ?? document.querySelector<HTMLButtonElement>('.timer button');
+    const before = performance.now();
+    opens?.click();
+    await nextFrame();
+    await nextFrame();
+    return performance.now() - before;
+  });
+  await expect(page.getByRole('button', { name: 'Mark as done' })).toBeVisible();
+  expect(waited).toBeLessThan(QUICK_MS);
 });
