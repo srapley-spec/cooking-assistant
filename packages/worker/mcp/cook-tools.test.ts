@@ -120,7 +120,7 @@ async function startWithTwoProbes() {
   if (!probe) throw new Error('The example has no probe');
   const probes = [probe, { ...probe, number: 2, label: 'Middle' }];
   const steps = seed.steps.map((one) => (one.probes ? { ...one, start: now, probes } : one));
-  await addActiveCook(env, seed.id, 'away');
+  await addActiveCook(env, seed);
   await cookObject(env, seed.id).start({ ...seed, steps });
   return (method: string, path: string, body?: object) =>
     call(method, `/cooks/${seed.id}${path}`, { token: client.token, body });

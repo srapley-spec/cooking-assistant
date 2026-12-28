@@ -114,7 +114,7 @@ test('a hold under way lasts longer after a move, and as long as before once und
 test('a time someone set stands, whether the move came before it or after', () => {
   const set = (from: LiveRecord) =>
     changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW);
-  expect(ends(move(set(held), 10))).toEqual([at(7), at(19)]);
+  expect(ends(move(set(held), 10)).toSorted()).toEqual([at(7), at(19)]);
   expect(ends(undo(move(set(held), 10))).toSorted()).toEqual([at(7), at(9)]);
   expect(ends(undo(set(move(held, 10)))).toSorted()).toEqual([at(7), at(9)]);
 });
