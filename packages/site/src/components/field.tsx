@@ -10,7 +10,19 @@ interface FieldProps {
   autocomplete?: string;
   /** Brings up a search key on the keyboard and a way to clear the box. */
   search?: boolean;
+  /** A box for a day or a clock time, picked the way the device does it. */
+  pick?: 'date' | 'time';
 }
+
+type BoxType = 'text' | 'search' | 'date' | 'time';
+
+/** The types of input take different attributes, so each is named to the checker by itself. */
+const BOXES = {
+  text: { type: 'text' },
+  search: { type: 'search' },
+  date: { type: 'date' },
+  time: { type: 'time' },
+} as const satisfies Record<BoxType, { type: BoxType }>;
 
 export function Field({
   label,
@@ -20,12 +32,13 @@ export function Field({
   placeholder,
   autocomplete,
   search,
+  pick,
 }: FieldProps) {
   return (
     <label class="field">
       <span class={hideLabel ? 'visually-hidden' : 'caption'}>{label}</span>
       <input
-        {...(search ? { type: 'search' as const } : { type: 'text' as const })}
+        {...BOXES[pick ?? (search ? 'search' : 'text')]}
         class="field__input"
         value={value}
         placeholder={placeholder}

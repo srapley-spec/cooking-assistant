@@ -1,5 +1,13 @@
 /** What has been chosen for one meal, while it is being chosen. It becomes a plan when saved. */
-import type { Choice, Choices, Menu, Plan, RecipeMap } from '@cooking-assistant/core';
+import type {
+  Choice,
+  Choices,
+  Coming,
+  Menu,
+  Plan,
+  RecipeMap,
+  SavedPlan,
+} from '@cooking-assistant/core';
 import meal from '../config/meal.json';
 import { addDeviceMinutes, dateOf, timeOf, zonedTime } from '../format/time.ts';
 
@@ -8,6 +16,8 @@ export interface MealDraft {
   /** The calendar day, `2031-01-05`. */
   date: string;
   headCount: number;
+  /** The people and groups named, or null when only a number was given. */
+  coming: Coming | null;
   /** When each course is eaten, by its id, as `18:30`. */
   serveAt: Readonly<Record<string, string>>;
   /** Dishes not being made this time. */
@@ -24,6 +34,7 @@ export function newDraft(menu: Menu, now: number): MealDraft {
     kitchen: 'home',
     date,
     headCount: meal.people,
+    coming: null,
     serveAt: Object.fromEntries(
       menu.courses.map(({ id }, index) => [
         id,
@@ -36,13 +47,14 @@ export function newDraft(menu: Menu, now: number): MealDraft {
 }
 
 /** Opens a saved plan again. A course left out of it entirely keeps its usual time. */
-export function draftOf(plan: Plan, menu: Menu, now: number): MealDraft {
+export function draftOf({ plan, coming }: SavedPlan, menu: Menu, now: number): MealDraft {
   const cooked = plan.courses.flatMap(({ dishes }) => dishes);
   const times = plan.courses.map(({ id, serveAt }) => [id, timeOf(serveAt)] as const);
   return {
     kitchen: plan.kitchen,
     date: plan.date,
     headCount: plan.headCount,
+    coming,
     serveAt: { ...newDraft(menu, now).serveAt, ...Object.fromEntries(times) },
     leftOut: menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !cooked.includes(id)),
     choices: plan.choices ?? {},
@@ -92,6 +104,41 @@ export interface RecipeChoice {
   recipe: string;
   recipeName: string;
   choice: Choice;
+}
+
+/** What everyone is having, when they all have the same. The first option until one is picked. */
+export function chosenOption({ choices }: MealDraft, { recipe, choice }: RecipeChoice): string {
+  const made = choices[recipe]?.[choice.id];
+  return typeof made === 'string' ? made : (choice.options[0]?.id ?? '');
+}
+
+export interface OptionCount {
+  id: string;
+  label: string;
+  people: number;
+  /** As many as could have it without taking from another option that was counted. */
+  most: number;
+}
+
+/** Each option of a split choice with how many are having it. The first has whoever is left. */
+export function optionCounts(draft: MealDraft, { recipe, choice }: RecipeChoice): OptionCount[] {
+  const counts = countsFor(draft, recipe, choice);
+  const spare = counts[choice.options[0]?.id ?? ''] ?? 0;
+  return choice.options.map(({ id, label }) => {
+    const people = counts[id] ?? 0;
+    return { id, label, people, most: people + spare };
+  });
+}
+
+/** So many people have this option, taken from or given back to the first. */
+export function withCount(
+  draft: MealDraft,
+  { recipe, choice }: RecipeChoice,
+  option: string,
+  wanted: number,
+): MealDraft {
+  const counts = countsFor(draft, recipe, choice);
+  return withChoice(draft, recipe, choice.id, { ...counts, [option]: wanted });
 }
 
 /** Every choice in the dishes being made and their parts, each recipe once. */

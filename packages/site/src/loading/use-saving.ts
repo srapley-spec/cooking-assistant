@@ -7,7 +7,7 @@ export interface Saving {
   saving: boolean;
   problem: string | null;
   /** Answers whether the work was done. Ignored while another save is on its way. */
-  run: (work: () => Promise<void>) => Promise<boolean>;
+  run: (work: () => Promise<void>, words?: ProblemWords) => Promise<boolean>;
 }
 
 /**
@@ -20,7 +20,7 @@ export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving
   const [problem, setProblem] = useState<string | null>(null);
 
   const run = useCallback(
-    async (work: () => Promise<void>) => {
+    async (work: () => Promise<void>, words?: ProblemWords) => {
       if (busy.current) return false;
       busy.current = true;
       setSaving(true);

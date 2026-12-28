@@ -20,6 +20,8 @@ export function problemText(error: unknown, words: ProblemWords = {}): string {
   if (!(error instanceof ApiFailure)) return OTHER_PROBLEM;
   const particular = words[error.code];
   if (particular !== undefined) return particular;
-  if (error.code === 'invalid') return error.message;
+  if (error.code === 'invalid') {
+    return [error.message, ...error.details.map(({ message }) => message)].join('. ');
+  }
   return PROBLEMS[error.code] ?? OTHER_PROBLEM;
 }

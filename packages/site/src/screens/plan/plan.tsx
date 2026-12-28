@@ -1,0 +1,151 @@
+import { useState } from 'preact/hooks';
+import { Button, LinkButton } from '../../components/button.tsx';
+import { Card } from '../../components/card.tsx';
+import { ListAndDetail } from '../../components/layout.tsx';
+import { LoadedView } from '../../components/loaded-view.tsx';
+import { MealSteps } from '../../components/meal-steps.tsx';
+import { Messages } from '../../components/messages.tsx';
+import { Notice } from '../../components/notice.tsx';
+import { Page } from '../../components/page.tsx';
+import { RunningLate } from '../../components/running-late.tsx';
+import { StepDetails } from '../../components/step-details.tsx';
+import { StepRow, StepRows } from '../../components/step-row.tsx';
+import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
+import { useDetailFits } from '../../components/use-detail-fits.ts';
+import type { PlanGroup, PlanRow, PlanView } from '../../plan/plan-view.ts';
+import type { PlanPage, ReadyPlan } from '../../plan/use-plan-page.ts';
+import { ROUTES, withQuery } from '../../routes.ts';
+import './plan.css';
+
+interface PlanProps {
+  ready: ReadyPlan;
+  page: PlanPage;
+}
+
+type DrawRow = (row: PlanRow) => preact.JSX.Element;
+
+function Groups({ groups, draw }: { groups: PlanGroup[]; draw: DrawRow }) {
+  return (
+    <>
+      {groups.map(({ label, rows }) => (
+        <section key={label} class="plan__group">
+          <SectionTitle>{label}</SectionTitle>
+          <StepRows label={label}>{rows.map(draw)}</StepRows>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Notes({ view }: { view: PlanView }) {
+  return (
+    <>
+      <Messages title="Check before serving" tone="safety" lines={view.needs} />
+      <Messages title="This plan does not work yet" tone="planned" lines={view.clashes} />
+      <Messages title="Worth knowing" tone="plain" lines={view.warnings} />
+      {view.changed && <Messages title="Adjusted" tone="planned" lines={[view.changed]} />}
+    </>
+  );
+}
+
+function Actions({ ready, page }: PlanProps) {
+  return (
+    <>
+      <RunningLate shifted={page.moved} disabled={page.saving} onShift={page.move} />
+      <LinkButton kind="primary" href={withQuery(ROUTES.shop, { id: ready.id })}>
+        Next: the shopping list
+      </LinkButton>
+      <Button disabled={page.saving} onPress={page.start}>
+        Skip shopping: start the cook
+      </Button>
+    </>
+  );
+}
+
+/** A phone: each step opens where it is. */
+function OneColumn({ ready, page }: PlanProps) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <Notes view={ready.view} />
+      <Groups
+        groups={ready.view.groups}
+        draw={({ row, details }) => (
+          <StepRow
+            key={row.id}
+            row={row}
+            open={open === row.id}
+            onPress={() => setOpen(open === row.id ? null : row.id)}
+          >
+            <StepDetails {...details} />
+          </StepRow>
+        )}
+      />
+      <Actions ready={ready} page={page} />
+    </>
+  );
+}
+
+function SelectedStep({ row, details }: PlanRow) {
+  return (
+    <Card label="Selected step">
+      <Caption>{row.clock}</Caption>
+      <CardTitle>{row.text}</CardTitle>
+      <StepDetails {...details} />
+    </Card>
+  );
+}
+
+/** An iPad: the whole meal on the left, the selected step beside it. */
+function TwoColumns({ ready, page }: PlanProps) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const rows = ready.view.groups.flatMap((group) => group.rows);
+  const selected = rows.find(({ row }) => row.id === picked) ?? rows[0];
+  return (
+    <ListAndDetail
+      even
+      list={
+        <Groups
+          groups={ready.view.groups}
+          draw={({ row }) => (
+            <StepRow
+              key={row.id}
+              row={row}
+              selected={row.id === selected?.row.id}
+              onPress={() => setPicked(row.id)}
+            />
+          )}
+        />
+      }
+      detail={
+        <>
+          {selected && <SelectedStep {...selected} />}
+          <Notes view={ready.view} />
+          <Actions ready={ready} page={page} />
+        </>
+      }
+    />
+  );
+}
+
+function Ready({ ready, page }: PlanProps) {
+  const Layout = useDetailFits() ? TwoColumns : OneColumn;
+  return (
+    <Page title={ready.view.title} label={ready.view.label} wide>
+      <MealSteps steps={ready.steps} />
+      <Notice>{page.problem}</Notice>
+      {ready.view.courses && <Caption>{ready.view.courses}</Caption>}
+      <Layout ready={ready} page={page} />
+    </Page>
+  );
+}
+
+/** The whole meal as one timeline, worked back from when it is eaten. */
+export function PlanScreen({ page }: { page: PlanPage }) {
+  if (page.state.kind === 'ready') return <Ready ready={page.state.value} page={page} />;
+  return (
+    <Page title="The plan">
+      <LoadedView state={page.state}>{() => null}</LoadedView>
+    </Page>
+  );
+}

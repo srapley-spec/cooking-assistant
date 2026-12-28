@@ -11,6 +11,10 @@
   align-items: start;
 }
 
+.list-detail--both.list-detail--even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .list-detail__list,
 .list-detail__detail {
   display: flex;

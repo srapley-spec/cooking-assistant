@@ -1,0 +1,17 @@
+.said-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.said-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.said-list__item + .said-list__item {
+  border-top: var(--hairline) solid var(--color-line);
+}
