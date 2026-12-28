@@ -1,0 +1,11 @@
+{
+  "name": "notification.opened",
+  "event": {
+    "v": 1,
+    "event": "notification.opened",
+    "data": {
+      "alertId": "a-12",
+      "cook": "example-2027-01-03"
+    }
+  }
+}

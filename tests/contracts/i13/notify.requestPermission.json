@@ -1,0 +1,26 @@
+{
+  "name": "notify.requestPermission",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "notify.requestPermission",
+    "params": {}
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "state": "allowed"
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    }
+  }
+}

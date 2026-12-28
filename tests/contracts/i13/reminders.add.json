@@ -1,0 +1,45 @@
+{
+  "name": "reminders.add",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "reminders.add",
+    "params": {
+      "list": "Example list",
+      "items": ["500 ml stock", "2.5 kg bird"]
+    }
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "added": 2
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "denied": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "denied",
+        "message": "Reminders is turned off for this app."
+      }
+    },
+    "failed": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "failed",
+        "message": "The list could not be saved."
+      }
+    }
+  }
+}
