@@ -1,43 +1,7 @@
 import { lookup } from '../lookup.ts';
+import { withValueAt } from '../paths.ts';
 import type { Problem } from '../problem.ts';
 import type { Adaptation, Probe, Recipe, RecipeMap, Step } from '../types.ts';
-
-type Json = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Json =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Items are found by their id, or for a part by its recipe; otherwise by position from 0. */
-const nameOf = (item: unknown) => (isObject(item) ? (item['id'] ?? item['recipe']) : undefined);
-
-function positionOf(list: unknown[], key: string): number {
-  const named = list.findIndex((item) => nameOf(item) === key);
-  if (named >= 0) return named;
-  return /^\d+$/.test(key) && Number(key) < list.length ? Number(key) : -1;
-}
-
-/** In each of these, `undefined` means the path leads nowhere. The value it starts from is never changed. */
-function replaceInList(list: unknown[], [key = '', ...rest]: string[], value: unknown) {
-  const at = positionOf(list, key);
-  if (at < 0) return rest.length === 0 && nameOf(value) === key ? [...list, value] : undefined;
-  if (rest.length === 0) return value === null ? list.toSpliced(at, 1) : list.with(at, value);
-  const inner = replaceIn(list[at], rest, value);
-  return inner === undefined ? undefined : list.with(at, inner);
-}
-
-function replaceInObject(target: Json, [key = '', ...rest]: string[], value: unknown) {
-  if (rest.length > 0) {
-    const inner = replaceIn(lookup(target, key), rest, value);
-    return inner === undefined ? undefined : { ...target, [key]: inner };
-  }
-  if (value !== null) return { ...target, [key]: value };
-  return Object.fromEntries(Object.entries(target).filter(([name]) => name !== key));
-}
-
-function replaceIn(target: unknown, keys: string[], value: unknown): unknown {
-  if (Array.isArray(target)) return replaceInList(target, keys, value);
-  return isObject(target) ? replaceInObject(target, keys, value) : undefined;
-}
 
 const FIXED_FIELDS = new Set(['id', 'v', 'source']);
 
@@ -69,7 +33,7 @@ export const adaptedSafely = (before: Recipe, after: Recipe): Problem[] =>
     .filter(({ probes = [] }) => probes.some(isGuarded))
     .filter((was) => !after.steps.some((now) => now.id === was.id && isAsSafe(was, now)))
     .map(({ id }) => ({
-      path: `recipes/${after.id}/steps/${id}`,
+      path: `steps/${id}`,
       message: 'an adaptation cannot remove or lower a safe minimum',
     }));
 
@@ -87,12 +51,12 @@ export function adaptRecipes(recipes: RecipeMap, adaptations: readonly Adaptatio
     const before = lookup(adapted, id);
     const keys = path.split('/');
     const after =
-      before && !FIXED_FIELDS.has(keys[0] ?? '') ? replaceIn(before, keys, value) : undefined;
+      before && !FIXED_FIELDS.has(keys[0] ?? '') ? withValueAt(before, path, value) : undefined;
     if (!before || after === undefined) {
       errors.push({ path: where, message: `"${path}" in "${id}" cannot be changed` });
       return;
     }
-    adapted = { ...adapted, [id]: after as Recipe };
+    adapted = { ...adapted, [id]: after };
   });
   return { recipes: adapted, errors };
 }

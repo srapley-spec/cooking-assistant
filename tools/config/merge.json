@@ -1,5 +1,6 @@
 {
   "base": "main",
+  "method": "merge",
   "branchPrefixes": ["claude/", "codex/"],
   "neverMerges": [
     ".github/**",
