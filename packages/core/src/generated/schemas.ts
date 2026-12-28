@@ -3,8 +3,10 @@
 export interface Schemas {
   alerts?: AlertTimings;
   categories?: Categories;
+  coming?: Coming;
   cook?: CookRecord;
   "food-safety"?: FoodSafety;
+  household?: Household;
   kitchen?: Kitchen;
   menu?: Menu;
   plan?: Plan;
@@ -49,6 +51,21 @@ export interface Categories {
      */
     to?: string;
   }[];
+}
+/**
+ * Who is coming to one meal. Private, and kept beside the plan rather than in it, because a plan holds head counts only.
+ */
+export interface Coming {
+  /**
+   * People and groups. Someone who is listed and also in a listed group is counted once.
+   *
+   * Items: Lower-case words joined by hyphens.
+   */
+  ids: string[];
+  /**
+   * How many more are coming who are in neither list.
+   */
+  others: number;
 }
 /**
  * What happened at one cook. Public once a person has seen it (D59), so it carries head counts, never names or the reasons for a change.
@@ -243,6 +260,121 @@ export interface FoodSafety {
      */
     source: string;
   };
+}
+/**
+ * The people who eat together, how they like things, and what they cannot have. Private: held by the Worker, never committed (D40). Every example in this repository is invented.
+ */
+export interface Household {
+  v: 1;
+  people: {
+    /**
+     * Lower-case words joined by hyphens.
+     */
+    id: string;
+    name: string;
+  }[];
+  groups: {
+    /**
+     * Never the same as a person's id.
+     */
+    id: string;
+    name: string;
+    /**
+     * The ids of the people in it who are listed.
+     *
+     * Items: Lower-case words joined by hyphens.
+     */
+    members: string[];
+    /**
+     * How many more are in it who are not listed by name. Default 0.
+     */
+    others?: number;
+  }[];
+  preferences: ((
+    | {
+        /**
+         * The kind of choice it is about, as recipes name it, for example vegetable-doneness.
+         */
+        kind: string;
+      }
+    | {
+        /**
+         * One recipe, instead of a kind. It counts before a kind does.
+         */
+        recipe: string;
+      }
+  ) & {
+    /**
+     * Lower-case words joined by hyphens.
+     */
+    id: string;
+    /**
+     * A person or a group.
+     */
+    who: string;
+    /**
+     * The kind of choice it is about, as recipes name it, for example vegetable-doneness.
+     */
+    kind?: string;
+    /**
+     * One recipe, instead of a kind. It counts before a kind does.
+     */
+    recipe?: string;
+    /**
+     * The option they like.
+     */
+    option: string;
+    /**
+     * Where this came from, in a few words.
+     */
+    from?: string;
+  })[];
+  /**
+   * Items: A hard rule: flagged on every plan, and no proposal can trade it away.
+   */
+  needs: ((
+    | {
+        /**
+         * What they cannot have, in the words recipes use under contains.
+         *
+         * @minItems 1
+         */
+        avoid: string[];
+      }
+    | {
+        /**
+         * What a recipe has to be, in the words recipes use under diet.
+         *
+         * @minItems 1
+         */
+        diet: string[];
+      }
+  ) & {
+    /**
+     * Lower-case words joined by hyphens.
+     */
+    id: string;
+    /**
+     * A person or a group.
+     */
+    who: string;
+    /**
+     * How it is written on a screen.
+     */
+    label: string;
+    /**
+     * What they cannot have, in the words recipes use under contains.
+     *
+     * @minItems 1
+     */
+    avoid?: string[];
+    /**
+     * What a recipe has to be, in the words recipes use under diet.
+     *
+     * @minItems 1
+     */
+    diet?: string[];
+  })[];
 }
 /**
  * What a kitchen has. The home one is private: held by the Worker, never committed (D26). The generic one, for cooking away, is packages/core/src/data/generic-kitchen.json.

@@ -1,0 +1,175 @@
+{
+  "name": "plans-shopping",
+  "request": {
+    "method": "GET",
+    "path": "/plans/:id/shopping",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "lines": [
+          {
+            "id": "leeks-count",
+            "text": "4.5 leeks",
+            "item": "leeks",
+            "quantity": 4.5,
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-soup"],
+            "dishIds": ["example-soup"],
+            "have": false
+          },
+          {
+            "id": "stock-ml",
+            "text": "1700 ml stock",
+            "item": "stock",
+            "quantity": 1700,
+            "unit": "ml",
+            "amounts": [],
+            "pack": "500ml carton",
+            "optional": false,
+            "recipeIds": ["example-soup", "example-roast"],
+            "dishIds": ["example-soup", "example-roast"],
+            "have": false
+          },
+          {
+            "id": "butter-g",
+            "text": "100 g butter",
+            "item": "butter",
+            "quantity": 100,
+            "unit": "g",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-butter"],
+            "dishIds": ["example-roast"],
+            "have": false
+          },
+          {
+            "id": "chopped-herbs-tbsp",
+            "text": "2 tbsp chopped herbs",
+            "item": "chopped herbs",
+            "quantity": 2,
+            "unit": "tbsp",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-butter"],
+            "dishIds": ["example-roast"],
+            "have": false
+          },
+          {
+            "id": "bird-kg",
+            "text": "2.5 kg bird",
+            "item": "bird",
+            "quantity": 2.5,
+            "unit": "kg",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-roast"],
+            "dishIds": ["example-roast"],
+            "have": false
+          },
+          {
+            "id": "salt-some",
+            "text": "salt, to taste",
+            "item": "salt",
+            "amounts": ["to taste"],
+            "optional": false,
+            "recipeIds": ["example-roast"],
+            "dishIds": ["example-roast"],
+            "have": false
+          },
+          {
+            "id": "carrots-g",
+            "text": "600 g carrots",
+            "item": "carrots",
+            "quantity": 600,
+            "unit": "g",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-steamed-carrots"],
+            "dishIds": ["example-steamed-veg"],
+            "have": false
+          },
+          {
+            "id": "flour-g",
+            "text": "400 g flour",
+            "item": "flour",
+            "quantity": 400,
+            "unit": "g",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-batch-puddings"],
+            "dishIds": ["example-batch-puddings"],
+            "have": false
+          },
+          {
+            "id": "eggs-count",
+            "text": "12 eggs",
+            "item": "eggs",
+            "quantity": 12,
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-batch-puddings"],
+            "dishIds": ["example-batch-puddings"],
+            "have": false
+          },
+          {
+            "id": "milk-ml",
+            "text": "600 ml milk",
+            "item": "milk",
+            "quantity": 600,
+            "unit": "ml",
+            "amounts": [],
+            "optional": false,
+            "recipeIds": ["example-batch-puddings"],
+            "dishIds": ["example-batch-puddings"],
+            "have": false
+          },
+          {
+            "id": "dripping-some",
+            "text": "dripping, about 1 tsp per well",
+            "item": "dripping",
+            "amounts": ["about 1 tsp per well"],
+            "optional": false,
+            "recipeIds": ["example-batch-puddings"],
+            "dishIds": ["example-batch-puddings"],
+            "have": false
+          }
+        ]
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The recipe store is not set up yet."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

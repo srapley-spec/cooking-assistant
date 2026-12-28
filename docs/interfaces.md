@@ -46,6 +46,9 @@ Rules for every contract here (development rule 11.6):
 | `scheduleDrift(forecast, step)` | a forecast and the timeline step it is for | minutes behind, or negative when ahead |
 | `endStepAt(steps, kitchen, { stepId, at, marks })` | steps, and when one of them really ended or is forecast to end | new steps, re-timed around it. A marked step never moves. Holds give up spare time first, and nothing is moved to hide a problem: call `findClashes` on the result |
 | `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
+| `countComing(plan, { recipes, household, coming })` | plan, map, and the private lists | `{ plan, undecided[] }`: the plan with `headCount` and every split choice counted from who is coming. `undecided` is `{ recipeId, choiceId, headCount, reason }`, for people counted under the first option because they have no preference or theirs disagree. Someone's own preference counts before their group's, and one about a recipe before one about a kind. `countMissing` takes the same and fills only what the plan leaves open |
+| `brokenNeeds({ plan, recipes, household, coming? })` | the same | `[{ needId, who, recipeId, kind, term, message }]`, for every recipe of the meal as adapted, parts included. `kind` is `contains`, `mentions` (an ingredient names it), `unsuitable` (a diet the recipe does not list) or `not-recorded` (the recipe does not say, so it cannot be called safe). Without `coming`, everyone's needs count. `message` names the person: never send it to a model or put it in a public record |
+| `validateHousehold`, `validateComing`, `comingProblems(coming, household)` | any | what is wrong with the private lists, as above |
 | `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
 | `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
 | `holdSafety(readings, rule)` | readings, and `hotHolding` from `config/food-safety.json` | `{ state, since?, message? }`, with `state` `hot`, `dropped` or `never-hot`, or `null` with no readings |
@@ -119,7 +122,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /cooks` | `{ plan, mode }` | `{ id }` |
+| `POST /cooks` | `{ plan, mode }` | `{ id }`. `plan` is a stored plan's id, or the name of an invented example. `mode` may differ from the kitchen the plan was made for; `away` uses the generic one |
 | `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by?, at? }` | state. `at` is for a mark made without signal and sent later; it is refused if it is in the future or before the cook. Marking a step again keeps the first time |
 | `GET /cooks/:id/curves` | | `{ curves: [{ number, label, target, readings: [{ at, value }] }] }`, about one point a minute |
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
@@ -134,10 +137,18 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /drafts/:id/reject` | | 204 |
 | `GET /proposals` | | `[{ id, target, before, after, reason, from }]` |
 | `POST /proposals/:id/accept` or `/reject` | | 204 |
-| `GET`, `PUT /private/kitchen` | kitchen list | |
-| `GET`, `PUT /private/people` | people, groups, preferences, needs | |
-| `POST /plans`, `GET /plans`, `GET`, `PUT`, `DELETE /plans/:id` | a plan | Stored privately by the Worker, never committed (D47). `422 invalid` with errors |
-| `GET /plans/:id/timeline` | | the timeline and clashes, from the core library |
+| `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
+| `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
+| `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
+| `GET /plans` | | `{ plans: [{ revision, plan, coming }] }`, soonest first |
+| `POST /plans` | `{ plan }`, with no id | 201 `{ revision, plan, coming }`. The Worker gives the id |
+| `GET /plans/:id` | | `{ revision, plan, coming }`; `coming` is `null` when only a head count was given |
+| `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
+| `DELETE /plans/:id` | | 204 |
+| `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
+| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen }`. `kitchen` says which list was used, `home` or `generic` |
+| `GET /plans/:id/shopping` | | `{ lines }`, each a line of `shoppingList` with `have` |
+| `PUT /plans/:id/shopping/:lineId` | `{ have }` | 204. One line at a time, so two people ticking at once both count |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 after validation and commit. An edit by hand is a person's own change and needs no proposal |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
@@ -155,6 +166,15 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
 `job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+### Private documents
+
+Plans, who is coming, the household and the kitchen list are held by the Worker's database and never committed (D40, D47). The response types are in `packages/core/src/api/private.ts`.
+
+- **Revisions.** Each has a `revision` that goes up by one with each save. A save names the revision it started from; if someone saved first, the answer is `409 conflict` and nothing is overwritten.
+- **Every save is checked.** What is wrong comes back in `error.details`, as `[{ path, message }]`. A plan is worked through with its recipes first, so one that names a missing recipe, or lowers a safe temperature, is never stored. Without the recipes the answer is `503 unavailable`.
+- **A plan never holds a name.** Who is coming is kept beside it, by id.
+- **A recipe can change after a plan is saved.** If the plan then no longer works, its timeline and shopping list answer `422` with the reason; the plan itself can still be read and changed.
 
 ## 3. I3: MCP server for the voice assistant
 
