@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "recipe": "$first",
+      "path": "summary",
+      "value": "An example change, for this meal only.",
+      "reason": "This is a fixed example. No assistant is connected yet."
+    }
+  ]
+}
