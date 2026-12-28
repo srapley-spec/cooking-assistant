@@ -39,7 +39,6 @@ The kitchen equipment list, people's preferences and needs, and the Kitchen and 
 ## Known gaps in these documents
 
 - An independent review on 28 Dec 2026 found four blockers. All four have been addressed in the documents (privacy, pipeline and toolchain, sign-in, recipe format and timeline), but the fixes have not themselves been reviewed, and the sign-in design needs independent review before it is built. The test plan is larger than a two-person app warrants; treat its required core as the gate.
-- Only the recipe has a schema. Menu, plan, cook and configuration schemas are described in `spec.md` section 6 but not written.
 - Interfaces and the test plan were written by Claude from the design and have not been reviewed by Sam or by an independent reviewer.
 - No screen has been signed off as a baseline (development rule 17). The prototype has been reviewed and commented on.
 - Seven iPad layouts and the portrait iPad are not drawn.
