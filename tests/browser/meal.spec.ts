@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './invented-cook.ts';
+import { inventHome, PLAN } from './invented-home.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const MENU = '/menu/?id=example-lunch';
+const isPad = () => test.info().project.name.endsWith('ipad');
+
+test.use({ timezoneId: 'Europe/London' });
+test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows only the cook.');
+
+test('a menu can be read without signing in, and planning asks for it without losing a thing', async ({
+  page,
+}) => {
+  const home = await inventHome(page);
+  await page.goto(MENU);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example lunch');
+  await page.getByRole('switch', { name: 'Example soup' }).click();
+  await expect(page.getByText('3 of 4 dishes chosen')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Skip adjusting: build the plan' }).click();
+  await signIn(page);
+  await expect(page.getByText('3 of 4 dishes chosen')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip adjusting: build the plan' }).click();
+  await expect(page).toHaveURL(`/plan/?id=${PLAN}`);
+  expect(home.plan.courses.map(({ id }) => id)).toEqual(['main']);
+});
+
+test('naming who is coming counts how everyone likes things', async ({ page }) => {
+  const home = await inventHome(page);
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await page.getByRole('button', { name: 'Next: adjust this meal' }).click();
+  await signIn(page);
+  await page.getByRole('button', { name: 'Robin' }).click();
+  await page.getByRole('button', { name: 'Hill walkers' }).click();
+  await page.getByRole('button', { name: 'One more person' }).click();
+  await expect(page.getByText('6 people eating.')).toBeVisible();
+  await expect(page.getByText(/how cooked: Crunchy \d, Soft \d/)).toBeVisible();
+  await expect(page.getByText(/has no preference recorded/)).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Next: adjust this meal' }).click();
+  await expect(page).toHaveURL(`/adjust/?plan=${PLAN}`);
+  expect(home.changes.slice(-2)).toEqual([`PUT /plans/${PLAN}`, `PUT /plans/${PLAN}/coming`]);
+  expect(home.plan.headCount).toBe(6);
+});
+
+test('the plan shows every step, what to check, and a step’s details', async ({ page }) => {
+  await inventHome(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
+  await expect(page.getByText('Check before serving')).toBeVisible();
+  await expect(page.getByText(/^Robin, no celery: check Example soup/)).toBeVisible();
+  await page.getByRole('button', { name: /Simmer the leeks/ }).click();
+  await expect(page.getByText('Take the soup off the hob.')).toBeVisible();
+  if (isPad()) await expect(page.getByRole('region', { name: 'Selected step' })).toBeVisible();
+  await expectSoundScreen(page);
+});
+
+test('running late moves when the meal is eaten', async ({ page }) => {
+  const home = await inventHome(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('button', { name: /15 minutes later/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:45');
+  expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
+});
+
+test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
+  const home = await inventHome(page);
+  await page.goto(`/shop/?id=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('checkbox', { name: '4.5 leeks' }).uncheck();
+  await expect(page.getByText('Add 10 of 11 to Reminders')).toBeVisible();
+  await expect.poll(() => [...home.have]).toEqual(['leeks-count']);
+  await page.getByRole('button', { name: 'Add 10 of 11 to Reminders' }).click();
+  await expect(page.getByLabel('The list, to copy')).toHaveValue(/^1700 ml stock\n/);
+  await expectSoundScreen(page);
+});
+
+test('a tick that was not saved goes back, and says so', async ({ page }) => {
+  const home = await inventHome(page);
+  await page.goto(`/shop/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
+  home.refuseWith = { status: 503, json: null };
+  await page.getByRole('checkbox', { name: '4.5 leeks' }).click();
+  await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
+});

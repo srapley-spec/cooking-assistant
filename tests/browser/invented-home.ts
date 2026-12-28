@@ -1,0 +1,141 @@
+/**
+ * A household with a plan, its shopping, its people and its kitchen, and a Worker that keeps them.
+ * It starts from the contract examples the real Worker is held to, and remembers what is saved.
+ */
+import {
+  countComing,
+  type Coming,
+  type Household,
+  type Kitchen,
+  type Plan,
+} from '@cooking-assistant/core';
+import type { Page } from '@playwright/test';
+import people from '../contracts/i2/people-read.json' with { type: 'json' };
+import kitchenRead from '../contracts/i2/kitchen-read.json' with { type: 'json' };
+import shopping from '../contracts/i2/plans-shopping.json' with { type: 'json' };
+import timeline from '../contracts/i2/plans-timeline.json' with { type: 'json' };
+import proposals from '../contracts/i2/proposals-list.json' with { type: 'json' };
+import hearts from '../contracts/i2/hearts-list.json' with { type: 'json' };
+import { plan, recipes } from '../fixtures/index.ts';
+import { answerDevice, REFUSED, TOKEN, type Answer, type Asked } from './invented-cook.ts';
+
+export const PLAN = plan.id;
+
+interface HomeAsked extends Omit<Asked, 'body'> {
+  method: string;
+  body: Record<string, unknown> | null;
+}
+
+export interface InventedHome {
+  household: Household | null;
+  kitchen: Kitchen | null;
+  plan: Plan;
+  coming: Coming | null;
+  revision: number;
+  /** The shopping lines already in the house. */
+  have: Set<string>;
+  /** Every change sent, as `PUT /plans/example`. */
+  changes: string[];
+  /** While set, every change is refused this way. */
+  refuseWith: Answer | null;
+}
+
+export const CONFLICT: Answer = {
+  status: 409,
+  json: { v: 1, error: { code: 'conflict', message: 'Someone else changed this first.' } },
+};
+
+const saved = (home: InventedHome) => ({
+  v: 1,
+  revision: home.revision,
+  plan: home.plan,
+  coming: home.coming,
+});
+
+function savePlan(home: InventedHome, body: HomeAsked['body']): Answer {
+  home.plan = { id: PLAN, ...(body?.['plan'] as Omit<Plan, 'id'>) };
+  home.revision += 1;
+  return { json: saved(home) };
+}
+
+function saveComing(home: InventedHome, body: HomeAsked['body']): Answer {
+  const { household } = home;
+  if (!household) return CONFLICT;
+  const coming = body?.['coming'] as Coming;
+  const counted = countComing(home.plan, { recipes, household, coming });
+  Object.assign(home, { plan: counted.plan, coming, revision: home.revision + 1 });
+  return { json: { ...saved(home), undecided: counted.undecided } };
+}
+
+function saveHave(home: InventedHome, { path, body }: HomeAsked): Answer {
+  const line = decodeURIComponent(path.split('/').at(-1) ?? '');
+  if (body?.['have'] === true) home.have.add(line);
+  else home.have.delete(line);
+  return { status: 204 };
+}
+
+function saveHousehold(home: InventedHome, body: HomeAsked['body']): Answer {
+  home.household = body?.['household'] as Household;
+  return { json: { v: 1, revision: 1, household: home.household } };
+}
+
+function saveKitchen(home: InventedHome, body: HomeAsked['body']): Answer {
+  home.kitchen = body?.['kitchen'] as Kitchen;
+  return { json: { v: 1, revision: 1, kitchen: home.kitchen } };
+}
+
+const shoppingOf = ({ have }: InventedHome) => ({
+  v: 1,
+  lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
+});
+
+type Answerer = (home: InventedHome, asked: HomeAsked) => Answer;
+
+const ANSWERS: [string, RegExp, Answerer][] = [
+  ['GET', /\/devices\/me$/, () => ({ json: { v: 1, person: 'one', people: ['one', 'shared'] } })],
+  ['GET', /\/hearts$/, () => ({ json: hearts.responses.ok.body })],
+  ['GET', /\/proposals$/, () => ({ json: proposals.responses.ok.body })],
+  ['GET', /\/people$/, ({ household }) => ({ json: { v: 1, revision: 1, household } })],
+  ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],
+  ['GET', /\/kitchen$/, ({ kitchen }) => ({ json: { v: 1, revision: 1, kitchen } })],
+  ['PUT', /\/kitchen$/, (home, { body }) => saveKitchen(home, body)],
+  ['GET', /\/timeline$/, () => ({ json: timeline.responses.ok.body })],
+  ['GET', /\/shopping$/, (home) => ({ json: shoppingOf(home) })],
+  ['PUT', /\/shopping\//, saveHave],
+  ['PUT', /\/coming$/, (home, { body }) => saveComing(home, body)],
+  ['POST', /\/plans$/, (home, { body }) => savePlan(home, body)],
+  ['PUT', /\/plans\/[^/]+$/, (home, { body }) => savePlan(home, body)],
+  ['GET', /\/plans\/[^/]+$/, (home) => ({ json: saved(home) })],
+  ['POST', /\/cooks$/, () => ({ json: { v: 1, id: 'example-cook' } })],
+];
+
+function answer(home: InventedHome, asked: HomeAsked): Answer {
+  if (!asked.signedIn) return answerDevice(asked as Asked);
+  if (asked.method !== 'GET') home.changes.push(`${asked.method} ${asked.path}`);
+  if (home.refuseWith && asked.method !== 'GET') return home.refuseWith;
+  const found = ANSWERS.find(([method, path]) => method === asked.method && path.test(asked.path));
+  return found ? found[2](home, asked) : answerDevice(asked as Asked);
+}
+
+export async function inventHome(page: Page): Promise<InventedHome> {
+  const home: InventedHome = {
+    household: people.responses.ok.body.household as Household,
+    kitchen: kitchenRead.responses.ok.body.kitchen as Kitchen,
+    plan,
+    coming: null,
+    revision: 1,
+    have: new Set(),
+    changes: [],
+    refuseWith: null,
+  };
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const { pathname: path } = new URL(request.url());
+    const signedIn = request.headers()['authorization'] === `Bearer ${TOKEN}`;
+    const body = request.postDataJSON() as HomeAsked['body'];
+    const asked = { method: request.method(), path: path.replace('/api/v1', ''), body, signedIn };
+    if (!signedIn && !path.includes('/devices')) return route.fulfill(REFUSED);
+    return route.fulfill(answer(home, asked));
+  });
+  return home;
+}

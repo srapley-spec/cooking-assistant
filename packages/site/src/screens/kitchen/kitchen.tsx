@@ -7,7 +7,7 @@ import { Notice } from '../../components/notice.tsx';
 import { OpenRows } from '../../components/open-rows.tsx';
 import { Page } from '../../components/page.tsx';
 import { Stepper } from '../../components/stepper.tsx';
-import { Caption, CardTitle } from '../../components/text.tsx';
+import { Caption, SectionTitle } from '../../components/text.tsx';
 import limits from '../../config/kitchen.json';
 import { setProbes } from '../../kitchen/edit-kitchen.ts';
 import type { KitchenView } from '../../kitchen/kitchen-view.ts';
@@ -24,7 +24,7 @@ function Missing({ view, page }: ReadyProps) {
   if (view.missing.length === 0) return null;
   return (
     <Card tone="planned" label="Recipes also ask for">
-      <CardTitle>Recipes also ask for</CardTitle>
+      <SectionTitle>Recipes also ask for</SectionTitle>
       <Caption>
         Nothing on your list answers to these, so a plan that needs one will say so. Tap one you
         have.

@@ -9,7 +9,7 @@ import { Page } from '../../components/page.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { TextArea } from '../../components/text-area.tsx';
-import { Caption, CardTitle, Label } from '../../components/text.tsx';
+import { Caption, SectionTitle, Label } from '../../components/text.tsx';
 import { ROUTES, withQuery } from '../../routes.ts';
 import type { ShopGroup, ShopRow, ShopView } from '../../shop/shop-view.ts';
 import type { Reminders } from '../../shop/use-reminders.ts';
@@ -38,7 +38,7 @@ function Groups({ groups, setToBuy }: { groups: ShopGroup[]; setToBuy: ShopPage[
     <>
       {groups.map(({ label, rows }) => (
         <Card key={label} label={label}>
-          <CardTitle>{label}</CardTitle>
+          <SectionTitle>{label}</SectionTitle>
           <Rows>
             {rows.map((row) => (
               <Line key={row.id} row={row} setToBuy={setToBuy} />
@@ -56,7 +56,7 @@ function SendCard({ view, reminders }: { view: ShopView; reminders: Reminders })
   return (
     <Card label="Send to Reminders">
       <Label>Reminders list</Label>
-      <CardTitle>{list}</CardTitle>
+      <SectionTitle>{list}</SectionTitle>
       <Button disabled={sending || toBuy.length === 0} onPress={() => send(toBuy)}>
         {`Add ${toBuy.length} of ${total} to Reminders`}
       </Button>
