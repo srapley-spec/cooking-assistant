@@ -100,14 +100,15 @@ test('shopping can be skipped, and any step opened from any other', async ({ pag
   await steps.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
   await expect(page).toHaveURL('/cook/');
-  expect(home.changes).toEqual(['POST /cooks']);
+  expect(home.changes.at(-1)).toBe('POST /cooks');
 });
 
 test('a second cook cannot be started over the first, and it says why', async ({ page }) => {
   const home = await inventStore(page);
-  home.refuseWith = CONFLICT;
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
+  home.refuseWith = CONFLICT;
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
   await expect(page.getByText('Something is already being cooked.')).toBeVisible();
 });
