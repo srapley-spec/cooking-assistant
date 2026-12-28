@@ -75,7 +75,7 @@ final class CookAudio {
     }
 
     private func observe(
-        _ name: Notification.Name, _ react: @escaping @MainActor (CookAudio, Notification) -> Void
+        _ name: Notification.Name, _ react: @escaping @MainActor @Sendable (CookAudio, Notification) -> Void
     ) -> NSObjectProtocol {
         NotificationCenter.default.addObserver(forName: name, object: session, queue: .main) { [weak self] notification in
             MainActor.assumeIsolated {
