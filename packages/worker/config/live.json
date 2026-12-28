@@ -1,0 +1,11 @@
+{
+  "overdueAfterMinutes": 2,
+  "staleProbeAfterSeconds": 120,
+  "announcementLifeSeconds": 60,
+  "heartbeatSeconds": 15,
+  "retrySeconds": 5,
+  "outboundTimeoutSeconds": 5,
+  "ticketSeconds": 30,
+  "maxConnections": 20,
+  "ingest": { "maxRequests": 12, "windowSeconds": 60, "futureToleranceSeconds": 60 }
+}

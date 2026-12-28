@@ -1,0 +1,36 @@
+{
+  "name": "devices-me",
+  "request": {
+    "method": "PUT",
+    "path": "/devices/me",
+    "access": "device",
+    "body": {
+      "person": "shared"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}

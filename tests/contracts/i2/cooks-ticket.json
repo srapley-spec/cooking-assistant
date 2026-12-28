@@ -1,0 +1,37 @@
+{
+  "name": "cooks-ticket",
+  "request": {
+    "method": "POST",
+    "path": "/cooks/:id/ticket",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "ticket": "00000000…"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    }
+  }
+}

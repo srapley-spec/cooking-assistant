@@ -1,4 +1,5 @@
-import { apiError, type ApiErrorCode } from '@cooking-assistant/core';
+import { apiError, CONTRACT_VERSION, type ApiErrorCode } from '@cooking-assistant/core';
+import { ApiError } from './api-error.ts';
 
 const STATUS: Record<ApiErrorCode, number> = {
   unauthorised: 401,
@@ -10,6 +11,24 @@ const STATUS: Record<ApiErrorCode, number> = {
   unavailable: 503,
 };
 
+/** Live and private data must never be kept by a cache on the way. */
+const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+
+export function json(body: object, status = 200): Response {
+  return Response.json({ v: CONTRACT_VERSION, ...body }, { status, headers: HEADERS });
+}
+
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: HEADERS });
+}
+
 export function errorResponse(code: ApiErrorCode, message: string): Response {
-  return Response.json(apiError(code, message), { status: STATUS[code] });
+  return Response.json(apiError(code, message), { status: STATUS[code], headers: HEADERS });
+}
+
+/** Turns anything thrown into the error envelope. An unexpected error never leaks its text. */
+export function fromThrown(thrown: unknown): Response {
+  if (thrown instanceof ApiError) return errorResponse(thrown.code, thrown.message);
+  console.error('Unexpected error', thrown instanceof Error ? thrown.name : typeof thrown);
+  return errorResponse('unavailable', 'Something went wrong. Try again.');
 }

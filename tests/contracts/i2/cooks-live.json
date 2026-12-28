@@ -1,0 +1,13 @@
+{
+  "name": "cooks-live",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/:id/live",
+    "access": "ticket"
+  },
+  "responses": {
+    "ok": {
+      "status": 101
+    }
+  }
+}

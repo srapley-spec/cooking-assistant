@@ -1,0 +1,37 @@
+{
+  "name": "push-register",
+  "request": {
+    "method": "POST",
+    "path": "/push/register",
+    "access": "device",
+    "body": {
+      "deviceToken": "abababababababababababababababababababababababababababababababab",
+      "environment": "sandbox"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}
