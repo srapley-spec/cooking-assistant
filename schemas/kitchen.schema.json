@@ -7,6 +7,7 @@
   "description": "What a kitchen has. The home one is private: held by the Worker, never committed (D26). The generic one, for cooking away, is packages/core/src/data/generic-kitchen.json.",
   "required": [
     "v",
+    "probes",
     "equipment"
   ],
   "properties": {

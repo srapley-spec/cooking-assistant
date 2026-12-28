@@ -1,0 +1,297 @@
+{
+  "v": 1,
+  "note": "One-line breakages of the invented recipes. Each must be refused by validateRecipe, at this place, for this reason. A value of null removes the field.",
+  "cases": [
+    {
+      "name": "an unknown field",
+      "recipe": "example-roast",
+      "set": "colour",
+      "to": "red",
+      "at": "colour",
+      "says": "not allowed"
+    },
+    {
+      "name": "no source",
+      "recipe": "example-roast",
+      "set": "source",
+      "to": null,
+      "at": "",
+      "says": "needs \"source\""
+    },
+    {
+      "name": "no serves",
+      "recipe": "example-roast",
+      "set": "serves",
+      "to": null,
+      "at": "",
+      "says": "needs \"serves\""
+    },
+    {
+      "name": "serves nobody",
+      "recipe": "example-roast",
+      "set": "serves",
+      "to": 0,
+      "at": "serves",
+      "says": "0"
+    },
+    {
+      "name": "a negative quantity",
+      "recipe": "example-roast",
+      "set": "ingredients/0/quantity",
+      "to": -1,
+      "at": "ingredients/0/quantity",
+      "says": "-1"
+    },
+    {
+      "name": "a quantity and an amount",
+      "recipe": "example-roast",
+      "set": "ingredients/0/amount",
+      "to": "some",
+      "at": "ingredients/0",
+      "says": "cannot be used together"
+    },
+    {
+      "name": "no steps",
+      "recipe": "example-roast",
+      "set": "steps",
+      "to": [],
+      "at": "steps",
+      "says": "few"
+    },
+    {
+      "name": "a link that is not a web address",
+      "recipe": "example-roast",
+      "set": "source/url",
+      "to": "javascript:void(0)",
+      "at": "source/url",
+      "says": "form"
+    },
+    {
+      "name": "a timer with no length",
+      "recipe": "example-roast",
+      "set": "steps/1/minutes",
+      "to": null,
+      "at": "steps/1",
+      "says": "needs \"minutes\""
+    },
+    {
+      "name": "a timer of 0 minutes",
+      "recipe": "example-roast",
+      "set": "steps/1/minutes",
+      "to": 0,
+      "at": "steps/1/minutes",
+      "says": "longer than 0"
+    },
+    {
+      "name": "a probe step with no probes",
+      "recipe": "example-roast",
+      "set": "steps/2/probes",
+      "to": null,
+      "at": "steps/2",
+      "says": "needs \"probes\""
+    },
+    {
+      "name": "a probe step with an empty list of probes",
+      "recipe": "example-roast",
+      "set": "steps/2/probes",
+      "to": [],
+      "at": "steps/2/probes",
+      "says": "few"
+    },
+    {
+      "name": "a probe step with no target",
+      "recipe": "example-roast",
+      "set": "steps/2/probes/0/target",
+      "to": null,
+      "at": "steps/2/probes/0",
+      "says": "needs \"target\""
+    },
+    {
+      "name": "a target with no safe minimum or food",
+      "recipe": "example-roast",
+      "set": "steps/2/probes/0/safeMinimum",
+      "to": null,
+      "at": "steps/2/probes/0",
+      "says": "needs \"safeMinimum\""
+    },
+    {
+      "name": "a target below its safe minimum",
+      "recipe": "example-roast",
+      "set": "steps/2/probes/1/target",
+      "to": 69,
+      "at": "steps/2/probes/1/target",
+      "says": "69 is below the safe minimum of 70"
+    },
+    {
+      "name": "an action with a timer",
+      "recipe": "example-roast",
+      "set": "steps/0/minutes",
+      "to": 5,
+      "at": "steps/0/minutes",
+      "says": "not allowed"
+    },
+    {
+      "name": "a range the wrong way round",
+      "recipe": "example-roast",
+      "set": "steps/2/minutes",
+      "to": {
+        "min": 130,
+        "max": 100
+      },
+      "at": "steps/2/minutes",
+      "says": "130"
+    },
+    {
+      "name": "a hold that cannot last its minimum",
+      "recipe": "example-roast",
+      "set": "steps/4/maxMinutes",
+      "to": 29,
+      "at": "steps/4/maxMinutes",
+      "says": "below its minimum, 30"
+    },
+    {
+      "name": "two steps with one id",
+      "recipe": "example-roast",
+      "set": "steps/1/id",
+      "to": "prep",
+      "at": "steps",
+      "says": "\"prep\" is used more than once"
+    },
+    {
+      "name": "two ingredients with one id",
+      "recipe": "example-roast",
+      "set": "ingredients/1/id",
+      "to": "bird",
+      "at": "ingredients",
+      "says": "\"bird\" is used more than once"
+    },
+    {
+      "name": "the same part twice",
+      "recipe": "example-roast",
+      "set": "parts",
+      "to": [
+        {
+          "recipe": "example-butter"
+        },
+        {
+          "recipe": "example-butter"
+        }
+      ],
+      "at": "parts",
+      "says": "used more than once"
+    },
+    {
+      "name": "after a step that does not exist",
+      "recipe": "example-roast",
+      "set": "steps/2/after",
+      "to": ["warm"],
+      "at": "steps/2/after",
+      "says": "no step \"warm\""
+    },
+    {
+      "name": "after a step in a part it does not have",
+      "recipe": "example-roast",
+      "set": "steps/0/after",
+      "to": ["example-soup/chop"],
+      "at": "steps/0/after",
+      "says": "no part \"example-soup\""
+    },
+    {
+      "name": "after a step its part does not have",
+      "recipe": "example-roast",
+      "set": "steps/0/after",
+      "to": ["example-butter/melt"],
+      "at": "steps/0/after",
+      "says": "\"example-butter\" has no step \"melt\"",
+      "needsRecipes": true
+    },
+    {
+      "name": "a part that does not exist",
+      "recipe": "example-roast",
+      "set": "parts/0/recipe",
+      "to": "example-gone",
+      "at": "parts",
+      "says": "no recipe \"example-gone\"",
+      "needsRecipes": true
+    },
+    {
+      "name": "a recipe that contains itself",
+      "recipe": "example-roast",
+      "set": "parts",
+      "to": [
+        {
+          "recipe": "example-butter"
+        },
+        {
+          "recipe": "example-roast"
+        }
+      ],
+      "at": "parts",
+      "says": "cannot contain itself"
+    },
+    {
+      "name": "an ingredient that does not exist",
+      "recipe": "example-roast",
+      "set": "steps/0/uses",
+      "to": ["pepper"],
+      "at": "steps/0/uses",
+      "says": "no ingredient \"pepper\""
+    },
+    {
+      "name": "a stage that does not exist",
+      "recipe": "example-roast",
+      "set": "steps/0/stage",
+      "to": "early",
+      "at": "steps/0/stage",
+      "says": "no stage \"early\""
+    },
+    {
+      "name": "a step for a choice that does not exist",
+      "recipe": "example-steamed-carrots",
+      "set": "steps/1/when",
+      "to": {
+        "size": "big"
+      },
+      "at": "steps/1/when/size",
+      "says": "no choice \"size\""
+    },
+    {
+      "name": "a step for an option that does not exist",
+      "recipe": "example-steamed-carrots",
+      "set": "steps/1/when",
+      "to": {
+        "doneness": "raw"
+      },
+      "at": "steps/1/when/doneness",
+      "says": "no option \"raw\""
+    },
+    {
+      "name": "an ingredient for an option that does not exist",
+      "recipe": "example-steamed-carrots",
+      "set": "ingredients/1/when",
+      "to": {
+        "glaze": "jam"
+      },
+      "at": "ingredients/1/when/glaze",
+      "says": "no option \"jam\""
+    },
+    {
+      "name": "a batch that skips a step",
+      "recipe": "example-batch-puddings",
+      "set": "steps/1/repeat/with",
+      "to": ["reheat"],
+      "at": "steps/1/repeat/with",
+      "says": "straight after this one"
+    },
+    {
+      "name": "two runs of batches",
+      "recipe": "example-batch-puddings",
+      "set": "steps/3/repeat",
+      "to": {
+        "times": 2
+      },
+      "at": "steps/3/repeat",
+      "says": "only one run"
+    }
+  ]
+}

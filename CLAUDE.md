@@ -26,7 +26,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 ## Working here
 
 - Branches: `claude/<short-name>` (or `codex/<short-name>`), one small change each, through a pull request. Never push to `main`.
-- Workflow files under `.github/workflows` are merged by Sam only.
+- Workflow files, and the scripts in `tools/merge/` and `tools/deploy/` that decide what merges and deploys, are merged by Sam only.
 - **Checks:** Node as in `.nvmrc`, `npm ci`, then `npm run check:changed` before every push. `tools/README.md` explains them. Set `BROWSERS=chromium` where WebKit is not installed, and say so in the pull request.
 - **Every change to code needs an independent review** recorded as `9.1 PASS <full head commit>`. A new commit needs a new one.
 - **The pipeline is written but not proven.** Until "Done means" in `docs/stories/pipeline.md` is met, open the pull request, run every check locally, report the results by kind, and ask Sam to merge.

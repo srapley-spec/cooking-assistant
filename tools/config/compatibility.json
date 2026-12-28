@@ -1,4 +1,4 @@
 {
-  "note": "Contracts nothing uses yet, so they may still change freely. Empty this list before the first real data is stored, the first device signs in or the first app build is sent, whichever is soonest.",
+  "note": "Contracts nothing uses yet, so they may still change freely. Empty this list before the first real data is stored, the first device signs in or the first app build is sent, whichever is soonest. The deploy refuses to run while it has entries.",
   "notInUse": ["schemas/**", "tests/contracts/**"]
 }
