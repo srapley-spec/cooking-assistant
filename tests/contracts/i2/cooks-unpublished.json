@@ -1,0 +1,33 @@
+{
+  "name": "cooks-unpublished",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/unpublished",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "cooks": [
+          {
+            "id": "example-1",
+            "name": "Example lunch",
+            "finishedAt": "2027-01-03T16:10:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

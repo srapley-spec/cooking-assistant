@@ -28,6 +28,10 @@ At each recorded reading, each method forecast the finish from only the readings
 - After 40%, the straight line was within 17 minutes, and within 2 minutes after 80%, at the recorded readings. See "Limits" for frequent ones.
 - The curve towards the oven's temperature did better for the bird and worse for the joints. It also needs the oven's temperature, which is not known away from home. Neither was clearly better, so the simpler one is used.
 
+## In a live cook
+
+The server gives it one reading a minute, the last of each. At home a probe that has been quiet for `staleProbeAfterSeconds` has no forecast. How a forecast moves the meal is in `docs/timeline.md`, "While cooking".
+
 ## Limits
 
 - Four curves from one day, written down by hand 7 to 41 minutes apart. Real probes report every few seconds, and no such curve has been recorded yet.

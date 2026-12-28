@@ -137,6 +137,14 @@ export interface Debrief extends Versioned {
   gaps: { about?: string; text: string }[];
 }
 
+/** A cook that has ended and has no public record yet. */
+export interface UnpublishedCook {
+  id: string;
+  /** Missing when neither its plan nor its menu has one. */
+  name?: string;
+  finishedAt: string;
+}
+
 /** What a person agrees to make public. Times, temperatures and counts always are. */
 export interface PublishChoice {
   notes: boolean;

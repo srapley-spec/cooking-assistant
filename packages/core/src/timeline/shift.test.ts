@@ -95,3 +95,31 @@ test('two steps left with one probe after a move are a clash', () => {
     'two',
   ]);
 });
+
+test('a step said to be under way stays, whatever its planned time, and a hold stretches', () => {
+  const at = (minute: number) => new Date(Date.UTC(2031, 0, 5, 12, minute)).toISOString();
+  const row = (
+    id: string,
+    kind: 'fixed' | 'hold',
+    start: number,
+    end: number,
+    after: string[],
+  ) => ({
+    ...{ id, kind, after },
+    start: at(start),
+    end: at(end),
+  });
+  const rows = [
+    row('bake', 'fixed', 0, 10, []),
+    row('rest', 'hold', 10, 20, ['bake']),
+    row('serve', 'fixed', 20, 25, ['rest']),
+  ];
+  const moved = shift(rows, 5, { underWay: new Set(['bake', 'rest']) });
+  expect(moved.map(({ start, end }) => [Date.parse(start), Date.parse(end)])).toEqual(
+    [
+      [0, 10],
+      [10, 25],
+      [25, 30],
+    ].map((slot) => slot.map((minute) => Date.parse(at(minute)))),
+  );
+});

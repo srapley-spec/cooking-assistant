@@ -2,6 +2,7 @@
 import type {
   CookRecord,
   FoodPhoto,
+  MarkRecord,
   Plan,
   ProbeCurve,
   PublishChoice,
@@ -23,16 +24,28 @@ export interface RecordParts {
 /** Steps of recipes. A row or timer somebody typed themselves is left out: it can name a person. */
 const plannedSteps = ({ steps }: CookHistory) => steps.filter(({ recipeId }) => recipeId !== null);
 
-function recordStep(step: CookHistory['steps'][number], history: CookHistory): RecordedStep {
-  const { id, text } = step;
-  const marked = history.marks[id];
-  const planned = history.planned[id];
-  return {
-    ...{ id, text, status: marked?.mark ?? 'not-confirmed' },
-    ...(planned && { planned }),
-    ...(marked?.mark === 'done' && { actual: { end: marked.at } }),
-  };
+interface Row {
+  id: string;
+  text: string;
+  marked?: MarkRecord | undefined;
 }
+
+const recordRow = ({ id, text, marked }: Row): RecordedStep => ({
+  ...{ id, text, status: marked?.mark ?? 'not-confirmed' },
+  ...(marked?.mark === 'done' && { actual: { end: marked.at } }),
+});
+
+/** What was done beforehand, which has no planned time, and then the steps of the cook. */
+const recordSteps = (history: CookHistory): RecordedStep[] => [
+  ...history.prep.filter(({ recipeId }) => recipeId !== null).map(recordRow),
+  ...plannedSteps(history).map(({ id, text }) => {
+    const planned = history.planned[id];
+    return {
+      ...recordRow({ id, text, marked: history.marks[id] }),
+      ...(planned && { planned }),
+    };
+  }),
+];
 
 /** A probe can move from one thing to the next, so each step has the readings of its own time. */
 function recordProbes(history: CookHistory): RecordedProbe[] {
@@ -74,8 +87,7 @@ const gapsIn = (steps: RecordedStep[], probes: RecordedProbe[]): CookRecord['gap
 ];
 
 export function gapsOf(history: CookHistory): CookRecord['gaps'] {
-  const steps = plannedSteps(history).map((step) => recordStep(step, history));
-  return gapsIn(steps, recordProbes(history));
+  return gapsIn(recordSteps(history), recordProbes(history));
 }
 
 export const photoFile = (id: string): string => `${id}.jpg`;
@@ -117,7 +129,7 @@ function planned({ plan, history }: RecordParts): Partial<CookRecord> {
 
 export function cookRecord(parts: RecordParts, choice: PublishChoice): CookRecord {
   const { history, plan, name } = parts;
-  const steps = plannedSteps(history).map((step) => recordStep(step, history));
+  const steps = recordSteps(history);
   const probes = recordProbes(history);
   return {
     ...{ v: 1, id: history.id },

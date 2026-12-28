@@ -47,6 +47,10 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 
 - Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves.
 - A probe step's end is replaced by the forecast in the same way, once there is one. The method, and how it did on the recorded curves, is in `docs/forecast.md`.
+- Nothing re-timed is stored. `cookTimes` works the times out from the plan, the marks in the order they happened, and the readings, so taking back a mark puts everything back.
+- A probe step under way has not ended, so once its expected end has passed it is always a minute away.
+- What waited for a skipped step waits for what came before it.
+- A timer someone gives a new time keeps it, and what waits for it moves.
 - **Running late** (`shift`) moves every step not yet started by the given minutes, and the serve time with them. Holds already under way stretch; if one would pass its maximum, say so.
 - Slack is always taken from holds first. If the forecast shows a probe step finishing late and no hold can absorb it, the app says how many minutes behind the meal is and offers to shift.
 

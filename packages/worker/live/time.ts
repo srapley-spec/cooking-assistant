@@ -1,6 +1,10 @@
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
 
+export function now(): string {
+  return new Date().toISOString();
+}
+
 export function later(time: string, milliseconds: number): string {
   return new Date(Date.parse(time) + milliseconds).toISOString();
 }

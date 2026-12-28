@@ -1,16 +1,10 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
-import {
-  isWaitingForProbe,
-  shift,
-  startAfterEnd,
-  type Actor,
-  type LiveStep,
-  type Mark,
-} from '@cooking-assistant/core';
+import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import limits from '../config/limits.json';
 import live from '../config/live.json';
 import type { Change, LiveRecord } from './record.ts';
+import type { RunningCook } from './running.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
 /** How the id of a timer someone added begins. */
@@ -67,39 +61,35 @@ export function markStep(
   { stepId, mark, by, at }: MarkRequest,
   now: string,
 ): LiveRecord {
-  const step = findStep(record, stepId);
+  findStep(record, stepId);
   const time = markTime(record, at, now);
   const { [stepId]: existing, ...others } = record.marks;
   if (mark === 'undo') return { ...record, marks: others };
   // Two devices both press Done: the first one's time stands.
   if (existing?.mark === mark) return record;
   const marks = { ...others, [stepId]: { mark, at: time, by } };
-  // Someone checked by hand, so this is when it really ended.
-  const steps = isWaitingForProbe(step)
-    ? startAfterEnd(record.steps, marks, { stepId, endedAt: time })
-    : record.steps;
-  return { ...record, marks, steps };
+  return { ...record, marks };
 }
 
-/** Moves what has not started. A hold under way lasts until whatever waits for it. */
-function shiftSteps({ steps, marks }: LiveRecord, minutes: number, now: string): LiveStep[] {
-  const [next] = steps
-    .filter(({ start }) => isAfter(start, now))
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-  if (!next) return steps;
+/** Moves what has not really started. A hold under way lasts until whatever waits for it. */
+function shiftSteps({ record, ...cook }: RunningCook, minutes: number, now: string): LiveStep[] {
+  const started = cook.steps.filter(({ start }) => !isAfter(start, now)).map(({ id }) => id);
+  const options = { marks: record.marks, underWay: new Set(started) };
   // Stored times are always written the same way, whatever offset a plan used.
-  return shift(steps, minutes, { fromStepId: next.id, marks }).map((step) => ({
+  return shift(record.steps, minutes, options).map((step) => ({
     ...step,
     start: later(step.start, 0),
     end: later(step.end, 0),
+    ...(step.dueBy !== undefined && { dueBy: later(step.dueBy, 0) }),
   }));
 }
 
-export function shiftCook(record: LiveRecord, minutes: number, now: string): LiveRecord {
+export function shiftCook(cook: RunningCook, minutes: number, now: string): LiveRecord {
+  const { record } = cook;
   return {
     ...record,
     shiftMinutes: record.shiftMinutes + minutes,
-    steps: shiftSteps(record, minutes, now),
+    steps: shiftSteps(cook, minutes, now),
     courses: record.courses.map((course) =>
       isAfter(course.serveAt, now)
         ? { ...course, serveAt: later(course.serveAt, minutes * MINUTE) }
@@ -133,7 +123,7 @@ export function addTimer(
 
 /** Makes a running timer end the given number of minutes from now. */
 export function changeTimer(
-  record: LiveRecord,
+  { record, steps }: RunningCook,
   { timerId, minutes, actor }: { timerId: string; minutes: number; actor: Actor },
   now: string,
 ): LiveRecord {
@@ -142,8 +132,12 @@ export function changeTimer(
     throw new ApiError('invalid', 'Only a timer can be given a new time.');
   }
   if (record.marks[timerId]) throw new ApiError('conflict', 'That timer is already finished.');
-  if (isAfter(step.start, now)) throw new ApiError('conflict', 'That timer has not started.');
-  const changed = withStep(record, { ...step, end: later(now, minutes * MINUTE) });
+  const { start } = steps.find(({ id }) => id === timerId) ?? step;
+  if (isAfter(start, now)) throw new ApiError('conflict', 'That timer has not started.');
+  const changed = withStep(record, {
+    ...{ ...step, start, timeSet: true },
+    end: later(now, minutes * MINUTE),
+  });
   return remember(changed, actor, { stepId: timerId, text: step.text, before: step }, now);
 }
 
