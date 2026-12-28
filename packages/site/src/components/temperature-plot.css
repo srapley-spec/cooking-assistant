@@ -1,0 +1,104 @@
+/* A probe keeps its colour whatever else is drawn. */
+.plot__series--1 {
+  --series: var(--color-plot-1);
+}
+
+.plot__series--2 {
+  --series: var(--color-plot-2);
+}
+
+.plot__series--3 {
+  --series: var(--color-plot-3);
+}
+
+.plot__series--4 {
+  --series: var(--color-plot-4);
+}
+
+.plot {
+  display: block;
+  width: 100%;
+  max-width: var(--plot-width);
+  height: auto;
+}
+
+/* Lengths inside the drawing are in its own units, so they grow with it. */
+.plot text {
+  fill: var(--color-ink-muted);
+  font-family: var(--family-sans);
+  font-size: 11px;
+}
+
+.plot line,
+.plot polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plot__grid line {
+  stroke: var(--color-line);
+}
+
+.plot__heat {
+  text-anchor: end;
+}
+
+.plot__time {
+  text-anchor: middle;
+}
+
+.plot .plot__target {
+  stroke: var(--series);
+  stroke-dasharray: 2 4;
+}
+
+.plot__now {
+  stroke: var(--color-ink);
+}
+
+.plot__line,
+.plot__forecast,
+.plot__previous {
+  stroke: var(--series);
+  stroke-width: 2;
+}
+
+.plot__forecast {
+  stroke-dasharray: 4 4;
+}
+
+.plot__previous {
+  opacity: 0.35;
+}
+
+.plot__series circle {
+  fill: var(--series);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.plot .plot__end {
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+
+.plot__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.plot__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink);
+}
+
+.plot__key {
+  width: var(--space-4);
+  height: var(--edge);
+  border-radius: var(--radius-pill);
+  background: var(--series);
+}

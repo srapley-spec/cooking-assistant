@@ -4,9 +4,13 @@ import {
   type ApiErrorCode,
   type CookMode,
   type CookState,
+  type DeviceAlert,
   type Mark,
+  type ProbeCurve,
+  type ProbeCurves,
   type Problem,
 } from '@cooking-assistant/core';
+import type { PushRegistration } from '../platform/index.ts';
 import type { Session } from '../session/session.ts';
 
 const BASE = '/api/v1';
@@ -72,8 +76,64 @@ export class ApiClient {
     return ticket;
   }
 
-  markStep(cook: string, step: string, mark: Mark | 'undo'): Promise<CookState> {
-    return this.ask('POST', `${cookPath(cook)}/steps/${encodeURIComponent(step)}`, { mark });
+  /** `at` is when the person tapped, which can be long before it could be sent. */
+  markStep(cook: string, step: string, mark: Mark | 'undo', at?: string): Promise<CookState> {
+    const path = `${cookPath(cook)}/steps/${encodeURIComponent(step)}`;
+    return this.ask('POST', path, { mark, ...(at !== undefined && { at }) });
+  }
+
+  shift(cook: string, minutes: number): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/shift`, { minutes });
+  }
+
+  addTimer(cook: string, text: string, minutes: number): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/timers`, { text, minutes });
+  }
+
+  /** Makes a running timer end this many minutes from now. */
+  changeTimer(cook: string, timer: string, minutes: number): Promise<CookState> {
+    const path = `${cookPath(cook)}/timers/${encodeURIComponent(timer)}`;
+    return this.ask('PUT', path, { minutes });
+  }
+
+  /** A temperature read by hand, for a kitchen whose probes do not report. */
+  addReading(cook: string, probe: number, value: number): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/readings`, { probe, value });
+  }
+
+  setSpeaker(cook: string, on: boolean): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/speaker`, { on });
+  }
+
+  /** Keeps or takes back something the assistant changed. */
+  settleChange(cook: string, change: string, as: 'confirm' | 'undo'): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/${as}/${encodeURIComponent(change)}`);
+  }
+
+  async finishCook(cook: string): Promise<CookState> {
+    const answer = await this.ask<{ cook: CookState }>('POST', `${cookPath(cook)}/finish`, {});
+    return answer.cook;
+  }
+
+  async curves(cook: string): Promise<ProbeCurve[]> {
+    return (await this.ask<ProbeCurves>('GET', `${cookPath(cook)}/curves`)).curves;
+  }
+
+  /** The alerts still to come, ready for the device to schedule. */
+  async deviceAlerts(): Promise<DeviceAlert[]> {
+    const answer = await this.ask<{ alerts: DeviceAlert[] } | undefined>(
+      'GET',
+      '/cooks/active/alerts',
+    );
+    return answer?.alerts ?? [];
+  }
+
+  reportSpoken(cook: string, alertId: string, device: string): Promise<void> {
+    return this.ask('POST', `${cookPath(cook)}/spoken`, { alertId, device });
+  }
+
+  registerPush(registration: PushRegistration): Promise<void> {
+    return this.ask('POST', '/push/register', registration);
   }
 
   signOut(): void {

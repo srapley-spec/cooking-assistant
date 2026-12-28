@@ -2,8 +2,10 @@ import { createContext } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Address } from './address.ts';
 import type { ApiClient } from './api/client.ts';
+import type { LocalCook } from './live/local-cook.ts';
 import type { Catalogue } from './catalogue/catalogue.ts';
 import type { LiveSocket } from './live/live-socket.ts';
+import type { Offline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
 import type { Session } from './session/session.ts';
 import type { Store } from './store.ts';
@@ -15,6 +17,8 @@ export interface Services {
   loadCatalogue: () => Promise<Catalogue>;
   address: Address;
   session: Session;
+  local: LocalCook;
+  offline: Offline;
   platform: Platform;
   openSocket: (path: string) => LiveSocket;
 }

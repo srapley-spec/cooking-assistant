@@ -160,7 +160,8 @@
             "at": "2027-01-03T12:06:00.000Z",
             "forecast": {
               "eta": "2027-01-03T12:19:00.000Z",
-              "ratePerMinute": 1.4
+              "ratePerMinute": 1.4,
+              "confidence": "high"
             },
             "stale": false
           }

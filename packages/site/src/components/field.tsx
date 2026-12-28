@@ -12,6 +12,8 @@ interface FieldProps {
   search?: boolean;
   /** A box for a day or a clock time, picked the way the device does it. */
   pick?: 'date' | 'time';
+  /** Brings up the number keys. */
+  numeric?: boolean;
 }
 
 type BoxType = 'text' | 'search' | 'date' | 'time';
@@ -33,6 +35,7 @@ export function Field({
   autocomplete,
   search,
   pick,
+  numeric,
 }: FieldProps) {
   return (
     <label class="field">
@@ -40,6 +43,7 @@ export function Field({
       <input
         {...BOXES[pick ?? (search ? 'search' : 'text')]}
         class="field__input"
+        inputMode={numeric ? 'decimal' : undefined}
         value={value}
         placeholder={placeholder}
         autocomplete={autocomplete}

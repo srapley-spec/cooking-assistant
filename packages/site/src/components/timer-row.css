@@ -1,0 +1,43 @@
+.timer {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-left: var(--edge) solid transparent;
+}
+
+.timer--next {
+  border-left-color: var(--color-ember);
+  background: var(--color-ember-tint);
+}
+
+.timer__when {
+  flex: none;
+  width: var(--when-width);
+}
+
+.timer__clock {
+  font: var(--type-clock);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer__what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.timer__text {
+  font: var(--type-body-strong);
+}
+
+/* On the tint, muted text would be too faint to read. */
+.timer--next .caption {
+  color: var(--color-ink);
+}
+
+.timer .step-details {
+  align-self: stretch;
+}

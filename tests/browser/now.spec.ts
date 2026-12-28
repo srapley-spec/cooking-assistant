@@ -43,15 +43,20 @@ test('Done moves on to the next step, and can be undone', async ({ page }) => {
   expect(worker.marks[0]?.path).toContain(encodeURIComponent(inventCook().steps[0]?.id ?? ''));
 });
 
-test('a tap that did not arrive says so and leaves the step as it was', async ({ page }) => {
+test('a tap with no signal is kept, shown, and sent the next time the Worker is heard', async ({
+  page,
+}) => {
   const worker = await inventWorker(page);
   await page.goto('/now/');
   await signIn(page);
   await expect(page.getByText(first)).toBeVisible();
   worker.online = false;
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('may not have been saved');
-  await expect(page.getByRole('region', { name: 'Current step' })).toContainText(first);
+  await expect(page.getByText('Nothing to do until 15:05.')).toBeVisible();
+  expect(worker.marks).toEqual([]);
+  worker.online = true;
+  worker.tell();
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done']);
 });
 
 test('it follows changes made elsewhere, and says when the cook is over', async ({ page }) => {

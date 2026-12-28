@@ -21,7 +21,7 @@ function CurrentStep({ view, page }: { view: Steps; page: NowPage }) {
   }
   return (
     <StepCard {...current} heading="Current step" now>
-      <Button kind="primary" cook disabled={page.saving} onPress={() => page.done(current)}>
+      <Button kind="primary" cook onPress={() => page.done(current)}>
         Done
       </Button>
     </StepCard>
@@ -34,7 +34,7 @@ function Aside({ view, page }: { view: Steps; page: NowPage }) {
       {view.next && <StepCard {...view.next} heading="Next step" />}
       <ProbeTiles probes={view.probes} />
       {page.lastDone && (
-        <Button cook disabled={page.saving} onPress={page.undo}>
+        <Button cook onPress={page.undo}>
           {`Undo done: ${page.lastDone.text}`}
         </Button>
       )}

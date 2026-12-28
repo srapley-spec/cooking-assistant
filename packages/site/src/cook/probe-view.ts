@@ -1,0 +1,46 @@
+import type { CookStep, ProbeCurve, ProbeState } from '@cooking-assistant/core';
+import type { ProbeTileProps } from '../components/probe-tile.tsx';
+import { formatTemperature } from '../format/measures.ts';
+import { formatClock } from '../format/time.ts';
+
+export const formatReading = (value: number): string => `${value.toFixed(1)}°`;
+
+interface Surroundings {
+  steps: CookStep[];
+  curves?: ProbeCurve[];
+}
+
+/** What a joint has done since it was taken out: the rise while resting is what to learn from. */
+function resting({ number, value }: ProbeState, { steps, curves = [] }: Surroundings) {
+  const cooked = steps.findLast(
+    ({ kind, status, probes = [] }) =>
+      kind === 'probe' && status === 'done' && probes.some((probe) => probe.number === number),
+  );
+  if (!cooked?.marked || value === null) return null;
+  const out = Date.parse(cooked.marked.at);
+  const readings = curves.find((curve) => curve.number === number)?.readings ?? [];
+  const before = readings.findLast(({ at }) => Date.parse(at) <= out)?.value;
+  const rise = before === undefined ? 0 : value - before;
+  const change = rise > 0 ? ` Up ${rise.toFixed(1)}°C since.` : '';
+  return `Out at ${formatClock(out)}.${change}`;
+}
+
+function meaning(probe: ProbeState, around: Surroundings): string {
+  const { value, at, target, forecast, stale } = probe;
+  if (value === null || at === null) return 'No reading yet';
+  if (stale) return `No reading since ${formatClock(at)}`;
+  const out = resting(probe, around);
+  if (out !== null) return out;
+  if (value >= target) return `Reached ${formatTemperature(target)}`;
+  return forecast
+    ? `About ${formatClock(forecast.eta)} to reach ${formatTemperature(target)}`
+    : `Target ${formatTemperature(target)}. Check by hand.`;
+}
+
+export const toProbeTile = (probe: ProbeState, around: Surroundings): ProbeTileProps => ({
+  number: probe.number,
+  label: probe.label,
+  reading: probe.value === null ? '–' : formatReading(probe.value),
+  meaning: meaning(probe, around),
+  stale: probe.stale || probe.value === null,
+});
