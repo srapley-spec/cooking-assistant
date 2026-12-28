@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { CheckRun } from '../merge/decide.ts';
-import { readiness } from './ready.ts';
+import { outputLine, readiness } from './ready.ts';
 
 const run = (conclusion: string | null, id = 1): CheckRun => ({
   id,
@@ -24,4 +24,13 @@ test.each([
 
 test('nothing is deployed while a contract may still change freely', () => {
   expect(readiness([run('success')], 'tests', ['schemas/**']).refuse).not.toBeNull();
+});
+
+test('the workflow is told to go on only when nothing stands in the way', () => {
+  const line = (checks: CheckRun[], notInUse: string[] = []) =>
+    outputLine(readiness(checks, 'tests', notInUse));
+  expect(line([run('success')])).toBe('ready=true\n');
+  expect(line([run(null)])).toBe('ready=false\n');
+  expect(line([run('failure')])).toBe('ready=false\n');
+  expect(line([run('success')], ['schemas/**'])).toBe('ready=false\n');
 });

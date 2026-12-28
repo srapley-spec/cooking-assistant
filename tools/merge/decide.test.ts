@@ -31,6 +31,7 @@ const facts: Facts = {
   baseChecks: [run('tests')],
   rules: {
     base: 'main',
+    method: 'merge',
     branchPrefixes: ['claude/', 'codex/'],
     neverMerges: ['.github/**'],
     requiredChecks: [

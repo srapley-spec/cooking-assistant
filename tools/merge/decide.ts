@@ -30,6 +30,8 @@ export interface CheckRun {
 
 export interface MergeRules {
   base: string;
+  /** `merge` keeps the commits that branches stacked on this one share with it. */
+  method: 'merge' | 'squash' | 'rebase';
   branchPrefixes: string[];
   neverMerges: string[];
   requiredChecks: { name: string; paths: string[] }[];

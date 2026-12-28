@@ -21,14 +21,20 @@ export function readiness(checks: CheckRun[], required: string, notInUse: string
   };
 }
 
+/** The line the workflow reads: nothing after this step runs unless it is `ready=true`. */
+export function outputLine({ wait, refuse }: Readiness): string {
+  return `ready=${String(wait === null && refuse === null)}\n`;
+}
+
 if (import.meta.main) {
   const { GITHUB_SHA: commit = '', GITHUB_OUTPUT: output = '' } = process.env;
   const [main] = toolConfig<MergeRules>('merge').requiredChecks;
   if (!main) throw new Error('tools/config/merge.json requires no check');
   const { notInUse } = toolConfig<{ notInUse: string[] }>('compatibility');
-  const { wait, refuse } = readiness(await gitHubFromEnv().checks(commit), main.name, notInUse);
+  const result = readiness(await gitHubFromEnv().checks(commit), main.name, notInUse);
+  const { wait, refuse } = result;
   if (wait) console.log(`::notice::Not deploying: ${wait}`);
   if (refuse) console.log(`::error::Not deploying: ${refuse}`);
   process.exitCode = refuse ? 1 : 0;
-  appendFileSync(output, `ready=${String(!wait && !refuse)}\n`);
+  appendFileSync(output, outputLine(result));
 }

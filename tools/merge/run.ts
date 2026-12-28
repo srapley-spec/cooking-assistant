@@ -49,7 +49,7 @@ export async function mergeFirstReady(
       const facts = { repository, pullRequest, baseChecks, rules, reviewPaths };
       const reasons = reasonsNotToMerge(facts);
       if (reasons.length === 0) {
-        await github.merge(pullRequest);
+        await github.merge(pullRequest, rules.method);
         outcome.log.push(`#${number}: merged`);
         fail(number, await afterMerge(github, pullRequest, rules));
         return outcome;

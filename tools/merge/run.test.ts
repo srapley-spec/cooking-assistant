@@ -8,6 +8,7 @@ import { mergeFirstReady } from './run.ts';
 
 const rules: MergeRules = {
   base: 'main',
+  method: 'merge',
   branchPrefixes: ['claude/'],
   neverMerges: [],
   requiredChecks: [{ name: 'tests', paths: ['**'] }],
@@ -25,7 +26,7 @@ test('the first ready pull request merges at the commit checked, and main is tes
   expect(log).toEqual([expect.stringContaining('#1: it needs an independent'), '#2: merged']);
   expect(failures).toEqual([]);
   expect(merges(writes)).toEqual([
-    `PUT pulls/2/merge {"merge_method":"squash","sha":"${shaOf(2)}"}`,
+    `PUT pulls/2/merge {"merge_method":"merge","sha":"${shaOf(2)}"}`,
   ]);
   const started = writes.filter((write) => write.includes('/dispatches'));
   expect(started).toEqual(['POST actions/workflows/tests.yml/dispatches {"ref":"main"}']);
