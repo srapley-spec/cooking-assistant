@@ -24,16 +24,16 @@ const answerShape = z.object({
 
 /** Where the recipe is from is known here, so the model's word for it is not used. */
 function withSource(recipe: unknown, link: string | undefined, page: Page | undefined): unknown {
-  const { source, ...rest } = recipe as Recipe;
-  const today = new Date().toISOString().slice(0, 10);
-  const title = page?.title.slice(0, 200) ?? '';
+  const { source, ...rest } = recipe as Partial<Recipe>;
+  const described = Object.entries(source ?? {}).filter(([key]) => key !== 'url');
+  const title = page?.title.slice(0, 200);
   return {
     ...rest,
     source: {
-      ...source,
-      title: title === '' ? (source as Partial<Recipe['source']> | undefined)?.title : title,
-      url: link,
-      captured: today,
+      ...Object.fromEntries(described),
+      ...(title && { title }),
+      ...(link && { url: link }),
+      captured: new Date().toISOString().slice(0, 10),
     },
   };
 }

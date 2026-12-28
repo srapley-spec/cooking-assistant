@@ -1,0 +1,166 @@
+import { env } from 'cloudflare:workers';
+import type { Draft, Recipe } from '@cooking-assistant/core';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { recipes } from '../../../tests/fixtures/index.ts';
+import { toBase64 } from '../adapters/github.ts';
+import { call, freshStore, signIn } from '../test/app.ts';
+import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
+import { jpeg, segment } from '../test/jpeg.ts';
+import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import { runJob } from './run.ts';
+
+const LINK = 'https://recipes.example.test/soup';
+const PAGE = '<title>Leek soup</title><p>Slice three leeks.</p>';
+
+let github: FakeGitHub;
+let token: string;
+beforeEach(async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  github = await fakeGitHub();
+  github.elsewhere = () => new Response(PAGE, { headers: { 'Content-Type': 'text/html' } });
+  await freshStore();
+  ({ token } = await signIn());
+});
+
+const { 'example-soup': written = {} as Recipe, 'example-roast': roast = {} as Recipe } = recipes;
+const soup: Recipe = { ...written, id: 'new-soup', name: 'New soup' };
+
+/** The soup, with its simmering ended by a probe instead of a timer. */
+const probed = (probe: object) => ({
+  ...soup,
+  steps: soup.steps.map((step) =>
+    step.id === 'simmer'
+      ? { ...step, kind: 'probe', probes: [{ place: 'middle', ...probe }] }
+      : step,
+  ),
+});
+
+const answerWith = (recipe: object, parts: object[] = [], flags: object[] = []) => ({
+  recipe,
+  parts,
+  flags,
+});
+
+interface Sent {
+  text?: string;
+  link?: string;
+  image?: { type: 'image/jpeg'; data: string };
+}
+const capture = (model: ScriptedModel, { text = '', link, image }: Sent) =>
+  runJob(env, model, { job: 'capture', text, context: { link }, image }, 'sam');
+
+async function captured(answer: object, sent: Sent = { text: 'Leek soup.' }): Promise<Draft> {
+  const { draft } = await capture(scriptedModel(answer), sent);
+  return (await call('GET', `/drafts/${draft?.id}`, { token })).json();
+}
+
+test('a description becomes a draft, and nothing is saved', async () => {
+  const flags = [{ path: 'serves', text: 'It did not say.' }];
+  const draft = await captured(answerWith(soup, [], flags));
+  expect(draft).toMatchObject({ summary: 'New soup', flags, source: { text: 'Leek soup.' } });
+  expect(draft).not.toHaveProperty('example');
+  expect(github.files()).not.toHaveProperty(['recipes/new-soup.json']);
+});
+
+test('a link is read, and the recipe says where it is from whatever the model says', async () => {
+  const model = scriptedModel(answerWith({ ...soup, source: { title: 'Mine', url: 'x' } }));
+  const { draft } = await capture(model, { link: LINK });
+  expect(toldTo(model).facts['page']).toEqual({
+    title: 'Leek soup',
+    content: 'Slice three leeks.',
+  });
+  const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+  expect(kept.recipe.source).toMatchObject({ title: 'Leek soup', url: LINK });
+  expect(kept.source).toEqual({ link: LINK });
+});
+
+test('a photo reaches the model without where it was taken', async () => {
+  const photo = jpeg([segment(0xe1, 'Exif: a place')]);
+  const model = scriptedModel(answerWith(soup));
+  await capture(model, { image: { type: 'image/jpeg', data: toBase64(photo) } });
+  expect(model.asked[0]?.image).toEqual({ type: 'image/jpeg', data: toBase64(jpeg()) });
+});
+
+test('nothing at all is refused before the model is asked', async () => {
+  const model = scriptedModel();
+  await expect(capture(model, {})).rejects.toMatchObject({ code: 'invalid' });
+  expect(model.asked).toHaveLength(0);
+});
+
+test('a temperature the model wrote down itself is always flagged', async () => {
+  const { flags } = await captured(answerWith(probed({ target: 80, safeMinimum: 75 })));
+  expect(flags.map(({ path }) => path)).toEqual(['steps/simmer/probes/0']);
+});
+
+test('a food in the safety table needs no flag', async () => {
+  const { flags } = await captured(answerWith(probed({ target: 80, food: 'example-bird' })));
+  expect(flags).toEqual([]);
+});
+
+test.each([
+  ['a target below the food’s minimum', probed({ target: 60, food: 'example-bird' })],
+  ['a target with nothing to say it is safe', probed({ target: 60 })],
+  ['the id of a recipe there is already', written],
+  ['a part that does not exist', { ...soup, parts: [{ recipe: 'gone' }] }],
+])('%s is refused, and the model told why', async (_, recipe) => {
+  const model = scriptedModel(answerWith(recipe), answerWith(recipe));
+  await expect(capture(model, { text: 'Soup.' })).rejects.toMatchObject({ code: 'unavailable' });
+  expect(toldTo(model, 1).lastAnswerWasRefusedBecause?.[0]?.path).toMatch(/^recipe/);
+});
+
+test('a new part is kept with the recipe that uses it, and both are saved together', async () => {
+  const butter = { ...recipes['example-butter'], id: 'new-butter' } as Recipe;
+  const dish = {
+    ...roast,
+    id: 'new-roast',
+    parts: [{ recipe: 'new-butter' }],
+    steps: roast.steps.map((step) =>
+      step.id === 'prep' ? { ...step, after: ['new-butter/mix'] } : step,
+    ),
+  };
+  const { id, recipe, parts } = await captured(answerWith(dish, [butter]));
+  const body = { recipe, parts };
+  expect((await call('POST', `/drafts/${id}/confirm`, { token, body })).status).toBe(201);
+  expect(Object.keys(github.files())).toEqual(
+    expect.arrayContaining(['recipes/new-roast.json', 'recipes/new-butter.json']),
+  );
+});
+
+const confirm = (id: string, recipe: object, parts: object[] = []) =>
+  call('POST', `/drafts/${id}/confirm`, { token, body: { recipe, parts } });
+
+test('what is confirmed is what the person corrected it to, and the draft is gone', async () => {
+  const { id, recipe } = await captured(answerWith(soup));
+  const confirmed = await confirm(id, { ...recipe, name: 'Corrected' });
+  expect(await confirmed.json()).toMatchObject({ id: 'new-soup', commit: github.head });
+  expect(github.json<Recipe>('recipes/new-soup.json').name).toBe('Corrected');
+  expect((await call('GET', `/drafts/${id}`, { token })).status).toBe(404);
+});
+
+test('a correction that is not safe is refused, and the draft stays', async () => {
+  const { id } = await captured(answerWith(soup));
+  const response = await confirm(id, probed({ target: 60, food: 'example-bird' }));
+  expect(response.status).toBe(422);
+  expect(await response.text()).toContain('example-bird');
+  expect(github.files()).not.toHaveProperty(['recipes/new-soup.json']);
+  expect((await call('GET', `/drafts/${id}`, { token })).status).toBe(200);
+});
+
+test('a rejected draft is gone, with what it was read from', async () => {
+  const { id } = await captured(answerWith(soup));
+  expect((await call('POST', `/drafts/${id}/reject`, { token })).status).toBe(204);
+  const { results } = await env.DB.prepare('SELECT * FROM drafts').all();
+  expect(results).toEqual([]);
+  expect((await call('POST', `/drafts/${id}/reject`, { token })).status).toBe(404);
+});
+
+test('a made-up draft cannot be saved', async () => {
+  const body = { job: 'capture', text: 'Leek soup.' };
+  const asked = await call('POST', '/assistant', { token, body });
+  const { draft, example } = await asked.json<{ draft: { id: string }; example: boolean }>();
+  expect(example).toBe(true);
+  const response = await confirm(draft.id, soup);
+  expect(response.status).toBe(409);
+  expect(await response.text()).toContain('This is an example');
+  expect(github.files()).not.toHaveProperty(['recipes/new-soup.json']);
+});

@@ -22,22 +22,23 @@
             "id": "proposal-1",
             "status": "waiting",
             "kind": "meal",
-            "title": "Crisp the skin for longer",
+            "title": "Example soup: summary",
             "target": {
-              "level": "step",
-              "id": "example-roast/crisp"
+              "level": "recipe",
+              "id": "example-soup"
             },
-            "before": "10 minutes",
-            "after": "12 minutes",
-            "reason": "The skin was pale last time.",
+            "before": "Invented. A starter with its own serve time.",
+            "after": "An example change, for this meal only.",
+            "reason": "This is a fixed example. No assistant is connected yet.",
             "from": "app",
             "at": "2027-01-03T12:00:00.000Z",
             "plan": "example-lunch-plan",
             "change": {
-              "recipe": "example-roast",
-              "path": "steps/crisp/minutes",
-              "value": 12
-            }
+              "recipe": "example-soup",
+              "path": "summary",
+              "value": "An example change, for this meal only."
+            },
+            "example": true
           }
         ],
         "usage": {
