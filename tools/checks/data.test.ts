@@ -32,3 +32,25 @@ test('a schema with no examples, or not listed, is a gap', () => {
     { path: 'schemas/other.schema.json' },
   ]);
 });
+
+test('a schema can refer to a shared one, which needs no examples of its own', () => {
+  const SHARED = 'schemas/shared.schema.json';
+  const shared = { $id: 'shared.schema.json', $defs: { id: { type: 'number' } } };
+  const using = {
+    $id: 'thing.schema.json',
+    properties: { id: { $ref: 'shared.schema.json#/$defs/id' } },
+  };
+  const withShared = dataCheck([
+    { schema: SHARED, shared: true },
+    { schema: SCHEMA, valid: ['good/*.json'], invalid: ['bad/*.json'] },
+  ]);
+  const repository = inventRepository({
+    files: {
+      ...files,
+      [SHARED]: JSON.stringify(shared),
+      [SCHEMA]: JSON.stringify(using),
+      'bad/a.json': '{"id":"x"}',
+    },
+  });
+  expect(withShared(repository)).toEqual([]);
+});

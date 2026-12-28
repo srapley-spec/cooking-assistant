@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "foods": {
+    "example-bird": {
+      "label": "Example bird",
+      "minimum": 70,
+      "source": "Invented for tests. Not advice."
+    }
+  }
+}

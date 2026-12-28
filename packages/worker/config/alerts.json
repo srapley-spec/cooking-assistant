@@ -1,9 +1,7 @@
 {
-  "mergeWindowSeconds": 30,
+  "v": 1,
   "speakerDelaySeconds": 10,
-  "chaseMinutes": [2, 5],
-  "announcementLifeSeconds": 60,
-  "overdueAfterMinutes": 2,
-  "staleAfterSeconds": 120,
+  "mergeWindowSeconds": 30,
+  "repeatAfterMinutes": [2, 5],
   "degradedAfterSeconds": 120
 }

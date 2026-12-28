@@ -33,3 +33,8 @@ export async function endCook(env: Env, id: string) {
 export async function forgetCook(env: Env, id: string) {
   await env.DB.prepare('DELETE FROM cooks WHERE id = ?').bind(id).run();
 }
+
+/** The object that runs one cook. */
+export function cookObject(env: Env, id: string) {
+  return env.COOKS.get(env.COOKS.idFromName(id));
+}

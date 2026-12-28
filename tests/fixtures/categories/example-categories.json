@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "typeOfMeal": ["Lunch", "Dinner"],
+  "timeOfYear": [
+    {
+      "name": "Winter",
+      "from": "12-01",
+      "to": "02-28"
+    },
+    {
+      "name": "Any time"
+    }
+  ]
+}

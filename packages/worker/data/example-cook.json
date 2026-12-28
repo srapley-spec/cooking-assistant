@@ -1,0 +1,76 @@
+{
+  "note": "Invented, for trying the app on real devices. Do not cook from it. Times are minutes after the cook is started.",
+  "courses": [{ "name": "Main", "serveAt": 30 }],
+  "steps": [
+    {
+      "id": "example-roast/heat",
+      "recipeId": "example-roast",
+      "text": "Heat the main oven",
+      "endText": "The main oven is hot. Put the example roast in",
+      "kind": "fixed",
+      "start": 0,
+      "end": 2,
+      "equipment": "main-oven",
+      "setting": { "mode": "fan", "temperature": 160 },
+      "method": ["Turn the main oven on.", "Put a shelf in the middle."],
+      "changed": false
+    },
+    {
+      "id": "example-roast/roast",
+      "recipeId": "example-roast",
+      "text": "Roast until the probe reaches target",
+      "endText": "Take the example roast out of the main oven",
+      "kind": "probe",
+      "start": 2,
+      "end": 18,
+      "equipment": "main-oven",
+      "setting": { "mode": "fan", "temperature": 160 },
+      "probes": [{ "number": 1, "label": "Example roast, centre", "target": 60 }],
+      "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
+      "changed": false
+    },
+    {
+      "id": "example-roast/rest",
+      "recipeId": "example-roast",
+      "text": "Rest under foil",
+      "endText": "The example roast has rested. Carve it",
+      "kind": "hold",
+      "start": 18,
+      "end": 26,
+      "method": ["Cover loosely with foil."],
+      "changed": false
+    },
+    {
+      "id": "example-vegetables/chop",
+      "recipeId": "example-vegetables",
+      "text": "Chop the example vegetables",
+      "kind": "action",
+      "start": 5,
+      "end": 10,
+      "method": ["Cut everything to the same size."],
+      "changed": true
+    },
+    {
+      "id": "example-vegetables/steam",
+      "recipeId": "example-vegetables",
+      "text": "Steam the example vegetables",
+      "endText": "Take the example vegetables off the heat",
+      "kind": "fixed",
+      "start": 16,
+      "end": 26,
+      "equipment": "steamer",
+      "method": ["Start timing when the steam is steady."],
+      "changed": false
+    },
+    {
+      "id": "example-roast/serve",
+      "recipeId": "example-roast",
+      "text": "Bring everything to the table",
+      "kind": "action",
+      "start": 28,
+      "end": 30,
+      "method": [],
+      "changed": false
+    }
+  ]
+}

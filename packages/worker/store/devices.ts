@@ -14,16 +14,16 @@ export async function addDevice(
   name: string,
   person: string,
   now = Date.now(),
-): Promise<{ device: Device; token: string }> {
-  const device = { id: crypto.randomUUID(), name, person };
+): Promise<{ id: string; token: string }> {
+  const id = crypto.randomUUID();
   const token = randomToken();
   await env.DB.prepare(
     `INSERT INTO devices (id, name, person, token_hash, created_at, last_used_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
   )
-    .bind(device.id, name, person, await hash(token), now, now)
+      .bind(id, name, person, await hash(token), now, now)
     .run();
-  return { device, token };
+  return { id, token };
 }
 
 export async function findDevice(env: Env, token: string, now = Date.now()): Promise<Device | null> {
@@ -56,4 +56,8 @@ export async function removeDevice(env: Env, id: string): Promise<boolean> {
     env.DB.prepare('DELETE FROM devices WHERE id = ?').bind(id),
   ]);
   return (removed?.meta.changes ?? 0) > 0;
+}
+
+export async function setPerson(env: Env, id: string, person: string) {
+  await env.DB.prepare('UPDATE devices SET person = ? WHERE id = ?').bind(person, id).run();
 }
