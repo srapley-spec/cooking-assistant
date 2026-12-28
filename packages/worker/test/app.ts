@@ -83,6 +83,7 @@ export interface Sent {
   url: string;
   method: string;
   headers: Headers;
+  redirect: string;
   body: Promise<string>;
 }
 
@@ -91,8 +92,8 @@ export function fakeOutside(answer: (url: string) => Response = () => new Respon
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo, init?: RequestInit) => {
     const request = new Request(input, init);
-    const { url, method } = request;
-    sent.push({ url, method, headers: request.headers, body: request.text() });
+    const { url, method, redirect } = request;
+    sent.push({ url, method, redirect, headers: request.headers, body: request.text() });
     return Promise.resolve(answer(url));
   });
   return {

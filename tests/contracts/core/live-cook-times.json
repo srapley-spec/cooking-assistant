@@ -30,8 +30,6 @@
         "roast": ["02:00", "22:00"],
         "rest": ["22:00", "27:00"]
       },
-      "held": ["rest", "serve"],
-      "quietAt": "12:00",
       "estimated": ["roast"]
     },
     {
@@ -48,8 +46,6 @@
         "rest": ["27:00", "32:00"],
         "serve": ["32:00", "34:00"]
       },
-      "held": ["rest", "serve"],
-      "quietAt": "14:00",
       "behindMinutes": 4,
       "estimated": ["roast"]
     },
@@ -65,12 +61,10 @@
         "roast": ["02:00", "08:40"],
         "rest": ["08:40", "26:00"]
       },
-      "held": ["rest", "serve"],
-      "quietAt": "08:00",
       "estimated": ["roast"]
     },
     {
-      "name": "it is past its time, not climbing, and still being heard",
+      "name": "it is past its time and not climbing",
       "now": "25:00",
       "readings": [
         ["14:00", 40],
@@ -82,25 +76,23 @@
         "rest": ["26:00", "31:00"],
         "serve": ["31:00", "33:00"]
       },
-      "held": ["rest", "serve"],
-      "quietAt": "26:30",
       "behindMinutes": 3,
       "estimated": ["roast"]
     },
     {
-      "name": "it has gone quiet, so nothing waits for it",
+      "name": "it has gone quiet, long past its time",
       "now": "40:00",
       "readings": [
         ["14:00", 40],
         ["24:30", 30]
       ],
-      "why": "At 24:30 it had not finished. Nothing is known since.",
+      "why": "Nobody has said that it is out, so it is still a minute away.",
       "moved": {
-        "roast": ["02:00", "24:30"],
-        "rest": ["24:30", "29:30"],
-        "serve": ["29:30", "31:30"]
+        "roast": ["02:00", "41:00"],
+        "rest": ["41:00", "46:00"],
+        "serve": ["46:00", "48:00"]
       },
-      "behindMinutes": 2,
+      "behindMinutes": 18,
       "estimated": ["roast"]
     },
     {
@@ -130,7 +122,10 @@
         "serve": ["32:00", "34:00"]
       },
       "behindMinutes": 4,
-      "estimated": ["roast"]
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
     },
     {
       "name": "what waited for a skipped step waits for what came before it",
@@ -147,8 +142,6 @@
       "moved": {
         "roast": ["02:00", "27:00"]
       },
-      "held": ["serve"],
-      "quietAt": "14:00",
       "estimated": ["roast", "serve"]
     },
     {
@@ -162,7 +155,10 @@
         "serve": ["32:00", "34:00"]
       },
       "behindMinutes": 4,
-      "estimated": ["roast"]
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
     },
     {
       "name": "a done step stays when what came before it is late",
@@ -174,7 +170,10 @@
       "moved": {
         "chop": ["05:00", "20:00"]
       },
-      "estimated": ["roast"]
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
     }
   ]
 }

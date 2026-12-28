@@ -3,5 +3,6 @@
   "speakerDelaySeconds": -1,
   "mergeWindowSeconds": 30,
   "repeatAfterMinutes": [2, 5],
-  "degradedAfterSeconds": 120
+  "degradedAfterSeconds": 120,
+  "recheckAfterMinutes": 10
 }

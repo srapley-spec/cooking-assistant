@@ -24,18 +24,14 @@ export function withoutSkipped(steps: readonly LiveStep[], marks: Marks): LiveSt
     .map((step) => ({ ...step, after: waitsFor(step, skipped) }));
 }
 
-/** Every step that waits for one of these, directly or not, looking no further than `stop`. */
-export function allFollowing(
-  from: readonly string[],
-  steps: readonly LiveStep[],
-  stop: (step: LiveStep) => boolean = () => false,
-): Set<string> {
+/** Every step that waits for one of these, directly or not. */
+export function allFollowing(from: readonly string[], steps: readonly LiveStep[]): Set<string> {
   const followers = followersOf(steps);
   const found = new Set<string>();
   const queue = [...from];
   for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
     for (const step of followers.get(id) ?? []) {
-      if (found.has(step.id) || stop(step)) continue;
+      if (found.has(step.id)) continue;
       found.add(step.id);
       queue.push(step.id);
     }

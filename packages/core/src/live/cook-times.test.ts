@@ -47,8 +47,6 @@ interface Case {
   now: string;
   moved: Record<string, [string, string]>;
   estimated: string[];
-  held?: string[];
-  quietAt?: string;
   behindMinutes?: number;
   problems?: string[];
   readings?: [string, number][];
@@ -74,24 +72,18 @@ function happened({ marks = {}, reached = {}, timeSet = {} }: Case): RunningCook
 }
 
 test.each(cases.cases as unknown as Case[])('$name', (one) => {
-  const found = cookTimes(happened(one), reading(one.readings ?? []), {
-    now: at(one.now),
-    quietAfterMinutes: 2,
-  });
+  const found = cookTimes(happened(one), reading(one.readings ?? []), at(one.now));
   const times = Object.fromEntries(
     found.steps.map(({ id, start, end }) => [short(id), [start, end]]),
   );
   const expected = Object.entries({ ...cases.planned, ...one.moved });
   expect(times).toEqual(Object.fromEntries(expected.map(([id, slot]) => [id, slot.map(at)])));
-  expect([...found.held].map(short).sort()).toEqual(one.held ?? []);
   expect([...found.estimated].map(short).sort()).toEqual(one.estimated);
-  expect(found.quietAt).toBe(one.quietAt ? at(one.quietAt) : null);
   expect(found.behindMinutes).toBe(one.behindMinutes ?? 0);
   expect(found.problems.map(({ kind }) => kind)).toEqual(one.problems ?? []);
 });
 
 const ROAST = 'example-roast/roast';
-const moment = (now: string) => ({ now: at(now), quietAfterMinutes: 2 });
 const roastEnd = (found: { steps: LiveStep[] }) => found.steps.find(({ id }) => id === ROAST)?.end;
 
 describe('a step with two probes', () => {
@@ -119,12 +111,12 @@ describe('a step with two probes', () => {
     number === 1 ? reading(fast)(1, since) : reading(slow, 2)(2, since);
 
   test('ends with the first, or with the last if it needs both', () => {
-    expect(roastEnd(cookTimes(both(false), two, moment('10:00')))).toBe(at('15:20'));
-    expect(roastEnd(cookTimes(both(true), two, moment('10:00')))).toBe(at('22:00'));
+    expect(roastEnd(cookTimes(both(false), two, at('10:00')))).toBe(at('15:20'));
+    expect(roastEnd(cookTimes(both(true), two, at('10:00')))).toBe(at('22:00'));
   });
 
   test('needing both, says nothing until both can be forecast', () => {
-    const found = cookTimes(both(true), reading(fast), moment('10:00'));
+    const found = cookTimes(both(true), reading(fast), at('10:00'));
     expect(roastEnd(found)).toBe(at('18:00'));
   });
 });
@@ -136,7 +128,7 @@ test('a problem the plan already had is not reported again', () => {
       : step,
   );
   const kinds = (now: RunningCook) =>
-    cookTimes(now, () => [], moment('01:00')).problems.map(({ kind }) => kind);
+    cookTimes(now, () => [], at('01:00')).problems.map(({ kind }) => kind);
   expect(kinds(cook({ steps: clash }))).toEqual([]);
   const apart = {
     ...planned,

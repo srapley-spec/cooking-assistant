@@ -1,11 +1,10 @@
 /** What the probes say reaches the cook: forecasts, new times, alerts and food kept hot. */
-import type { CookState, DeviceAlerts } from '@cooking-assistant/core';
+import type { CookState } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Announcer } from './announcer.ts';
 import { unwrap } from './outcome.ts';
 import { cookObject } from '../store/cooks.ts';
-import { call, fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
+import { fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
 import { expectShape } from '../test/contracts.ts';
 
@@ -17,7 +16,6 @@ const states = import.meta.glob<CookState>('../../../tests/contracts/i2/states/*
 const ROAST = 'example-roast/roast';
 const REST = 'example-roast/rest';
 const SERVE = 'example-roast/serve';
-const CARVE = 'The example roast has rested. Carve it';
 
 let client: Client;
 let begin: number;
@@ -48,10 +46,6 @@ async function runLate() {
   await reads(7, 28);
   await reads(12, 36);
 }
-const upcoming = async () => {
-  const response = await call('GET', '/cooks/active/alerts', { token: client.token });
-  return (await response.json<DeviceAlerts>()).alerts.map(({ body }) => body).join(' ');
-};
 
 test('a late probe is forecast, moves what waits for it, and says how late the meal is', async () => {
   await runLate();
@@ -75,40 +69,24 @@ test('running late then moves the meal once, not twice', async () => {
   expect(state.probes[0]?.behindMinutes).toBe(-1);
 });
 
-test('nothing is said to start while the probe it waits for says otherwise', async () => {
-  expect(await upcoming()).toContain(CARVE);
+test('what waits for a late probe starts when it gets there', async () => {
   await runLate();
-  expect(await upcoming()).not.toContain(CARVE);
   await reads(27, 45);
   await reads(29, 46);
-  const state = await client.state();
-  expect(step(state, REST)?.status).toBe('not-started');
-  expect(state.unconfirmed).not.toContain(REST);
+  expect(step(await client.state(), REST)?.status).toBe('not-started');
   await reads(31, 60);
   expect(step(await client.state(), REST)).toMatchObject({ status: 'under-way', start: at(31) });
-  expect(await upcoming()).toContain(CARVE);
 });
 
-test('a probe that goes quiet gives no forecast, and stops holding things back', async () => {
+test('a probe that goes quiet gives no forecast, and its check comes when it was planned to end', async () => {
   await runLate();
   await until(15);
-  const state = await client.state();
-  expect(state.probes[0]).toMatchObject({ stale: true, forecast: null, behindMinutes: null });
-  expect(step(state, REST)?.start).toBe(at(27));
-  expect(await upcoming()).toContain(CARVE);
-});
-
-test('phones are told when a probe starts and stops holding alerts back', async () => {
-  const refresh = vi.spyOn(Announcer.prototype, 'pushRefresh');
-  const told = (times: number) => vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(times));
-  await reads(2, 20);
-  await told(1);
-  await reads(3, 21);
-  await reads(4, 22);
-  await told(1);
-  await until(6);
-  await told(2);
-  refresh.mockRestore();
+  expect((await client.state()).probes[0]).toMatchObject({
+    ...{ stale: true, forecast: null, behindMinutes: null },
+  });
+  await until(18);
+  const { alerts } = await client.state();
+  expect(alerts.find(({ text }) => text.startsWith('Check the temperature'))?.due).toBe(at(18));
 });
 
 test('away from home a typed temperature is forecast from until its time passes', async () => {
@@ -133,11 +111,11 @@ test('away from home a typed temperature is forecast from until its time passes'
 
 test('a step confirmed late moves the rest, and taking it back puts everything back', async () => {
   const before = (await client.state()).steps.map(({ id, start, end }) => [id, start, end]);
-  await until(20);
+  await until(17);
   await mark('example-vegetables/chop', { mark: 'done' });
   const late = await client.state();
-  expect(step(late, SERVE)?.start).toBe(at(32));
-  expect(late.behindMinutes).toBe(4);
+  expect(step(late, SERVE)?.start).toBe(at(29));
+  expect(late.behindMinutes).toBe(1);
   await mark('example-vegetables/chop', { mark: 'undo' });
   const after = await client.state();
   expect(after.steps.map(({ id, start, end }) => [id, start, end])).toEqual(before);

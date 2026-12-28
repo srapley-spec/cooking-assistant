@@ -19,23 +19,24 @@ import { isAfter, later, secondsBetween } from './time.ts';
 
 export type Curves = (probe: number, since: string) => Point[];
 
-/** The probe steps under way that have now reached their target. */
-export function stepsAtTarget(
-  { steps, marks }: Pick<RunningCook, 'steps' | 'marks'>,
+/** Marks every probe step that has just reached its target. Its end stops being an estimate. */
+export function noticeTargets(
+  steps: LiveStep[],
+  marks: Marks,
   curves: Curves,
   now: string,
-): Set<string> {
-  const atTarget = (step: LiveStep) => {
+): LiveStep[] {
+  return steps.map((step) => {
     const { probes = [] } = step;
     const waiting = !step.reachedAt && !marks[step.id] && !isAfter(step.start, now);
-    if (!waiting || probes.length === 0) return false;
+    if (!waiting || probes.length === 0) return step;
     const reached = ({ number, target }: StepProbe) => {
       const latest = curves(number, step.start).at(-1);
       return latest !== undefined && latest.value >= target;
     };
-    return step.allProbes ? probes.every(reached) : probes.some(reached);
-  };
-  return new Set(steps.filter(atTarget).map(({ id }) => id));
+    const done = step.allProbes ? probes.every(reached) : probes.some(reached);
+    return done ? { ...step, reachedAt: now } : step;
+  });
 }
 
 /** Null is "check by hand": no climb to go by, or a probe that ought to be sending has stopped. */

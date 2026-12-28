@@ -2,6 +2,7 @@ import { attentionAt, isWaitingForProbe } from './step-status.ts';
 import { startsAlone } from '../timeline/hand-over.ts';
 import type { AlertTimings } from '../types.ts';
 import type { LiveStep, Marks } from './types.ts';
+import { isHeldUp } from './waiting.ts';
 
 const SECOND = 1000;
 
@@ -51,8 +52,8 @@ function momentsOf(step: LiveStep, steps: readonly LiveStep[]): Moment[] {
 const nameOf = ({ step, confirmable }: Moment) => (confirmable ? step.id : `${step.id} starts`);
 
 /** A step moved to another time is a new alert, so a device does not take it for the old one. */
-function alertId(moments: Moment[], at: string): string {
-  return `a-${shortHash([at, ...moments.map(nameOf)].join('\n'))}`;
+export function alertId(names: string[], at: string): string {
+  return `a-${shortHash([at, ...names].join('\n'))}`;
 }
 
 function joinSentences(moments: Moment[]): string {
@@ -64,17 +65,16 @@ function joinSentences(moments: Moment[]): string {
 
 /**
  * Every alert of a cook that nobody has dealt with, earliest first, including those already due.
- * Those within the merge window of the first in a group become one. A step that is `held` waits
- * for a probe, so when to announce it is not known yet.
+ * A step waiting for a probe that has not got there gives none: nobody knows when it will be.
+ * Those within the merge window of the first in a group become one.
  */
 export function pendingAlerts(
   steps: LiveStep[],
   marks: Marks,
   timings: Pick<AlertTimings, 'mergeWindowSeconds'>,
-  held: ReadonlySet<string> = new Set(),
 ): Alert[] {
   const moments = steps
-    .filter(({ id }) => !held.has(id))
+    .filter((step) => !isHeldUp(step, steps, marks))
     .flatMap((step) => momentsOf(step, steps))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || nameOf(a).localeCompare(nameOf(b)));
 
@@ -92,7 +92,7 @@ export function pendingAlerts(
     if (waiting.length === 0) return [];
     const toConfirm = waiting.filter(({ confirmable }) => confirmable);
     return {
-      id: alertId(group.moments, group.at),
+      id: alertId(group.moments.map(nameOf), group.at),
       at: group.at,
       text: joinSentences(waiting),
       chaseText: toConfirm.length > 0 ? joinSentences(toConfirm) : null,

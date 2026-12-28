@@ -28,18 +28,10 @@ export interface CookTimes {
   steps: LiveStep[];
   /** Steps whose times rest on a probe that has not reached its target. */
   estimated: ReadonlySet<string>;
-  /** Steps that cannot begin yet, because a probe being heard says something is not finished. */
-  held: ReadonlySet<string>;
-  /** When a probe that holds something back will count as quiet, if nothing more is heard. */
-  quietAt: string | null;
+  /** When each step still waiting for its probes would end if they never said anything. */
+  unprompted: Readonly<Record<string, string>>;
   behindMinutes: number;
   problems: Clash[];
-}
-
-export interface Moment {
-  now: string;
-  /** A probe not heard from for this long no longer holds anything back. */
-  quietAfterMinutes: number;
 }
 
 interface Ended {
@@ -69,7 +61,7 @@ function lateness(steps: readonly LiveStep[], marks: Marks): number {
 export function cookTimes(
   { steps, marks, planned, kitchen }: RunningCook,
   readings: ProbeReadings,
-  { now, quietAfterMinutes }: Moment,
+  now: string,
 ): CookTimes {
   const plan = withoutSkipped(steps, marks);
   // A time someone set stands whatever else happens. The rest settle as they end.
@@ -86,18 +78,13 @@ export function cookTimes(
   }
 
   const time = toMs(now);
-  const holding: string[] = [];
-  const quiet: number[] = [];
+  const unprompted: Record<string, string> = {};
   const { sorted } = inOrder(plan);
-  const waiting = sorted.filter((step) => isWaitingForProbe(step) && !marks[step.id]);
-  for (const { id } of waiting) {
+  for (const { id } of sorted.filter((one) => isWaitingForProbe(one) && !marks[one.id])) {
     const step = rows.find((row) => row.id === id);
-    if (!step || toMs(step.start) > time) continue;
-    const { end: expected, quietAt } = outlook(step, readings, { now: time, quietAfterMinutes });
-    if (expected !== null) end(id, isoOf(expected));
-    if (quietAt === null) continue;
-    holding.push(id);
-    quiet.push(quietAt);
+    if (!step) continue;
+    unprompted[id] = isoOf(step.end);
+    if (toMs(step.start) <= time) end(id, isoOf(outlook(step, readings, time)));
   }
 
   const isSettled = ({ id }: LiveStep) => settled[id] === true;
@@ -108,8 +95,7 @@ export function cookTimes(
       return { ...step, start: isoOf(start), end: isoOf(ends) };
     }),
     estimated: estimatedSteps(sorted, isSettled),
-    held: allFollowing(holding, plan, isSettled),
-    quietAt: quiet.length > 0 ? isoOf(Math.min(...quiet)) : null,
+    unprompted,
     behindMinutes: lateness(rows, marks),
     problems: newProblems(rows, { marks, planned, kitchen }),
   };

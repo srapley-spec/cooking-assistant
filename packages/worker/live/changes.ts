@@ -1,10 +1,14 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
 import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
+import limits from '../config/limits.json';
 import live from '../config/live.json';
 import type { Change, LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
+
+/** How the id of a timer someone added begins. */
+const ADDED = 'timer-';
 
 export type Settlement = 'confirm' | 'undo';
 
@@ -63,7 +67,8 @@ export function markStep(
   if (mark === 'undo') return { ...record, marks: others };
   // Two devices both press Done: the first one's time stands.
   if (existing?.mark === mark) return record;
-  return { ...record, marks: { ...others, [stepId]: { mark, at: time, by } } };
+  const marks = { ...others, [stepId]: { mark, at: time, by } };
+  return { ...record, marks };
 }
 
 /** Moves what has not really started. A hold under way lasts until whatever waits for it. */
@@ -98,8 +103,12 @@ export function addTimer(
   { text, minutes, actor }: { text: string; minutes: number; actor: Actor },
   now: string,
 ): { record: LiveRecord; timer: LiveStep } {
+  const added = record.steps.filter(({ id }) => id.startsWith(ADDED) && !record.marks[id]);
+  if (added.length >= limits.maxAddedTimers) {
+    throw new ApiError('conflict', 'There are too many timers already. Finish one first.');
+  }
   const timer: LiveStep = {
-    id: `timer-${crypto.randomUUID()}`,
+    id: `${ADDED}${crypto.randomUUID()}`,
     recipeId: null,
     text,
     endText: text,

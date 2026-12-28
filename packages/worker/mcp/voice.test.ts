@@ -142,6 +142,13 @@ test('a wrong code gives nothing, and counts towards the one shared limit', asyn
   expect(signInToo.status).toBe(429);
 });
 
+test.each(['shared', 'stranger', ''])('it is not let in as "%s"', async (person) => {
+  const { answer } = await openPage();
+  const refused = await answer({ person, code: TEST_BINDINGS.HOUSEHOLD_CODE });
+  expect(refused.status).toBe(403);
+  expect(refused.headers.get('location')).toBeNull();
+});
+
 test('saying no sends the person back with no access', async () => {
   const { answer } = await openPage();
   const refused = await answer({ decision: 'deny' });
