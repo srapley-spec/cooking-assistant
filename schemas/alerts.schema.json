@@ -10,6 +10,7 @@
     "speakerDelaySeconds",
     "mergeWindowSeconds",
     "repeatAfterMinutes",
+    "recheckAfterMinutes",
     "degradedAfterSeconds"
   ],
   "properties": {
@@ -33,6 +34,11 @@
         "minimum": 0
       },
       "description": "When the speaker repeats an unconfirmed alert, then stops."
+    },
+    "recheckAfterMinutes": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "After a reading that is still short of the target, when to ask someone to check again if no more arrive."
     },
     "degradedAfterSeconds": {
       "type": "number",

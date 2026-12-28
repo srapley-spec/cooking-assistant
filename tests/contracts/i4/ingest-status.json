@@ -1,0 +1,27 @@
+{
+  "name": "ingest-status",
+  "request": {
+    "method": "GET",
+    "path": "/ingest/status",
+    "access": "house"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "active": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    }
+  }
+}

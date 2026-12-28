@@ -1,0 +1,53 @@
+{
+  "name": "cooks-active-alerts",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/active/alerts",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "cook": "example-1",
+        "alerts": [
+          {
+            "alertId": "a-4a0cf8751431eb2f",
+            "title": "Time to act",
+            "body": "Put the example vegetables on to steam.",
+            "speak": "Put the example vegetables on to steam.",
+            "at": "2027-01-03T12:14:00.000Z"
+          },
+          {
+            "alertId": "a-e0318eddc1059879",
+            "title": "Time to act",
+            "body": "Steam the example vegetables.",
+            "speak": "Steam the example vegetables.",
+            "at": "2027-01-03T12:16:00.000Z"
+          },
+          {
+            "alertId": "a-0403b02c79f215a1",
+            "title": "Time to act",
+            "body": "Take the example vegetables off the heat.",
+            "speak": "Take the example vegetables off the heat.",
+            "at": "2027-01-03T12:26:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "nothing": {
+      "status": 204
+    }
+  }
+}
