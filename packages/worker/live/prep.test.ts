@@ -27,6 +27,7 @@ const seed: CookSeed = {
   ...{ prep: block.steps.map(({ id }) => ({ id, recipeId: 'example', text: id })) },
   ...{ kitchen: genericKitchen, hotHolding: null },
 };
+const skipped: Marks = { joint: { mark: 'skipped', at: NOW, by: 'shared' } };
 const marked = (...ids: string[]): Marks =>
   Object.fromEntries(ids.map((id) => [id, { mark: 'done', at: NOW, by: 'shared' }]));
 const at0 = (record: ReturnType<typeof newRecord>) => running(record, { thinned: () => [] }, NOW);
@@ -71,6 +72,15 @@ test.each([
   [
     'a step already done',
     { steps: [timed('joint', -5, 15)], meal: false, marks: marked('joint') },
+    0,
+  ],
+  [
+    'a step that was skipped',
+    {
+      steps: [timed('joint', -5, 15)],
+      meal: false,
+      marks: skipped,
+    },
     0,
   ],
 ])('prep and equipment in use by %s', (_, { steps, meal, marks }, starts) => {
