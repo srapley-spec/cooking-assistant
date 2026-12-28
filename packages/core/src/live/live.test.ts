@@ -13,9 +13,10 @@ const at = (minute: number, second = 0) =>
 const RULE = { overdueAfterMinutes: 2 };
 const TIMINGS = { mergeWindowSeconds: 30 };
 
+// Added by a person unless it says otherwise, so only its end is announced.
 const step = (id: string, over: Partial<LiveStep> = {}): LiveStep => ({
   id,
-  recipeId: 'example',
+  recipeId: null,
   text: `Do ${id}`,
   start: at(10),
   end: at(20),
@@ -81,6 +82,23 @@ describe('pendingAlerts', () => {
     const id = (end: string) => pendingAlerts([step('a', { end })], {}, TIMINGS)[0]?.id;
     expect(id(at(20))).not.toBe(id(at(21)));
     expect(id(at(20))).toMatch(/^a-[0-9a-f]{16}$/);
+  });
+
+  test('a timer that nothing hands over to is announced when it starts, and not chased', () => {
+    const planned = { recipeId: 'example' };
+    const steps = [
+      step('heat', planned),
+      step('roast', { ...planned, after: ['heat'], start: at(20), end: at(40) }),
+      step('steam', { ...planned, start: at(20, 10), end: at(30), endText: 'Take it off' }),
+    ];
+    const alerts = pendingAlerts(steps, {}, TIMINGS);
+    expect(alerts.map(({ at: time, text, chaseText }) => [time, text, chaseText])).toEqual([
+      [at(10), 'Do heat.', null],
+      [at(20), 'Do heat. Do steam.', 'Do heat.'],
+      [at(30), 'Take it off.', 'Take it off.'],
+      [at(40), 'Do roast.', 'Do roast.'],
+    ]);
+    expect(new Set(alerts.map(({ id }) => id)).size).toBe(4);
   });
 
   test('a probe gives no alert until it gets there, and then a device has to be told', () => {

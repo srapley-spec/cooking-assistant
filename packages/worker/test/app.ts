@@ -78,15 +78,25 @@ export async function startCook(mode: CookMode = 'home'): Promise<Client> {
 export const house = (method: string, path: string, body?: unknown) =>
   call(method, path, { token: TEST_BINDINGS.HA_INGEST_SECRET, body });
 
+/** A request the Worker sent to the outside world. */
+export interface Sent {
+  url: string;
+  method: string;
+  headers: Headers;
+  body: Promise<string>;
+}
+
 /** Catches everything the Worker sends out, and answers for the outside world. */
 type Answer = (url: string, request: Request) => Response | Promise<Response>;
 
 export function fakeOutside(answer: Answer = () => new Response()) {
-  const sent: Request[] = [];
+  const sent: Sent[] = [];
   vi.stubGlobal('fetch', (input: RequestInfo, init?: RequestInit) => {
     const request = new Request(input, init);
-    sent.push(request);
-    return Promise.resolve(answer(request.url, request.clone()));
+    const { url, method } = request;
+    const forAnswer = request.clone();
+    sent.push({ url, method, headers: request.headers, body: request.text() });
+    return Promise.resolve(answer(url, forAnswer));
   });
   return {
     sent,
