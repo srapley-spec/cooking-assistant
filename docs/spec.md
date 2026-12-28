@@ -153,14 +153,14 @@ The full design is in `docs/interfaces.md` section 2.
 | Path | What |
 |---|---|
 | `recipes/<id>.json` | One recipe. Schema: `schemas/recipe.schema.json`. Real example: `recipes/trifle.json`. Invented examples that use every field (a probe roast, a part, a dish of parts with a split choice, a batch bake; between them they use the fields the planner depends on, not every optional field): `tests/fixtures/recipes/`. |
-| `menus/<id>.json` | A menu: `id`, `name`, `typeOfMeal[]`, `timeOfYear[]`, `courses[]`, each `{ name, order, dishes: [recipeId] }`. |
-| A plan (private store, not a file in the repo; D47) | One occasion: `menu`, `date`, a serve time per course, `kitchen` (`home` or `away`), `included` (recipe ids), `people` (a number), `choices` (the option chosen, or head counts per option for a split choice; numbers only, never names), `adaptations[]` (each an override: recipe id, path, value, reason), `extraRows[]`, `pins` (recipe id to commit). How a plan becomes a timeline is in `docs/timeline.md`. |
-| `cooks/<id>.json` | What happened: `plan`, `pins`, `away`, `steps[]` with real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts`. |
+| `menus/<id>.json` | A menu: `id`, `name`, `typeOfMeal[]`, `timeOfYear[]`, `courses[]`, each `{ id, name, dishes: [recipeId] }`, in the order they are served. A dish appears once in a menu. |
+| A plan (private store, not a file in the repo; D47) | One occasion: `menu`, `date`, `kitchen` (`home` or `away`), `headCount`, `cooks`, `courses[]`, each `{ id, name, serveAt, dishes: [recipeId] }` with only the dishes being made, `choices` (by recipe, then choice: the option chosen, or head counts per option for a split choice; numbers only, never names), `adaptations[]` (each an override: `recipe`, `path`, `value`, `reason`), `extraRows[]`, `pins` (recipe id to commit). How a plan becomes a timeline is in `docs/timeline.md`. |
+| `cooks/<id>.json` | What happened: `menu`, `date`, `away`, `headCount`, `courses[]` with planned and real serve times, `choices`, `adaptations[]` without their reasons, `pins`, `steps[]` with planned and real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts[]`. It does not name the private plan. |
 | `config/categories.json` | The two editable lists. |
 | `config/alerts.json` | Every alert timing in section 4.7. |
 | `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
 
-Only the recipe has a schema file so far. Menus, plans and cooks need schemas written before they are built (Proposed shapes above). A plan has a schema even though it is not stored in the repo.
+Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and a kitchen have schemas even though they are not stored in the repo. They hold `headCount`, not `people`, because `people` is the private list and the privacy check refuses that word in public data.
 
 ### 6.2 Rules that make reuse work
 

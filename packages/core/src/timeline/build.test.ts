@@ -9,6 +9,7 @@ import {
   timer,
   times,
 } from '../../../../tests/fixtures/invent.ts';
+import { validatePlan } from '../validate/documents.ts';
 import { buildTimeline } from './build.ts';
 import { findClashes } from './clashes.ts';
 
@@ -102,6 +103,8 @@ describe('what cannot be planned is refused, with reasons', () => {
     ['a different id', 'id', 'other'],
   ])('an adaptation to %s', (_, path, value) => {
     expect(adapted(path, value).ok).toBe(false);
+    const adaptations = [{ recipe: 'example-roast', path, value, reason: 'Invented' }];
+    expect(validatePlan({ ...plan, adaptations }, { recipes }).ok).toBe(false);
   });
 
   test('a safe adaptation is applied: a higher target, a step removed, a step added', () => {
