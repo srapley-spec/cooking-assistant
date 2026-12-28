@@ -54,6 +54,17 @@ describe('browse', () => {
     expect(browse(library, { text: 'nothing like it' }).menus).toEqual([]);
   });
 
+  test('a menu with nothing on it yet is still listed, and an empty course kept', () => {
+    const empty = { ...menu, courses: [{ id: 'c', name: 'C', dishes: [] }] };
+    expect(browse(libraryOf([], [empty])).menus[0]?.courses).toHaveLength(1);
+  });
+
+  test('recipes saved as parts of each other can still be searched', () => {
+    const one = loose('one', { parts: [{ recipe: 'two' }] });
+    const two = loose('two', { parts: [{ recipe: 'one' }] });
+    expect(ids(browse(libraryOf([one, two]), { text: 'two' }).parts)).toEqual(['one', 'two']);
+  });
+
   test('a dish on a menu counts as being for its kind of meal and time of year', () => {
     const [found] = browse(library, { text: 'leeks', timeOfYear: 'Winter' }).menus;
     expect(found?.courses).toHaveLength(1);
@@ -71,7 +82,7 @@ describe('up next', () => {
     date,
     courses: [{ id: 'c', name: 'C', serveAt: `${date}T${at}:00+00:00`, dishes: [] }],
   });
-  const on = (today: string, more: { plans?: Plan[]; hearts?: Heart[] } = {}) =>
+  const on = (today: string, more: { plans?: Plan[]; hearts?: Heart[]; library?: Library } = {}) =>
     upNext({
       plans: [],
       hearts: [],
@@ -97,6 +108,9 @@ describe('up next', () => {
     expect(names(on('2031-01-05'))).toEqual(['a', 'b', 'example-lunch']);
     expect(names(on('2030-12-01'))).toHaveLength(3);
     expect(names(on('2031-03-01'))).toEqual([]);
+    const courses = [{ id: 'c', name: 'C', dishes: ['a'] }];
+    const both = libraryOf([winter('a'), winter('b')], [{ ...menu, courses }]);
+    expect(names(on('2031-01-05', { library: both }))).toEqual(['b', 'example-lunch']);
   });
 
   test('favourites come first, and a heart from each person counts for more', () => {

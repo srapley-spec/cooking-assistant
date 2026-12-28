@@ -103,15 +103,17 @@ function sharedPhotos({ photos }: RecordParts, choice: PublishChoice): Pick<Cook
 }
 
 /** The reasons for a meal's changes are left out: they can say who is eating and why. */
-function planned({ plan }: RecordParts): Partial<CookRecord> {
-  const { menu, choices, adaptations, pins } = plan;
+function planned({ plan, history }: RecordParts): Partial<CookRecord> {
+  const { menu, choices, adaptations } = plan;
+  // From the cook, which knows the versions really used. A recipe can change after a plan is made.
+  const { pins } = history;
   return {
     ...(menu && { menu }),
     ...(choices && { choices }),
     ...(adaptations && {
       adaptations: adaptations.map(({ recipe, path, value }) => ({ recipe, path, value })),
     }),
-    ...(pins && { pins }),
+    ...(Object.keys(pins).length > 0 && { pins }),
   };
 }
 

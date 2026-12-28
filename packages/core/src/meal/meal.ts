@@ -1,28 +1,26 @@
-import { lookup } from '../lookup.ts';
 import { under, type Failed, type Problem } from '../problem.ts';
 import type { FoodSafety, Plan, PlannedCourse, Recipe, RecipeMap } from '../types.ts';
 import { validatePlan } from '../validate/documents.ts';
 import { validateRecipe } from '../validate/recipe.ts';
 import { adaptRecipes } from './adapt.ts';
 import { chooseOptions, type Selection } from './choose.ts';
+import { serveTo, type ServedRecipe } from './eaters.ts';
+import { asWritten, noticesFor, type Notice } from './notices.ts';
 import { flatten, resolveRecipe, type ResolvedRecipe } from './resolve.ts';
-import { feeds } from './scale.ts';
 
-/** Something the person should know about the plan that does not stop it. */
-export interface Notice {
-  kind: 'choice-assumed' | 'too-few-portions';
-  recipeId: string;
-  message: string;
-}
-
-export interface Dish {
+interface ResolvedDish {
   course: PlannedCourse;
   resolved: ResolvedRecipe;
+}
+
+export interface Dish extends ResolvedDish {
+  resolved: ServedRecipe;
 }
 
 /** A plan with its recipes adapted, checked and filled in. Everything else is worked out from it. */
 export interface Meal {
   plan: Plan;
+  /** Without any that nobody is having. */
   dishes: Dish[];
   /** By recipe id. A recipe used twice is made the same way both times. */
   selections: Readonly<Record<string, Selection>>;
@@ -36,13 +34,13 @@ export interface MealOptions {
 export type PreparedMeal = { ok: true; meal: Meal } | Failed;
 
 /** Every recipe the dishes are made of, once each. */
-function recipesUsed(dishes: Dish[]): Recipe[] {
+function recipesUsed(dishes: ResolvedDish[]): Recipe[] {
   const all = dishes.flatMap(({ resolved }) => flatten(resolved)).map(({ recipe }) => recipe);
   return [...new Map(all.map((recipe) => [recipe.id, recipe])).values()];
 }
 
 /** Checks every recipe the dishes use, in the form this meal uses it. */
-function recipeProblems(dishes: Dish[], { foodSafety }: MealOptions): Problem[] {
+function recipeProblems(dishes: ResolvedDish[], { foodSafety }: MealOptions): Problem[] {
   const used = recipesUsed(dishes);
   const recipes = Object.fromEntries(used.map((recipe) => [recipe.id, recipe]));
   return used.flatMap((recipe) =>
@@ -50,22 +48,23 @@ function recipeProblems(dishes: Dish[], { foodSafety }: MealOptions): Problem[] 
   );
 }
 
-function choose({ dishes, plan }: Pick<Meal, 'dishes' | 'plan'>, written: RecipeMap) {
-  const notices: Notice[] = [];
-  const selections = recipesUsed(dishes).map((recipe) => {
-    const { selection, assumed } = chooseOptions(recipe, plan.choices, plan.headCount);
-    for (const { label, option } of assumed) {
-      const message = `${recipe.name}: "${label}" was not chosen, so this plan uses "${option}".`;
-      notices.push({ kind: 'choice-assumed', recipeId: recipe.id, message });
-    }
-    const fed = feeds(lookup(written, recipe.id) ?? recipe, recipe, plan.headCount);
-    if (fed < plan.headCount) {
-      const message = `${recipe.name} makes enough for ${fed}, and ${plan.headCount} are eating.`;
-      notices.push({ kind: 'too-few-portions', recipeId: recipe.id, message });
-    }
-    return [recipe.id, selection] as const;
-  });
-  return { selections: Object.fromEntries(selections), notices };
+/** What was chosen for each recipe, who has it as a result, and what to say about it. */
+function serve(plan: Plan, dishes: ResolvedDish[], written: RecipeMap): Omit<Meal, 'plan'> {
+  const used = recipesUsed(dishes).map((recipe) => ({
+    recipe,
+    written: asWritten(recipe, written),
+    chosen: chooseOptions(recipe, plan.choices, plan.headCount),
+  }));
+  const selections = Object.fromEntries(
+    used.map(({ recipe, chosen }) => [recipe.id, chosen.selection]),
+  );
+  const served = dishes.flatMap(({ course, resolved }) =>
+    serveTo(resolved, selections, plan.headCount).map((one) => ({ course, resolved: one })),
+  );
+  const uses = served.flatMap(({ resolved }) => flatten(resolved));
+  const usesOf = ({ id }: Recipe) => uses.filter(({ recipe }) => recipe.id === id);
+  const notices = noticesFor(used.map((one) => ({ ...one, uses: usesOf(one.recipe) })));
+  return { dishes: served, selections, notices };
 }
 
 export function prepareMeal(
@@ -77,7 +76,7 @@ export function prepareMeal(
   if (problems.length > 0) return { ok: false, errors: problems };
   const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
 
-  const dishes: Dish[] = [];
+  const dishes: ResolvedDish[] = [];
   for (const course of plan.courses) {
     for (const id of course.dishes) {
       const resolution = resolveRecipe(id, recipes);
@@ -87,5 +86,5 @@ export function prepareMeal(
   }
   const unusable = recipeProblems(dishes, options);
   if (unusable.length > 0) return { ok: false, errors: unusable };
-  return { ok: true, meal: { plan, dishes, ...choose({ dishes, plan }, written) } };
+  return { ok: true, meal: { plan, ...serve(plan, dishes, written) } };
 }

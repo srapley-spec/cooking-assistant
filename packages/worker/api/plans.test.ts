@@ -47,7 +47,14 @@ test('a new plan is given its own id, and is otherwise kept as sent', async () =
 
 test('plans are listed soonest first, and each can be read and removed', async () => {
   const sooner = await client.get<SavedPlan>('POST', '/plans', {
-    plan: { ...newPlan, date: '2030-01-05' },
+    plan: {
+      ...newPlan,
+      date: '2030-01-05',
+      courses: newPlan.courses.map((course) => ({
+        ...course,
+        serveAt: course.serveAt.replace(newPlan.date, '2030-01-05'),
+      })),
+    },
   });
   const { plans } = await client.get<{ plans: SavedPlan[] }>('GET', '/plans');
   expect(plans.map(({ plan }) => plan.id)).toEqual([sooner.plan.id, saved.plan.id]);
