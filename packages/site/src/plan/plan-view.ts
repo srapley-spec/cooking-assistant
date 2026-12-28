@@ -3,9 +3,9 @@ import type {
   Clash,
   Plan,
   PlannedStep,
+  PlanTimeline,
   PrepStep,
   RecipeMap,
-  Timeline,
   TimelineStep,
 } from '@cooking-assistant/core';
 import type { StepDetailsView } from '../components/step-details.tsx';
@@ -32,6 +32,8 @@ export interface PlanView {
   label: string;
   courses: string | null;
   changed: string | null;
+  /** Allergies and diets this meal touches. */
+  needs: string[];
   /** Things that do not work, and need a decision. */
   clashes: string[];
   /** Things worth knowing. */
@@ -39,17 +41,14 @@ export interface PlanView {
   groups: PlanGroup[];
 }
 
-export interface PlanParts {
+export interface PlanParts extends PlanTimeline {
   plan: Plan;
   name: string;
-  timeline: Timeline;
-  clashes: Clash[];
-  equipmentLabels: Readonly<Record<string, string>>;
   recipes: RecipeMap;
-  needs: StepNeeds;
+  neededFor: StepNeeds;
 }
 
-type Context = Pick<PlanParts, 'equipmentLabels' | 'recipes' | 'needs'>;
+type Context = Pick<PlanParts, 'equipmentLabels' | 'recipes' | 'neededFor'>;
 
 /** "Example veg · Example carrots" for a part, or only the dish. */
 function dishName({ dishId, recipeId }: PlannedStep, recipes: RecipeMap): string | null {
@@ -93,7 +92,7 @@ function toRow(step: PlannedStep, clock: string, context: Context): PlanRow {
     details: {
       dish: dishName(step, context.recipes),
       facts: factsOf(step),
-      needs: context.needs(step),
+      needs: context.neededFor(step),
       method: step.detail,
       ...(step.endText !== undefined && { then: step.endText }),
     },
@@ -139,6 +138,7 @@ export function toPlanView(parts: PlanParts): PlanView {
             .map((course) => `${course.name} at ${formatClock(course.serveAt)}`)
             .join(' · '),
     changed: changesIn(plan),
+    needs: parts.needs.map(({ message }) => message),
     clashes: messages('clash'),
     warnings: [...messages('warning'), ...timeline.notices.map(({ message }) => message)],
     groups: [

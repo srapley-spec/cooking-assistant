@@ -5,6 +5,7 @@ import {
   type CookMode,
   type CookState,
   type Mark,
+  type Problem,
 } from '@cooking-assistant/core';
 import type { Session } from '../session/session.ts';
 
@@ -17,11 +18,14 @@ export type FailureCode = ApiErrorCode | 'offline';
 
 export class ApiFailure extends Error {
   readonly code: FailureCode;
+  /** What is wrong with what was sent, one reason each. */
+  readonly details: Problem[];
 
-  constructor(code: FailureCode, message: string) {
+  constructor(code: FailureCode, message: string, details: Problem[] = []) {
     super(message);
     this.name = 'ApiFailure';
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -30,6 +34,9 @@ export interface SignedIn {
   /** The names to offer when asking who uses this device. */
   people: string[];
 }
+
+const detailsOf = (error: object): Problem[] =>
+  'details' in error && Array.isArray(error.details) ? (error.details as Problem[]) : [];
 
 type Fetch = (path: string, init: RequestInit) => Promise<Response>;
 
@@ -106,7 +113,9 @@ export class ApiClient {
     });
     if (response.status === NO_CONTENT) return undefined as T;
     const answer: unknown = await response.json().catch(() => null);
-    if (isApiError(answer)) throw new ApiFailure(answer.error.code, answer.error.message);
+    if (isApiError(answer)) {
+      throw new ApiFailure(answer.error.code, answer.error.message, detailsOf(answer.error));
+    }
     if (!response.ok || answer === null) {
       throw new ApiFailure('unavailable', `${method} ${path} answered ${response.status}`);
     }

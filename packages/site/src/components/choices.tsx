@@ -34,6 +34,39 @@ export function Choices({ label, options, selected, onSelect }: ChoicesProps) {
   );
 }
 
+/** A row of chips where any number can be on. */
+export function ManyChoices({
+  label,
+  options,
+  selected,
+  onToggle,
+}: Omit<ChoicesProps, 'selected' | 'onSelect'> & {
+  selected: readonly string[];
+  onToggle: (id: string, on: boolean) => void;
+}) {
+  return (
+    <fieldset class="choices">
+      <legend class="label">{label}</legend>
+      <div class="choices__row">
+        {options.map(({ id, label: name }) => {
+          const on = selected.includes(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              class="chip"
+              aria-pressed={on}
+              onClick={() => onToggle(id, !on)}
+            >
+              {on ? `✓ ${name}` : name}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 /** The same chips as links, for going somewhere instead of choosing here. */
 export function ChipLinks({
   label,
