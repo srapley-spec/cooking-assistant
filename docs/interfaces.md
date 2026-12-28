@@ -148,7 +148,8 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
 | `DELETE /plans/:id` | | 204 |
 | `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
-| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen }`. `kitchen` says which list was used, `home` or `generic` |
+| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks }`. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
+| `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan |
 | `GET /plans/:id/shopping` | | `{ lines }`, each a line of `shoppingList` with `have` |
 | `PUT /plans/:id/shopping/:lineId` | `{ have }` | 204. One line at a time, so two people ticking at once both count |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |

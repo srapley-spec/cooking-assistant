@@ -1,0 +1,66 @@
+{
+  "name": "plans-mark-step",
+  "request": {
+    "method": "POST",
+    "path": "/plans/:id/steps/:stepId",
+    "access": "device",
+    "body": {
+      "mark": "done"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "marks": {
+          "example-roast/example-butter/mix": {
+            "mark": "done",
+            "at": "2031-01-04T18:30:00.000Z",
+            "by": "shared"
+          }
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "mark: Invalid option: expected one of \"done\"|\"skipped\"|\"undo\""
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The recipe store is not set up yet."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

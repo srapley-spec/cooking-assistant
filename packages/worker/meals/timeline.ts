@@ -5,6 +5,7 @@ import {
   genericKitchen,
   type CookMode,
   type Kitchen,
+  type Marks,
   type Plan,
   type PlanTimeline,
   type SavedPlan,
@@ -15,6 +16,7 @@ import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
+import { marksOnPlan } from '../store/plan-marks.ts';
 import { requirePlan } from './plans.ts';
 
 type UsedKitchen = Pick<PlanTimeline, 'kitchen'> & { list: Kitchen };
@@ -36,6 +38,13 @@ function labelsFor({ steps, prep }: Timeline, { equipment }: Kitchen): Record<st
 function lateFrom({ courses }: Plan, now: Date): string | undefined {
   const isAhead = courses.some(({ serveAt }) => Date.parse(serveAt) > now.getTime());
   return isAhead ? now.toISOString() : undefined;
+}
+
+/** A mark outlives the step it was made on, and counts again if a change to the plan brings it back. */
+export async function prepMarks(env: Env, planId: string, { prep }: Timeline): Promise<Marks> {
+  const current = new Set(prep.map(({ id }) => id));
+  const marks = Object.entries(await marksOnPlan(env, planId));
+  return Object.fromEntries(marks.filter(([id]) => current.has(id)));
 }
 
 async function work(
@@ -61,6 +70,7 @@ async function work(
     needs: household ? brokenNeeds({ plan, recipes, household, coming }) : [],
     equipmentLabels: labelsFor(timeline, list),
     kitchen,
+    marks: await prepMarks(env, plan.id, timeline),
   };
 }
 

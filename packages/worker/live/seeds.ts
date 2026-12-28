@@ -24,6 +24,7 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
     id: `${name}-${crypto.randomUUID()}`,
     plan: null,
     pins: {},
+    prep: [],
     mode,
     courses: found.courses.map(({ name, serveAt }) => ({ name, serveAt: at(serveAt) })),
     steps: (found.steps as Timed<LiveStep>[]).map((step) => ({
@@ -35,16 +36,20 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
 }
 
 /**
- * A stored plan, at the times it was planned for. Steps done the day before or that morning have
- * no time, so they stay on the plan and are not part of the cook.
+ * A stored plan, at the times it was planned for. Steps for the day before or that morning
+ * have no time, so they are marked on the plan and only recorded in the cook.
  */
 async function plannedSeed(env: Env, planId: string, mode: CookMode): Promise<CookSeed> {
-  const { plan, timeline, pins } = await plannedTimeline(env, planId, mode);
+  const { plan, timeline, pins, marks } = await plannedTimeline(env, planId, mode);
   return {
     // Not made from the plan's id, because a cook's record is public and a plan is private.
     id: newMealId(plan),
     ...{ plan: plan.id, pins, mode },
     courses: plan.courses.map(({ name, serveAt }) => ({ name, serveAt: later(serveAt, 0) })),
+    prep: timeline.prep.map(({ id, recipeId, text }) => {
+      const marked = marks[id];
+      return { id, recipeId, text, ...(marked && { marked }) };
+    }),
     steps: timeline.steps.map(liveStep),
   };
 }

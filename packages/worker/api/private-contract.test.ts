@@ -23,7 +23,10 @@ async function loseRecipes() {
 /** Sends the example request as agreed, about the plan made for this test. */
 function send(name: string, change: object = {}, about = id) {
   const { method, path, body } = contract(name).request;
-  const address = path.replace(':id', about).replace(':lineId', 'leeks-count');
+  const address = path
+    .replace(':id', about)
+    .replace(':lineId', 'leeks-count')
+    .replace(':stepId', encodeURIComponent('example-roast/example-butter/mix'));
   return client.ask(method, address, body === undefined ? undefined : { ...body, ...change });
 }
 const addPeople = () => client.get('PUT', '/private/people', { revision: 0, household });
@@ -46,6 +49,7 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'ok');
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'conflict');
   await expectKept(await send('plans-read'), 'plans-read', 'ok');
+  await expectKept(await send('plans-mark-step'), 'plans-mark-step', 'ok');
   await expectKept(await send('plans-timeline'), 'plans-timeline', 'ok');
   await expectKept(await send('plans-shopping'), 'plans-shopping', 'ok');
   await expectKept(await send('plans-shopping-have'), 'plans-shopping-have', 'ok');
@@ -58,6 +62,7 @@ const aboutOnePlan = [
   'plans-remove',
   'plans-coming',
   'plans-timeline',
+  'plans-mark-step',
   'plans-shopping',
   'plans-shopping-have',
 ];
@@ -65,15 +70,19 @@ test.each(aboutOnePlan)('%s about no plan answers as agreed', async (name) => {
   await expectKept(await send(name, {}, 'gone'), name, 'not-found');
 });
 
-test.each(['plans-add', 'plans-save', 'plans-coming', 'plans-timeline', 'plans-shopping'])(
-  '%s without the recipes answers as agreed',
-  async (name) => {
-    await addPeople();
-    await loseRecipes();
-    const plan = { ...newPlan, id };
-    await expectKept(await send(name, name === 'plans-save' ? { plan } : {}), name, 'unavailable');
-  },
-);
+test.each([
+  'plans-add',
+  'plans-save',
+  'plans-coming',
+  'plans-timeline',
+  'plans-mark-step',
+  'plans-shopping',
+])('%s without the recipes answers as agreed', async (name) => {
+  await addPeople();
+  await loseRecipes();
+  const plan = { ...newPlan, id };
+  await expectKept(await send(name, name === 'plans-save' ? { plan } : {}), name, 'unavailable');
+});
 
 test('a new plan ignores an id it is given', async () => {
   const { plan } = await client.get<SavedPlan>('POST', '/plans', { plan: { ...newPlan, id } });
