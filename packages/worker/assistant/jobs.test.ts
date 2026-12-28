@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import { household } from '../test/private.ts';
+import { household, newPlan } from '../test/private.ts';
 import { runJob, type AskedJob } from './run.ts';
 
 let client: CookedClient;
@@ -59,6 +59,39 @@ test('adjusting is told what people need, and never who needs it', async () => {
     expect(sent).not.toContain(name);
     expect(sent).not.toContain(`"${id}"`);
   }
+});
+
+test('adjusting is told nothing a person wrote about the meal, and not who said what', async () => {
+  await addPeople();
+  const secret = 'Ash is off sweet things';
+  const named = await client.get<SavedPlan>('POST', '/plans', {
+    plan: {
+      ...newPlan,
+      name: secret,
+      courses: newPlan.courses.map((course) => ({ ...course, name: secret })),
+      extraRows: [{ id: 'note', text: secret, minutes: 5, anchor: { to: 'morning' } }],
+      adaptations: [{ ...crisper, reason: secret }],
+    },
+  });
+  const target = { level: 'recipe', id: 'example-soup' };
+  const said = { by: 'sam', target, text: 'Ash found it salty.', verdict: 'change' };
+  await client.ask('POST', `/cooks/${client.cook}/feedback`, said);
+  const model = scriptedModel({ changes: [] });
+  const context = { plan: named.plan.id };
+  await run(model, { job: 'adjust', text: 'Less salt.', context });
+  const { recipe, path, value } = crisper;
+  expect(toldTo(model).facts).toMatchObject({
+    meal: { changes: [{ recipe, path, value }] },
+    feedback: [{ about: 'example-soup', verdict: 'change', text: 'person-2 found it salty.' }],
+  });
+  expect(model.asked[0]?.input).not.toMatch(/Ash|sweet|"sam"/);
+});
+
+test('a debrief is told what was different at the meal, and not why', async () => {
+  const model = scriptedModel({ feedback: [], changes: [] });
+  await debrief(model);
+  const [change] = toldTo(model).facts['changesForThisMeal'] as object[];
+  expect(change).toEqual({ recipe: 'example-roast', path: 'steps/crisp/minutes', value: 15 });
 });
 
 test('one bad change means none of them is kept', async () => {
