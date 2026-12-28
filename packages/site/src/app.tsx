@@ -2,14 +2,21 @@ import { useEffect } from 'preact/hooks';
 import site from '../site.config.json';
 import { useNowPage } from './cook/use-now-page.ts';
 import { ROUTES, type RouteName } from './routes.ts';
+import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
+import { usePeoplePage } from './household/use-people-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { queryValue } from './query.ts';
 import { Home } from './screens/home/home.tsx';
+import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
 import { Now } from './screens/now/now.tsx';
+import { PeopleScreen } from './screens/people/people.tsx';
 import { PlanScreen } from './screens/plan/plan.tsx';
+import { ShopScreen } from './screens/shop/shop.tsx';
 import { SignIn } from './screens/sign-in/sign-in.tsx';
+import { useReminders } from './shop/use-reminders.ts';
+import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
 import { signedIn } from './session/signed-in.tsx';
 import { useSignIn } from './session/use-sign-in.ts';
@@ -42,10 +49,12 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   signIn: SignInRoute,
   menu: MenuRoute,
   plan: signedIn(() => <PlanScreen page={usePlanPage(queryValue('id') ?? '')} />),
+  shop: signedIn(() => (
+    <ShopScreen page={useShopPage(queryValue('id') ?? '')} reminders={useReminders()} />
+  )),
+  people: signedIn(() => <PeopleScreen page={usePeoplePage(queryValue('id'))} />),
+  kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(queryValue('id'))} />),
   // Each is replaced by its screen as it is built.
   adjust: HomeScreen,
-  shop: HomeScreen,
   cook: HomeScreen,
-  people: HomeScreen,
-  kitchen: HomeScreen,
 };

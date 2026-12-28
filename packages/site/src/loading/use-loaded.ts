@@ -45,3 +45,10 @@ export function useLoaded<T>(load: () => Promise<T>): Loading<T> {
   );
   return { state, set, change, reload };
 }
+
+/** Two things a screen needs together: both, or what is still in the way. */
+export function both<A, B>(one: Loaded<A>, other: Loaded<B>): Loaded<[A, B]> {
+  if (one.kind !== 'ready') return one;
+  if (other.kind !== 'ready') return other;
+  return { kind: 'ready', value: [one.value, other.value] };
+}

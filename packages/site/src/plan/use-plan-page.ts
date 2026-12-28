@@ -1,14 +1,16 @@
-import type { PlanTimeline, SavedPlan } from '@cooking-assistant/core';
+import type { Household, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
+import { peopleList } from '../api/household.ts';
 import { getPlan, getTimeline, savePlan } from '../api/plans.ts';
+import { useStartCook } from '../cook/use-start-cook.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { mealSteps } from '../meal/meal-steps.ts';
 import { movePlan } from '../meal/move-plan.ts';
+import { needsInWords } from '../meal/needs-in-words.ts';
 import { stepNeeds } from '../meal/step-needs.ts';
 import type { MealStep } from '../components/meal-steps.tsx';
-import { ROUTES } from '../routes.ts';
 import { useServices } from '../services.ts';
 import { toPlanView, type PlanView } from './plan-view.ts';
 
@@ -16,6 +18,7 @@ interface Fetched {
   saved: SavedPlan;
   timeline: PlanTimeline;
   catalogue: Catalogue;
+  household: Household;
 }
 
 export interface ReadyPlan {
@@ -34,9 +37,7 @@ export interface PlanPage {
   start: () => void;
 }
 
-const ALREADY_COOKING = { conflict: 'Something is already being cooked. Open Cook to see it.' };
-
-function toReady({ saved, timeline, catalogue }: Fetched): ReadyPlan {
+function toReady({ saved, timeline, catalogue, household }: Fetched): ReadyPlan {
   const { plan } = saved;
   const menu = catalogue.menus[plan.menu ?? ''];
   return {
@@ -46,6 +47,7 @@ function toReady({ saved, timeline, catalogue }: Fetched): ReadyPlan {
       plan,
       name: plan.name ?? menu?.name ?? 'This meal',
       ...timeline,
+      needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
       neededFor: stepNeeds(plan, catalogue.recipes),
     }),
@@ -55,12 +57,13 @@ function toReady({ saved, timeline, catalogue }: Fetched): ReadyPlan {
 export function usePlanPage(id: string): PlanPage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Fetched> => {
-    const [saved, timeline, catalogue] = await Promise.all([
+    const [saved, timeline, catalogue, people] = await Promise.all([
       getPlan(api, id),
       getTimeline(api, id),
       loadCatalogue(),
+      peopleList.read(api),
     ]);
-    return { saved, timeline, catalogue };
+    return { saved, timeline, catalogue, household: people.value };
   }, [api, loadCatalogue, id]);
   const { state, set, reload } = useLoaded(load);
   const { saving, problem, run } = useSaving(reload);
@@ -76,13 +79,9 @@ export function usePlanPage(id: string): PlanPage {
     });
   };
 
+  const startCook = useStartCook(run);
   const start = (): void => {
-    if (state.kind !== 'ready') return;
-    const { plan } = state.value.saved;
-    void run(async () => {
-      await api.startCook(plan.id, plan.kitchen);
-      location.assign(ROUTES.cook);
-    }, ALREADY_COOKING);
+    if (state.kind === 'ready') startCook(state.value.saved.plan);
   };
 
   const ready = useMemo(

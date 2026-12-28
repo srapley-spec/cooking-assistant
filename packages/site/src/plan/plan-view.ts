@@ -46,6 +46,8 @@ export interface PlanParts extends PlanTimeline {
   name: string;
   recipes: RecipeMap;
   neededFor: StepNeeds;
+  /** The needs this meal breaks or might, ready to read. */
+  needLines: string[];
 }
 
 type Context = Pick<PlanParts, 'equipmentLabels' | 'recipes' | 'neededFor'>;
@@ -138,7 +140,7 @@ export function toPlanView(parts: PlanParts): PlanView {
             .map((course) => `${course.name} at ${formatClock(course.serveAt)}`)
             .join(' · '),
     changed: changesIn(plan),
-    needs: parts.needs.map(({ message }) => message),
+    needs: parts.needLines,
     clashes: messages('clash'),
     warnings: [...messages('warning'), ...timeline.notices.map(({ message }) => message)],
     groups: [

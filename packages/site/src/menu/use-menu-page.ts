@@ -1,6 +1,6 @@
 import type { Household, Menu, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
-import { getHousehold } from '../api/household.ts';
+import { peopleList } from '../api/household.ts';
 import { getPlan } from '../api/plans.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { ApiFailure } from '../api/client.ts';
@@ -52,12 +52,12 @@ function useOpened(menuId: string, planId: string | undefined, signedIn: boolean
   const load = useCallback(async (): Promise<Opened> => {
     const [catalogue, household, saved] = await Promise.all([
       loadCatalogue(),
-      signedIn ? getHousehold(api) : null,
+      signedIn ? peopleList.read(api) : null,
       signedIn && planId !== undefined ? getPlan(api, planId) : undefined,
     ]);
     const menu = catalogue.menus[menuId];
     if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId}"`);
-    return { menu, catalogue, household: household?.household ?? null, saved };
+    return { menu, catalogue, household: household?.value ?? null, saved };
   }, [api, loadCatalogue, signedIn, menuId, planId]);
   return useLoaded(load);
 }
