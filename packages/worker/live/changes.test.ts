@@ -78,3 +78,34 @@ test('it keeps what a person has done since: a later schedule, and a step marked
   const rested = mark(marked, { stepId: 'rest', mark: 'done', actor: 'person' });
   expect(starts(undo(rested))).toEqual([at(-60), NOW, at(10)]);
 });
+
+const courses = [{ name: 'Main', serveAt: at(40) }];
+const soon = { ...steam, id: 'soon', start: at(4), end: at(9) };
+const meal = { ...record, courses, steps: [steam, soon, { ...carve, after: ['soon'] }] };
+const move = (from: LiveRecord, minutes: number) =>
+  shiftCook(from, { minutes, actor: 'assistant' }, NOW);
+
+test.each([-45, -10, -3, 10])('undoing a move of %i minutes puts everything back', (minutes) => {
+  const moved = move(meal, minutes);
+  expect(starts(moved)).not.toEqual(starts(meal));
+  expect(undo(moved)).toEqual(meal);
+  expect(undo(moved, at(1))).toEqual(meal);
+});
+
+test('undoing a move leaves a step that has begun since at the time it began', () => {
+  const undone = undo(move(meal, 10), at(15));
+  expect(starts(undone)).toEqual([at(-5), at(14), at(10)]);
+  expect(undone).toMatchObject({ courses, shiftMinutes: 0 });
+});
+
+test('moving by nothing leaves nothing to confirm', () => {
+  expect(move(meal, 0)).toEqual(meal);
+});
+
+test('undoing a timer that was also marked removes its mark', () => {
+  const timer = { text: 'Stir', minutes: 5, actor: 'assistant' } as const;
+  const added = addTimer(record, timer, NOW);
+  const marked = mark(added.record, { stepId: added.timer.id, mark: 'done' });
+  expect(marked.marks).toHaveProperty(added.timer.id);
+  expect(undo(marked)).toEqual(record);
+});

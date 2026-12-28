@@ -1,6 +1,9 @@
-import type { CookState } from '@cooking-assistant/core';
+import type { CookState, ProbeCurves } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test } from 'vitest';
-import { fakeOutside, freshStore, startCook, type Client } from '../test/app.ts';
+import { seedFor } from '../live/seeds.ts';
+import { addActiveCook, cookObject } from '../store/cooks.ts';
+import { call, fakeOutside, freshStore, startCook, type Client } from '../test/app.ts';
 import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
 
 const STEP = 'example-vegetables/chop';
@@ -108,11 +111,32 @@ test('a timer is given a new time by voice, and undoing gives the old one back',
   expect(step(await client.state(), id)?.end).toBe(timer?.end);
 });
 
-test('the history of a probe is what the screens plot', async () => {
-  await client.post('/readings', { probe: 1, value: 21 });
-  const said = await tell('get_probe_history', { probe: 1 });
-  const curves = await (await client.get('/curves')).json<{ curves: object[] }>();
-  expect(JSON.parse(wordsOf(said, 1))).toEqual({ curves: curves.curves, forecast: null });
+/** The example, but with its roast already in and watched by two probes. */
+async function startWithTwoProbes() {
+  await client.post('/finish');
+  const now = new Date().toISOString();
+  const seed = await seedFor(env, { plan: 'example', mode: 'away', now });
+  const [probe] = seed.steps.flatMap(({ probes = [] }) => probes);
+  if (!probe) throw new Error('The example has no probe');
+  const probes = [probe, { ...probe, number: 2, label: 'Middle' }];
+  const steps = seed.steps.map((one) => (one.probes ? { ...one, start: now, probes } : one));
+  await addActiveCook(env, seed.id, 'away');
+  await cookObject(env, seed.id).start({ ...seed, steps });
+  return (method: string, path: string, body?: object) =>
+    call(method, `/cooks/${seed.id}${path}`, { token: client.token, body });
+}
+
+test('the history of a probe is what the screens plot, for that probe only', async () => {
+  const ask = await startWithTwoProbes();
+  await ask('POST', '/readings', { probe: 1, value: 21 });
+  await ask('POST', '/readings', { probe: 2, value: 35 });
+  const { curves } = await (await ask('GET', '/curves')).json<ProbeCurves>();
+  expect(curves).toHaveLength(2);
+  const { curves: told } = JSON.parse(
+    wordsOf(await tell('get_probe_history', { probe: 1 }), 1),
+  ) as ProbeCurves;
+  expect(told).toEqual(curves.filter(({ number }) => number === 1));
+  expect(told[0]?.readings).toMatchObject([{ value: 21 }]);
 });
 
 test.each([

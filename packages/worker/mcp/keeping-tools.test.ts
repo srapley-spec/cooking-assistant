@@ -1,4 +1,5 @@
 import type { Proposal } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test } from 'vitest';
 import { call, freshStore, startCook, type Client } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
@@ -35,7 +36,12 @@ test('feedback by voice waits for a yes, and is kept once it gets one', async ()
   expect(wordsOf(said)).toContain('Waiting for a yes in the app.');
   expect(await feedback()).toEqual([]);
   const [waiting] = await proposals();
-  expect(waiting).toMatchObject({ kind: 'feedback', status: 'waiting', from: 'voice' });
+  expect(waiting).toMatchObject({
+    kind: 'feedback',
+    status: 'waiting',
+    from: 'voice',
+    by: 'laura',
+  });
   expect(JSON.parse(wordsOf(said, 1))).toEqual({ proposals: [waiting] });
   expect((await asDevice('POST', `/proposals/${waiting?.id ?? ''}/accept`)).status).toBe(204);
   expect(await feedback()).toMatchObject([
@@ -60,7 +66,28 @@ test('a change to a recipe waits, and commits nothing', async () => {
   expect(await proposals()).toMatchObject([
     { kind: 'recipe', from: 'voice', after: '7', reason: change.reason },
   ]);
+  expect((await proposals())[0]).not.toHaveProperty('cook');
   expect(github.head).toBe(head);
+});
+
+test('a change to a recipe that was cooked says which cook it came out of', async () => {
+  await tell('propose_change', { ...change, recipe: 'example-roast' });
+  expect(await proposals()).toMatchObject([{ kind: 'recipe', cook: client.cook }]);
+});
+
+test('feedback that names nobody is from the person who signed in', async () => {
+  await tell('save_feedback', { target: about, text: 'Just right' });
+  expect(await proposals()).toMatchObject([{ by: 'sam' }]);
+});
+
+test('the cook in progress is meant, even when another was started later', async () => {
+  await env.DB.prepare(
+    "INSERT INTO cooks (id, mode, status, created_at) VALUES ('later', 'away', 'finished', ?)",
+  )
+    .bind(Date.now() + 60_000)
+    .run();
+  await tell('save_note', { text: 'Hello' });
+  expect(await proposals()).toMatchObject([{ cook: client.cook }]);
 });
 
 test('a change below a safe temperature is refused, and says where', async () => {

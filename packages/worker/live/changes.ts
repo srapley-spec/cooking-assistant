@@ -12,6 +12,7 @@ import { ApiError } from '../api/api-error.ts';
 import limits from '../config/limits.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
+import { bothMoves, moveBack, movesBetween } from './moves.ts';
 import type { Change, LiveRecord } from './record.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
@@ -35,28 +36,6 @@ function withMark(record: LiveRecord, stepId: string, mark: MarkRecord | null): 
   return { ...record, marks: mark ? { ...others, [stepId]: mark } : others };
 }
 
-/** How much later each step now starts, in milliseconds, by step id. */
-function pushes(before: LiveStep[], after: LiveStep[]): Record<string, number> {
-  const was = new Map(before.map(({ id, start }) => [id, Date.parse(start)]));
-  const by = after.map(({ id, start }) => [id, Date.parse(start) - (was.get(id) ?? 0)] as const);
-  return Object.fromEntries(by.filter(([, late]) => late > 0));
-}
-
-function sum(some: Record<string, number> = {}, more: Record<string, number> = {}) {
-  const ids = new Set([...Object.keys(some), ...Object.keys(more)]);
-  return Object.fromEntries([...ids].map((id) => [id, (some[id] ?? 0) + (more[id] ?? 0)]));
-}
-
-/** Takes a push off again, whatever else has moved the step since. A marked step stays put. */
-function pullBack(record: LiveRecord, pushedBy: Record<string, number> = {}): LiveRecord {
-  const steps = record.steps.map((step) => {
-    const late = pushedBy[step.id];
-    if (!late || record.marks[step.id]) return step;
-    return { ...step, start: later(step.start, -late), end: later(step.end, -late) };
-  });
-  return { ...record, steps };
-}
-
 /** Remembers how to put a step back. A person's own change needs no confirming. */
 function remember(
   record: LiveRecord,
@@ -69,8 +48,8 @@ function remember(
   // A person changing what the assistant did takes it over, so there is nothing left to confirm.
   if (actor === 'person') return { ...record, changes: others };
   // A second change to one step keeps the oldest "before", so undo goes back to a person's own.
-  const pushedBy = sum(earlier?.before.pushedBy, change.before.pushedBy);
-  const before = { ...change.before, ...earlier?.before, pushedBy };
+  const moved = bothMoves(earlier?.before.moved, change.before.moved);
+  const before = { ...change.before, ...earlier?.before, ...(moved && { moved }) };
   const latest = { ...change, before, id: crypto.randomUUID(), at: now };
   return { ...record, changes: [...others, latest] };
 }
@@ -110,7 +89,7 @@ export function markStep(
   if (mark === 'undo' || !isWaitingForProbe(step)) return remember(marked, actor, change, now);
   // Someone checked by hand, so this is when it really ended.
   const steps = startAfterEnd(record.steps, marked.marks, { stepId, endedAt: time });
-  const before = { ...change.before, pushedBy: pushes(record.steps, steps) };
+  const before = { ...change.before, moved: movesBetween(record, { ...record, steps }) };
   return remember({ ...marked, steps }, actor, { ...change, before }, now);
 }
 
@@ -155,7 +134,7 @@ export function shiftCook(
   const moved = moveSchedule(record, minutes, now);
   if (actor === 'person' || minutes === 0) return moved;
   const text = describeMove(minutes);
-  const before = { movedMinutes: minutes };
+  const before = { moved: movesBetween(record, moved) };
   const change = { id: crypto.randomUUID(), stepId: null, text, at: now, before };
   return { ...moved, changes: [...moved.changes, change] };
 }
@@ -213,10 +192,9 @@ export function settleChange(
   return putBack(settled, change, now);
 }
 
-function putBack(from: LiveRecord, { stepId, before }: Change, now: string): LiveRecord {
-  if (before.movedMinutes) return moveSchedule(from, -before.movedMinutes, now);
-  if (stepId === null) return from;
-  const record = pullBack(from, before.pushedBy);
+function putBack(from: LiveRecord, { stepId, before, at }: Change, now: string): LiveRecord {
+  const record = before.moved ? moveBack(from, before.moved, { at, now }) : from;
+  if (stepId === null) return record;
   if (before.step === null) {
     const steps = record.steps.filter(({ id }) => id !== stepId);
     return { ...withMark(record, stepId, null), steps };

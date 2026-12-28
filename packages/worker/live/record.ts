@@ -14,16 +14,24 @@ export interface Change extends PendingChange {
   before: Before;
 }
 
+/** How far things moved, in milliseconds. Kept as distances, so undoing leaves later moves alone. */
+export interface Moved {
+  /** By step id. */
+  steps: Record<string, { start: number; end: number }>;
+  /** By place in the list of courses. */
+  courses: number[];
+  /** What it added to the total said to be running late. */
+  minutes: number;
+}
+
 /** What undoing puts back. Anything left out was not touched. */
 export interface Before {
   /** The step as it was, or null if the change created it. */
   step?: LiveStep | null;
   /** The step's mark as it was, or null if it had none. */
   mark?: MarkRecord | null;
-  /** How much later marking it made the steps that waited for it, in milliseconds, by step id. */
-  pushedBy?: Record<string, number>;
-  /** How far the schedule was moved. */
-  movedMinutes?: number;
+  /** What else changed time because of it. */
+  moved?: Moved;
 }
 
 /** What a cook starts from: a plan's timeline, or an invented example. */
