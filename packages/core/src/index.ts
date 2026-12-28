@@ -20,3 +20,6 @@ export type * from './timeline/types.ts';
 export * from './types.ts';
 export * from './validate/documents.ts';
 export * from './validate/recipe.ts';
+export * from './library/browse.ts';
+export { usedIn, type Library, type Uses } from './library/library.ts';
+export * from './library/up-next.ts';
