@@ -99,12 +99,13 @@ Targets are **Proposed** starting points; change them with evidence.
 |---|---|
 | `packages/core/**` | Unit, contract, integration, browser, structure |
 | `packages/site/src/components/**`, `packages/site/src/screens/**`, `packages/site/src/styles/**` | Unit, contract, browser, accessibility, layout, structure |
-| `packages/worker/**` | Unit, contract, integration, security, secret scan; independent review for the paths in `docs/review-paths.json` |
+| `packages/worker/**` | Unit, contract, integration, security, secret scan |
 | `schemas/**`, `tests/contracts/**` | Contract, compatibility, integration; independent review |
 | `recipes/**`, `menus/**`, `cooks/**`, `photos/**`, `config/**` | Schema validation, privacy check |
 | `docs/**` only | Links, privacy check, secret scan |
 | `app/**` | Swift build and unit tests on a Mac runner, bridge contract; independent review |
 | `.github/workflows/**` | All checks; merged by Sam only |
+| Anything but documents (`docs/review-paths.json`) | Independent review |
 | Anything | Secret scan, privacy check, docs check, release-note check |
 
 Everything runs nightly on `main`.

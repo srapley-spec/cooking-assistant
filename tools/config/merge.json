@@ -1,0 +1,14 @@
+{
+  "base": "main",
+  "branchPrefixes": ["claude/", "codex/"],
+  "neverMerges": [".github/**"],
+  "requiredChecks": [
+    { "name": "checks", "paths": ["**"] },
+    { "name": "app-checks", "paths": ["app/**", "tests/contracts/**"] }
+  ],
+  "afterMerge": [
+    { "workflow": "checks.yml", "paths": ["**"] },
+    { "workflow": "app-checks.yml", "paths": ["app/**", "tests/contracts/**"] },
+    { "workflow": "deploy.yml", "paths": ["**"] }
+  ]
+}

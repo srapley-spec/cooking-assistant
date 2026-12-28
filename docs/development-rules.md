@@ -108,9 +108,9 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 ## 9. Independent review is by risk
 
-9.1 Required before merging: security and authentication, stored data shapes, proxies and keys, release pipelines. **In this repository that means:** everything under `packages/worker/` that handles authentication, the household code, the model API key, the GitHub token, the Home Assistant ingest secret or the private store; every file under `schemas/`; every workflow. `docs/review-paths.json` lists the paths.
+9.1 **In this repository every change to code is reviewed before it merges** (Sam, 28 Dec 2026: "Get an independent agent to review all the code."). `docs/review-paths.json` exempts only documents. The reviewer looks hardest at security and authentication, stored data shapes, proxies and keys, and release pipelines: everything under `packages/worker/` that handles authentication, the household code, the model API key, the GitHub token, the Home Assistant ingest secret or the private store; every file under `schemas/`; every workflow; and `tools/`, which holds the gate itself.
 
-9.2 Optional otherwise. Recommend it when a change is large or the tests feel thin.
+9.2 Optional for a change to documents alone.
 
 9.3 The reviewer is a separate agent that did not write the code. It makes deliberate one-line breakages (mutation testing) and probes edge cases against the story. The author fixes what it finds and re-runs the survivors.
 
