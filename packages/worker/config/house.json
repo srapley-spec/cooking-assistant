@@ -1,0 +1,10 @@
+{
+  "sources": {
+    "probe-1": { "kind": "probe", "number": 1 },
+    "probe-2": { "kind": "probe", "number": 2 },
+    "probe-3": { "kind": "probe", "number": 3 },
+    "probe-4": { "kind": "probe", "number": 4 },
+    "main-oven": { "kind": "oven" },
+    "small-oven": { "kind": "oven" }
+  }
+}

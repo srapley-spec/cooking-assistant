@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
-    "@cooking-assistant/core": "0.0.0"
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@cooking-assistant/core": "0.0.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.6"
   }
 }
