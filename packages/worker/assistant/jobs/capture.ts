@@ -38,19 +38,22 @@ function withSource(recipe: unknown, link: string | undefined, page: Page | unde
   };
 }
 
-/** No limit for safe food is taken from a model: a person checks every one it wrote down. */
+const CHECK_TEMPERATURE = 'Check this temperature, and that it is safe for this food.';
+const CHECK_WHOLE =
+  'Check that this is one whole cut: not rolled, stuffed or minced. If it is, any temperature is allowed once it is seared all over. If it is not, it needs a safe minimum.';
+
+/**
+ * No limit for safe food is taken from a model: a person checks every one it wrote down, and that
+ * a food without a limit is what the model says it is.
+ */
 function temperatureFlags(recipe: Recipe, at: string, table: FoodSafety | undefined): DraftFlag[] {
   return recipe.steps.flatMap(({ id, probes = [] }) =>
-    probes.flatMap(({ food, safeMinimum }, index) =>
-      safeMinimum === undefined && food !== undefined && table?.foods[food]
-        ? []
-        : [
-            {
-              path: `${at}steps/${id}/probes/${index}`,
-              text: 'Check this temperature, and that it is safe for this food.',
-            },
-          ],
-    ),
+    probes.flatMap(({ food, safeMinimum }, index) => {
+      const path = `${at}steps/${id}/probes/${index}`;
+      const known = food === undefined ? undefined : table?.foods[food];
+      if (known?.sear) return [{ path, text: CHECK_WHOLE }];
+      return known && safeMinimum === undefined ? [] : [{ path, text: CHECK_TEMPERATURE }];
+    }),
   );
 }
 
@@ -79,6 +82,7 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
     throw new ApiError('invalid', 'Give a link, a photo or a description.');
   }
   const books = await library(env);
+  const foods = books.foodSafety?.foods ?? {};
   const page = link ? await readPage(link) : undefined;
   const draft = await askModel(env, model, {
     job: 'capture',
@@ -87,7 +91,8 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
     facts: {
       page,
       existingRecipes: Object.values(books.recipes).map(({ id, name }) => ({ id, name })),
-      foods: Object.keys(books.foodSafety?.foods ?? {}),
+      foods: Object.keys(foods),
+      foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
     shape: answerShape,
     judge({ recipe, parts, flags }): Judged<Read> {

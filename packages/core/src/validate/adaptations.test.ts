@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { foodSafety, kitchen, plan } from '../../../../tests/fixtures/index.ts';
 import { recipe, served, serving, timer } from '../../../../tests/fixtures/invent.ts';
+import { adaptRecipes } from '../meal/adapt.ts';
+import { losesSafety } from '../meal/safety.ts';
 import { buildTimeline } from '../timeline/build.ts';
 import type { Plan, Probe, Recipe, RecipeMap, Step } from '../types.ts';
 import { validatePlan } from './documents.ts';
+import { validateRecipe } from './recipe.ts';
 
 const KNOWN_FOOD = Object.keys(foodSafety.foods)[0];
 const meat: Probe = { place: 'middle', target: 75, safeMinimum: 75 };
@@ -80,7 +83,7 @@ describe('every batch keeps its check', () => {
 });
 
 describe('the food-safety table', () => {
-  const [food = '', { minimum } = { minimum: 0 }] = Object.entries(foodSafety.foods)[0] ?? [];
+  const [food = '', { minimum = 0 } = {}] = Object.entries(foodSafety.foods)[0] ?? [];
   const checked = (target: number) =>
     recipe('d', [probed('roast', { probes: [{ place: 'middle', food, target }] })]);
   const all = (dish: Recipe): RecipeMap => ({ [dish.id]: dish });
@@ -134,5 +137,88 @@ describe('what is allowed but worth saying', () => {
     };
     expect(kinds()).toEqual(['part-not-awaited']);
     expect(kinds(['sauce/mix'])).toEqual([]);
+  });
+});
+
+const [joint = ''] = Object.entries(foodSafety.foods).find(([, { sear }]) => sear) ?? [];
+const beefRoast = (more: Partial<Step> = {}) =>
+  probed('roast', { probes: [{ place: 'middle', food: joint, target: 40 }], ...more });
+const sear = (more: Partial<Step> = {}) => timer('sear', 5, { sears: [joint], ...more });
+const twoOptions = [
+  { id: 'a', label: 'A' },
+  { id: 'b', label: 'B' },
+];
+const beef = (...steps: Step[]) =>
+  recipe('d', steps, { choices: [{ id: 'x', label: 'X', options: twoOptions }] });
+const isValid = (...steps: Step[]) => validateRecipe(beef(...steps), { foodSafety }).ok;
+
+describe('a food that is seared instead of having a minimum', () => {
+  test('can have any target once a step before it has seared it', () => {
+    expect(isValid(sear(), timer('load', 5), beefRoast())).toBe(true);
+    expect(isValid(timer('load', 5), beefRoast())).toBe(false);
+    expect(isValid(sear({ sears: ['example-bird'] }), beefRoast())).toBe(false);
+    expect(isValid(beefRoast(), sear())).toBe(false);
+    expect(isValid(sear(), beefRoast({ after: [] }))).toBe(false);
+    expect(isValid(beefRoast({ sears: [joint] }))).toBe(false);
+  });
+
+  test('needs the searing whatever the plan chooses', () => {
+    const when = { x: 'a' };
+    expect(isValid(sear({ when }), beefRoast())).toBe(false);
+    expect(isValid(sear({ when }), beefRoast({ when }))).toBe(true);
+    expect(isValid(sear({ when }), timer('load', 5), beefRoast({ when }))).toBe(true);
+    expect(isValid(sear(), timer('load', 5, { when }), beefRoast({ after: ['load'] }))).toBe(false);
+    expect(isValid(sear(), timer('load', 5, { when }), beefRoast())).toBe(true);
+  });
+
+  test('needs every step that can come just before it to wait for the searing', () => {
+    const [a, b] = [{ x: 'a' }, { x: 'b' }];
+    const early = timer('early', 5, { when: a, after: [] });
+    expect(isValid(sear(), early, beefRoast())).toBe(false);
+    expect(isValid(early, sear(), beefRoast())).toBe(true);
+    const chain = [timer('one', 5, { when: a }), timer('two', 5, { when: a, after: ['one'] })];
+    expect(isValid(sear(), ...chain, timer('three', 5, { when: b }), beefRoast())).toBe(true);
+  });
+
+  test('is not seared by steps that wait for each other', () => {
+    const circle = [timer('p', 5, { after: ['q'] }), timer('q', 5, { after: ['p'] })];
+    expect(isValid(sear(), ...circle, beefRoast())).toBe(false);
+  });
+});
+
+describe('a change to a recipe that sears', () => {
+  const written = beef(sear(), timer('load', 5), beefRoast());
+  test.each<[string, Record<string, unknown>]>([
+    ['removing the step', { 'steps/sear': null }],
+    ['saying it no longer sears', { 'steps/sear/sears': null }],
+    ['searing something else', { 'steps/sear/sears': ['example-bird'] }],
+    ['searing for one option only', { 'steps/sear/when': { x: 'a' } }],
+    ['roasting without waiting for it', { 'steps/roast/after': [] }],
+    ['loading without waiting for it', { 'steps/load/after': [] }],
+    ['roasting more batches than it sears', { 'steps/roast/repeat': { times: 2 } }],
+  ])('a change cannot go round it by %s', (_, changes) => {
+    expect(accepts(written, changes)).toBe(false);
+    const after = adaptRecipes({ d: written }, planFor(written, changes).adaptations ?? []);
+    expect(after.errors).toEqual([]);
+    expect(losesSafety(written, after.recipes.d ?? written)).not.toEqual([]);
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ['removed', { 'steps/sear': null }],
+    ['changed to sear nothing', { 'steps/sear/sears': null }],
+    ['kept for one option only', { 'steps/sear/when': { x: 'a' } }],
+  ])('the searing cannot be %s even where no probe follows it', (_, changes) => {
+    expect(accepts(beef(sear(), timer('cook', 40)), changes)).toBe(false);
+  });
+
+  test('a change can set another target, or take out a step between', () => {
+    expect(accepts(written, { 'steps/roast/probes/0/target': 35 })).toBe(true);
+    expect(accepts(written, { 'steps/load': null })).toBe(true);
+  });
+
+  test('a food with a minimum cannot be renamed to one without', () => {
+    const bird = beef(sear(), probed('roast', { probes: [{ ...meat, food: 'example-bird' }] }));
+    expect(accepts(bird, { 'steps/roast/probes/0/target': 80 })).toBe(true);
+    expect(accepts(bird, { 'steps/roast/probes/0/food': joint })).toBe(false);
   });
 });

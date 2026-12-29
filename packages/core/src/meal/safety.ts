@@ -1,6 +1,7 @@
 /** What must stay true of a recipe's temperature checks when a meal changes the recipe. */
 import type { Problem } from '../problem.ts';
 import type { Probe, Recipe, Step } from '../types.ts';
+import { isSearedBefore, waitingFor } from './order.ts';
 
 const isGuarded = ({ safeMinimum, food }: Probe) => (safeMinimum ?? food) !== undefined;
 
@@ -49,32 +50,47 @@ function isAsSafe(was: Step, before: Recipe, after: Recipe): boolean {
   );
 }
 
+/** A step that sears a food is still there, still does, and is still done before that food's checks. */
+function keepsSearing(was: Step, before: Recipe, after: Recipe): boolean {
+  const now = after.steps.find(({ id }) => id === was.id);
+  if (!now || !sameWhen(was, now)) return false;
+  const written = repeatedWithout(before, was.id);
+  if (!repeatedWithout(after, was.id).every((id) => written.includes(id))) return false;
+  return (was.sears ?? []).every((food) => {
+    const checks = before.steps
+      .filter(({ probes = [] }) => probes.some((probe) => probe.food === food))
+      .filter((step) => isSearedBefore(before, step, food))
+      .map(({ id }) => after.steps.find((step) => step.id === id));
+    return (
+      now.sears?.includes(food) === true &&
+      checks.every((step) => step !== undefined && isSearedBefore(after, step, food))
+    );
+  });
+}
+
 /** What a change did to make a recipe less safe than it was written. */
-export const losesSafety = (before: Recipe, after: Recipe): Problem[] =>
-  before.steps
+export const losesSafety = (before: Recipe, after: Recipe): Problem[] => [
+  ...before.steps
     .filter(isCheck)
     .filter((was) => !isAsSafe(was, before, after))
     .map(({ id }) => ({
       path: `steps/${id}`,
       message: 'a change cannot remove, lower or go round a safe minimum',
-    }));
-
-/** Every step that waits for this one, directly or through the steps between. */
-function waitingFor({ steps }: Recipe, id: string): Set<string> {
-  const waiting = new Set([id]);
-  const isNew = (step: Step, index: number) => {
-    const after = step.after ?? [steps[index - 1]?.id ?? ''];
-    return !waiting.has(step.id) && after.some((other) => waiting.has(other));
-  };
-  for (let next = steps.find(isNew); next; next = steps.find(isNew)) waiting.add(next.id);
-  return waiting;
-}
+    })),
+  ...before.steps
+    .filter(({ sears = [] }) => sears.length > 0)
+    .filter((was) => !keepsSearing(was, before, after))
+    .map(({ id }) => ({
+      path: `steps/${id}`,
+      message: 'a change cannot remove or go round a step that sears food to make it safe',
+    })),
+];
 
 /** Steps that waited for a check as written, and no longer do. */
 export function goAheadOfChecks(before: Recipe, after: Recipe): { step: Step; check: Step }[] {
   return after.steps.filter(isCheck).flatMap((check) => {
-    const was = waitingFor(before, check.id);
-    const now = waitingFor(after, check.id);
+    const was = waitingFor(before.steps, check.id);
+    const now = waitingFor(after.steps, check.id);
     return after.steps
       .filter(({ id }) => was.has(id) && !now.has(id))
       .map((step) => ({ step, check }));

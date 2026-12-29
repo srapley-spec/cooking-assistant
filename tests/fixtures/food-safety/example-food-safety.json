@@ -5,6 +5,11 @@
       "label": "Example bird",
       "minimum": 70,
       "source": "Invented for tests. Not advice."
+    },
+    "example-whole-joint": {
+      "label": "Example whole joint",
+      "sear": true,
+      "source": "Invented for tests. Not advice."
     }
   },
   "hotHolding": {

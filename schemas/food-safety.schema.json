@@ -4,7 +4,7 @@
   "title": "Food safety",
   "type": "object",
   "additionalProperties": false,
-  "description": "The lowest safe core temperature for each kind of food. Sam confirms every value before first use.",
+  "description": "What makes each kind of food safe to eat: a lowest core temperature, or searing it all over first. Sam confirms every value before first use.",
   "required": [
     "v",
     "foods"
@@ -22,7 +22,6 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "minimum",
           "source"
         ],
         "properties": {
@@ -31,14 +30,30 @@
           },
           "minimum": {
             "type": "number",
-            "description": "Degrees C."
+            "description": "Degrees C. The lowest safe core temperature."
+          },
+          "sear": {
+            "const": true,
+            "description": "It has no safe minimum: any core temperature will do once the whole outside is seared. Only for a whole cut, never one that is rolled, stuffed or minced."
           },
           "source": {
             "type": "string",
-            "description": "Where the figure comes from.",
+            "description": "Where the rule comes from.",
             "minLength": 1
           }
-        }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "minimum"
+            ]
+          },
+          {
+            "required": [
+              "sear"
+            ]
+          }
+        ]
       }
     },
     "hotHolding": {
