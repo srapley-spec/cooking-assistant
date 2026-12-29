@@ -6,6 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.
@@ -30,3 +31,5 @@ Nothing has been released. Waiting for the first release:
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
+- The server can sign in a new device with Face ID or Touch ID. The button for it comes next.

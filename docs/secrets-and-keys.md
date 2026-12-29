@@ -25,6 +25,8 @@ None exist yet. These are the ones the design needs; each is added to the table 
 
 28 Dec 2026: the Worker now reads `HOUSEHOLD_CODE`, `HA_INGEST_SECRET`, `HA_NUDGE_URL`, `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID`. None has been created. `MCP_SIGNING_KEY` is no longer needed: the sign-in library keeps hashed tokens instead of signing them.
 
+29 Dec 2026: `APNS_TEAM_ID` is now also used, with `APNS_TOPIC`, to tell Apple which app may use this site's passkeys, so the Worker publishes it at `/.well-known/apple-app-site-association`. That gives nothing away: Apple prints a team's identifier in every copy of its apps. Passkeys need no new secret. `PUBLIC_ORIGIN` decides which address they belong to.
+
 Settings that are not secrets: `PUBLIC_ORIGIN` (the app's own address), `DATA_REPOSITORY` (the data repository, as `owner/name`) and `APNS_TOPIC` (the app's bundle identifier), all variables of the Worker.
 
 Variables of the `app-release` environment, also not secret: `APP_STORE_CONNECT_KEY_ID` and `APP_STORE_CONNECT_ISSUER_ID` (which key it is), `APPLE_TEAM_ID`, `APP_BUNDLE_IDENTIFIER` and `SITE_HOST`.

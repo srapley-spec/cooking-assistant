@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import site from '../../packages/site/site.config.json' with { type: 'json' };
 import { menu, plan, recipes } from '../fixtures/index.ts';
 import { inventHousehold } from './invented-home.ts';
@@ -76,6 +76,26 @@ test('the bar holds what is used every day, and an iPad’s sidebar the kitchen 
   const everyDay = ['Home', 'Recipes', 'Add', 'Week', 'Cook'];
   const all = [...everyDay, 'Kitchen', 'People'];
   await expect(shown).toHaveText(project.name.endsWith('ipad') ? all : everyDay);
+});
+
+test('adding a recipe comes straight after the search, before anything about a meal', async ({
+  page,
+}) => {
+  const household = await inventHousehold(page);
+  household.cooking = true;
+  await page.goto('/');
+  const add = page.getByRole('link', { name: 'Add a recipe from a photo or a link' });
+  await expect(page.getByRole('region', { name: 'Cooking now' })).toBeVisible();
+  const top = async (of: Locator) => (await of.boundingBox())?.y ?? Number.NaN;
+  const [search, adding, cooking] = await Promise.all([
+    top(page.getByLabel('Search recipes')),
+    top(add),
+    top(page.getByRole('region', { name: 'Cooking now' })),
+  ]);
+  expect(adding).toBeGreaterThan(search);
+  expect(adding).toBeLessThan(cooking);
+  await add.click();
+  await expect(page).toHaveURL('/add/');
 });
 
 test('adding a recipe is in the bar, and the kitchen and people are at the foot of Home', async ({
