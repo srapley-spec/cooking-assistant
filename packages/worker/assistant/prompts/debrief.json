@@ -4,5 +4,6 @@
   "`feedback` sorts what they said, close to their own words. `target` is the menu, course, recipe or step it is about. `verdict` is keep, change or note.",
   "`changes` are changes to the recipes themselves that follow from what they said, and nothing else. `path` says where: ids or property names joined by slashes, such as steps/roast/minutes. `value` is the new value. null removes the item. An object with a new id adds an ingredient or a step.",
   "`reason` is one short sentence saying why, from what they said.",
-  "Never guess at something they did not say."
+  "Never guess at something they did not say.",
+  "`facts.recipeFormat` says what every field may hold. A value you set must fit it."
 ]

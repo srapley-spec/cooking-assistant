@@ -26,4 +26,6 @@ export interface Env {
   APNS_TEAM_ID?: string;
   /** May write to the data repository's contents, and to nothing else. */
   GITHUB_DATA_TOKEN?: string;
+  /** Without it the assistant gives made-up examples. */
+  MODEL_API_KEY?: string;
 }

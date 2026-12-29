@@ -1,11 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as z from 'zod';
+import config from '../config/assistant.json';
 import { freshStore } from '../test/app.ts';
 import { TEST_BINDINGS } from '../test/bindings.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
 import { monthSoFar, reserve, settle } from '../store/model-usage.ts';
 import { askModel } from './ask.ts';
+import { NotStarted } from './not-started.ts';
 
 let logged: unknown[][];
 beforeEach(async () => {
@@ -78,7 +80,10 @@ test('no secret is ever sent', async () => {
 
 test('once the cap is reached the model is not asked', async () => {
   const entry = await reserve(env, 'adjust', { inputTokens: 1, outputTokens: 1 });
-  await env.DB.prepare('UPDATE model_usage SET cost_micros = 1 WHERE id = ?').bind(entry).run();
+  const all = config.monthlyCap * 1_000_000;
+  await env.DB.prepare('UPDATE model_usage SET cost_micros = ? WHERE id = ?')
+    .bind(all, entry)
+    .run();
   const model = scriptedModel({ minutes: 5 });
   await expect(ask(model)).rejects.toMatchObject({ code: 'cap-reached' });
   expect(model.asked).toHaveLength(0);
@@ -106,4 +111,17 @@ test('a settled request counts at its real cost, and a new month starts from not
   await reserve(env, 'adjust', most, { ...limits, now: Date.parse('2027-02-01T12:00:00Z') });
   await settle(env, entry, { inputTokens: 1, outputTokens: 1 });
   await expect(reserve(env, 'adjust', most, limits)).resolves.toBeTypeOf('string');
+});
+
+const spentAfter = async (thrown: Error): Promise<number> => {
+  await expect(ask(scriptedModel(thrown))).rejects.toMatchObject({ code: 'unavailable' });
+  return (await monthSoFar(env)).spent;
+};
+
+test('a request turned away before it started costs nothing', async () => {
+  expect(await spentAfter(new NotStarted('Status 401'))).toBe(0);
+});
+
+test('an answer that broke off keeps counting at its most', async () => {
+  expect(await spentAfter(new Error('gone'))).toBeGreaterThan(0);
 });

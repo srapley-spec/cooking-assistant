@@ -18,6 +18,15 @@ test('a late probe is told with its forecast, how sure it is, and how late the m
   expect(say(late, { behindMinutes: 0 }).join()).not.toContain('late');
 });
 
+test('food that has to stay hot for a while is told with how hot and how long', () => {
+  const hold = { minimum: 60, minutes: 2 };
+  const { probes: before } = late as unknown as CookState;
+  const probes = before.map((probe) => ({ ...probe, value: 61, hold }));
+  expect(say(late, { probes }).join()).toContain(
+    'Expected to be ready in 15 minutes: it has to stay at 60°C or above for 2 minutes.',
+  );
+});
+
 test('a probe with no forecast because it went quiet says to check by hand', () => {
   expect(say(degraded).join()).toContain('This reading is old: check by hand.');
 });
