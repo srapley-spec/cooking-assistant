@@ -135,6 +135,34 @@ const swipe = (page: Page, widths: number) =>
       element.scrollBy({ left: element.clientWidth * ${widths} });
     })()`,
   );
+/** What a finger does to the track besides move it. */
+const finger = (page: Page, event: 'touchstart' | 'touchend') =>
+  page.evaluate(
+    `document.querySelector('${TRACK}').dispatchEvent(new Event('${event}', { bubbles: true }))`,
+  );
+/** Measured on the page: how the track and the card looked at sit. */
+interface Fit {
+  /** How far the card's middle is from the track's. */
+  offCentre: number;
+  trackHeight: number;
+  cardHeight: number;
+  /** Where the top of the carousel is on the screen. */
+  top: number;
+}
+const fit = (page: Page): Promise<Fit> =>
+  page.evaluate(
+    `(() => {
+      const track = document.querySelector('${TRACK}');
+      const card = track.querySelector(':scope > :not([inert])');
+      const [outer, inner] = [track, card].map((element) => element.getBoundingClientRect());
+      return {
+        offCentre: Math.abs(outer.left + outer.width / 2 - (inner.left + inner.width / 2)),
+        trackHeight: outer.height,
+        cardHeight: inner.height,
+        top: track.closest('section').getBoundingClientRect().top,
+      };
+    })()`,
+  );
 const cardFor = (page: Page, name: string) =>
   cards(page).getByRole('group', { name: new RegExp(`: ${name}$`) });
 
@@ -215,12 +243,79 @@ test('a filter narrows the cards as it does the list', async ({ page }) => {
 });
 
 test('part of the way down a card, the next one starts at its top', async ({ page }) => {
+  // Short enough that every card is taller than the screen, so there is somewhere to be put.
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: 320 });
   await page.goto('/recipes/?as=cards');
   const total = Object.keys(recipes).length;
   await expect(place(page)).toHaveText(`1 of ${total}`);
   await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
-  if (!isWide()) await expect(place(page)).not.toBeInViewport();
+  await expect(place(page)).not.toBeInViewport();
   await swipe(page, 0.8);
   await expect(place(page)).toHaveText(`2 of ${total}`);
-  await expect(place(page)).toBeInViewport();
+  await expect.poll(async () => Math.abs((await fit(page)).top)).toBeLessThanOrEqual(1);
+});
+
+test('holding still in the middle of a swipe is not the end of it', async ({ page }) => {
+  await page.goto('/recipes/?as=cards');
+  const total = Object.keys(recipes).length;
+  await expect(place(page)).toHaveText(`1 of ${total}`);
+  await finger(page, 'touchstart');
+  await swipe(page, 0.8);
+  await page.waitForTimeout(600);
+  await expect(place(page)).toHaveText(`1 of ${total}`);
+  await finger(page, 'touchend');
+  await expect(place(page)).toHaveText(`2 of ${total}`);
+});
+
+test('the card looked at is in the middle, the track is as tall as it, and the others are out of reach', async ({
+  page,
+}) => {
+  await page.goto('/recipes/?as=cards');
+  const names = Object.values(recipes).map(({ name }) => name);
+  await expect(place(page)).toHaveText(`1 of ${names.length}`);
+  for (let at = 2; at <= 3; at += 1) {
+    await cards(page).getByRole('button', { name: 'Next' }).click();
+    await expect(place(page)).toHaveText(`${at} of ${names.length}`);
+    await expect
+      .poll(async () => {
+        const { offCentre, trackHeight, cardHeight } = await fit(page);
+        return Math.max(offCentre, Math.abs(trackHeight - cardHeight));
+      })
+      .toBeLessThanOrEqual(1);
+    await expect(track(page).locator('> [inert]')).toHaveCount(names.length - 1);
+    await expect(track(page).locator('> :not([inert])')).toHaveAttribute(
+      'aria-label',
+      new RegExp(`^${at} of `),
+    );
+  }
+});
+
+test('a swipe keeps what was chosen, and another choice starts at the first card', async ({
+  page,
+}) => {
+  await page.goto('/recipes/?as=cards');
+  await page.getByRole('button', { name: 'All dishes' }).click();
+  await expect(place(page)).toHaveText(/^1 of /);
+  await swipe(page, 0.8);
+  await expect(place(page)).toHaveText(/^2 of /);
+  await expect(page).toHaveURL(/view=dishes&as=cards&open=/);
+  await page.getByRole('button', { name: 'All recipes' }).click();
+  await expect(place(page)).toHaveText(/^1 of /);
+  await expect(page).toHaveURL('/recipes/?as=cards');
+});
+
+test('Next at the last card keeps the keyboard where it is', async ({ page }) => {
+  await page.goto('/recipes/?as=cards');
+  const total = Object.keys(recipes).length;
+  const next = cards(page).getByRole('button', { name: 'Next' });
+  await next.focus();
+  for (let at = 2; at <= total; at += 1) {
+    await page.keyboard.press('Enter');
+    await expect(place(page)).toHaveText(`${at} of ${total}`);
+  }
+  await expect(next).toBeDisabled();
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(place(page)).toHaveText(`${total} of ${total}`);
 });

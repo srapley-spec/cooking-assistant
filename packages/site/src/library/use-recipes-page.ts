@@ -3,7 +3,7 @@ import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import settings from '../config/recipes.json';
-import { layoutShown, readFilters, recipesPath, type Filters } from './filters.ts';
+import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
 export interface RecipesPage {
@@ -28,7 +28,7 @@ export function useRecipesPage(): RecipesPage {
 
   /** The address is replaced, not added to, so Back leaves the screen rather than undoing letters. */
   const change = (over: Partial<Filters>) => {
-    const next = { ...asked, ...over };
+    const next = { ...asked, ...startAgain(filters, over), ...over };
     if (over.layout) lastLayout.write(over.layout);
     address.note(recipesPath(next));
     setAsked(next);

@@ -17,6 +17,8 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - Whatever Recipes is showing can be a list or cards, with a switch between them straight above the list (F29, D360). As cards, each recipe is its whole card, one at a time, in the order of the list; a swipe, Previous and Next, or the arrow keys move between them; the next card's edge shows; and it says "2 of 6". On an iPad the cards are beside the choices, on a phone under them.
 - The card being looked at is in the address. The device remembers list or cards, and an address that names one comes first.
 - Part of the way down one card, moving to the next starts it at its top.
+- A finger held still in the middle of a swipe has not finished it: nothing moves until the finger is up and the cards are at rest.
+- As cards, another search, filter or view starts at its first card. Next and Previous keep the keyboard's place when they reach an end.
 
 ## Not in this story
 

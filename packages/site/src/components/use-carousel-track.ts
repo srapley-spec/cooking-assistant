@@ -70,27 +70,42 @@ function useTopOnMove(whole: RefObject<HTMLElement | null>, current: number): vo
   }, [whole, current]);
 }
 
-/** A swipe passes over slides on its way. Only where it comes to rest counts. */
-function useRest(track: Track, { current, onMove }: Following): () => void {
+/**
+ * A swipe passes over slides on its way. Only where it comes to rest counts, and it has not come
+ * to rest while a finger is still on it, however long the finger holds still.
+ */
+function useRest(track: Track, { current, onMove }: Following) {
   const settled = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
   const latest = useRef({ current, onMove });
   latest.current = { current, onMove };
   useEffect(() => () => clearTimeout(settled.current), []);
-  return () => {
+  const report = () => {
+    const { current: element } = track;
+    if (!element || held.current) return;
+    const at = nearest(element);
+    if (at !== latest.current.current) latest.current.onMove(at);
+  };
+  const wait = () => {
     clearTimeout(settled.current);
-    settled.current = setTimeout(() => {
-      const { current: element } = track;
-      if (!element) return;
-      const at = nearest(element);
-      if (at !== latest.current.current) latest.current.onMove(at);
-    }, SETTLES_AFTER_MS);
+    settled.current = setTimeout(report, SETTLES_AFTER_MS);
+  };
+  const hold = (down: boolean) => () => {
+    held.current = down;
+    if (!down) wait();
+  };
+  return {
+    onScroll: wait,
+    onTouchStart: hold(true),
+    onTouchEnd: hold(false),
+    onTouchCancel: hold(false),
   };
 }
 
 /**
  * Keeps a track of slides and the slide being looked at in step: the track follows a move asked
  * for from outside, and a swipe that comes to rest is reported. Give `whole` to the carousel,
- * and `track` and `onScroll` to the element that scrolls.
+ * and `track` and what is in `handlers` to the element that scrolls.
  */
 export function useCarouselTrack(following: Following) {
   const whole = useRef<HTMLElement>(null);
@@ -98,5 +113,5 @@ export function useCarouselTrack(following: Following) {
   useShown(track, following);
   useHeightOfCurrent(track, following);
   useTopOnMove(whole, following.current);
-  return { whole, track, onScroll: useRest(track, following) };
+  return { whole, track, handlers: useRest(track, following) };
 }

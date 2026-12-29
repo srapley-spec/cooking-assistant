@@ -34,6 +34,15 @@ const isLayout = isOneOf(LAYOUTS);
 export const layoutShown = (asked: Layout | undefined, last: unknown): Layout =>
   asked ?? (isLayout(last) ? last : FIRST_LAYOUT);
 
+/**
+ * As cards, choosing something else to look through starts at its first card: the card that was
+ * being looked at may not be among them. A list keeps what is open beside it.
+ */
+export function startAgain({ layout }: Filters, over: Partial<Filters>): Partial<Filters> {
+  const moves = 'open' in over || 'layout' in over;
+  return layout === 'cards' && !moves ? { open: undefined } : {};
+}
+
 export function readFilters(query: string): Filters {
   const asked = new URLSearchParams(query);
   const view = asked.get('view');

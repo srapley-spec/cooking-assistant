@@ -26,7 +26,7 @@ interface CarouselProps {
  */
 export function Carousel({ label, slides, current, onMove }: CarouselProps) {
   const order = slides.map(({ id }) => id).join('\n');
-  const { whole, track, onScroll } = useCarouselTrack({ current, order, onMove });
+  const { whole, track, handlers } = useCarouselTrack({ current, order, onMove });
   const last = slides.length - 1;
   const step = (by: number) => {
     const to = current + by;
@@ -42,13 +42,13 @@ export function Carousel({ label, slides, current, onMove }: CarouselProps) {
   return (
     <section class="carousel" ref={whole} aria-roledescription="carousel" aria-label={label}>
       <div class="carousel__pager">
-        <Button onPress={() => step(-1)} disabled={current <= 0}>
+        <Button onPress={() => step(-1)} unavailable={current <= 0}>
           Previous
         </Button>
         <p class="carousel__place" role="status">
           {current + 1} of {slides.length}
         </p>
-        <Button onPress={() => step(1)} disabled={current >= last}>
+        <Button onPress={() => step(1)} unavailable={current >= last}>
           Next
         </Button>
       </div>
@@ -58,7 +58,7 @@ export function Carousel({ label, slides, current, onMove }: CarouselProps) {
         role="group"
         aria-label={`${label}: swipe, or use the arrow keys`}
         tabIndex={0}
-        onScroll={onScroll}
+        {...handlers}
         onKeyDown={onKeyDown}
       >
         {slides.map(({ id, name, content }, at) => (

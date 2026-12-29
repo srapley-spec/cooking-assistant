@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isFiltering, layoutShown, readFilters, recipesPath } from './filters.ts';
+import { isFiltering, layoutShown, readFilters, recipesPath, startAgain } from './filters.ts';
 
 test('what the address says is what is shown, and back again', () => {
   const path = recipesPath({ view: 'parts', text: 'a & b', typeOfMeal: 'Lunch', open: 'x' });
@@ -37,4 +37,13 @@ test('the address comes before what the device chose last, and nothing kept mean
   expect(layoutShown(undefined, 'cards')).toBe('cards');
   expect(layoutShown(undefined, null)).toBe('list');
   expect(layoutShown(undefined, 'something else')).toBe('list');
+});
+
+test('as cards, another search starts at the first card, and a list keeps what is open', () => {
+  const cards = { view: 'recipes', layout: 'cards', open: 'x' } as const;
+  expect(startAgain(cards, { text: 'leeks' })).toEqual({ open: undefined });
+  expect(startAgain(cards, { view: 'dishes' })).toEqual({ open: undefined });
+  expect(startAgain(cards, { open: 'y' })).toEqual({});
+  expect(startAgain(cards, { layout: 'list' })).toEqual({});
+  expect(startAgain({ ...cards, layout: 'list' }, { text: 'leeks' })).toEqual({});
 });

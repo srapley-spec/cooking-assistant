@@ -17,6 +17,11 @@ const look = ({ kind = 'secondary', cook }: Look) =>
 interface ButtonProps extends Look {
   onPress: () => void;
   disabled?: boolean | undefined;
+  /**
+   * For a button that comes and goes as it is used, such as Next at the last of something: it
+   * looks and is announced as disabled, and does nothing, but keeps the keyboard's place.
+   */
+  unavailable?: boolean;
   /** Set for a button that shows and hides something. */
   expanded?: boolean;
 }
@@ -26,8 +31,9 @@ export function Button(props: ButtonProps) {
     <button
       type="button"
       class={look(props)}
-      onClick={props.onPress}
+      onClick={props.unavailable ? undefined : props.onPress}
       disabled={props.disabled}
+      aria-disabled={props.unavailable ? 'true' : undefined}
       aria-expanded={props.expanded}
       aria-label={props.label}
     >
