@@ -22,7 +22,7 @@ Ground rules:
 
 ## 2. Functional tests, by feature
 
-Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.3). "Edge" lists the cases rule 5.4 asks for.
+Each row becomes a file in `tests/features/` with its proving tests (rule 11.3). "Edge" lists the cases rule 5.4 asks for.
 
 | Id | Feature | Must prove | Edge cases |
 |---|---|---|---|
