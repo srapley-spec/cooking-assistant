@@ -7,6 +7,12 @@ const liveProbes = ({ probes }: TimelineStep): StepProbe[] =>
     number === null || target === undefined ? [] : [{ number, label: place, target }],
   );
 
+/** The foods it sears, and those it measures, also with a probe that was never handed out. */
+function foodsIn({ sears = [], probes }: TimelineStep): Pick<LiveStep, 'sears' | 'foods'> {
+  const foods = [...new Set(probes.flatMap(({ food }) => food ?? []))];
+  return { ...(sears.length > 0 && { sears }), ...(foods.length > 0 && { foods }) };
+}
+
 /** "Batch 1 of 4: Bake a tray". Without it, four alerts would all say the same. */
 const inBatch = ({ batch }: TimelineStep, text: string) =>
   batch ? `${batch.label}: ${text}` : text;
@@ -32,6 +38,7 @@ export function liveStep(step: TimelineStep): LiveStep {
     ...(equipment !== undefined && { equipment }),
     ...(setting && { setting }),
     ...(probes.length > 0 && { probes }),
+    ...foodsIn(step),
     ...(method.length > 0 && { method }),
   };
 }

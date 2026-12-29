@@ -175,3 +175,21 @@ test.each([
   expect(result.content?.[0]?.text).toBeTruthy();
   expect((await client.state()).changes).toEqual([]);
 });
+
+test('skipping a searing step by voice says what is no longer safe, until it is taken back', async () => {
+  const FOOD = 'example-whole-joint';
+  const ask = await startWith((one) => {
+    if (one.id === STEP) return { ...one, after: [], sears: [FOOD] };
+    return one.id === 'example-roast/roast' ? { ...one, after: [STEP], foods: [FOOD] } : one;
+  });
+  const unsafe = async () =>
+    (await (await ask('GET', '/state')).json<CookState>()).problems.filter(
+      ({ kind }) => kind === 'not-seared',
+    );
+  const said = wordsOf(await tell('mark_step', { id: STEP, mark: 'skipped' }));
+  expect(said).toContain('Marked skipped');
+  expect(said).toContain('Sear the food all over now');
+  expect(await unsafe()).toHaveLength(1);
+  expect(wordsOf(await tell('mark_step', { id: STEP, mark: 'done' }))).not.toContain('Sear');
+  expect(await unsafe()).toEqual([]);
+});
