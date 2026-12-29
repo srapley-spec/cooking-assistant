@@ -98,7 +98,7 @@ test('something shared never replaces what is being typed', async ({ page }) => 
   await signedInWith(page);
   await page.goto('/add/');
   await expect.poll(() => asked('share.take').length).toBe(1);
-  await page.getByRole('button', { name: 'Describe it in words' }).click();
+  await page.getByRole('button', { name: 'Type it in' }).click();
   await page.getByRole('textbox').fill('Leek soup');
   answers['share.take'] = { ...nothing, text: LINK };
   await tellPage(page);

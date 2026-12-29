@@ -3,6 +3,7 @@ export * from './allergens/checks.ts';
 export * from './allergens/read-out.ts';
 export * from './api-error.ts';
 export type * from './api/private.ts';
+export * from './assistant/conversation.ts';
 export * from './assistant/limits.ts';
 export type * from './assistant/types.ts';
 export * from './freezer/index.ts';

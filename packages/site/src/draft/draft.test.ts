@@ -99,10 +99,17 @@ test('a flag lands on its line whether it uses an id or a position, else at the 
 });
 
 test('only a web address is offered as a link, and an example says it is one', () => {
-  const draft = { source: { link: 'javascript:alert(1)' }, example: true } as Draft;
+  const draft = { recipe, source: { link: 'javascript:alert(1)' }, example: true } as Draft;
   const source = toDraftSource(draft);
   expect(source.link).toBeUndefined();
   expect(source.notes[0]).toContain('This is an example');
+});
+
+test('a made-up recipe is shown against what was asked for, not a source', () => {
+  const draft = { recipe: { ...recipe, untested: true }, source: { text: 'A soup.' } } as Draft;
+  const { title, notes } = toDraftSource(draft);
+  expect(title).toBe('You asked for');
+  expect(notes).toEqual([expect.stringContaining('nobody has cooked it')]);
 });
 
 test('what was typed about an ingredient goes when it does, and nothing else', () => {

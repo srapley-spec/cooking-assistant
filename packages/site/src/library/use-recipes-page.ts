@@ -3,6 +3,7 @@ import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { readFilters, recipesPath, type Filters } from './filters.ts';
+import { useCooked, type RecipeCooked } from './use-cooked.ts';
 import { useFiling, type RecipeFiling } from './use-filing.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
@@ -11,6 +12,7 @@ export interface RecipesPage {
   change: (over: Partial<Filters>) => void;
   view: Loaded<RecipesView>;
   filing: RecipeFiling | null;
+  cooked: RecipeCooked | null;
 }
 
 export function useRecipesPage(): RecipesPage {
@@ -38,5 +40,5 @@ export function useRecipesPage(): RecipesPage {
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 
-  return { filters, change, view, filing: useFiling(catalogue) };
+  return { filters, change, view, filing: useFiling(catalogue), cooked: useCooked(catalogue) };
 }

@@ -1,0 +1,21 @@
+{
+  "answer": "This is a fixed example, so it does not know what you asked for.",
+  "ideas": [
+    {
+      "name": "Example traybake",
+      "about": "Vegetables roasted together in one tin.",
+      "minutes": 50,
+      "uses": ["vegetables", "oil"],
+      "contains": [],
+      "diet": ["vegetarian", "vegan"]
+    },
+    {
+      "name": "Example soup",
+      "about": "The same vegetables, simmered and blended.",
+      "minutes": 35,
+      "uses": ["vegetables", "water"],
+      "contains": [],
+      "diet": ["vegetarian", "vegan"]
+    }
+  ]
+}
