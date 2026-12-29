@@ -9,7 +9,6 @@ A thin frame around the site: one web view and what a web page cannot do for its
 | `ShareExtension/` | What the share sheet shows, and nothing else |
 | `SharedItems/` | Reading what another app shared. Built into the app and the extension |
 | `CookingAssistantTests/` | Tests that need a simulator |
-| `CookingAssistantUITests/` | A page shared from the simulator's own Safari |
 | `Config/` | Settings. Nothing in code names the site, the bundle or the team |
 
 ## Checking it

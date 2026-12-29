@@ -20,7 +20,8 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 
 | | Proved by |
 |---|---|
-| A page shared from Safari is kept for the app | `ShareFromSafariTests`, in the simulator |
+| The share sheet offers the app, and a page shared from Safari is kept | Not proven: only on a device, below |
+| The app carries the extension, and both are signed for the folder they share | `SharedItemsTests`, `app/archive.sh` |
 | A link is preferred to the title or picture that comes with it; a photo is made smaller and loses its location; text is kept as it is | `SharedItemsTests` |
 | Several shared things are kept in order, and a damaged one does not block the rest | `ShareInboxTests` |
 | The page is told, and takes each thing once | `SitePageTests`, `BridgeContractTests` |
@@ -30,7 +31,7 @@ One photo at a time, until Add a recipe can send several.
 
 ## What only a device can show
 
-T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network, and sharing a page from Safari and a photo from Photos.
+T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network. For sharing: a page from Safari and a photo from Photos. An automatic test through the simulator's own Safari was tried and taken out, because the simulator could not open Safari's menu, and on the Intel machines could not always start.
 
 ## Not included
 

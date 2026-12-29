@@ -28,13 +28,6 @@
 			remoteGlobalIDString = 7C1E0A5B2D3F4A6B8C9D0E14;
 			remoteInfo = ShareExtension;
 		};
-		7C1E0A5B2D3F4A6B8C9D0F16 = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 4DC844ABCCFC0D132D087C1C;
-			proxyType = 1;
-			remoteGlobalIDString = 05BE824F57195B638860018D;
-			remoteInfo = CookingAssistant;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -62,7 +55,6 @@
 		7C1E0A5B2D3F4A6B8C9D0E13 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C1E0A5B2D3F4A6B8C9D0E21 /* Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Share.entitlements; sourceTree = "<group>"; };
 		7C1E0A5B2D3F4A6B8C9D0E22 /* ShareInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ShareInfo.plist; sourceTree = "<group>"; };
-		7C1E0A5B2D3F4A6B8C9D0F12 /* CookingAssistantUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CookingAssistantUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -84,11 +76,6 @@
 		7C1E0A5B2D3F4A6B8C9D0E12 /* SharedItems */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SharedItems;
-			sourceTree = "<group>";
-		};
-		7C1E0A5B2D3F4A6B8C9D0F11 /* CookingAssistantUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = CookingAssistantUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -127,7 +114,6 @@
 				2245023265AE4CF87D02C8B6 /* Config */,
 				430C4062D7AB1E422F7DF92C /* CookingAssistant */,
 				CCD5355AF70682AFBB60DC97 /* CookingAssistantTests */,
-				7C1E0A5B2D3F4A6B8C9D0F11 /* CookingAssistantUITests */,
 				7C1E0A5B2D3F4A6B8C9D0E11 /* ShareExtension */,
 				7C1E0A5B2D3F4A6B8C9D0E12 /* SharedItems */,
 				86024CAD1E83101D97359D73 /* Products */,
@@ -153,7 +139,6 @@
 			children = (
 				D2A57DC1D883FD21FB995169,
 				0DB9774B86AA5A219A0939CD,
-				7C1E0A5B2D3F4A6B8C9D0F12,
 				7C1E0A5B2D3F4A6B8C9D0E13,
 			);
 			name = Products;
@@ -236,25 +221,6 @@
 			productReference = 7C1E0A5B2D3F4A6B8C9D0E13;
 			productType = "com.apple.product-type.app-extension";
 		};
-		7C1E0A5B2D3F4A6B8C9D0F13 /* CookingAssistantUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7C1E0A5B2D3F4A6B8C9D0F19;
-			buildPhases = (
-				7C1E0A5B2D3F4A6B8C9D0F14,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				7C1E0A5B2D3F4A6B8C9D0F15,
-			);
-			fileSystemSynchronizedGroups = (
-				7C1E0A5B2D3F4A6B8C9D0F11 /* CookingAssistantUITests */,
-			);
-			name = CookingAssistantUITests;
-			productName = CookingAssistantUITests;
-			productReference = 7C1E0A5B2D3F4A6B8C9D0F12;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -264,9 +230,6 @@
 				BuildIndependentTargetsInParallel = 1;
 				TargetAttributes = {
 					5CEFFE35A025B302138F2E1B = {
-						TestTargetID = 05BE824F57195B638860018D;
-					};
-					7C1E0A5B2D3F4A6B8C9D0F13 = {
 						TestTargetID = 05BE824F57195B638860018D;
 					};
 				};
@@ -289,7 +252,6 @@
 			targets = (
 				05BE824F57195B638860018D /* CookingAssistant */,
 				5CEFFE35A025B302138F2E1B /* CookingAssistantTests */,
-				7C1E0A5B2D3F4A6B8C9D0F13 /* CookingAssistantUITests */,
 				7C1E0A5B2D3F4A6B8C9D0E14 /* ShareExtension */,
 			);
 		};
@@ -341,13 +303,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7C1E0A5B2D3F4A6B8C9D0F14 = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -360,11 +315,6 @@
 			isa = PBXTargetDependency;
 			target = 7C1E0A5B2D3F4A6B8C9D0E14;
 			targetProxy = 7C1E0A5B2D3F4A6B8C9D0E1D;
-		};
-		7C1E0A5B2D3F4A6B8C9D0F15 = {
-			isa = PBXTargetDependency;
-			target = 05BE824F57195B638860018D;
-			targetProxy = 7C1E0A5B2D3F4A6B8C9D0F16;
 		};
 /* End PBXTargetDependency section */
 
@@ -463,26 +413,6 @@
 			};
 			name = Release;
 		};
-		7C1E0A5B2D3F4A6B8C9D0F17 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).uitests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = CookingAssistant;
-			};
-			name = Debug;
-		};
-		7C1E0A5B2D3F4A6B8C9D0F18 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).uitests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = CookingAssistant;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -518,15 +448,6 @@
 			buildConfigurations = (
 				7C1E0A5B2D3F4A6B8C9D0E1E /* Debug */,
 				7C1E0A5B2D3F4A6B8C9D0E1F /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		7C1E0A5B2D3F4A6B8C9D0F19 = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7C1E0A5B2D3F4A6B8C9D0F17 /* Debug */,
-				7C1E0A5B2D3F4A6B8C9D0F18 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
