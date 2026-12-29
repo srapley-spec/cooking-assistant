@@ -42,7 +42,7 @@ One card for every recipe is met: `components/recipe-details.tsx` draws every re
 
 ## Order of work
 
-Each is one small pull request with its own tests, and adds its tests to F24, in `docs/features.md` or `tests/features/F24.md`.
+Each is one small pull request with its own tests, and adds its tests to F24, in `tests/features/F24.md`.
 
 1. Home and Recipes offer it first (point 1). Done with this story.
 2. The Add screen (point 2). Done.

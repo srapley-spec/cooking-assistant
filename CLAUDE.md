@@ -21,7 +21,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - **Never register or use a self-hosted runner.** GitHub's hosted runners only.
 - **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).
 - **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service.
-- A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions.md`. A statement marked **Decided** is Sam's and is changed only by him.
+- A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions/`. A statement marked **Decided** is Sam's and is changed only by him.
 
 ## Working here
 
@@ -38,7 +38,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 
 ## Things only Sam can do
 
-Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
+Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md` or `docs/decisions/`.
 
 ## Questions already answered
 

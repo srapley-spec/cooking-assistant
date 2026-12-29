@@ -4,7 +4,7 @@ The decisions in force, each with why it was made and what it replaced. This is 
 
 **Status** is one of: **Sam** (he said it or signed it off), **Sam, shape proposed** (he stated the need; the way it is met is Claude's proposal, not yet reviewed), or **Proposed** (Claude's default, never explicitly confirmed).
 
-A new decision is added here before it is built (development rule 17.6). A decision that reverses one of these needs Sam.
+A new decision is written before it is built (development rule 17.6), in a file for its subject in `decisions/`, whose README says how. New ones are not added here, because pull requests kept clashing in this list. A decision that reverses one of these needs Sam.
 
 ## Product
 
