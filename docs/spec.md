@@ -14,7 +14,7 @@ Unless marked, a statement is Decided.
 
 ## 1. What it is
 
-A recipe app for Sam and Laura. It collects recipes from any source into one format, plans a meal of several dishes as one timeline worked back from the time they want to eat, runs the cook with timers and live probe temperatures, and feeds what was learned into the next time.
+A recipe app for Sam and Laura. First of all it is a recipe box: a photo or a link becomes a card like every other card, filed and searchable (section 4.0). On top of that it plans a meal of several dishes as one timeline worked back from the time they want to eat, runs the cook with timers and live probe temperatures, and feeds what was learned into the next time.
 
 It runs on iPhone, iPad and an Apple HomeView in the kitchen. On iPhone and iPad it is a native Swift app that is a thin frame around web screens (D57). On the HomeView, and anywhere else, it is the same screens in a browser.
 
@@ -42,6 +42,25 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 - **HomeView** shows only the current step and the next step (D46). It opens the site in Safari; there is no way to install an app on it. Unverified: its screen size, and whether its Safari keeps a page updating.
 
 ## 4. What it does
+
+### 4.0 The recipe box comes first (D180)
+
+Laura, through Sam, 29 Dec 2026: she wants to take a picture of a recipe, or give a link to one, and get a card that looks the same as every other card in the app, file it, and search for it. Sam: this is "her kind of core basic requirement", the rest is his extension of it, and both must work, with hers "really obvious and easy to use". Decided.
+
+So the app has a base, **the recipe box**, and everything else in section 4 is built on it and never required by it:
+
+1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It offers exactly two plain actions first: a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Describing a recipe in words is a third, quieter way.
+2. **One card.** Every recipe, however it arrived, is shown by the same card: name, a sentence, ingredients, method, where it came from. A captured recipe needs only those. Timings, equipment, parts, probes and choices are optional detail; a recipe without them is complete as a card and can still be cooked from. The planner uses them when they are there and says what is missing when they are not.
+3. **Filing.** While checking a draft, and at any time afterwards, a person files the recipe under type of meal and time of year (D32), gives it a heart, and can add a new entry to either list there and then. The assistant suggests where to file it; the person decides.
+4. **Search.** A saved recipe can be found at once, from Home and from Recipes, by its name, an ingredient, where it came from, or how it is filed. "At once" means on the device that saved it as soon as Save answers, and on every other device the next time it opens Recipes.
+
+Checking the draft stays (rule 5), but it must be quick for a simple recipe: the draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
+
+There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
+
+Navigation (Sam chose it as drawn on the same card): on a phone the bar is Home, Recipes, Add, Week, Cook, with Add in the middle and marked as the main action. Kitchen, People and settings are links at the foot of Home. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
+
+What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
 ### 4.1 Structure: menu, course, dish, part (D39)
 
@@ -72,7 +91,7 @@ Organising (D32): a heart per person on a menu or recipe. No ratings. Two catego
 
 ### 4.4 Adding a recipe (D31, D41)
 
-From Home: paste a link, add a photo, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
 
 ### 4.5 People and how they like things (D40)
 
