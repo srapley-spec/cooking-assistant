@@ -10,6 +10,13 @@ export const ASSISTANT_PROBLEMS: ProblemWords = {
 
 const NO_PROPOSALS = 'It suggested no changes. Try saying it another way.';
 
+/** For changes that are saved together, once each has been looked at. */
+export function describeChanges({ proposals = [], answer }: AssistantReply): string {
+  if (proposals.length === 0) return answer ?? NO_PROPOSALS;
+  const summary = `${count(proposals.length, 'change')} to check. Reject any you do not want, then save.`;
+  return answer ? `${answer} ${summary}` : summary;
+}
+
 /** "2 changes to check on this screen", and what it heard you say when there is some of that. */
 export function describeProposals({ proposals = [], answer }: AssistantReply): string {
   if (proposals.length === 0) return answer ?? NO_PROPOSALS;

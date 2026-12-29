@@ -1,5 +1,6 @@
 /** What the Recipes screen is showing, kept in the address so that a link or Back returns to it. */
 import type { Filter } from '@cooking-assistant/core';
+import { readAllergenFilter, writeAllergenFilter } from '../recipe/allergen-view.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 
 export const VIEWS = ['recipes', 'menus', 'dishes', 'parts'] as const;
@@ -53,6 +54,7 @@ export function readFilters(query: string): Filters {
     text: asked.get('text') ?? undefined,
     typeOfMeal: asked.get('meal') ?? undefined,
     timeOfYear: asked.get('season') ?? undefined,
+    allergen: readAllergenFilter(asked.get('allergens')),
     open: asked.get('open') ?? undefined,
   };
 }
@@ -64,6 +66,7 @@ export const recipesPath = ({
   text,
   typeOfMeal,
   timeOfYear,
+  allergen,
   open,
 }: Partial<Filters>) =>
   withQuery(ROUTES.recipes, {
@@ -72,12 +75,13 @@ export const recipesPath = ({
     text,
     meal: typeOfMeal,
     season: timeOfYear,
+    allergens: writeAllergenFilter(allergen),
     open,
   });
 
-export const isFiltering = ({ text, typeOfMeal, timeOfYear }: Filter): boolean =>
-  Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear);
+export const isFiltering = ({ text, typeOfMeal, timeOfYear, allergen }: Filter): boolean =>
+  Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear) || Boolean(allergen);
 
 /** Whether one of the choices kept behind "More ways to choose" has been made. */
-export const isRarerChosen = ({ view, timeOfYear }: Filters): boolean =>
-  view !== FIRST_VIEW || Boolean(timeOfYear);
+export const isRarerChosen = ({ view, timeOfYear, allergen }: Filters): boolean =>
+  view !== FIRST_VIEW || Boolean(timeOfYear) || Boolean(allergen);

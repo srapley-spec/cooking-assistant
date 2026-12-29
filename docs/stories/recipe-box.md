@@ -9,7 +9,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.
 
 1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
-2. The Add screen offers a photo and a link as two plain actions, and describing in words as a quieter third.
+2. The Add screen offers a photo and a link as two plain actions, with two smaller ones below: talking over what to cook (`new-recipes.md`) and typing a recipe in.
 3. A recipe that runs over several photos is sent as one recipe.
 4. A link can be shared to the app from the browser's share sheet, without copying and pasting.
 5. A draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
@@ -26,10 +26,10 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
 | 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words, and it is the marked entry in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
-| 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Describe it in words" smaller below. | `screens/add/add.tsx` |
+| 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Type it in" smaller below. | `screens/add/add.tsx` |
 | 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Not met. The Swift frame has no share extension. | `app/` |
-| 5 | Partly. Every line has its own Change button and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
+| 5 | Partly. Every line has its own Change button, the photos it was read from are beside it and open full size, and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
 | 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe, and the capture instructions push the model towards timers, equipment and parts. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
 | 7 | Met in code, not yet with a real model. The model is given the two lists and may suggest only names on them; the draft arrives with them ticked. "Something else" under either list adds a name, on a draft or on a saved card. | `components/filing-choices.tsx`, `packages/worker/assistant/jobs/capture.ts` |
 | 8 | Met. The card has everyone's heart and where it is filed, with Change, on its own page and beside the list. Only on a signed-in device. | `components/recipe-actions.tsx`, `PUT /recipes/:id/filing` in `docs/interfaces.md` |
@@ -59,7 +59,7 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 
 Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
 
-1. Ideas joins the first group and Week the second, each with its screen (their own stories).
+1. Week joins the second group with its screen (its own story). Ideas is in the first, with the screen from `new-recipes.md`.
 2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
 3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
 4. A cook that is running shows on every screen but its own, one tap away. Proposed.

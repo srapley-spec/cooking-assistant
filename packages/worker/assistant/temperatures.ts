@@ -31,6 +31,10 @@ const TEMPERATURE = /(\d+(?:\.\d+)?)\s*(?:°\s*C?|C|degrees)(?!\w)/gi;
 /** Recipes here are in Celsius, so any of these is a mistake worth a look. */
 const FAHRENHEIT = /\d\s*(?:°|degrees)?\s*(?:F|fahrenheit)(?!\w)/i;
 
+/** For words where no temperature belongs, because nothing has checked one. */
+export const namesTemperature = (words: string): boolean =>
+  FAHRENHEIT.test(words) || words.search(TEMPERATURE) >= 0;
+
 /** The app holds a probe to the safety table. It cannot do that for a temperature in a sentence. */
 export const writtenTemperatureFlags = ({ steps }: Recipe, at: string): DraftFlag[] =>
   steps

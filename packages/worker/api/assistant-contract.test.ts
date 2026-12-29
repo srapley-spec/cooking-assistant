@@ -1,5 +1,6 @@
 /** The assistant and what comes after a meal, against the examples the screens are built from. */
 import { env } from 'cloudflare:workers';
+import { whatIsChecked } from '@cooking-assistant/core';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import config from '../config/assistant.json';
@@ -48,19 +49,26 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'capture-photos', 'debrief', 'invent', 'preference', 'ask-step'])(
-  'asking the assistant to %s answers as agreed',
-  async (job) => {
-    if (job === 'invent') {
-      await client.ask('PUT', '/private/people', { revision: 0, household });
-    }
-    if (job === 'capture') {
-      client.github.elsewhere = () =>
-        new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
-    }
-    await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
-  },
-);
+test.each([
+  'adjust',
+  'change-recipe',
+  'capture',
+  'capture-photos',
+  'debrief',
+  'ideas',
+  'invent',
+  'preference',
+  'ask-step',
+])('asking the assistant to %s answers as agreed', async (job) => {
+  if (job === 'invent' || job === 'ideas') {
+    await client.ask('PUT', '/private/people', { revision: 0, household });
+  }
+  if (job === 'capture') {
+    client.github.elsewhere = () =>
+      new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
+  }
+  await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
+});
 
 test('the assistant refuses as agreed', async () => {
   const { path, body } = contract('assistant-adjust').request;
@@ -94,6 +102,15 @@ test('proposals answer as agreed', async () => {
   await expectKept(await send('proposals-accept', first), 'proposals-accept', 'ok');
   await expectKept(await send('proposals-accept', second), 'proposals-accept', 'conflict');
   await expectKept(await send('proposals-reject', third), 'proposals-reject', 'ok');
+  const { path } = contract('proposals-accept-together').request;
+  const together = async (ids: string[]) => client.ask('POST', path, { ids });
+  await expectKept(await together([await newProposal(30)]), 'proposals-accept-together', 'ok');
+  await expectKept(await together([first]), 'proposals-accept-together', 'conflict');
+  const asNew = contract('proposals-accept-as-new').request;
+  const add = async (ids: string[]) =>
+    client.ask('POST', asNew.path, { ...(asNew.body as object), recipe: 'example-roast', ids });
+  await expectKept(await add([await newProposal(35)]), 'proposals-accept-as-new', 'ok');
+  await expectKept(await add([first]), 'proposals-accept-as-new', 'conflict');
 });
 
 test('hearts, feedback and notes answer as agreed', async () => {
@@ -169,3 +186,20 @@ test.each(['recipes-change', 'menus-change'])(
     await expectKept(response, name, 'not-found');
   },
 );
+
+test('saying a recipe was checked is answered as agreed', async () => {
+  const name = 'recipes-mark-checked';
+  const { method, path, body } = contract(name).request;
+  const say = (change: object) =>
+    client.ask(method, path.replace(':id', 'example-soup'), { ...(body as object), ...change });
+  const { 'example-soup': soup } = recipes;
+  if (!soup) throw new Error('There is no such example');
+  await expectKept(await say({}), name, 'conflict');
+  await expectKept(await say({ entry: 'moonlight' }), name, 'invalid');
+  await expectKept(await say({ seen: whatIsChecked(soup) }), name, 'ok');
+});
+
+test('what a recipe contains and suits is changed as agreed', async () => {
+  await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
+  await expectKept(await send('recipes-declare', 'gone'), 'recipes-declare', 'not-found');
+});

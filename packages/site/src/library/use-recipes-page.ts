@@ -4,6 +4,7 @@ import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import settings from '../config/recipes.json';
 import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
+import { useCooked, type RecipeCooked } from './use-cooked.ts';
 import { useFiling, type RecipeFiling } from './use-filing.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
@@ -14,6 +15,7 @@ export interface RecipesPage {
   /** True once, straight after Cards is chosen here: the cards are to come to the top. */
   cardsArrive: () => boolean;
   filing: RecipeFiling | null;
+  cooked: RecipeCooked | null;
 }
 
 export function useRecipesPage(): RecipesPage {
@@ -60,5 +62,12 @@ export function useRecipesPage(): RecipesPage {
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 
-  return { filters, change, view, cardsArrive, filing: useFiling(catalogue) };
+  return {
+    filters,
+    change,
+    view,
+    cardsArrive,
+    filing: useFiling(catalogue),
+    cooked: useCooked(catalogue),
+  };
 }

@@ -102,7 +102,7 @@ function applyMark(cook: CookState, path: string, mark: string): CookState {
 }
 
 const placeOf = ({ id, finished }: CookState) => ({
-  ...{ plan: 'example-plan', menu: 'example-lunch', name: 'Example lunch' },
+  ...{ plan: 'example-plan', menu: 'example-lunch', name: 'Example lunch', date: '2031-01-05' },
   cook: { id, state: finished ? 'finished' : 'cooking' },
 });
 

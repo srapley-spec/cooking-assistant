@@ -1,4 +1,5 @@
 import type { Categories, Draft } from '@cooking-assistant/core';
+import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -6,22 +7,24 @@ import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
 
-function Source({ source: { link, text, notes } }: { source: DraftSource }) {
+function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
   return (
     <Card tone="accent">
-      <Label>Check it against</Label>
+      <Label>{title}</Label>
       {link && (
         <a class="text-link" href={link} target="_blank" rel="noreferrer">
           The page it came from
         </a>
       )}
       {text && <p>{text}</p>}
+      {images.length > 0 && <ReadablePhotos images={images} />}
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}
@@ -40,12 +43,12 @@ function Filing({ editor, categories }: { editor: DraftEditor; categories: Categ
   );
 }
 
-function Decide({ editor }: { editor: DraftEditor }) {
+function Decide({ editor, save }: { editor: DraftEditor; save: string }) {
   return (
     <Section>
       <Notice>{editor.problem}</Notice>
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
-        I’ve checked it: save the recipe
+        {save}
       </Button>
       {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
       <SureButton
@@ -93,6 +96,10 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
           return true;
         }}
       />
+      <AllergenChecks
+        recipe={editor.recipeAt(where)}
+        onDeclare={(allergen, on, foods) => editor.declareFree(where, allergen, on, foods)}
+      />
       <Label>Method</Label>
       <Card rows>
         <Rows>
@@ -114,11 +121,12 @@ interface CheckDraftProps {
 /** The draft beside where it came from: every line can be corrected before it is saved. */
 export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
+  const source = toDraftSource(draft);
   return (
     <SideBySide
       first={
         <>
-          <Source source={toDraftSource(draft)} />
+          <Source source={source} />
           <Notice>{editor.view.general.join(' ')}</Notice>
           <Filing editor={editor} categories={categories} />
         </>
@@ -128,7 +136,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
           {editor.view.recipes.map((recipe) => (
             <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
           ))}
-          <Decide editor={editor} />
+          <Decide editor={editor} save={source.save} />
         </>
       }
     />

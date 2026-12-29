@@ -25,6 +25,8 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | Meals across days, and one shopping list for them | `stories/meals-across-days.md` |
 | The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
+| Allergen tags: free of it, has it, or not checked | `stories/allergens.md` |
+| Changing a saved recipe with the assistant | `stories/change-recipe.md` |
 | What is in the freezer, and using it up | `stories/freezer.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |

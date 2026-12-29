@@ -10,6 +10,8 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
+- Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.
@@ -31,12 +33,14 @@ Nothing has been released. Waiting for the first release:
 - A cook that is open carries on with no signal. What you mark as done is kept and sent when the connection returns.
 - Away from home, type in the temperatures you read from a thermometer.
 - With nothing cooking you can start a made-up meal, to hear how timers and alerts work.
-- Add a recipe by taking or choosing photos of it, or by pasting a link. A recipe that runs over several pages can have up to six photos. You can also describe one in words. It comes back as a draft to check and correct before you save it.
+- Add a recipe by taking or choosing photos of it, or by pasting a link. A recipe that runs over several pages can have up to six photos. You can also describe one in words. It comes back as a draft to check and correct before you save it, beside the photos it was read from, which open full size.
 - Ask for changes to a meal, and accept or reject each one after seeing everything that would differ, before and after.
+- Change any saved recipe from its card: say what you want, such as less sugar, look at each change before and after, and save them to that recipe or as a new one. Say what a recipe contains or who it suits on the same screen.
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
 - Recipes opens on every recipe, newest first. It can also show menus with their courses and dishes, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
+- Every recipe now says "Gluten-free", "Contains gluten" or "Not checked for gluten". Only you can say one is gluten-free, once you have read the packets. Recipes can be filtered to the gluten-free ones, or to those still to check.
 - Give a recipe a heart, or change where it is filed, from its card. Add a new type of meal or time of year as you file it. A recipe you add arrives with a suggestion of where to file it.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.

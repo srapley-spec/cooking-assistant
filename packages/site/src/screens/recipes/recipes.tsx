@@ -16,6 +16,7 @@ import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { useDetailFits } from '../../components/use-detail-fits.ts';
 import type { CardSlide, RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { readAllergenFilter, writeAllergenFilter } from '../../recipe/allergen-view.ts';
 import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
@@ -29,6 +30,20 @@ const LAYOUTS = [
   { id: 'list', label: 'List' },
   { id: 'cards', label: 'Cards' },
 ] as const;
+
+function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  return (
+    <>
+      <Choices
+        label="Allergens"
+        options={view.allergenOptions}
+        selected={writeAllergenFilter(page.filters.allergen) ?? ''}
+        onSelect={(chosen) => page.change({ allergen: readAllergenFilter(chosen) })}
+      />
+      {view.leftOut && <Caption>{view.leftOut}</Caption>}
+    </>
+  );
+}
 
 /** The choices fewer people make. Shown from the start when one of them is already made. */
 function RarerChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
@@ -47,6 +62,7 @@ function RarerChoices({ page, view }: { page: RecipesPage; view: RecipesView }) 
             selected={filters.timeOfYear ?? ''}
             onSelect={(timeOfYear) => change({ timeOfYear })}
           />
+          <AllergenChoices page={page} view={view} />
           <Choices
             label="Show"
             options={VIEWS}
@@ -110,26 +126,26 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
 
 interface OpenRecipeProps {
   recipe: NonNullable<RecipesView['open']>;
-  filing: RecipesPage['filing'];
+  page: RecipesPage;
 }
 
-function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
+function OpenRecipe({ recipe, page }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
       <RecipeDetails recipe={recipe} />
       {/* After the recipe, so that a card starts with what there is to cook. */}
-      <RecipeActions recipe={recipe} filing={filing} />
+      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
     </>
   );
 }
 
 /** One recipe as a card to hold: the same recipe as anywhere else, on a card's ground. */
-function RecipeCard({ name, recipe, filing }: CardSlide & Pick<RecipesPage, 'filing'>) {
+function RecipeCard({ name, recipe, page }: CardSlide & { page: RecipesPage }) {
   return (
     <Card>
-      {recipe ? <OpenRecipe recipe={recipe} filing={filing} /> : <SectionTitle>{name}</SectionTitle>}
+      {recipe ? <OpenRecipe recipe={recipe} page={page} /> : <SectionTitle>{name}</SectionTitle>}
     </Card>
   );
 }
@@ -151,7 +167,7 @@ function Cards({ cards: { slides, current }, page }: CardsProps) {
       slides={slides.map((slide) => ({
         id: slide.id,
         name: slide.name,
-        content: <RecipeCard {...slide} filing={page.filing} />,
+        content: <RecipeCard {...slide} page={page} />,
       }))}
     />
   );
@@ -160,19 +176,19 @@ function Cards({ cards: { slides, current }, page }: CardsProps) {
 /** What is beside the choices on an iPad and under them on a phone: the cards, or the recipe open. */
 function Shown({ page, view }: { page: RecipesPage; view: RecipesView }) {
   if (view.cards) return <Cards cards={view.cards} page={page} />;
-  return view.open && <OpenRecipe recipe={view.open} filing={page.filing} />;
+  return view.open && <OpenRecipe recipe={view.open} page={page} />;
 }
 
 const hasShown = ({ cards, open }: RecipesView): boolean => (cards ?? open) !== null;
 
 /** A recipe with no page of its own yet, where there is no room beside the list. */
-function Alone({ recipe, filing }: OpenRecipeProps) {
+function Alone({ recipe, page }: OpenRecipeProps) {
   return (
     <>
       <a class="text-link" href={ROUTES.recipes}>
         All recipes
       </a>
-      <OpenRecipe recipe={recipe} filing={filing} />
+      <OpenRecipe recipe={recipe} page={page} />
     </>
   );
 }
@@ -203,7 +219,7 @@ export function Recipes({ page }: { page: RecipesPage }) {
       <LoadedView state={page.view}>
         {(view) =>
           view.alone && view.open ? (
-            <Alone recipe={view.open} filing={page.filing} />
+            <Alone recipe={view.open} page={page} />
           ) : (
             <Together page={page} view={view} />
           )

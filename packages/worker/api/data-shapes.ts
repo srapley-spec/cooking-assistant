@@ -6,5 +6,19 @@ export const document = z.looseObject({ id: z.string().min(1) });
 
 const names = z.array(text).max(50);
 
+/** One entry, not the list: a screen's copy of the list may be old. */
+export const declaration = z
+  .object({
+    list: z.enum(['contains', 'diet', 'checkedFree']),
+    entry: text,
+    on: z.boolean(),
+    seen: z.array(z.string()).optional(),
+    foods: z.array(z.string()).optional(),
+  })
+  .refine(({ list, on, seen }) => list !== 'checkedFree' || !on || seen, {
+    path: ['seen'],
+    error: 'has to say what was checked',
+  });
+
 /** Every name a recipe is to be filed under. What is left out is taken off. */
 export const filing = z.object({ typeOfMeal: names, timeOfYear: names });

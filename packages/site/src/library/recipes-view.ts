@@ -11,8 +11,10 @@ import type { Option } from '../components/choices.tsx';
 import type { MenuCardProps } from '../components/menu-card.tsx';
 import type { LinkRowProps } from '../components/rows.tsx';
 import settings from '../config/recipes.json';
+import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
+import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
@@ -37,6 +39,9 @@ export interface RecipesView {
   seasonOptions: Option[];
   /** One of the choices kept out of the way is made, so they are shown from the start. */
   rarerChosen: boolean;
+  allergenOptions: Option[];
+  /** What an allergen filter leaves out, so that a short list is not taken for all there is. */
+  leftOut: string | undefined;
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
@@ -90,7 +95,9 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     href: linkTo(recipe.id),
     title: recipe.name,
     detail: [
+      untestedFlag(recipe)?.text,
       tagsText(recipe),
+      ...allergenTags(recipe, catalogue.recipes),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
       saysWhatItIsIn ? usedText(recipe) : '',
     ]
@@ -253,6 +260,8 @@ export function toRecipesView(
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
     rarerChosen: isRarerChosen(filters),
+    allergenOptions: ALLERGEN_OPTIONS,
+    leftOut: uncheckedText(filters.allergen, recipes),
     menus: rows.menus.map(menuCardsFor({ folds, fold, startOpen, toRow })),
     lists: [
       { title: 'Menus', rows: menusByName.map(menuRow) },

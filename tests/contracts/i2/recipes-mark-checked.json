@@ -1,0 +1,46 @@
+{
+  "name": "recipes-mark-checked",
+  "request": {
+    "method": "PUT",
+    "path": "/recipes/:id/declared",
+    "access": "device",
+    "body": {
+      "list": "checkedFree",
+      "entry": "gluten",
+      "on": true,
+      "seen": [],
+      "foods": []
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-soup",
+        "commit": "0123abc",
+        "entries": ["gluten"]
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "The recipe has changed since it was shown."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "That is not an allergen the app keeps track of."
+        }
+      }
+    }
+  }
+}

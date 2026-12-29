@@ -7,6 +7,8 @@ import type { Catalogue } from './catalogue/catalogue.ts';
 import type { Kept } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import type { KeptDrafts } from './menu/kept-drafts.ts';
+import type { Kept } from './live/kept.ts';
+import type { Talk } from './new-recipe/kept-talk.ts';
 import type { Offline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
 import type { Session } from './session/session.ts';
@@ -24,6 +26,8 @@ export interface Services {
   local: LocalCook;
   /** What was chosen for a meal and not saved yet. */
   drafts: KeptDrafts;
+  /** The talk about what to cook, until the tab is closed. */
+  talk: Kept<Talk>;
   offline: Offline;
   platform: Platform;
   openSocket: (path: string) => LiveSocket;

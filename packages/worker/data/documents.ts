@@ -1,11 +1,18 @@
 /** What has to be true of a recipe or menu before it is saved. */
 import {
+  allergenInRecipe,
+  ALLERGENS,
   filedAs,
   fileUnder,
+  foodsNaming,
   filingOf,
+  isAllSeen,
   under,
   validateMenu,
   validateRecipe,
+  withCheck,
+  withChecksStillTrue,
+  type Declaration,
   type Filing,
   type Menu,
   type Problem,
@@ -85,10 +92,63 @@ export function toFiles(
   return [...files, asFile(CATEGORIES, categories)];
 }
 
+function stored({ recipes }: Library, id: string): Recipe {
+  const recipe = has(recipes, id) ? recipes[id] : undefined;
+  if (!recipe) throw noSuch('recipe');
+  return recipe;
+}
+
+/** The same words, however they are written. */
+export const isSame = (one: string, other: string) =>
+  one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
+
+/** A check is of what was on the screen. Whatever looks as if it has the allergen is named in it. */
+function checked(recipe: Recipe, { entry, seen = [], foods = [] }: Declaration): Recipe {
+  const allergen = ALLERGENS.find(({ id }) => id === entry);
+  if (!allergen) {
+    throw new ApiError('invalid', 'That is not an allergen the app keeps track of.');
+  }
+  if (!isAllSeen(recipe, seen)) {
+    throw new ApiError('conflict', 'The recipe has changed since it was shown.');
+  }
+  const named = foodsNaming(recipe, allergen).filter((food) => foods.includes(food));
+  const after = withCheck(recipe, allergen.id, true, named);
+  const found = allergenInRecipe(after, allergen);
+  if (found.status === 'contains') {
+    const has = found.foods.join(', ');
+    throw new ApiError('invalid', `This recipe has ${allergen.name} in it: ${has}`);
+  }
+  return after;
+}
+
+/** The recipe with one entry put on one of its lists, or taken off. */
+function withEntry(before: Recipe, declared: Declaration): Recipe {
+  const { list, entry, on } = declared;
+  if (list === 'checkedFree' && on) return checked(before, declared);
+  const entries = before[list] ?? [];
+  const isThere = entries.some((one) => isSame(one, entry));
+  if (!on && !isThere) throw noSuch('entry');
+  if (list === 'checkedFree') return withCheck(before, entry, false);
+  const added = isThere ? entries : [...entries, entry];
+  return withChecksStillTrue(before, {
+    ...before,
+    [list]: on ? added : entries.filter((one) => !isSame(one, entry)),
+  });
+}
+
+/** Puts one entry on a list of what a stored recipe contains or suits, or takes one off. */
+export function declaredChange(library: Library, id: string, declared: Declaration): Change {
+  const recipe = withEntry(stored(library, id), declared);
+  refuseProblems('The recipe cannot say that.', recipeProblems([{ at: '', recipe }], library));
+  return {
+    summary: `Change what recipe contains or suits: ${recipe.name}`,
+    files: toFiles(library, 'recipes', [recipe]),
+  };
+}
+
 /** Files a stored recipe elsewhere, as it is stored now. Nothing else about it can change. */
 export function filingChange(library: Library, id: string, filing: Filing): Change {
-  const recipe = has(library.recipes, id) ? library.recipes[id] : undefined;
-  if (!recipe) throw noSuch('recipe');
+  const recipe = stored(library, id);
   refuseProblems('This cannot be filed there.', privacyProblems(filing));
   return {
     summary: `File recipe: ${recipe.name}`,

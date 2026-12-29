@@ -1,5 +1,12 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
-import { withValueAt, type DraftContent, type Recipe } from '@cooking-assistant/core';
+import {
+  withCheck,
+  withoutChecks,
+  withoutIngredient,
+  withValueAt,
+  type DraftContent,
+  type Recipe,
+} from '@cooking-assistant/core';
 import { parseNumber } from '../format/parse.ts';
 import type { FieldKind } from './draft-fields.ts';
 
@@ -62,27 +69,44 @@ const changeRecipe = (content: DraftContent, where: Where, to: (recipe: Recipe) 
   return { ...content, parts: content.parts.map((part, i) => (i === at ? to(part) : part)) };
 };
 
+/** Where the words are that somebody reads when they check a recipe for an allergen. */
+export const isRead = (path: string): boolean =>
+  /\/(?:(?:ingredients|steps|choices)\/|summary$)/.test(path);
+
+/** Whatever was said to be free of an allergen was said of the recipe as it was. */
+export const uncheckedAgain = ({ recipe, parts }: DraftContent): DraftContent => ({
+  recipe: withoutChecks(recipe),
+  parts: parts.map(withoutChecks),
+});
+
+export const recipeAt = ({ recipe, parts }: DraftContent, where: Where): Recipe | undefined =>
+  where === 'recipe' ? recipe : parts[Number(where.slice('parts/'.length))];
+
+export const checkedFor = (
+  content: DraftContent,
+  where: Where,
+  allergen: string,
+  on: boolean,
+  foods?: string[],
+): DraftContent => changeRecipe(content, where, (recipe) => withCheck(recipe, allergen, on, foods));
+
 export const addIngredient = (content: DraftContent, where: Where, item: string): DraftContent =>
   changeRecipe(content, where, (recipe) => {
     const id = idFrom(
       item,
       recipe.ingredients.map((one) => one.id),
     );
-    return { ...recipe, ingredients: [...recipe.ingredients, { id, item: item.trim() }] };
+    return {
+      ...withoutChecks(recipe),
+      ingredients: [...recipe.ingredients, { id, item: item.trim() }],
+    };
   });
 
-/** Steps stop using it too, because a step cannot use something that is not there. */
 export const removeIngredient = (content: DraftContent, where: Where, id: string): DraftContent =>
-  changeRecipe(content, where, (recipe) => ({
-    ...recipe,
-    ingredients: recipe.ingredients.filter((one) => one.id !== id),
-    steps: recipe.steps.map((step) =>
-      step.uses ? { ...step, uses: step.uses.filter((used) => used !== id) } : step,
-    ),
-  }));
+  changeRecipe(content, where, (recipe) => withoutIngredient(recipe, id));
 
 /** What was typed about an ingredient goes with it, or it would lock Save or come back later. */
-export const withoutIngredient = (typed: TypedFields, where: Where, id: string): TypedFields => {
+export const withoutFieldsOf = (typed: TypedFields, where: Where, id: string): TypedFields => {
   const under = `${where}/ingredients/${id}/`;
   return Object.fromEntries(Object.entries(typed).filter(([path]) => !path.startsWith(under)));
 };

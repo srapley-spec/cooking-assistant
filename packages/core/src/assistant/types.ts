@@ -1,6 +1,7 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
 import type { Heart } from '../library/up-next.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { MealIdea, Said } from './conversation.ts';
 import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
 
 export type { Heart };
@@ -18,10 +19,13 @@ export interface JpegImage {
 /** What each job needs to know besides the person's words. */
 export interface AssistantJobs {
   adjust: { plan: string };
+  'change-recipe': { recipe: string };
   capture: { link?: string };
   debrief: { cook: string };
   /** Who will eat it. Without it, what anybody listed cannot have is left out. */
-  invent: { coming?: Coming };
+  invent: { coming?: Coming; said?: Said[] };
+  /** `said` is the conversation before this message, oldest first. */
+  ideas: { coming?: Coming; said?: Said[] };
   'ask-step': { step: string } & ({ plan: string } | { cook: string });
   preference: Record<string, never>;
 }
@@ -53,6 +57,8 @@ export interface Proposal {
   before: string;
   after: string;
   reason: string;
+  /** What to look at before accepting it, such as the other dishes it would change. */
+  cautions?: string[];
   /** Whose opinion it is, for feedback. Show it: it may not be who is asked to accept it. */
   by?: string;
   from: 'app' | 'voice';
@@ -64,11 +70,12 @@ export interface Proposal {
   example?: boolean;
 }
 
-/** Exactly one of `proposals`, `draft` and `answer` is present, by job. */
+/** Exactly one of `proposals`, `draft` and `answer` is present, by job. `ideas` come with an `answer`. */
 export interface AssistantReply extends Versioned {
   proposals?: Proposal[];
   draft?: { id: string };
   answer?: string;
+  ideas?: MealIdea[];
   usage: { spent: number; cap: number; currency: string };
   example?: boolean;
 }

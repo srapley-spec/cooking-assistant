@@ -98,6 +98,27 @@
       },
       "description": "Allergens and anything a need could rule out."
     },
+    "checkedFoods": {
+      "type": "array",
+      "description": "Ingredients whose names look as if they have an allergen, which a person says do not have it, having read the packets. Written beside checkedFree, and never by an assistant or an import.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["allergen", "food"],
+        "properties": {
+          "allergen": { "$ref": "common.schema.json#/$defs/id" },
+          "food": { "type": "string", "minLength": 1, "description": "The ingredient, as the recipe names it." }
+        }
+      }
+    },
+    "checkedFree": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "Allergens a person says this recipe is free of, having read the packets, by id in packages/core/src/data/allergens.json. Never written by an assistant or an import: what a source claims goes in diet."
+    },
     "equipment": {
       "type": "array",
       "items": {

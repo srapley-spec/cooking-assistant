@@ -51,6 +51,14 @@ test('anything planned or not recorded is flagged, in the page and in the text',
   expect(renderRecipe(roast, recipes).text).toContain('[planned]');
 });
 
+test('a made-up recipe says nobody has cooked it, in the page and in the text, until they have', () => {
+  const text = 'Not cooked yet';
+  const madeUp: Recipe = { ...roast, untested: true };
+  const { text: copy, body } = renderRecipe(madeUp, recipes);
+  expect([copy.includes(text), body.includes(text)]).toEqual([true, true]);
+  expect(viewOf(roast).untested).toBeUndefined();
+});
+
 test('steps are grouped by stage in method order, and a stage can come back', () => {
   const [first, ...rest] = roast.steps;
   if (!first) throw new Error('the example has steps');

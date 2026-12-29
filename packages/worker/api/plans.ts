@@ -1,12 +1,12 @@
 import { createPlan, requirePlan, savePlan, setComing } from '../meals/plans.ts';
 import { placeOfPlan } from '../meals/place.ts';
 import { markPrep } from '../meals/prep.ts';
+import { removeMeal } from '../meals/remove.ts';
 import { shoppingFor } from '../meals/shopping.ts';
 import { startPrepBlock } from '../meals/start.ts';
 import { timelineOf } from '../meals/timeline.ts';
-import { listPlans, removePlan } from '../store/plans.ts';
-import { setInHouse } from '../store/shopping.ts';
-import { ApiError } from './api-error.ts';
+import { listPlans } from '../store/plans.ts';
+import { setInHouse, undoInHouse } from '../store/shopping.ts';
 import * as shapes from './private-shapes.ts';
 import { refuseProblems } from './refuse.ts';
 import { json, noContent } from './respond.ts';
@@ -52,8 +52,8 @@ export const planRoutes = [
     path: '/plans/:id',
     access: 'device',
     async handle({ env, param }) {
-      if (await removePlan(env, param('id'))) return noContent();
-      throw new ApiError('not-found', 'There is no such plan.');
+      await removeMeal(env, param('id'));
+      return noContent();
     },
   }),
   route({
@@ -109,7 +109,9 @@ export const planRoutes = [
     shape: shapes.setHave,
     async handle({ env, param, body }) {
       const { plan } = await requirePlan(env, param('id'));
-      await setInHouse(env, [plan.id], param('lineId'), body.have);
+      const line = param('lineId');
+      if (body.have) await setInHouse(env, [{ plan: plan.id, line }]);
+      else await undoInHouse(env, [plan.id], line);
       return noContent();
     },
   }),

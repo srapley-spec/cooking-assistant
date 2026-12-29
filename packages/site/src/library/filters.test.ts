@@ -59,4 +59,5 @@ test('a time of year or another view is one of the rarer choices, and a type of 
   expect(isRarerChosen({ view: 'recipes', typeOfMeal: 'Lunch', text: 'x' })).toBe(false);
   expect(isRarerChosen({ view: 'recipes', timeOfYear: 'Winter' })).toBe(true);
   expect(isRarerChosen({ view: 'parts' })).toBe(true);
+  expect(isRarerChosen(readFilters('?allergens=gluten-free'))).toBe(true);
 });

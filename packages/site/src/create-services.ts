@@ -7,6 +7,7 @@ import { Kept, type KeyValueStorage } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import { LocalCook } from './live/local-cook.ts';
 import { KeptDrafts } from './menu/kept-drafts.ts';
+import { keptTalk } from './new-recipe/kept-talk.ts';
 import { createOffline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
 import type { Services } from './services.ts';
@@ -20,20 +21,25 @@ export interface Surroundings {
   /** The catalogue as the build wrote it. What has been saved since is added to it. */
   loadCatalogue: () => Promise<Catalogue>;
   storage: KeyValueStorage;
+  /** Forgotten when the tab is closed. */
+  tabStorage: KeyValueStorage;
   /** Undefined where nothing can be kept for reading with no signal. */
   caches: CacheStorage | undefined;
   platform: Platform;
 }
 
-export function createServices({ fetch, storage, caches, ...outside }: Surroundings): Services {
+export function createServices(around: Surroundings): Services {
+  const { fetch, storage, tabStorage, caches, ...outside } = around;
   const session = new Session(storage, outside.platform);
   const api = new ApiClient(fetch, session);
   const local = new LocalCook(storage, api);
   const drafts = new KeptDrafts(storage);
+  const talk = keptTalk(tabStorage);
   session.token.subscribe((token) => {
     if (token !== null) return;
     local.clear();
     drafts.clear();
+    talk.clear();
   });
   const loadCatalogue = withSavedSince(outside.loadCatalogue, () => api.storedNow());
   return {
@@ -43,6 +49,7 @@ export function createServices({ fetch, storage, caches, ...outside }: Surroundi
     session,
     local,
     drafts,
+    talk,
     offline: createOffline(caches),
     keep: (key) => new Kept(storage, key),
   };

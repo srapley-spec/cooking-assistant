@@ -34,13 +34,15 @@ test('the current and next step are shown, and the whole screen fits', async ({ 
 
 test('Done moves on to the next step, and can be undone', async ({ page }) => {
   const worker = await inventWorker(page);
+  // A mark shows at once and is sent after, so the screen can be ahead of the Worker.
+  const sent = () => worker.marks.map(({ mark }) => mark);
   await page.goto('/now/');
   await signIn(page);
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByText('Nothing to do until 15:05.')).toBeVisible();
   await page.getByRole('button', { name: /^Undo done/ }).click();
   await expect(page.getByRole('region', { name: 'Current step' })).toContainText(first);
-  expect(worker.marks.map(({ mark }) => mark)).toEqual(['done', 'undo']);
+  await expect.poll(sent).toEqual(['done', 'undo']);
   expect(worker.marks[0]?.path).toContain(encodeURIComponent(inventCook().steps[0]?.id ?? ''));
 });
 

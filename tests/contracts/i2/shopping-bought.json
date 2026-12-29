@@ -1,0 +1,45 @@
+{
+  "name": "shopping-bought",
+  "request": {
+    "method": "POST",
+    "path": "/shopping/bought",
+    "access": "device",
+    "body": {
+      "lines": [
+        {
+          "plan": "example-lunch-plan",
+          "line": "leeks-count"
+        },
+        {
+          "plan": "example-supper-plan",
+          "line": "leeks-count"
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "lines: Too small: expected array to have >=1 items"
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

@@ -2,6 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { ROUTES, type RouteName } from '../routes.ts';
 import { classes } from './classes.ts';
 import './page.css';
+import { MealHeader, type MealHeading } from './meal-header.tsx';
+import { MealSteps } from './meal-steps.tsx';
 import { Label } from './text.tsx';
 
 interface Place {
@@ -16,6 +18,7 @@ const RECIPES: Place[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
   { route: 'add', label: 'Add', spoken: 'Add a recipe' },
+  { route: 'newRecipe', label: 'Ideas', spoken: 'Get ideas for what to cook' },
 ];
 
 /** Buying the food and cooking it: everything else. */
@@ -81,8 +84,9 @@ function Navigation({ current }: { current: RouteName | undefined }) {
 export function KitchenPage({
   title,
   onward,
+  meal,
   children,
-}: Pick<PageProps, 'title' | 'children'> & { onward?: { href: string; text: string } }) {
+}: Pick<PageProps, 'title' | 'meal' | 'children'> & { onward?: { href: string; text: string } }) {
   return (
     <main class="kitchen">
       <header class="kitchen__head">
@@ -98,6 +102,7 @@ export function KitchenPage({
           </a>
         </span>
       </header>
+      {meal && <MealSteps meal={meal} />}
       {children}
     </main>
   );
@@ -108,17 +113,20 @@ interface PageProps {
   /** The small line above the title. */
   label?: string;
   current?: RouteName;
+  /** The meal this is a screen of, so that any other stage of it is one tap away. */
+  meal?: MealHeading | undefined;
   children: ComponentChildren;
   /** Uses the whole width, for a list beside its detail. */
   wide?: boolean;
 }
 
 /** The frame every screen sits in: navigation, margins and its one title. */
-export function Page({ title, label, current, children, wide }: PageProps) {
+export function Page({ title, label, current, meal, children, wide }: PageProps) {
   return (
     <div class="shell">
       <Navigation current={current} />
       <main class={classes('page', wide && 'page--wide')}>
+        {meal && <MealHeader meal={meal} />}
         <header>
           {label && <Label>{label}</Label>}
           <h1 class="page__title">{title}</h1>

@@ -49,7 +49,7 @@ Laura, through Sam, 29 Dec 2026: she wants to take a picture of a recipe, or giv
 
 So the app has a base, **the recipe box**, and everything else in section 4 is built on it and never required by it:
 
-1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It takes a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Proposed: those two are the only actions offered first, and describing a recipe in words is a third, quieter way.
+1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It takes a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Those two are the only actions offered first. Below them, smaller, are talking over what to cook when there is no recipe yet (Sam, 29 Dec 2026: "under add", "conversational at start", D346) and typing a recipe in.
 2. **One card.** Every recipe, however it arrived, is shown by the same card: name, a sentence, ingredients, method, where it came from. A captured recipe needs only those. Timings, equipment, parts, probes and choices are optional detail; a recipe without them is complete as a card and can still be cooked from. The planner uses them when they are there and says what is missing when they are not.
 3. **Filing.** While checking a draft, and at any time afterwards, a person files the recipe under type of meal and time of year (D32) and gives it a heart. Proposed: a new entry can be added to either list there and then, and the assistant suggests where to file it for the person to decide.
 4. **Search.** A saved recipe can be found at once, from Home and from Recipes, by its name or an ingredient, and by how it is filed using the filters. Proposed: also by where it came from, and by its filing typed as words. "At once" means on the device that saved it as soon as Save answers, and on every other device the next time it opens Recipes.
@@ -58,7 +58,7 @@ Checking the draft stays (rule 5), but it must be quick for a simple recipe. Pro
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
-Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Recipes, Add and Ideas: looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping and the freezer reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. Proposed: the bar has no Home, so the app opens on Recipes, which leads with search and then the photo and link actions; Kitchen, People and devices are links at its foot; every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away. Until Recipes has taken over what Home shows, Home stays as the first entry of the first group; Ideas and Week join the bar with their screens.
+Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Recipes, Add and Ideas: looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping and the freezer reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. Proposed: the bar has no Home, so the app opens on Recipes, which leads with search and then the photo and link actions; Kitchen, People and devices are links at its foot; every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away. Until Recipes has taken over what Home shows, Home stays as the first entry of the first group; Week joins the bar with its screen.
 
 What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
@@ -70,7 +70,7 @@ The interface always shows a menu as the parent of its courses and dishes, never
 
 ### 4.2 The flow for a meal (D37, D42)
 
-Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
+Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. Above the row is the meal's day and name, and below it a sentence says the same in words. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
 
 | Step | What happens |
 |---|---|
@@ -111,9 +111,9 @@ What is built, and what is still to come, is in `docs/stories/freezer.md`.
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
-**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
+**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal, time of year and allergen.
 
-The type of meal is always in view; the time of year and what to show (every recipe, by menu, dishes, parts) are behind "More ways to choose", which starts open when one of them is already chosen (D361).
+The type of meal is always in view; the time of year, allergens and what to show (every recipe, by menu, dishes, parts) are behind "More ways to choose", which starts open when one of them is already chosen (D361).
 
 **A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
 
@@ -125,11 +125,15 @@ Section 4.0 says what adding must be for the person doing it; this section says 
 
 A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
 
+It can also start as a conversation (D346 to D349). The person says what they have or what they fancy, gets up to three ideas and perhaps a question, and answers back until one is right. Only then is the recipe written. An idea can be a recipe there is already, which opens instead. None of the conversation is stored.
+
 ### 4.5 People and how they like things (D40)
 
 People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.
 
 **Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
+
+**Allergen tags** (D350 to D353, feature F28). Every recipe says it is free of an allergen, has it, or has not been checked, starting with gluten. Only a person can say it is free. The list of allergens is data. See `docs/stories/allergens.md`.
 
 Proposed: all of this is private, stored behind the Worker, never in the repo.
 
@@ -160,7 +164,7 @@ Starting a cook asks "Home" or "Somewhere else". Somewhere else: a generic kitch
 
 ### 4.10 The two assistants (D41, D24)
 
-- **In the app, for text.** Adjusting a meal, adding a recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
+- **In the app, for text.** Adjusting a meal, adding a recipe, changing a saved recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
 - **By voice, while cooking.** Sam's or Laura's own Claude or ChatGPT app in voice mode, connected to the Worker's MCP server (section 7). Reached through one hand-off card that always says: where you are going, what the assistant already has, what you come back to (D36). Anything it changed stays marked until confirmed.
 
 Every step can be completed without either assistant. With no assistant, the app builds a mechanical timeline and flags clashes.
@@ -229,7 +233,8 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `kitchen`: equipment list (`schemas/kitchen.schema.json`).
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, and what each took of spare food.
+- `spare_food`: food in the house that no meal needs, by item and amount.
 - `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
