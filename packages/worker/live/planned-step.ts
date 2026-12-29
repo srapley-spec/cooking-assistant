@@ -3,8 +3,10 @@ import { later } from './time.ts';
 
 /** A probe with no target only records, and one with no number was never handed out. */
 const liveProbes = ({ probes }: TimelineStep): StepProbe[] =>
-  probes.flatMap(({ number, place, target }) =>
-    number === null || target === undefined ? [] : [{ number, label: place, target }],
+  probes.flatMap(({ number, place, target, hold }) =>
+    number === null || target === undefined
+      ? []
+      : [{ number, label: place, target, ...(hold && { hold }) }],
   );
 
 /** The foods it sears, and those it measures, also with a probe that was never handed out. */

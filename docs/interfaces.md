@@ -261,6 +261,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
 - Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
+- **A steady probe is still sent once a minute.** The heartbeat carries the core temperature of every probe that is still reporting, even if it has not changed, with the time it was last reported and not when it last changed. Otherwise a probe that settles looks like one that has stopped, and food that has to stay hot for a while (`hold`) would never count as ready. A probe that has stopped reporting is left out.
 - More than 12 requests in a minute get `429`. A reading more than a minute in the future is dropped. A source or kind the Worker does not know is ignored.
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 

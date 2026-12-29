@@ -29,6 +29,12 @@ test('a step keeps the foods it measures, also when no probe was free for one', 
   expect(kept.probes).toEqual([{ number: 1, label: 'Middle', target: 54 }]);
 });
 
+test('a probe keeps how long its food has to stay hot', () => {
+  const hold = { minimum: 70, minutes: 2 };
+  const kept = liveStep({ ...step, probes: [{ ...probe, number: 1, hold }] });
+  expect(kept.probes).toEqual([{ number: 1, label: 'Middle', target: 54, hold }]);
+});
+
 test('a step keeps the foods it sears, and says nothing of foods when there are none', () => {
   expect(liveStep({ ...step, sears: [FOOD] }).sears).toEqual([FOOD]);
   expect(liveStep(step)).not.toHaveProperty('sears');

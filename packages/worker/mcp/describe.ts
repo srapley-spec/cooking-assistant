@@ -27,11 +27,14 @@ function ending(step: CookStep, now: string): string {
   return `ends ${fromNow(step.end, now)}`;
 }
 
-function describeForecast({ forecast, stale }: ProbeState, now: string): string {
+function describeForecast({ forecast, stale, hold }: ProbeState, now: string): string {
   if (stale && !forecast) return ' This reading is old: check by hand.';
   if (!forecast) return '';
   const sure = forecast.confidence === 'high' ? '' : ' That is a rough forecast.';
-  return ` Expected at target ${fromNow(forecast.eta, now)}.${sure}`;
+  const when = fromNow(forecast.eta, now);
+  if (!hold) return ` Expected at target ${when}.${sure}`;
+  const stay = `it has to stay at ${hold.minimum}°C or above for ${spell(hold.minutes)}`;
+  return ` Expected to be ready ${when}: ${stay}.${sure}`;
 }
 
 export function describeProbe(probe: ProbeState, now: string): string {
