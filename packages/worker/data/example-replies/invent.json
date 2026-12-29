@@ -1,0 +1,31 @@
+{
+  "recipe": {
+    "v": 1,
+    "id": "made-up-example-$new",
+    "name": "Made-up example",
+    "summary": "A fixed example. No assistant is connected yet, so this is not what you asked for.",
+    "source": { "title": "Made up" },
+    "serves": 4,
+    "contains": [],
+    "diet": ["vegetarian", "vegan"],
+    "ingredients": [
+      { "id": "vegetables", "item": "vegetables", "quantity": 800, "unit": "g" },
+      { "id": "oil", "item": "oil", "quantity": 2, "unit": "tbsp" }
+    ],
+    "steps": [
+      { "id": "chop", "text": "Chop the vegetables.", "kind": "action", "uses": ["vegetables"] },
+      {
+        "id": "roast",
+        "text": "Roast the vegetables in the oil.",
+        "kind": "fixed",
+        "minutes": 40,
+        "equipment": "main-oven",
+        "uses": ["vegetables", "oil"],
+        "endText": "Take the tin out of the main oven."
+      }
+    ]
+  },
+  "parts": [],
+  "flags": [{ "path": "steps/roast/minutes", "text": "An example of something to check." }],
+  "foodsUsed": []
+}

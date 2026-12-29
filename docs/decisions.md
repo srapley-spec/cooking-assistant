@@ -148,6 +148,17 @@ See `docs/spec.md` section 14: confirmation that preferences are private; one he
 | D220 | This repository looks for new data on a schedule. The data repository does not ask for a rebuild. | Asking would need a token that can start workflows here, kept in a repository meant to hold only data. Looking needs none. The cost is a delay of ten minutes or more, which the Worker's own copy covers. | Proposed by Claude |
 | D230 | A change to the contracts alone tests the frame on Linux. Only a change to `app/**` waits for a Mac. | GitHub is short of Mac machines, and the Intel ones it has take 14 minutes, during which nothing else merges. The only Swift that reads the contracts is `app/FrameKit`, which is made to run on Linux. The cost: a fault that shows only on a Mac is found by the nightly run or the next change to the app. | Proposed by Claude |
 
+## Added 29 Dec 2026: asking for a new recipe
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D340 | A recipe the assistant made up is marked `untested` in the recipe itself. It is shown as not cooked yet until a published cook has used it, or somebody says it has been cooked. | Sam was promised that invented recipes are marked until they have been cooked. A mark in the recipe is seen everywhere the recipe is. Many dishes are cooked without the app, so there has to be a way to say so. | Sam said yes to the mark, 29 Dec 2026; how it is kept is proposed by Claude |
+| D341 | Making up a recipe is a job of its own, not a setting of the one that reads recipes. | Reading must never fill a gap and inventing has to. One set of instructions could not say both. | Proposed by Claude |
+| D342 | A made-up recipe has to suit whoever is chosen to eat it, and everybody listed under People when nobody is chosen. | Forgetting to choose should not produce something that somebody cannot eat. The cost is a narrower recipe until people are chosen. | Proposed by Claude |
+| D343 | What was left out is said on the draft and never in the recipe. | Drafts are private and saved recipes are public. | Proposed by Claude |
+| D344 | In a made-up recipe every probe target is held to the food-safety table, and a limit of the model's own is refused. A recipe that is not vegetarian says on its draft which foods were checked. A listed food that no step checks, and a temperature of 100°C or less written in a sentence, are flagged. | There is no source to take a limit from. The app cannot judge a sentence, so a person does. | Sam said yes to never lowering a safe temperature, 29 Dec 2026; the flags are proposed by Claude |
+| D345 | A made-up recipe is written for a generic kitchen, not the one at home. | The recipe is public and the kitchen list is not. Asking for changes to a meal already fits it to the kitchen. | Proposed by Claude |
+
 ## Added 29 Dec 2026: meals across days, and seeing where you are
 
 Sam asked for both on 29 Dec 2026. How each is met below is Claude's proposal, drawn in `docs/prototype/`. Sam looked at the drawings and said on 29 Dec 2026 that the meal planning designs are fine. The numbers start at D190 to stay clear of work in progress elsewhere.

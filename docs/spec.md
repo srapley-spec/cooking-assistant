@@ -107,6 +107,8 @@ Organising (D32): a heart per person on a menu or recipe. No ratings. Two catego
 
 Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
 
+A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
+
 ### 4.5 People and how they like things (D40)
 
 People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.

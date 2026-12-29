@@ -157,6 +157,21 @@ test('the record says what was planned and done, and nothing private', async () 
   );
 });
 
+test('a made-up recipe somebody cooked is no longer untested once the cook is published', async () => {
+  const soup = client.github.json<object>('recipes/example-soup.json');
+  const veg = client.github.json<object>('recipes/example-steamed-veg.json');
+  await client.github.commitElsewhere({
+    'recipes/example-soup.json': JSON.stringify({ ...soup, untested: true }),
+    'recipes/example-steamed-veg.json': JSON.stringify({ ...veg, untested: true }),
+  });
+  const simmer = encodeURIComponent('example-soup/simmer');
+  await client.ask('POST', `${at}/steps/${simmer}`, { mark: 'done' });
+  await client.ask('POST', `${at}/finish`, { publish: await agreed() });
+  expect(client.github.json('recipes/example-soup.json')).toEqual(soup);
+  // Nobody did a step of this one, so nobody can say it was cooked.
+  expect(client.github.json('recipes/example-steamed-veg.json')).toHaveProperty('untested', true);
+});
+
 test('what was done the day before is in the record, and can be talked about', async () => {
   const mix = 'example-roast/example-butter/mix';
   expect((await say('Easier warm.', { level: 'step', id: mix })).status).toBe(204);
