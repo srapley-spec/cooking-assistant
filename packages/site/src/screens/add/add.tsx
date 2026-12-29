@@ -57,6 +57,12 @@ function Ask({ page }: { page: AddPage }) {
   );
 }
 
+/** What else was shared with the app from other apps. */
+function StillToAdd({ waiting }: Pick<AddPage, 'waiting'>) {
+  if (waiting === 0) return null;
+  return <Caption>{`${count(waiting, 'more shared recipe')} to add after this one.`}</Caption>;
+}
+
 /** From photos, a link or a description to a draft. It never saves a recipe. */
 export function Add({ page }: { page: AddPage }) {
   const { conversation, another, draft, waiting } = page;
@@ -80,9 +86,7 @@ export function Add({ page }: { page: AddPage }) {
           }
         />
       </Card>
-      {waiting > 0 && (
-        <Caption>{`${count(waiting, 'more shared recipe')} to add after this one.`}</Caption>
-      )}
+      <StillToAdd waiting={waiting} />
     </Page>
   );
 }
