@@ -7,7 +7,7 @@ None exist yet. These are the ones the design needs; each is added to the table 
 | Name (proposed) | What it is | Where it lives | Used by | Last changed | Expires | How to rotate | What fails when wrong |
 |---|---|---|---|---|---|---|---|
 | `HOUSEHOLD_CODE` | The code typed once into each device to sign it in; the device then holds its own token, not the code. Lets a device write, read private data and use the assistant | Worker secret; typed into each device by Sam | Worker auth | not created | none | At least 20 random characters. Set a new value; devices already signed in stay signed in, so also remove any you no longer trust | Nobody can sign in a new device or voice assistant |
-| `MODEL_API_KEY` | Key for the model provider | Worker secret | `packages/worker/assistant/` | not created | per provider | New key at the provider; update the secret | In-app assistant returns unavailable |
+| `MODEL_API_KEY` | Key for Claude, from the Anthropic console (D110) | Worker secret | `packages/worker/adapters/claude.ts` | not created | per provider | New key at the provider; update the secret | In-app assistant returns unavailable. With no key at all it gives marked examples |
 | `GITHUB_DATA_TOKEN` | Fine-grained token limited to the contents of the separate data repository (D61). It must have no access to this repository | Worker secret | `packages/worker/adapters/github.ts` | not created | set at creation | New fine-grained token; update the secret | Confirmed data is not saved to the data repository |
 | `HA_INGEST_SECRET` | What Home Assistant presents when pushing readings and fetching the sentence to speak | Worker secret; Home Assistant's secrets | The four house endpoints only (`interfaces.md` section 4) | not created | none | New value in both places | No live readings; no speaker fallback |
 | `HA_NUDGE_URL` | The Home Assistant Cloud webhook address the Worker calls with an empty body | Worker secret | Speaker fallback | not created | none | Recreate the webhook; update the secret | No speaker fallback |
@@ -16,6 +16,8 @@ None exist yet. These are the ones the design needs; each is added to the table 
 | `CLOUDFLARE_API_TOKEN` | Deploys the Worker; scoped to this one Worker | GitHub Actions secret in the `production` environment, which only `main` can use | Deploy workflow (merged by Sam) | not created | set at creation | New token; update the secret | Worker deploy fails |
 
 ## Change log
+
+29 Dec 2026: the Worker now reads `MODEL_API_KEY` to ask Claude. It has not been created.
 
 28 Dec 2026: the Worker now reads `GITHUB_DATA_TOKEN` to save recipes, menus, cook records and photos. It has not been created. It needs "Contents: read and write" on the data repository and nothing else. `MODEL_API_KEY` is still not read by anything: no provider is chosen.
 

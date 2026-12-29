@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iPad: the week and its shopping side by side</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; overflow: hidden">
+<nav aria-label="Parts of the app" style="flex: none; width: 230px; box-sizing: border-box; padding: 20px 12px; background: #F1EBE0; border-right: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 2px">
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 700; padding: 0 12px 8px">Cartref Recipes</div>
+<a href="PadHome.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Home</a>
+<a href="PadHome.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Recipes</a>
+<a href="PadHome.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Add a recipe</a>
+<div aria-current="page" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; background: #1F1A14; color: #FFFFFF; font-size: 17px; font-weight: 600">Week</div>
+<a href="Pad.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Cook</a>
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 12px 12px 4px">SET UP</div>
+<a href="PadHome.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Kitchen</a>
+<a href="PadHome.dc.html" style="display: flex; align-items: center; height: 46px; padding: 0 12px; border-radius: 10px; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">People</a>
+<div style="flex: 1"></div>
+<a href="Pad.dc.html" style="display: flex; flex-direction: column; gap: 2px; background: #B4411C; color: #FFFFFF; border-radius: 12px; padding: 10px 12px; text-decoration: none"><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em">COOKING NOW</span><span style="font-size: 16px; line-height: 22px; font-weight: 600">Open the kitchen display</span></a>
+</nav>
+
+<div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 20px">
+<div><div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TUESDAY 29 DECEMBER · EXAMPLE MEALS</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 40px; font-weight: 700">This week</h1></div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; max-width: 420px; text-align: right">Days on the left, one shopping list for all of them on the right. Tap a meal's count to see only its food.</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 20px">
+<div style="flex: none; width: 524px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<div style="flex: none; width: 80px; padding-top: 12px; display: flex; flex-direction: column"><span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: {{d.ink}}">{{d.dow}}</span><span style="font-size: 15px; line-height: 20px; font-weight: 600">{{d.date}}</span></div>
+<sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid #E3DACB"><span style="font-size: 15px; line-height: 22px; color: #5C5346">Nothing planned</span><button style="flex: none; height: 44px; padding: 0 4px; border: none; background: transparent; color: #B4411C; font-size: 15px; font-weight: 600">Add a meal</button></div>
+</sc-if>
+<sc-if value="{{d.full}}" hint-placeholder-val="{{ true }}">
+<article style="flex: 1; min-width: 0; background: #FFFFFF; border: 2px solid {{d.ring}}; border-radius: 16px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="min-width: 0; display: flex; flex-direction: column"><span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">{{d.name}}</span><span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: {{d.metaInk}}">{{d.meta}}</span></div>
+<button onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="flex: none; height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid #8A7F70; background: {{d.btnBg}}; color: {{d.btnInk}}; font-size: 14px; font-weight: 600">{{d.house}}</button>
+</div>
+<nav aria-label="{{d.stagesAria}}" style="display: flex; gap: 6px">
+<sc-for list="{{d.stages}}" as="s" hint-placeholder-count="6">
+<a href="PadHome.dc.html" style="flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid {{s.ring}}; background: {{s.bg}}; color: #1F1A14; text-decoration: none; font-size: 12px; line-height: 16px; font-weight: 600"><span>{{s.mark}}</span><span>{{s.label}}</span></a>
+</sc-for>
+</nav>
+</article>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<div style="flex: 1; min-width: 0; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 14px 16px 10px; border-bottom: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">To buy</h2><span style="font-size: 15px; line-height: 22px; font-weight: 600">{{nBuy}} to buy</span></div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{scopeText}}</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column">
+<h3 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 14px 0 6px">{{g.name}}</h3>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="6">
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 6px 0; border-top: 1px solid #E3DACB; cursor: pointer">
+<input type="checkbox" checked="{{it.have}}" onChange="{{it.toggle}}" aria-label="{{it.aria}}" style="flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: #1F1A14">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-size: 16px; line-height: 22px; color: {{it.ink}}">{{it.name}}</span><span style="flex: none; font-size: 16px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{it.ink}}">{{it.total}}</span></span>
+<span style="font-size: 12px; line-height: 16px; color: {{it.noteInk}}">{{it.note}}</span>
+</span>
+</label>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="padding: 12px 16px 14px; border-top: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 6px">
+<button style="height: 52px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 16px; font-weight: 600">{{sendLabel}}</button>
+<div style="font-size: 12px; line-height: 16px; color: #5C5346">To the Reminders list "Shopping". Tick a line when it is in the house.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const F = 0, R = 1, S = 2;
+const rows = [
+['Whole chicken', 'buy', 0, [[R, 2000, 'g']]],
+['Sausages', 'buy', 0, [[S, 8, '']]],
+['White fish fillets', 'sent', 600, [[F, 600, 'g']]],
+['Smoked haddock', 'sent', 300, [[F, 300, 'g']]],
+['Raw prawns', 'sent', 200, [[F, 200, 'g']]],
+['Potatoes', 'sent', 1000, [[F, 1000, 'g'], [R, 1500, 'g']]],
+['Carrots', 'buy', 0, [[R, 600, 'g'], [S, 2, 'large']]],
+['Parsnips', 'buy', 0, [[R, 500, 'g']]],
+['Onions', 'buy', 0, [[R, 2, ''], [S, 2, '']]],
+['Garlic', 'buy', 0, [[R, 1, 'bulb'], [S, 3, 'cloves']]],
+['Leeks', 'sent', 2, [[F, 2, '']]],
+['Apples', 'buy', 0, [[R, 1000, 'g']]],
+['Lemon', 'buy', 0, [[R, 1, '']]],
+['Parsley', 'sent', 1, [[F, 1, 'small bunch']]],
+['Thyme', 'buy', 0, [[R, 1, 'small bunch']]],
+['Frozen peas', 'have', 0, [[F, 200, 'g'], [R, 300, 'g']]],
+['Milk', 'sent', 500, [[F, 500, 'ml'], [R, 300, 'ml']]],
+['Butter', 'sent', 75, [[F, 75, 'g'], [R, 50, 'g']]],
+['Eggs', 'sent', 2, [[F, 2, ''], [R, 3, '']]],
+['Cheddar', 'sent', 100, [[F, 100, 'g']]],
+['Double cream', 'buy', 0, [[R, 300, 'ml']]],
+['Goose fat', 'buy', 0, [[R, 80, 'g']]],
+['Chicken stock', 'buy', 0, [[R, 500, 'ml'], [S, 400, 'ml']]],
+['Tinned cannellini beans', 'buy', 0, [[S, 2, 'tins']]],
+['Tinned tomatoes', 'buy', 0, [[S, 1, 'tin']]],
+['Crusty bread', 'buy', 0, [[S, 1, 'loaf']]],
+['Plain flour', 'have', 0, [[F, 40, 'g'], [R, 140, 'g']]],
+['Oats', 'have', 0, [[R, 100, 'g']]],
+['Sugar', 'have', 0, [[R, 100, 'g']]],
+['Bay leaves', 'have', 0, [[F, 2, '']]],
+['Mustard', 'have', 0, [[F, 1, 'tsp']]],
+['Smoked paprika', 'have', 0, [[S, 2, 'tsp']]]
+];
+this.state = { only: -1, items: rows.map((r) => ({ name: r[0], state: r[1], was: r[1], onList: r[2], parts: r[3] })) };
+}
+renderVals() {
+const s = this.state;
+const set = (o) => this.setState(o);
+const mealShort = ['Sat fish pie', 'Sun roast', 'Mon stew'];
+const fmt = (n, u) => {
+if (u === 'g' && n >= 1000) return (n / 1000) + ' kg';
+if (u === 'ml' && n >= 1000) return (n / 1000) + ' l';
+if (u === 'g' || u === 'ml') return n + ' ' + u;
+return u ? n + ' ' + u : String(n);
+};
+const sum = (parts) => { const by = []; parts.forEach((p) => { const f = by.find((b) => b[1] === p[2]); if (f) f[0] += p[1]; else by.push([p[1], p[2]]); }); return by; };
+const view = s.items.map((it, i) => {
+if (s.only >= 0 && !it.parts.some((p) => p[0] === s.only)) return null;
+const tot = sum(it.parts);
+const first = tot[0];
+const extra = it.state === 'sent' ? first[0] - it.onList : 0;
+const grew = it.state === 'sent' && extra > 0;
+const forText = it.parts.length === 1 ? 'For ' + mealShort[it.parts[0][0]] : it.parts.map((p) => mealShort[p[0]] + ' ' + fmt(p[1], p[2])).join(' · ');
+return {
+state: it.state, grew: grew, name: it.name, total: tot.map((t) => fmt(t[0], t[1])).join(' + '),
+note: grew ? 'On the list: ' + fmt(it.onList, first[1]) + '. Still to add: ' + fmt(extra, first[1]) + ' more' : forText,
+noteInk: grew ? '#8A5A00' : '#5C5346',
+have: it.state === 'have', ink: it.state === 'have' ? '#5C5346' : '#1F1A14', aria: it.name + ' is in the house',
+toggle: () => set({ items: s.items.map((x, xi) => xi !== i ? x : Object.assign({}, x, x.state === 'have' ? { state: x.was === 'have' ? 'buy' : x.was } : { state: 'have', was: x.state })) })
+};
+}).filter((v) => v);
+const buy = view.filter((v) => v.state === 'buy'), onList = view.filter((v) => v.state === 'sent'), have = view.filter((v) => v.state === 'have');
+const nUp = view.filter((v) => v.grew).length;
+const groups = [
+{ name: 'TO BUY · ' + buy.length, items: buy },
+{ name: 'ON THE REMINDERS LIST · ' + onList.length + (nUp ? ' · ' + nUp + ' NEED MORE' : ''), items: onList },
+{ name: 'IN THE HOUSE · ' + have.length, items: have }
+].filter((g) => g.items.length);
+const labels = ['Choose', 'Adjust', 'Plan', 'Shop', 'Cook', 'After'];
+const stageRow = (marks) => marks.map((mk, i) => ({ mark: mk, label: labels[i],
+bg: mk === '✓' ? '#DDEDE3' : (mk === '●' ? '#FBEDE5' : (mk === '!' ? '#F6E9C8' : '#F1EBE0')),
+ring: mk === '●' ? '#B4411C' : (mk === '!' ? '#8A5A00' : 'transparent') }));
+const names = ['Fish pie', 'Sunday roast', 'Sausage and bean stew'];
+const meals = [
+{ mi: 0, meta: 'DISH · EAT AT 19:00 · FOR 4', marks: ['✓', '–', '✓', '●', '5', '6'] },
+{ mi: 1, meta: 'MENU · 2 COURSES · EAT AT 14:00 · FOR 6', marks: ['✓', '✓', '✓', '●', '5', '6'] },
+{ mi: 2, meta: 'NEEDS A LOOK · THE RECIPE CHANGED', marks: ['✓', '–', '!', '4', '5', '6'], warn: true }
+];
+const cal = [['TODAY', 'Tue 29'], ['WED', '30 Dec'], ['THU', '31 Dec'], ['FRI', '1 Jan'], ['SAT', '2 Jan', 0], ['SUN', '3 Jan', 1], ['MON', '4 Jan', 2]];
+const days = cal.map((c, di) => {
+const m = c.length > 2 ? meals[c[2]] : null;
+const base = { dow: c[0], date: c[1], ink: di === 0 ? '#B4411C' : '#5C5346', empty: !m, full: !!m };
+if (!m) return base;
+const mine = s.items.filter((it) => it.parts.some((p) => p[0] === m.mi));
+const on = s.only === m.mi;
+return Object.assign(base, {
+name: names[m.mi], meta: m.meta, metaInk: m.warn ? '#8A5A00' : '#5C5346', stages: stageRow(m.marks), stagesAria: 'Stages of ' + names[m.mi],
+house: mine.filter((it) => it.state === 'have').length + ' of ' + mine.length + ' in the house',
+pressed: on ? 'true' : 'false', btnBg: on ? '#1F1A14' : '#FFFFFF', btnInk: on ? '#FFFFFF' : '#1F1A14', ring: on ? '#1F1A14' : '#E3DACB',
+pick: () => set({ only: on ? -1 : m.mi })
+});
+});
+const n = buy.length;
+return {
+days: days, groups: groups, nBuy: n + nUp,
+scopeText: s.only >= 0 ? 'Only what ' + names[s.only] + ' needs. Tap its count again for everything.' : 'For every meal up to and including Monday 4 January.',
+sendLabel: n + nUp ? 'Add ' + (n ? n + ' new' : '') + (n && nUp ? ' and ' : '') + (nUp ? nUp + (nUp === 1 ? ' top-up' : ' top-ups') : '') + ' to Reminders' : 'Nothing new to add to Reminders'
+};
+}
+}
+</script>
+</body>
+</html>

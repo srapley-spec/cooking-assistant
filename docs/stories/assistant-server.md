@@ -16,11 +16,11 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 ## Not in this story
 
 - The screens.
-- A real model provider's adapter, which waits for Sam to choose one. It is one file and one line in `assistant/model.ts`.
 - Changes to food-safety temperatures, which are a person's own edit in the data repository.
 
 ## Known limits
 
+- The connection to Claude is tested against made-up replies only. How well it reads a recipe, how long it takes and what it costs are unknown until there is a key.
 - A cook's record is made from its plan as it is when published. Editing the plan between cooking and publishing would change what the record says was planned.
 - Publishing cannot be undone from the app. Removing a photo in the app does not remove a published copy.
 - The privacy check finds equipment makes and private fields. It cannot recognise a person's name in a note, which is why notes need a tick.
@@ -30,5 +30,5 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 
 ## Needs Sam
 
-- A model provider, its key and a monthly cap. Until then every answer is a marked example that cannot be saved.
+- `MODEL_API_KEY`, for Claude (D110). Until then every answer is a marked example that cannot be saved.
 - A token for the contents of the data repository only (`GITHUB_DATA_TOKEN`). The repository exists and `DATA_REPOSITORY` names it. Until there is a token, recipes, menus and records cannot be saved.

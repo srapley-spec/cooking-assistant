@@ -36,6 +36,8 @@ Screens:
 
 - Adding a meal does not ask how many people or when. It uses the usual ones and says so (D186).
 - Taking a meal off takes two taps and has no Undo (D185).
+- The same food in two units is two lines, one after the other, not one line with both amounts.
+- A meal that no longer works with its recipes says why, but its food cannot be worked out, so it is left off the list.
 - The row of stages does not mark Adjust as done, because the app does not record that a meal was looked at and left as it is.
 
 The number of days and suggestions shown is in `packages/site/src/config/week.json`.

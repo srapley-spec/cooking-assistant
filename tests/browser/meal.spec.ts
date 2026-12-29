@@ -145,7 +145,7 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
 });
 
-// Registered as proof of F13 under this name. Since D184 a tick means "in the house", so unticking
+// Registered as proof of F13 under this name. Since D192 a tick means "in the house", so unticking
 // is how something that is not there after all goes back to what is to be bought.
 test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
   const week = await inventWeek(page);

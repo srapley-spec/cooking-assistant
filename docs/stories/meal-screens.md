@@ -10,7 +10,7 @@ Items 12, 15 and 17 of [the build](slice-1.md). Status: built, not deployed.
 - The plan is one timeline (F3). What people cannot have comes first, then what does not work, then what is worth knowing (F4).
 - Every step opens to what it needs and how to do it (F6). Running late moves the meal (F5).
 - Adjust and shop can each be skipped, and any step opened from any other.
-- What is in the house is ticked and stays ticked when the plan changes (D184). The rest goes to Reminders one item each, or is shown as text where there are no Reminders (F13).
+- What is in the house is ticked and stays ticked when the plan changes (D192). The rest goes to Reminders one item each, or is shown as text where there are no Reminders (F13).
 - People and equipment are saved as each change is made. A save over somebody else's newer change is refused, and says so.
 - The same things can be done on a phone and an iPad (F20). On an iPad the list is on the left and what is open is on the right.
 
