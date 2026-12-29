@@ -1,0 +1,33 @@
+{
+  "name": "passkeys-remove",
+  "request": {
+    "method": "DELETE",
+    "path": "/passkeys/:id",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "No such passkey."
+        }
+      }
+    }
+  }
+}

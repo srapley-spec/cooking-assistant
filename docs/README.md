@@ -20,10 +20,12 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | What every screen looks like and says | `prototype/` |
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
+| The recipe box: photo or link to a card, filed and searchable. What is built and what is missing | `stories/recipe-box.md` |
 | The menu, plan, shopping, people and kitchen screens | `stories/meal-screens.md` |
 | Meals across days, and one shopping list for them | `stories/meals-across-days.md` |
 | The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
+| Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
