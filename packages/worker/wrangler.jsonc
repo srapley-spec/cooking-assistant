@@ -33,7 +33,9 @@
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "15fe68fe33b14566ab566ddc38aeee9b" }],
   // Settings that are not secret. The data repository holds the recipes, menus and finished cooks.
   // PUBLIC_ORIGIN is the app's own address: this Worker's name on the account's workers.dev name.
+  // APNS_TOPIC is the app's identifier with Apple. Nothing is pushed until the APNS secrets exist too.
   "vars": {
+    "APNS_TOPIC": "uk.cartref.srapley.recipes",
     "DATA_REPOSITORY": "srapley-spec/recipes",
     "PUBLIC_ORIGIN": "https://cooking-assistant.s-rapley.workers.dev",
   },

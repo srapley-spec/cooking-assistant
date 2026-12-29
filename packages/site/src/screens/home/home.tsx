@@ -1,5 +1,5 @@
 import { ActionCard, type ActionCardProps } from '../../components/action-card.tsx';
-import { LinkButton } from '../../components/button.tsx';
+import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { ChipLinks } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
 import { Form } from '../../components/form.tsx';
@@ -100,11 +100,11 @@ export function Home({ page }: { page: HomePage }) {
           onInput={page.setText}
         />
       </Form>
+      <AddRecipeLink />
       <LoadedView state={page.view}>
         {(view) => (
           <>
             {view.private ? <Household home={view.private} /> : <ActionCard {...SIGN_IN} />}
-            <LinkButton href={ROUTES.add}>Add a recipe</LinkButton>
             <Shelves view={view} />
             <Browse view={view} />
           </>
