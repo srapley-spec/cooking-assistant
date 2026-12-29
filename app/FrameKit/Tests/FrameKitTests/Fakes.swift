@@ -143,6 +143,17 @@ final class FakeReminders: RemindersPort {
     }
 }
 
+final class FakeShares: SharesPort {
+    var items: [SharedItem] = []
+    var error: BridgeError?
+    var count: Int { items.count }
+
+    func take() throws -> SharedItem? {
+        if let error { throw error }
+        return items.isEmpty ? nil : items.removeFirst()
+    }
+}
+
 @MainActor
 final class FakeLinks: LinksPort {
     var canOpen = true

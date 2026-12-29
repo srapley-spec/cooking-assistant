@@ -1,44 +1,56 @@
-/** The row that joins a meal's screens: choose, adjust, plan, shop, cook. */
+/** The row that joins a meal's screens, from choosing it to talking it over. */
+import type { MealCook } from '@cooking-assistant/core';
 import type { MealStep } from '../components/meal-steps.tsx';
 import { ROUTES, withQuery } from '../routes.ts';
 
-export type MealStage = 'choose' | 'adjust' | 'plan' | 'shop' | 'cook';
+export type MealStage = 'choose' | 'adjust' | 'plan' | 'shop' | 'cook' | 'after';
 
-export interface MealPlace {
+export interface MealSoFar {
   current: MealStage;
   menu: string | undefined;
-  /** Until a plan exists there is nothing past the first step to open. */
   plan: string | undefined;
+  cook: MealCook | null;
 }
 
-const STAGES: { stage: MealStage; name: string; path: string }[] = [
-  { stage: 'choose', name: 'Choose', path: ROUTES.menu },
-  { stage: 'adjust', name: 'Adjust', path: ROUTES.adjust },
-  { stage: 'plan', name: 'Plan', path: ROUTES.plan },
-  { stage: 'shop', name: 'Shop', path: ROUTES.shop },
-  { stage: 'cook', name: 'Cook', path: ROUTES.cook },
+const STAGES: { stage: MealStage; name: string }[] = [
+  { stage: 'choose', name: 'Choose' },
+  { stage: 'adjust', name: 'Adjust' },
+  { stage: 'plan', name: 'Plan' },
+  { stage: 'shop', name: 'Shop' },
+  { stage: 'cook', name: 'Cook' },
+  { stage: 'after', name: 'After' },
 ];
 
-function hrefFor(stage: MealStage, path: string, { menu, plan }: MealPlace): string | null {
-  if (stage === 'choose') return withQuery(path, { id: menu, plan });
-  if (plan === undefined) return null;
+/** The cook, once there has been one to talk over. Prep on its own is not the meal. */
+export const cookedAs = ({ cook }: Pick<MealSoFar, 'cook'>): string | undefined =>
+  cook && cook.state !== 'prep' ? cook.id : undefined;
+
+/** Every stage opens at any time. One the meal has not reached says what will be there. */
+function hrefFor(stage: MealStage, meal: MealSoFar): string {
+  const { menu, plan } = meal;
+  if (stage === 'choose') return menu ? withQuery(ROUTES.menu, { id: menu, plan }) : ROUTES.recipes;
+  if (stage === 'after') {
+    const id = cookedAs(meal);
+    return withQuery(ROUTES.debrief, id ? { id } : { plan, menu });
+  }
+  if (plan === undefined) return withQuery(ROUTES[stage], { menu });
   // The adjust screen also opens on a cook's proposals, so it names what its id is.
-  return withQuery(path, stage === 'adjust' ? { plan } : { id: plan });
+  return withQuery(ROUTES[stage], stage === 'adjust' ? { plan } : { id: plan });
 }
 
-/** Adjusting and shopping are optional, so a step passed is not claimed as done unless it had to be. */
-const REQUIRED: readonly MealStage[] = ['choose', 'plan'];
+/** Adjusting and shopping are optional, so nothing here claims that either was done. */
+function progressOf(stage: MealStage, { plan, cook }: MealSoFar): MealStep['progress'] {
+  const isCooked = cook !== null && cook.state !== 'prep';
+  if (stage === 'choose' && (plan !== undefined || isCooked)) return 'done';
+  if (stage === 'plan' && isCooked) return 'done';
+  if (stage === 'cook' && cook) return cook.state === 'finished' ? 'done' : 'under-way';
+  return null;
+}
 
-export function mealSteps(place: MealPlace): MealStep[] {
-  const reached = STAGES.findIndex(({ stage }) => stage === place.current);
-  return STAGES.map(({ stage, name, path }, index) => ({
+export const mealSteps = (meal: MealSoFar): MealStep[] =>
+  STAGES.map(({ stage, name }) => ({
     name,
-    href: hrefFor(stage, path, place),
-    state:
-      index === reached
-        ? 'current'
-        : index < reached && REQUIRED.includes(stage)
-          ? 'done'
-          : 'ahead',
+    href: hrefFor(stage, meal),
+    current: stage === meal.current,
+    progress: progressOf(stage, meal),
   }));
-}

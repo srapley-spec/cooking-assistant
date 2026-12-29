@@ -51,6 +51,7 @@ Rules for every contract here (development rule 11.6):
 | `endStepAt(steps, kitchen, { stepId, at, marks })` | steps, and when one of them really ended or is forecast to end | new steps, re-timed around it. A marked step never moves. Holds give up spare time first, and nothing is moved to hide a problem: call `findClashes` on the result |
 | `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
 | `shoppingAcross(meals)`, `buyingProgress(lines)` | `[{ plan, lines[] }]`, each line one of `shoppingList` with `have` and `sent: { quantity } \| null` | `[{ id, text, item, quantity?, unit?, amounts[], pack?, optional, state, toSend, meals[] }]`, and `{ total, sent, have }` for one meal. `state` is `to-buy`, `sent` or `have`. The amount is what is not in the house yet. `toSend` is only what has not been sent, or `null`. `meals[]` is `{ plan, text, quantity, state, grownFrom, dishIds[] }`; `grownFrom` is what was sent, when the meal needs more now |
+| `useFirst(things, today)`, `keepingOf(thing, today)`, `roughlyFrozen(answer, today)` | what is in the freezer; a date; `this-month`, `few-months` or `over-six-months` | `[{ thing, keeping: { state, bestBy } }]`, what to use first at the top. `state` is `past-best`, `soon`, `later` or `not-known`, and is about how good food is, never whether it is safe. `roughlyFrozen` turns a guess into the days it may have been frozen between. How long each kind keeps, and who says so, is `FREEZER_KINDS` |
 | `countComing(plan, { recipes, household, coming })` | plan, map, and the private lists | `{ plan, undecided[] }`: the plan with `headCount` and every split choice counted from who is coming. `undecided` is `{ recipeId, choiceId, headCount, reason }`, for people counted under the first option because they have no preference or theirs disagree. Someone's own preference counts before their group's, and one about a recipe before one about a kind. `countMissing` takes the same and fills only what the plan leaves open |
 | `brokenNeeds({ plan, recipes, household, coming? })` | the same | `[{ needId, who, recipeId, kind, term, message }]`, for every recipe of the meal as adapted, parts included. `kind` is `contains`, `mentions` (an ingredient names it), `unsuitable` (a diet the recipe does not list) or `not-recorded` (the recipe does not say, so it cannot be called safe). Without `coming`, everyone's needs count. `message` names the person: never send it to a model or put it in a public record |
 | `validateHousehold`, `validateComing`, `comingProblems(coming, household)` | any | what is wrong with the private lists, as above. Each `avoid` and `diet` entry of a need is one thing: "nuts, celery" and "nuts and celery" are refused |
@@ -172,12 +173,17 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
 | `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
 | `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
+| `GET /private/freezer` | | `{ things: [{ id, revision, name, amount, place, kind, frozen, bestBefore, unsure }] }`, in the order they were added. Anything not known is `null`. How good each still is comes from `useFirst`, on the device's own date |
+| `POST /private/freezer` | `{ things: [{ id, ... }] }`, up to 100, each with a UUID made by the sender | 201 and the whole list. An id that is there already is passed over, so a drawer sent twice is saved once |
+| `PUT /private/freezer/:id` | `{ revision, thing }`, the whole thing | the thing, saved. `409` if it has changed since, or has gone |
+| `PUT /private/freezer/:id/gone` | `{ gone: "used" \| "thrown-away" \| "mistake" \| null }` | 204. `null` puts it back as it was |
 | `GET /plans` | | `{ plans: [{ revision, plan, coming }] }`, soonest first |
 | `POST /plans` | `{ plan }`, with no id | 201 `{ revision, plan, coming }`. The Worker gives the id |
 | `GET /plans/:id` | | `{ revision, plan, coming }`; `coming` is `null` when only a head count was given |
 | `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
 | `DELETE /plans/:id` | | 204 |
 | `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
+| `GET /plans/:id/meal`, `GET /cooks/:id/meal` | | `{ plan, menu, name, cook }`: which meal this is, so that any of its screens can lead to the others. `cook` is `{ id, state }`, with `state` `prep`, `cooking` or `finished`, or `null` when the meal has not been started. Asked by cook, `plan` and `menu` are `null` when it never had a plan or the plan has been deleted. Asking changes nothing |
 | `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks, started }`. `started` is by prep block id, `{ cook, at }`: the blocks with timers in a cook running now. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
 | `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan. If the step's timers are running, the mark goes to that cook too |
 | `POST /plans/:id/prep/:blockId` | `{ mode }` | `{ cook }`, the id of the cook its timers are in. `:blockId` is a block's id from `prepBlocks`, encoded. It joins this plan's cook if one is running (`mode` is then ignored), and otherwise starts a cook of its own, with `prepOnly: true`. Steps already marked are left out. Starting a block again changes nothing. `409` if another meal is being cooked, or if the whole block is marked |
@@ -188,6 +194,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is all the meal needed when it was sent, as in `lines[].meals[]`, not only what was added this time |
 | `GET /library` | | `{ recipes, menus, categories }`: every recipe and menu as stored now, each by id, and the lists they are filed under. The site's own catalogue is written when it is built, so the screens lay this over it and a recipe saved since then is listed and found at once (D201), under a new type of meal or time of year too (D321). The screens give up on it after 3 seconds (`storedNowLimitMs`) and use what the site was built with |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
+| `POST /recipes/:id/cooked` | | 204. Takes `untested` off the recipe and every part of it, in one commit. Saying it again changes nothing |
 | `PUT /recipes/:id/filing` | `{ typeOfMeal: [], timeOfYear: [] }`, every name the recipe is to be filed under | 201 `{ id, commit }`. Changes the recipe as it is stored now and nothing else about it, so a screen drawn from an old copy cannot undo a newer change. A name the lists lack is added to `config/categories.json` in the same commit; one that differs only in capitals or accents is written as the list has it. `422` naming the file if it is there but not valid: it is never written over. The same happens to the names on any recipe or menu a person saves or confirms |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
@@ -214,7 +221,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or photos), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or photos), `invent` (text, and optionally `coming: { ids, others }`: who will eat it), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
 Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has every photo in `images` and the first in `image`.
 
@@ -225,6 +232,7 @@ The types are in `packages/core/src/assistant/types.ts`, and an example of every
 - **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change. A step or an ingredient replaced whole shows every field that differs, one to a line, and a change whose `before` and `after` would read the same is refused.
 - **Kinds of proposal.** `meal` changes one plan, `recipe` commits a change to the recipe, `preference` adds to the household, and `feedback` is what the assistant understood from what somebody said. Feedback a person types themselves is saved at once.
 - **What an assistant cannot propose:** anything that removes, lowers or goes round a safe minimum; a target below the food-safety table; removing something from `contains`, declaring it for the first time, or adding to `diet`; and, for a meal, anything that breaks a need of somebody who is eating. The refusal never says whose need it is.
+- **Made-up recipes** (`invent`, D340 to D345). The draft's recipe and its new parts carry `untested: true`, and confirming keeps it whatever is sent. `coming` is as for a plan, and without it the needs of everyone listed count; `409` when it is given and there is no household. A draft that breaks a need, or sets a safe minimum of its own, is never stored. Publishing a cook takes `untested` off every recipe with a step marked done, in the same commit as the record. No assistant can set or remove it.
 - **Made-up answers.** Until a model is connected, drafts and proposals are marked `example`, and cannot be confirmed or accepted.
 
 ### Private documents
@@ -314,7 +322,8 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
 - The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
-- `capture` is given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
+- `invent` is told what somebody eating cannot have and must have, how many are eating, the food-safety table and the names of generic equipment. It is not told whose need it is, or what is in this kitchen, because the recipe it writes is public.
+- `capture` and `invent` are given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
 The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (D110). `packages/worker/adapters/claude.ts` is the only file that knows this. Until `MODEL_API_KEY` exists, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`.
@@ -391,6 +400,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
 | `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
 | `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |
+| `share.take` | | `{ text, photo: { type: "image/jpeg", data }, left: n }`, where `data` is base64 and whatever is absent is `null`. The oldest thing shared with the app, which the frame then forgets; `left` is how many more wait. `text` is a link or words |
 | `ready` | | `{}`. Sent once per page load: the page can now receive events |
 
 | Event | Data |
@@ -398,6 +408,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notification.opened` | `{ alertId, cook }`, so the screens go to that step |
 | `push.received` | `{ cook }`, so the screens refresh |
 | `app.foreground` | |
+| `share.received` | None. Something shared waits for `share.take`. Sent when the app comes to the front and after each `ready`, until nothing is left |
 
 Rules:
 
@@ -407,6 +418,7 @@ Rules:
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
 - **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
 - **A notification can say its sentence itself** (D86). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
+- **Sharing into the app.** A share extension accepts one web link, some text or one photo, and leaves it in a folder it shares with the app (an App Group). It shows only whether that worked, holds no sign-in and calls no server. On `share.received` the site opens Add a recipe from Home or Recipes. From any other page it waits, because something there may be half done. Add fills itself in with `share.take`. Nothing is sent to the assistant until the person presses the button that makes the recipe. The extension does not open the app (D89).
 - **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
 - **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.

@@ -3,7 +3,6 @@ import {
   validateCook,
   type CookRecord,
   type Debrief,
-  type Plan,
   type PublishChoice,
   type PublishRequest,
   type RecordPreview,
@@ -14,15 +13,13 @@ import { hash } from '../auth/tokens.ts';
 import { copiedLibrary, library } from '../data/library.ts';
 import { privacyProblems } from '../data/privacy.ts';
 import { asFile, save } from '../data/save.ts';
+import { nowCooked } from '../data/untested.ts';
 import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
-import { cookedMeal, dishesOf } from './meal.ts';
+import { cookedMeal, dishesOf, nameOf } from './meal.ts';
 import { cookRecord, gapsOf, photoFile } from './record.ts';
-
-const nameOf = (plan: Plan | null, menus: Readonly<Record<string, { name: string }>>) =>
-  plan?.name ?? menus[plan?.menu ?? '']?.name;
 
 async function recordOf(env: Env, cook: string, choice: PublishChoice): Promise<CookRecord> {
   const meal = await cookedMeal(env, cook);
@@ -51,6 +48,13 @@ export async function previewRecord(
   throw new ApiError('invalid', 'This cannot be published as it is.', errors);
 }
 
+/** The recipes somebody did a step of. A step is named by the recipes it was reached through. */
+const cookedIn = ({ steps }: CookRecord): string[] => [
+  ...new Set(
+    steps.filter(({ status }) => status === 'done').flatMap(({ id }) => id.split('/').slice(0, -1)),
+  ),
+];
+
 async function photoFiles(env: Env, record: CookRecord, ids: string[]) {
   const wanted = ids.filter((id) => record.photos?.some(({ file }) => file === photoFile(id)));
   const images = await Promise.all(wanted.map((id) => getImage(env, id)));
@@ -73,9 +77,9 @@ export async function publishCook(
     throw new ApiError('conflict', 'This has changed since you looked at it. Look again first.');
   }
   const photos = await photoFiles(env, record, asked.photos);
-  const commit = await save(env, by, () => ({
+  const commit = await save(env, by, (books) => ({
     summary: `Record cook: ${record.name ?? record.date}`,
-    files: [asFile(`cooks/${cook}.json`, record), ...photos],
+    files: [asFile(`cooks/${cook}.json`, record), ...photos, ...nowCooked(books, cookedIn(record))],
   }));
   await markPublished(env, cook, commit);
   return commit;

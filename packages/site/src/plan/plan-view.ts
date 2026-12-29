@@ -1,5 +1,6 @@
 /** What the plan screen says: the timeline in words, with what stands in its way. */
 import type { Clash, Plan, PlanTimeline, RecipeMap, TimelineStep } from '@cooking-assistant/core';
+import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import type { StepNeeds } from '../meal/step-needs.ts';
@@ -32,13 +33,22 @@ export interface PlanParts extends PlanTimeline {
   neededFor: StepNeeds;
   /** The needs this meal breaks or might, ready to read. */
   needLines: string[];
+  /** How far its cook has got, by step id. Empty until there is one. */
+  statuses: StepStatuses;
 }
 
-const timedRow = (step: TimelineStep, context: RowContext): PlanRow =>
-  toRow(step, `${step.estimated ? '~' : ''}${formatClock(step.start)}`, context);
+type TimedContext = RowContext & Pick<PlanParts, 'statuses'>;
+
+const timedRow = (step: TimelineStep, context: TimedContext): PlanRow =>
+  toRow(
+    step,
+    `${step.estimated ? '~' : ''}${formatClock(step.start)}`,
+    context,
+    context.statuses[step.id],
+  );
 
 /** Timed steps start by the clock, so there is nothing to start by hand. */
-const timedBlocks = (steps: TimelineStep[], context: RowContext): PlanBlock[] =>
+const timedBlocks = (steps: TimelineStep[], context: TimedContext): PlanBlock[] =>
   steps.length === 0
     ? []
     : [{ id: 'timed', rows: steps.map((step) => timedRow(step, context)), timers: null }];

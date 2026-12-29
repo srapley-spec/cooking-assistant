@@ -12,20 +12,17 @@ import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
 const NONE_YET =
   'Nothing has come back yet. Ask for a change here, or if you talked it through by voice, ask your assistant to save the changes.';
 
-function AlreadySet({ meal }: { meal: MealSet }) {
+function AlreadySet({ set }: { set: MealSet }) {
   return (
-    <>
-      <MealSteps steps={meal.steps} />
-      <Card>
-        <CardTitle>Set in the app</CardTitle>
-        <p>{meal.summary}</p>
-        <Caption>
-          Simple changes never need the assistant: drop a dish, change the number of people, move
-          the time.
-        </Caption>
-        <LinkButton href={meal.changeHref}>Change these</LinkButton>
-      </Card>
-    </>
+    <Card>
+      <CardTitle>Set in the app</CardTitle>
+      <p>{set.summary}</p>
+      <Caption>
+        Simple changes never need the assistant: drop a dish, change the number of people, move the
+        time.
+      </Caption>
+      <LinkButton href={set.changeHref}>Change these</LinkButton>
+    </Card>
   );
 }
 
@@ -33,6 +30,7 @@ function AlreadySet({ meal }: { meal: MealSet }) {
 export function Adjust({ page }: { page: AdjustPage }) {
   return (
     <Page title="Adjust this meal" current="home" wide>
+      <MealSteps meal={page.meal} />
       <p>
         This step is optional. What you change here is for this meal only, and flows into the plan
         and the shopping list.
@@ -40,7 +38,7 @@ export function Adjust({ page }: { page: AdjustPage }) {
       <SideBySide
         first={
           <>
-            <LoadedView state={page.meal.state}>{(meal) => <AlreadySet meal={meal} />}</LoadedView>
+            <LoadedView state={page.set.state}>{(set) => <AlreadySet set={set} />}</LoadedView>
             <AssistantCard
               {...page.conversation}
               title="Ask for a change"

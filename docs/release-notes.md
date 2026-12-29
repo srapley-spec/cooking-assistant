@@ -10,6 +10,9 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
+- Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
+- On a phone, finished steps of a cook can be shown again, read and taken back.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
@@ -31,10 +34,12 @@ Nothing has been released. Waiting for the first release:
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
-- Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
+- Recipes opens on every recipe, newest first. It can also show menus with their courses and dishes, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
 - Give a recipe a heart, or change where it is filed, from its card. Add a new type of meal or time of year as you file it. A recipe you add arrives with a suggestion of where to file it.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- In the iPhone and iPad app, you can share a web page, some text or a photo to it. The next time you open the app, Add a recipe has it filled in.
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
+- The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.

@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { inventCook, inventWorker, signIn } from './invented-cook.ts';
 import { inventHousehold } from './invented-home.ts';
+import { inventStore, PLAN } from './invented-store.ts';
 
 const CLOCK = 59;
 const FOOT = 34;
@@ -131,4 +132,30 @@ test('the title is clear of a camera at the side', async ({ page }) => {
   await coverEdges(page, CLOCK);
   const title = page.getByRole('heading', { level: 1 });
   await expect.poll(async () => (await title.boundingBox())?.x ?? 0).toBeGreaterThan(CLOCK);
+});
+
+test('the stages of a meal stay below the clock, and a message stays below them', async ({
+  page,
+  viewport,
+}) => {
+  test.skip(viewport?.height === 640, 'The kitchen wall shows only the cook.');
+  const home = await inventStore(page);
+  await page.goto(`/shop/?id=${PLAN}`);
+  await signIn(page);
+  await coverEdges(page);
+  // Short enough that the list scrolls on an iPad too.
+  await page.setViewportSize({ width: viewport?.width ?? 0, height: 500 });
+  home.refuseWith = { status: 500, json: null };
+  await page.getByRole('checkbox').last().click();
+  const message = page.getByText('Something went wrong. Try again.');
+  await expect(message).toBeVisible();
+  await page.evaluate('scrollTo(0, 400)');
+
+  const row = page.getByRole('navigation', { name: 'Steps for this meal' });
+  await expect.poll(async () => (await row.boundingBox())?.y).toBeCloseTo(CLOCK, 0);
+  const stages = await row.boundingBox();
+  const said = await message.boundingBox();
+  expect(said?.y).toBeGreaterThanOrEqual((stages?.y ?? 0) + (stages?.height ?? 0));
+  await expect(message).toBeInViewport();
+  await expectPlainBehindClock(page);
 });

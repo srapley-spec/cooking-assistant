@@ -3,15 +3,16 @@ import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { getPlan, getTimeline, markEarlyStep, savePlan } from '../api/plans.ts';
 import { useStartCook, useStartPrep } from '../cook/use-start-cook.ts';
+import { useStepStatuses, type StepStatuses } from '../cook/use-step-statuses.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
-import { mealSteps } from '../meal/meal-steps.ts';
+import type { MealStage } from '../meal/meal-steps.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import { needsInWords } from '../meal/needs-in-words.ts';
 import { stepNeeds } from '../meal/step-needs.ts';
-import type { MealStep } from '../components/meal-steps.tsx';
 import { useServices } from '../services.ts';
 import { toPlanView, type PlanView } from './plan-view.ts';
 
@@ -25,10 +26,10 @@ interface Fetched {
 export interface ReadyPlan {
   id: string;
   view: PlanView;
-  steps: MealStep[];
 }
 
 export interface PlanPage {
+  meal: Meal;
   state: Loaded<ReadyPlan>;
   saving: boolean;
   problem: string | null;
@@ -42,11 +43,13 @@ export interface PlanPage {
   mark: (step: string, mark: Mark | 'undo') => void;
 }
 
-function toReady({ saved, timeline, catalogue, household }: Fetched): ReadyPlan {
+function toReady(
+  { saved, timeline, catalogue, household }: Fetched,
+  statuses: StepStatuses,
+): ReadyPlan {
   const { plan } = saved;
   return {
     id: plan.id,
-    steps: mealSteps({ current: 'plan', menu: plan.menu, plan: plan.id }),
     view: toPlanView({
       plan,
       name: nameOf(plan, catalogue),
@@ -54,11 +57,13 @@ function toReady({ saved, timeline, catalogue, household }: Fetched): ReadyPlan 
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
       neededFor: stepNeeds(plan, catalogue.recipes),
+      statuses,
     }),
   };
 }
 
-export function usePlanPage(id: string): PlanPage {
+/** `stage` is `cook` where the plan stands in for a cook that has not been started. */
+export function usePlanPage(id: string, stage: MealStage = 'plan'): PlanPage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Fetched> => {
     const [saved, timeline, catalogue, people] = await Promise.all([
@@ -100,10 +105,13 @@ export function usePlanPage(id: string): PlanPage {
     if (state.kind === 'ready') beginPrep(state.value.saved.plan, block);
   };
 
+  const menu = state.kind === 'ready' ? state.value.saved.plan.menu : undefined;
+  const meal = useMeal(stage, { plan: id, menu });
+  const statuses = useStepStatuses(meal.cook);
   const ready = useMemo(
     (): Loaded<ReadyPlan> =>
-      state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value) } : state,
-    [state],
+      state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value, statuses) } : state,
+    [state, statuses],
   );
-  return { state: ready, saving, problem, moved, move, start, startPrep, mark };
+  return { meal, state: ready, saving, problem, moved, move, start, startPrep, mark };
 }

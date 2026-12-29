@@ -1,0 +1,8 @@
+{
+  "name": "share.received",
+  "event": {
+    "v": 1,
+    "event": "share.received",
+    "data": {}
+  }
+}

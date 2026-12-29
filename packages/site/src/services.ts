@@ -5,6 +5,7 @@ import type { ApiClient } from './api/client.ts';
 import type { LocalCook } from './live/local-cook.ts';
 import type { Catalogue } from './catalogue/catalogue.ts';
 import type { LiveSocket } from './live/live-socket.ts';
+import type { KeptDrafts } from './menu/kept-drafts.ts';
 import type { Offline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
 import type { Session } from './session/session.ts';
@@ -18,6 +19,8 @@ export interface Services {
   address: Address;
   session: Session;
   local: LocalCook;
+  /** What was chosen for a meal and not saved yet. */
+  drafts: KeptDrafts;
   offline: Offline;
   platform: Platform;
   openSocket: (path: string) => LiveSocket;

@@ -34,8 +34,8 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | 7 | Met in code, not yet with a real model. The model is given the two lists and may suggest only names on them; the draft arrives with them ticked. "Something else" under either list adds a name, on a draft or on a saved card. | `components/filing-choices.tsx`, `packages/worker/assistant/jobs/capture.ts` |
 | 8 | Met. The card has everyone's heart and where it is filed, with Change, on its own page and beside the list. Only on a signed-in device. | `components/recipe-actions.tsx`, `PUT /recipes/:id/filing` in `docs/interfaces.md` |
 | 9 | Met on a signed-in device. The screens lay what the Worker holds now (`GET /library`) over the catalogue the build wrote, so a recipe is listed and found as soon as Save answers, and on any other signed-in device the next time a screen loads. Until the next deploy it opens inside Recipes, because it has no page of its own; after that it has one. A recipe changed since the build is treated the same way, because its own page is out of date. A device that is not signed in sees it after the next deploy. | `packages/site/src/catalogue/stored-now.ts`, `packages/worker/api/data.ts` |
-| 10 | Partly. Name and ingredient, including an ingredient of a part. Not the source. Filing is a filter, not searched as words. | `packages/core` search, `tests/browser/recipes.spec.ts` |
-| 11 | Not met. Recipes opens on "By menu", so a recipe in no menu is not on the first screen. | `packages/site/src/library/filters.ts` |
+| 10 | Met. Search finds a recipe by its name, its ingredients and those of its parts, its source's title and publisher, the website it is from, its type of meal and its time of year. A source's note and the rest of its address are not searched. | `packages/core/src/library/browse.ts`, `tests/browser/recipes.spec.ts` |
+| 11 | Met. "All recipes" is the first view, with parts included. The order is the day each was read in (`source.captured`), then name, because a recipe holds no time of day. So two added on one day are in order of name, and a draft saved days after it was read is placed by the day it was read. | `packages/site/src/library/filters.ts`, `packages/core/src/library/browse.ts` |
 | 12 | Met. Add, drafts, Recipes and the card ask for none of them. | The screens above |
 
 One card for every recipe is met: `components/recipe-details.tsx` draws every recipe on Recipes and on its own page.
@@ -47,13 +47,22 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 1. Home and Recipes offer it first (point 1). Done with this story.
 2. The Add screen (point 2). Done.
 3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done, but for Week, which joins with its screen.
-4. Recipes opens on every recipe (point 11).
+4. Recipes opens on every recipe (point 11). Done.
 5. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
 6. Several photos (point 3). Done, with the Add screen.
 7. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
-8. Search by source and filing (point 10).
+8. Search by source and filing (point 10). Done.
 9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
 10. Sharing a link from the browser (point 4). A share extension in the Swift frame.
+
+## The two parts (D202)
+
+Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
+
+1. Ideas joins the first group and Week the second, each with its screen (their own stories).
+2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
+3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
+4. A cook that is running shows on every screen but its own, one tap away. Proposed.
 
 ## Not in this story
 
