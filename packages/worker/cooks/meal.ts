@@ -1,5 +1,5 @@
 /** What was cooked: in the app, from its own history and plan, or else from its public record. */
-import type { Adaptation, CookRecord, Plan, Target } from '@cooking-assistant/core';
+import type { CookRecord, Plan, Target } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { copiedLibrary, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
@@ -29,7 +29,7 @@ export interface CookedMeal {
   /** Every dish and part that was cooked. */
   recipeIds: string[];
   steps: string[];
-  adaptations?: Adaptation[] | undefined;
+  adaptations?: CookRecord['adaptations'];
   finished: boolean;
   /** It comes from the public record, so it is public already. */
   isRecord: boolean;
