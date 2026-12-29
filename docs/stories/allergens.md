@@ -2,7 +2,7 @@
 
 Feature F28. Sam, 29 Dec 2026, asked for an allergen tag on every recipe, starting with gluten, with other categories over time.
 
-Status: built, awaiting independent review. Tested with invented recipes in Chromium. It has not been tried on a phone or with the real model.
+Status: built, reviewed and on `main` since pull request 70. Tested with invented recipes in Chromium. It has not been tried on a phone or with the real model.
 
 ## Done when
 

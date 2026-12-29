@@ -52,8 +52,6 @@
       "beer",
       "lager",
       "stout",
-      "brown ale",
-      "pale ale",
       "sourdough",
       "dough",
       "wholemeal",
@@ -101,7 +99,14 @@
       "wheatmeal",
       "doughnut",
       "donut",
-      "doughball"
+      "doughball",
+      "loaf",
+      "loaves",
+      "pie",
+      "ale",
+      "bulghur",
+      "wheatberry",
+      "christmas pudding"
     ],
     "check": [
       "oat flour",
@@ -167,7 +172,10 @@
       "buckwheat flour",
       "buckwheat",
       "sweetbread",
-      "ginger beer"
+      "ginger beer",
+      "ginger ale",
+      "cottage pie",
+      "fish pie"
     ],
     "sources": [
       "https://www.coeliac.org.uk/app/uploads/Grains-Page/a-guide-to-grains-nov-2024-1.pdf",
