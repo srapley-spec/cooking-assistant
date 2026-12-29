@@ -1,6 +1,8 @@
 {
   "note": "Every picture of the icon that is kept in the repository. `npm run generate:icon` draws them all from the design tokens.",
   "tokens": "docs/design-system/tokens.json",
+  "marginNote": "The share of a picture's width that stays empty on every side, so nothing touches the edge the system cuts.",
+  "margin": 0.03,
   "pictures": [
     {
       "file": "app/CookingAssistant/Assets.xcassets/AppIcon.appiconset/icon.png",

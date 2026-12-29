@@ -1,4 +1,4 @@
-/** Draws the icon: three cartoon heads round a pot with a heart on it. */
+/** Draws the icon: three cartoon heads together above a pot with its lid on and a heart on it. */
 import { drawHead, type Head, type HeadKind, type Paint } from './icon-heads.ts';
 import type { DesignTokens } from './tokens-to-css.ts';
 
@@ -28,8 +28,8 @@ const INK = { token: 'ink', theme: 'light' } as const;
 export const ICON_SIZE = 1024;
 /** Back to front. All three are together above the pot, clear of it, and its lid is on. */
 const PEOPLE: [HeadKind, Head][] = [
-  ['tousled', { x: 196, y: 336, radius: 152 }],
-  ['wavy', { x: 830, y: 336, radius: 148 }],
+  ['tousled', { x: 210, y: 336, radius: 146 }],
+  ['wavy', { x: 790, y: 336, radius: 140 }],
   ['hooded', { x: 512, y: 312, radius: 164 }],
 ];
 const POT = { x: 312, y: 664, width: 400, height: 240 };
