@@ -4,23 +4,53 @@ import { classes } from './classes.ts';
 import './page.css';
 import { Label } from './text.tsx';
 
-const NAVIGATION: { route: RouteName; label: string }[] = [
+interface Place {
+  route: RouteName;
+  label: string;
+  /** Spoken name, when the visible word is not enough on its own. */
+  spoken?: string;
+}
+
+const EVERY_DAY: Place[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
+  { route: 'add', label: 'Add', spoken: 'Add a recipe' },
   { route: 'cook', label: 'Cook' },
+];
+
+/** Set up once, so on a phone they are reached from the foot of Home instead. */
+const SET_UP: Place[] = [
   { route: 'kitchen', label: 'Kitchen' },
   { route: 'people', label: 'People' },
 ];
+
+function Places({ places, current }: { places: Place[]; current: RouteName | undefined }) {
+  return (
+    <>
+      {places.map(({ route, label, spoken }) => (
+        <a
+          key={route}
+          class={route === 'add' ? 'navigation__main-action' : undefined}
+          href={ROUTES[route]}
+          aria-label={spoken}
+          aria-current={route === current ? 'page' : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </>
+  );
+}
 
 /** One set of links: a bar along the bottom on a phone, a sidebar on an iPad. */
 function Navigation({ current }: { current: RouteName | undefined }) {
   return (
     <nav class="navigation" aria-label="Main">
-      {NAVIGATION.map(({ route, label }) => (
-        <a key={route} href={ROUTES[route]} aria-current={route === current ? 'page' : undefined}>
-          {label}
-        </a>
-      ))}
+      <Places places={EVERY_DAY} current={current} />
+      <div class="navigation__set-up">
+        <Label>Set up</Label>
+        <Places places={SET_UP} current={current} />
+      </div>
     </nav>
   );
 }
