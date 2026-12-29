@@ -1,9 +1,12 @@
 /** Starting what is done beforehand, through the same endpoints the screens use. */
 import type { CookState, PlanTimeline, SavedPlan, UnpublishedCook } from '@cooking-assistant/core';
+import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from '../live/outcome.ts';
-import { cookObject } from '../store/cooks.ts';
+import type { LiveRecord } from '../live/record.ts';
+import { cookObject, endCook } from '../store/cooks.ts';
+import { marksOnPlan } from '../store/plan-marks.ts';
 import { newPlan } from '../test/private.ts';
 import { planned } from '../test/cooked.ts';
 
@@ -160,4 +163,66 @@ test('a block that does not exist starts nothing', async () => {
   expect((await ask('example-batch-puddings/bake.1')).status).toBe(404);
   expect((await client.ask('POST', prepPath(BATTER, 'gone'), { mode: 'home' })).status).toBe(404);
   expect(await isCooking()).toBe(false);
+});
+
+test('a mark on an ordinary step is not written to the plan', async () => {
+  const cook = await startMeal();
+  const [first] = (await stateOf(cook)).steps;
+  await mark(cook, first?.id ?? '');
+  expect(await marksOnPlan(env, client.plan)).toEqual({});
+});
+
+/** As if the assistant had made the mark: it waits for a person to confirm or undo it. */
+async function makeAssistants(cook: string, stepId: string) {
+  await runInDurableObject(cookObject(env, cook), (_cook, { storage }) => {
+    const record = storage.kv.get<LiveRecord>('record');
+    if (!record) throw new Error('No cook');
+    const change = { id: 'change', stepId, text: 'Marked', at: START, before: null };
+    storage.kv.put('record', { ...record, changes: [change] });
+  });
+}
+
+test('undoing what the assistant marked takes the mark off the plan too', async () => {
+  const cook = await startPrep(BATTER);
+  await mark(cook, BATTER);
+  await makeAssistants(cook, BATTER);
+  await client.get('POST', `/cooks/${cook}/undo/change`);
+  expect((await timeline()).marks).toEqual({});
+});
+
+test.each(['confirm', 'undo'])(
+  'prep waits for a person to %s what the assistant did',
+  async (how) => {
+    const cook = await startPrep(MIX);
+    const added = unwrap(
+      await cookObject(env, cook).addTimer({ text: 'Butter out', minutes: 5, actor: 'assistant' }),
+    );
+    await mark(cook, added.timer.id);
+    expect((await mark(cook, MIX)).finished).toBe(false);
+    const [change] = (await stateOf(cook)).changes;
+    const path = `/cooks/${cook}/${how}/${change?.id ?? ''}`;
+    expect(await client.get('POST', path)).toMatchObject({ finished: true });
+    expect(await isCooking()).toBe(false);
+  },
+);
+
+test('nothing can join a cook in the moment it is ending', async () => {
+  const cook = await startPrep(MIX);
+  const [ended, joined] = await Promise.all([
+    mark(cook, MIX),
+    client.ask('POST', '/cooks', { plan: client.plan, mode: 'home' }),
+  ]);
+  const { id } = joined.ok ? await joined.json<{ id: string }>() : { id: null };
+  // Either order is fine, but a meal that was started is never ended by its prep.
+  if (id === cook) expect((await stateOf(cook)).finished).toBe(false);
+  else expect(ended.finished).toBe(true);
+});
+
+test('ending a cook twice keeps the first time', async () => {
+  const cook = await startMeal();
+  const ended = () =>
+    env.DB.prepare('SELECT finished_at FROM cooks WHERE id = ?').bind(cook).first('finished_at');
+  await endCook(env, { id: cook, prepOnly: false }, 1000);
+  await endCook(env, { id: cook, prepOnly: false }, 2000);
+  expect(await ended()).toBe(1000);
 });

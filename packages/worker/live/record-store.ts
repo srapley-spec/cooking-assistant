@@ -6,6 +6,7 @@ const RECORD = 'record';
 /** Where one cook's record is kept, and what to say when it is not there or is over. */
 export class RecordStore {
   readonly #kv: SyncKvStorage;
+  #isClosed = false;
 
   constructor(kv: SyncKvStorage) {
     this.#kv = kv;
@@ -24,8 +25,18 @@ export class RecordStore {
   /** The record of a cook that can still be changed. */
   running(): LiveRecord {
     const record = this.read();
-    if (record.finishedAt) throw new ApiError('conflict', 'This cook has ended.');
+    if (record.finishedAt || this.#isClosed) throw new ApiError('conflict', 'This cook has ended.');
     return record;
+  }
+
+  /** Refuses changes while the cook is being ended, so that nothing joins a cook about to stop. */
+  async closedWhile(work: () => Promise<void>) {
+    this.#isClosed = true;
+    try {
+      await work();
+    } finally {
+      this.#isClosed = false;
+    }
   }
 
   put(record: LiveRecord) {
