@@ -95,7 +95,7 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 
-### 4.2b The freezer (D400 to D407)
+### 4.2b The freezer (D400 to D405, D420 and D421)
 
 Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away." Sam agreed the drawings (`Freezer.dc.html`, `FreezerAdd.dc.html`, `PadFreezer.dc.html`) and the keeping times on 29 Dec 2026.
 
@@ -103,7 +103,7 @@ Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, beca
 - **What is kept.** For each thing: its name, how much, the drawer or shelf it is in, what kind of food it is, when it was frozen and any date on the packet. Everything but the name and the place can be unknown, and is shown as unknown.
 - **What to use first.** Things are ordered by when they stop being at their best, counted from the earliest day they can have been frozen. What cannot be judged is in a group of its own.
 - **Quality, not safety.** Food kept frozen at -18 C stays safe. The app says "past its best, still safe" and never tells anyone to throw something away because of its age.
-- **Using it for meals.** The shopping list offers what is frozen for what a meal still has to buy. Once a person says to use it, the freezer keeps it for that meal and the list asks only for the rest (D406, D407).
+- **Using it for meals.** The shopping list offers what is frozen for what a meal still has to buy. Once a person says to use it, the freezer keeps it for that meal and the list asks only for the rest (D420, D421).
 - **Private.** The list is in the private store and never in a public repository.
 
 What is built, and what is still to come, is in `docs/stories/freezer.md`.
