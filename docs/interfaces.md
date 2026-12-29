@@ -265,6 +265,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
 - Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
+- **A steady probe is still sent once a minute.** The heartbeat carries the core temperature of every probe that is still reporting, even if it has not changed, with the time it was last reported and not when it last changed. Otherwise a probe that settles looks like one that has stopped, and food that has to stay hot for a while (`hold`) would never count as ready. A probe that has stopped reporting is left out.
 - More than 12 requests in a minute get `429`. A reading more than a minute in the future is dropped. A source or kind the Worker does not know is ignored.
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
@@ -318,7 +319,7 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
 - While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that. A forecast changes the time shown, and never announces anything.
-- If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
+- If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Food that is hot enough but has to stay so (`hold`) is asked about again when the hold would be over, before or after the planned end, and the words say why. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
 - An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).
