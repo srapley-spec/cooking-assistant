@@ -1,6 +1,8 @@
 /** What the Worker answers with for the private store (docs/interfaces.md section 2). */
 import type { BrokenNeed } from '../people/needs.ts';
 import type { Undecided } from '../people/preferences.ts';
+import type { BuyingProgress, LineForMeals } from '../shopping/across-meals.ts';
+import type { Problem } from '../problem.ts';
 import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
 import type { Timeline } from '../timeline/types.ts';
@@ -69,4 +71,18 @@ export interface PlannedShoppingLine extends ShoppingLine {
 
 export interface PlanShopping {
   lines: PlannedShoppingLine[];
+}
+
+/** One of the meals a list is for. */
+export interface MealShopped extends BuyingProgress {
+  /** The plan's id. */
+  plan: string;
+  /** Why its food is not on the list, when a recipe has changed so that the plan no longer works. */
+  problems: Problem[];
+}
+
+/** One list for several meals. */
+export interface MealsShopping {
+  meals: MealShopped[];
+  lines: LineForMeals[];
 }

@@ -1,0 +1,151 @@
+{
+  "name": "shopping-list",
+  "request": {
+    "method": "GET",
+    "path": "/shopping",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "meals": [
+          {
+            "plan": "example-lunch-plan",
+            "problems": [],
+            "total": 3,
+            "sent": 1,
+            "have": 1
+          },
+          {
+            "plan": "example-supper-plan",
+            "problems": [],
+            "total": 2,
+            "sent": 0,
+            "have": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "leeks-count",
+            "text": "9 leeks",
+            "item": "leeks",
+            "quantity": 9,
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "toSend": "4.5 leeks",
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "state": "sent",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              },
+              {
+                "plan": "example-supper-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ]
+          },
+          {
+            "id": "stock-ml",
+            "text": "1700 ml stock",
+            "item": "stock",
+            "quantity": 1700,
+            "unit": "ml",
+            "amounts": [],
+            "pack": "500ml carton",
+            "optional": false,
+            "state": "to-buy",
+            "toSend": "500 ml stock",
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "1700 ml stock",
+                "quantity": 1700,
+                "state": "to-buy",
+                "grownFrom": "1200 ml stock",
+                "dishIds": ["example-soup"]
+              },
+              {
+                "plan": "example-supper-plan",
+                "text": "1200 ml stock",
+                "quantity": 1200,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ]
+          },
+          {
+            "id": "salt-some",
+            "text": "salt, to taste",
+            "item": "salt",
+            "amounts": ["to taste"],
+            "optional": false,
+            "state": "have",
+            "toSend": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "salt, to taste",
+                "quantity": null,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-roast"]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "Say which meal, or from which day."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The recipe store is not set up yet."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    }
+  }
+}

@@ -121,3 +121,17 @@ test('taking away what a step waits for does not read as no change', () => {
   expect(before).not.toBe(after);
   expect(after).toBe('nothing');
 });
+
+test('hands-on time swapped for the same length of waiting is shown', () => {
+  const step = { id: 'prep', text: 'Season it.', kind: 'action', activeMinutes: 15 };
+  const { activeMinutes, ...rest } = step;
+  const wait = { ...rest, kind: 'fixed', minutes: activeMinutes };
+  const recipe = recipes['example-roast'];
+  if (!recipe) throw new Error('There is no example roast');
+  const having = (one: object) => ({ ...recipe, steps: [one] }) as typeof recipe;
+  const change = { recipe: recipe.id, path: 'steps/prep', value: wait };
+  expect(describeChange(change, having(step), having(wait))).toMatchObject({
+    before: 'Season it. (15 minutes)\nhands-on time: 15 minutes\nkind: action\ntime: not set',
+    after: 'Season it. (15 minutes)\nhands-on time: not set\nkind: fixed\ntime: 15 minutes',
+  });
+});

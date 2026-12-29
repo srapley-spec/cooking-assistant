@@ -59,6 +59,19 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-remove'), 'plans-remove', 'ok');
 });
 
+test('one list for several meals answers as agreed', async () => {
+  const list = (query: string) => client.ask('GET', `/shopping${query}`);
+  await expectKept(await send('shopping-sent'), 'shopping-sent', 'ok');
+  await expectKept(await send('shopping-sent', { lines: [] }), 'shopping-sent', 'invalid');
+  await expectKept(await send('shopping-mark'), 'shopping-mark', 'ok');
+  await expectKept(await send('shopping-mark', { mark: 'gone' }), 'shopping-mark', 'invalid');
+  await expectKept(await list('?from=2031-01-05'), 'shopping-list', 'ok');
+  await expectKept(await list(''), 'shopping-list', 'invalid');
+  await expectKept(await list('?plan=gone'), 'shopping-list', 'not-found');
+  await loseRecipes();
+  await expectKept(await list('?from=2031-01-05'), 'shopping-list', 'unavailable');
+});
+
 const aboutOnePlan = [
   'plans-read',
   'plans-save',
