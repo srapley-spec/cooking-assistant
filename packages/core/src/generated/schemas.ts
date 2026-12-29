@@ -259,6 +259,10 @@ export interface FoodSafety {
        */
       minimum?: number;
       /**
+       * Only with a minimum: how long it has to stay there, or above, to be safe. Left out when reaching the minimum is enough.
+       */
+      holdMinutes?: number;
+      /**
        * It has no safe minimum: any core temperature will do once the whole outside is seared. Only for a whole cut, never one that is rolled, stuffed or minced.
        */
       sear?: true;

@@ -21,7 +21,7 @@ export function notSeared(steps: readonly LiveStep[], marks: Marks): Clash[] {
         kind: 'not-seared',
         severity: 'clash',
         stepIds: [sear.id, ...relying.map(({ id }) => id)],
-        message: `“${sear.text}” was skipped, and ${names} relies on it to be safe to eat. Sear the food all over now, then mark that step done.`,
+        message: `“${sear.text}” was skipped, and the food in ${names} is only safe to eat if it was seared. Sear the food all over now, then mark that step done.`,
       },
     ];
   });

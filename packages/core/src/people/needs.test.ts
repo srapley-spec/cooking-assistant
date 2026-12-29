@@ -3,6 +3,7 @@ import { plan as lunch, recipes as written } from '../../../../tests/fixtures/in
 import householdJson from '../../../../tests/private-examples/household.json' with { type: 'json' };
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { brokenNeeds } from './needs.ts';
+import { validateHousehold } from '../validate/documents.ts';
 import { mayBe, names } from './words.ts';
 
 const SOUP = 'example-soup';
@@ -154,9 +155,12 @@ test.each([
 test.each([
   ['walnuts', 'tree nuts', true],
   ['nuts', 'walnuts', true],
+  ['tree nuts', 'walnuts', true],
+  ['oily fish', 'shellfish', true],
   ['milk', 'cow’s milk', true],
   ['eggs', 'raw egg', true],
   ['celery', 'tree nuts', false],
+  ['celery', 'goat’s', false],
 ])('a recipe that declares "%s" may hold "%s": %s', (declared, term, expected) => {
   expect(mayBe(declared, term)).toBe(expected);
 });
@@ -174,4 +178,20 @@ test('an ingredient that hides it in a longer word is flagged', () => {
   const need = { avoid: ['milk'] };
   expect(kinds({ need, recipe: using('buttermilk') })).toEqual(['mentions']);
   expect(kinds({ need, recipe: using('milk, free range eggs') })).toEqual(['mentions']);
+});
+
+test.each(['nuts, celery', 'nuts and celery', 'nuts/celery', 'nuts (any)', 'Nuts OR celery'])(
+  'a need that says "%s" in one entry is refused, because no recipe would match it',
+  (entry) => {
+    for (const need of [{ avoid: ['milk', entry] }, { diet: ['vegan', entry] }]) {
+      const { ok, errors } = validateHousehold(householdWith(need));
+      expect(ok).toBe(false);
+      expect(errors).toMatchObject([{ path: `needs/0/${Object.keys(need)[0]}/1` }]);
+    }
+  },
+);
+
+test('a food whose name only holds those letters is one thing', () => {
+  const avoid = ['candy', 'sorghum', 'tree nuts', 'cow’s milk', 'gluten-free oats'];
+  expect(validateHousehold(householdWith({ avoid })).errors).toEqual([]);
 });

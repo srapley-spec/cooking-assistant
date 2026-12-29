@@ -29,7 +29,9 @@ describe('skipping the step that sears a food', () => {
     const [found, ...others] = warnings([sear, load, roast], { sear: 'skipped' });
     expect(others).toEqual([]);
     expect(found).toMatchObject({ severity: 'clash', stepIds: ['sear', 'roast'] });
-    expect(found?.message).toContain('“sear” was skipped, and “roast” relies on it');
+    expect(found?.message).toContain(
+      '“sear” was skipped, and the food in “roast” is only safe to eat',
+    );
   });
 
   test.each<[string, Record<string, Mark>]>([

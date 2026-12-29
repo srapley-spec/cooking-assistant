@@ -115,6 +115,18 @@ describe('a step with two probes', () => {
     expect(roastEnd(cookTimes(both(true), two, at('10:00')))).toBe(at('22:00'));
   });
 
+  test('ends once its food has stayed hot enough for long enough', () => {
+    const hold = { minimum: 60, minutes: 2 };
+    const held = steps.map((step) =>
+      step.id === ROAST
+        ? { ...step, probes: [{ number: 1, label: 'Middle', target: 60, hold }] }
+        : step,
+    );
+    expect(roastEnd(cookTimes(cook({ steps: held }), reading(fast), at('10:00')))).toBe(
+      at('17:20'),
+    );
+  });
+
   test('needing both, says nothing until both can be forecast', () => {
     const found = cookTimes(both(true), reading(fast), at('10:00'));
     expect(roastEnd(found)).toBe(at('18:00'));
