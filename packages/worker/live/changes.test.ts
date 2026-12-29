@@ -252,3 +252,12 @@ test('a late step whose times follow the clock is not counted as moved', () => {
   expect(cook.steps.find(({ id }) => id === 'roast')?.end).not.toBe(late.end);
   expect(stepsMoved(cook, cook.asIf(moved))).toEqual(['boil']);
 });
+
+test.each([
+  ['start', { start: at(6) }],
+  ['end', { end: at(11) }],
+])('a step with only a new %s counts as moved', (_, change) => {
+  const cookOf = (step: LiveStep) =>
+    running(newRecord({ ...seed, steps: [steam, step] }, at(-5)), noReadings, NOW);
+  expect(stepsMoved(cookOf(boil), cookOf({ ...boil, ...change }))).toEqual(['boil']);
+});
