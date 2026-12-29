@@ -14,17 +14,21 @@
   // One object per running cook.
   "durable_objects": { "bindings": [{ "name": "COOKS", "class_name": "CookObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CookObject"] }],
-  // Sam creates both; their ids replace these when he has (docs/stories/pipeline.md, setting 6).
+  // Created 29 Dec 2026. An id is not a secret: it opens nothing without the account.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "cooking-assistant",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "edfc0807-0806-4346-83c2-7118cbc82f29",
       "migrations_dir": "migrations",
     },
   ],
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "15fe68fe33b14566ab566ddc38aeee9b" }],
   // Settings that are not secret. The data repository holds the recipes, menus and finished cooks.
-  "vars": { "DATA_REPOSITORY": "srapley-spec/recipes" },
+  // PUBLIC_ORIGIN is the app's own address: this Worker's name on the account's workers.dev name.
+  "vars": {
+    "DATA_REPOSITORY": "srapley-spec/recipes",
+    "PUBLIC_ORIGIN": "https://cooking-assistant.s-rapley.workers.dev",
+  },
   "observability": { "enabled": true },
 }
