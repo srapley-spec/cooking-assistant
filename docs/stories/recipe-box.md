@@ -1,6 +1,6 @@
 # Story: the recipe box
 
-Spec section 4.0, feature F23. Laura's requirement, through Sam, 29 Dec 2026: take a picture of a recipe or give a link to one, get a card that looks the same as every other card, file it, and search for it. Sam chose one app with the recipe box as its base, not a switch between a simple and a full app (D180).
+Spec section 4.0, feature F23. Laura's requirement, through Sam, 29 Dec 2026: take a picture of a recipe or give a link to one, get a card that looks the same as every other card, file it, and search for it. Sam chose one app with the recipe box as its base, not a switch between a simple and a full app (D200).
 
 Status: partly built. This page is what was found in the built app on 29 Dec 2026 and what is left. No real model had been connected when it was checked, so reading a real photo or a real page had never been tried.
 

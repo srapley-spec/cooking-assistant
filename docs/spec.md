@@ -43,7 +43,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 
 ## 4. What it does
 
-### 4.0 The recipe box comes first (D180)
+### 4.0 The recipe box comes first (D200)
 
 Laura, through Sam, 29 Dec 2026: she wants to take a picture of a recipe, or give a link to one, and get a card that looks the same as every other card in the app, file it, and search for it. Sam: this is "her kind of core basic requirement", the rest is his extension of it, and both must work, with hers "really obvious and easy to use". Decided.
 

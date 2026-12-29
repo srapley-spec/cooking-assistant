@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import site from '../../packages/site/site.config.json' with { type: 'json' };
 import { menu, plan, recipes } from '../fixtures/index.ts';
 import { inventHousehold } from './invented-home.ts';
@@ -67,11 +67,14 @@ test('adding a recipe comes straight after the search, before anything about a m
   await page.goto('/');
   const add = page.getByRole('link', { name: 'Add a recipe from a photo or a link' });
   await expect(page.getByRole('region', { name: 'Cooking now' })).toBeVisible();
-  const places = await page
-    .getByRole('main')
-    .locator('input, a')
-    .evaluateAll((found) => found.map((one) => one.textContent || one.getAttribute('type')));
-  expect(places.slice(0, 2)).toEqual(['search', 'Add a recipe from a photo or a link']);
+  const top = async (of: Locator) => (await of.boundingBox())?.y ?? Number.NaN;
+  const [search, adding, cooking] = await Promise.all([
+    top(page.getByLabel('Search recipes')),
+    top(add),
+    top(page.getByRole('region', { name: 'Cooking now' })),
+  ]);
+  expect(adding).toBeGreaterThan(search);
+  expect(adding).toBeLessThan(cooking);
   await add.click();
   await expect(page).toHaveURL('/add/');
 });
