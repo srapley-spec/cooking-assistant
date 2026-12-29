@@ -27,15 +27,15 @@ export const INK = { token: 'ink', theme: 'light' } as const;
 
 /** Apple's canvas. The corners are cut by the system, so the drawing fills the square. */
 export const ICON_SIZE = 1024;
-/** Back to front. All three are together above the pot, clear of it, and its lid is on. */
+/** Back to front: two behind, the small one in front and lower. All are clear of the pot, and its lid is on. */
 const PEOPLE: [Face, Head][] = [
-  ['tousled', { x: 210, y: 336, radius: 146 }],
-  ['wavy', { x: 790, y: 336, radius: 140 }],
-  ['hooded', { x: 512, y: 312, radius: 164 }],
+  ['tousled', { x: 222, y: 306, radius: 165 }],
+  ['wavy', { x: 778, y: 300, radius: 158 }],
+  ['hooded', { x: 506, y: 512, radius: 182 }],
 ];
-const POT = { x: 312, y: 664, width: 400, height: 240 };
-const LID = { overhang: 30, height: 46, gap: 14, knob: 66 };
-const HEART = { x: 512, y: 784, scale: 2.0 };
+const POT = { x: 367, y: 836, width: 290, height: 142 };
+const LID = { overhang: 22, height: 32, gap: 10, knob: 46 };
+const HEART = { x: 512, y: 906, scale: 1.2 };
 const EDGE = { id: 'edge', token: 'ink', width: 9 } as const;
 const HEART_SHAPE = 'M0 34 C-70 -8 -44 -62 0 -30 C44 -62 70 -8 0 34Z';
 /** How bright each of red, green and blue looks (Rec. 709). */
