@@ -1,0 +1,58 @@
+import type { ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
+import { AssistantCard } from '../../components/assistant-card.tsx';
+import { Section, SideBySide } from '../../components/layout.tsx';
+import { LoadedView } from '../../components/loaded-view.tsx';
+import { Page } from '../../components/page.tsx';
+import { ProposalsFrom } from '../../components/proposals-from.tsx';
+import { RecipeDetails } from '../../components/recipe-details.tsx';
+import { Caption, SectionTitle } from '../../components/text.tsx';
+import { WhoCanEatIt } from './who-can-eat-it.tsx';
+
+const NONE_YET = 'What would change is shown here first, before and after.';
+
+function ChangeIt({ page }: { page: ChangePage }) {
+  return (
+    <>
+      <AssistantCard
+        {...page.conversation}
+        title="What would you like to change?"
+        placeholder="For example: use less sugar, or make this gluten-free."
+        has="It already has the recipe. Saved recipes are public, so leave out anything about people."
+      />
+      <Section>
+        <SectionTitle>What would change</SectionTitle>
+        <ProposalsFrom proposals={page.proposals} empty={NONE_YET} together />
+        <Caption>The assistant cannot lower a food-safety temperature.</Caption>
+      </Section>
+    </>
+  );
+}
+
+function OpenToChange({ page, open: { shown, declared } }: { page: ChangePage; open: OpenRecipe }) {
+  if (!shown) return <p>This recipe is not here any more.</p>;
+  return (
+    <SideBySide
+      first={<ChangeIt page={page} />}
+      second={
+        <>
+          <Section>
+            <SectionTitle>The recipe now</SectionTitle>
+            <RecipeDetails recipe={shown} />
+          </Section>
+          <WhoCanEatIt page={page} declared={declared} />
+        </>
+      }
+    />
+  );
+}
+
+/** A saved recipe, changed for good. Nothing is saved until the person has seen it and says so. */
+export function Change({ page }: { page: ChangePage }) {
+  const { recipe } = page;
+  const name = recipe.kind === 'ready' ? recipe.value.shown?.name : undefined;
+  return (
+    <Page title={name ?? 'Change a recipe'} label="Change this recipe" current="recipes" wide>
+      <LoadedView state={recipe}>{(open) => <OpenToChange page={page} open={open} />}</LoadedView>
+    </Page>
+  );
+}

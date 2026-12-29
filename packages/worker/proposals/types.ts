@@ -15,6 +15,8 @@ export interface MealChange extends ValueChange {
 export interface RecipeChange extends ValueChange {
   kind: 'recipe';
   cook?: string | undefined;
+  /** The recipe that was open when it was asked for. The change can be to one of its parts. */
+  askedOf?: string | undefined;
 }
 
 export interface PreferenceChange {

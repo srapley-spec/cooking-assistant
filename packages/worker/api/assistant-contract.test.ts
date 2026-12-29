@@ -44,7 +44,7 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'debrief', 'preference', 'ask-step'])(
+test.each(['adjust', 'change-recipe', 'capture', 'debrief', 'preference', 'ask-step'])(
   'asking the assistant to %s answers as agreed',
   async (job) => {
     if (job === 'capture') {
@@ -87,6 +87,10 @@ test('proposals answer as agreed', async () => {
   await expectKept(await send('proposals-accept', first), 'proposals-accept', 'ok');
   await expectKept(await send('proposals-accept', second), 'proposals-accept', 'conflict');
   await expectKept(await send('proposals-reject', third), 'proposals-reject', 'ok');
+  const { path } = contract('proposals-accept-together').request;
+  const together = async (ids: string[]) => client.ask('POST', path, { ids });
+  await expectKept(await together([await newProposal(30)]), 'proposals-accept-together', 'ok');
+  await expectKept(await together([first]), 'proposals-accept-together', 'conflict');
 });
 
 test('hearts, feedback and notes answer as agreed', async () => {
@@ -120,6 +124,11 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 
+test('filing a recipe answers as agreed', async () => {
+  await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
+  await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
+});
+
 test('saving recipes and menus answers as agreed', async () => {
   for (const what of ['recipes', 'menus']) {
     await expectKept(await send(`${what}-add`), `${what}-add`, 'ok');
@@ -147,3 +156,8 @@ test.each(['recipes-change', 'menus-change'])(
     await expectKept(response, name, 'not-found');
   },
 );
+
+test('what a recipe contains and suits is changed as agreed', async () => {
+  await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
+  await expectKept(await send('recipes-declare', 'gone'), 'recipes-declare', 'not-found');
+});

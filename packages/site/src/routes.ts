@@ -7,6 +7,7 @@ export const ROUTES = {
   signIn: '/sign-in/',
   menu: '/menu/',
   adjust: '/adjust/',
+  change: '/change/',
   plan: '/plan/',
   shop: '/shop/',
   people: '/people/',

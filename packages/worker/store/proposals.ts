@@ -29,6 +29,10 @@ const COLUMNS = 'id, created_at AS createdAt, status, origin, example, content';
 const planOf = (change: Change) => (change.kind === 'meal' ? change.plan : null);
 const cookOf = (change: Change) => ('cook' in change ? (change.cook ?? null) : null);
 
+/** The recipe a change to a recipe was asked for on, or the one it changes if nobody said. */
+const recipeOf = (change: Change) =>
+  change.kind === 'recipe' ? (change.askedOf ?? change.recipe) : undefined;
+
 function fromRow({ id, createdAt, status, origin, example, content }: Row): StoredProposal {
   const kept = JSON.parse(content) as Pick<NewProposal, 'change' | 'shown' | 'was' | 'reason'>;
   const at = new Date(createdAt).toISOString();
@@ -90,16 +94,20 @@ export async function listProposals(
   return results.map(fromRow);
 }
 
-/** Answers whether it was still waiting. */
-export async function settleProposal(
+/** Every change to a recipe that is still waiting: asked for on it, or suggested for it elsewhere. */
+export const waitingFor = async (env: Env, recipe: string): Promise<StoredProposal[]> =>
+  (await listProposals(env, {})).filter(({ change }) => recipeOf(change) === recipe);
+
+/** Answers how many were still waiting. */
+export async function settleProposals(
   env: Env,
-  id: string,
+  ids: string[],
   status: 'accepted' | 'rejected',
-): Promise<boolean> {
-  const { meta } = await env.DB.prepare(
+): Promise<number> {
+  if (ids.length === 0) return 0;
+  const update = env.DB.prepare(
     "UPDATE proposals SET status = ? WHERE id = ? AND status = 'waiting'",
-  )
-    .bind(status, id)
-    .run();
-  return meta.changes > 0;
+  );
+  const results = await env.DB.batch(ids.map((id) => update.bind(status, id)));
+  return results.reduce((settled, { meta }) => settled + meta.changes, 0);
 }

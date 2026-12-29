@@ -1,5 +1,9 @@
 /** Reads a recipe from a page, a photo or a description into a draft for a person to check. */
 import {
+  filedAs,
+  filingNames,
+  filingOf,
+  onTheLists,
   type DraftContent,
   type DraftFlag,
   type FoodSafety,
@@ -74,6 +78,10 @@ export const inDraft = ({
   ...parts.map((part, index) => ({ at: `parts/${index}`, recipe: part })),
 ];
 
+/** A suggestion for the person to change. Only a person can add a name to the lists. */
+const suggested = (recipe: Recipe, { categories }: Library): Recipe =>
+  filedAs(recipe, onTheLists(categories, filingOf(recipe)));
+
 type Read = DraftContent & { flags: DraftFlag[] };
 
 export const capture: Job<{ link?: string | undefined }> = async (input) => {
@@ -94,6 +102,7 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
       recipeFormat: RECIPE_FORMAT,
       existingRecipes: Object.values(books.recipes).map(({ id, name }) => ({ id, name })),
       foods: Object.keys(foods),
+      filing: filingNames(books.categories),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
     shape: answerShape,
@@ -105,7 +114,11 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
       const sent = inDraft(sourced);
       const errors = [...namesTaken(sent, books), ...recipeProblems(sent, books)];
       if (errors.length > 0) return { ok: false, errors };
-      const read = sourced as DraftContent;
+      const written = sourced as DraftContent;
+      const read = {
+        recipe: suggested(written.recipe, books),
+        parts: written.parts.map((part) => suggested(part, books)),
+      };
       const temperatures = [
         ...temperatureFlags(read.recipe, '', books.foodSafety),
         ...read.parts.flatMap((part, index) =>
