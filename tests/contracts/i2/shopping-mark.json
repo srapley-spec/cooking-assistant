@@ -19,7 +19,7 @@
         "v": 1,
         "error": {
           "code": "invalid",
-          "message": "mark: Invalid option: expected one of \"have\"|\"undo-have\"|\"undo-sent\"|\"use-spare\""
+          "message": "mark: Invalid option: expected one of \"have\"|\"undo-have\"|\"undo-sent\""
         }
       }
     },
@@ -30,16 +30,6 @@
         "error": {
           "code": "unauthorised",
           "message": "Sign in on this device first."
-        }
-      }
-    },
-    "conflict": {
-      "status": 409,
-      "body": {
-        "v": 1,
-        "error": {
-          "code": "conflict",
-          "message": "That is not spare any more. Load the list again."
         }
       }
     }

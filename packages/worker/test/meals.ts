@@ -6,13 +6,12 @@ import { newPlan, privateClient, type PrivateClient } from './private.ts';
 export const FIRST_DAY = '2031-01-05';
 export const NEXT_DAY = '2031-01-06';
 
-/** One dish of the invented menu, on its own. */
+/** The first course of the invented menu on its own: one dish. */
 export function soupAlone(date = NEXT_DAY) {
   const { v, kitchen, headCount, courses } = newPlan;
   const alone = courses.slice(0, 1).map((course) => ({
     ...course,
     serveAt: course.serveAt.replace(newPlan.date, date),
-    dishes: ['example-soup'],
   }));
   return { v, date, kitchen, headCount, courses: alone };
 }

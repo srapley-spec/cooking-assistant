@@ -1,0 +1,142 @@
+{
+  "name": "shopping-list-with-spare",
+  "request": {
+    "method": "GET",
+    "path": "/shopping",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "meals": [
+          {
+            "plan": "example-lunch-plan",
+            "problems": [],
+            "total": 3,
+            "sent": 1,
+            "have": 1
+          },
+          {
+            "plan": "example-supper-plan",
+            "problems": [],
+            "total": 2,
+            "sent": 0,
+            "have": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "leeks-count",
+            "text": "9 leeks",
+            "item": "leeks",
+            "quantity": 9,
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "onList": "4.5 leeks",
+            "toSend": "4.5 leeks",
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "state": "sent",
+                "grownFrom": null,
+                "dishIds": ["example-soup"],
+                "needed": 4.5,
+                "fromSpare": null
+              },
+              {
+                "plan": "example-supper-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"],
+                "needed": 4.5,
+                "fromSpare": null
+              }
+            ],
+            "spare": "2 leeks"
+          },
+          {
+            "id": "stock-ml",
+            "text": "1700 ml stock",
+            "item": "stock",
+            "quantity": 1700,
+            "unit": "ml",
+            "amounts": [],
+            "pack": "500ml carton",
+            "optional": false,
+            "state": "to-buy",
+            "onList": "1200 ml stock",
+            "toSend": "500 ml stock",
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "1700 ml stock",
+                "quantity": 1700,
+                "state": "to-buy",
+                "grownFrom": "1200 ml stock",
+                "dishIds": ["example-soup"],
+                "needed": 1700,
+                "fromSpare": null
+              },
+              {
+                "plan": "example-supper-plan",
+                "text": "1200 ml stock",
+                "quantity": 1200,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-soup"],
+                "needed": 1200,
+                "fromSpare": null
+              }
+            ],
+            "spare": null
+          },
+          {
+            "id": "salt-some",
+            "text": "salt, to taste",
+            "item": "salt",
+            "amounts": ["to taste"],
+            "optional": false,
+            "state": "have",
+            "onList": null,
+            "toSend": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "salt, to taste",
+                "quantity": null,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-roast"],
+                "needed": null,
+                "fromSpare": null
+              }
+            ],
+            "spare": null
+          }
+        ],
+        "spare": [
+          {
+            "id": "leeks-count",
+            "text": "2 leeks",
+            "item": "leeks",
+            "quantity": 2
+          },
+          {
+            "id": "rice-g",
+            "text": "300 g rice",
+            "item": "rice",
+            "unit": "g",
+            "quantity": 300
+          }
+        ]
+      }
+    }
+  }
+}
