@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { configuredModel, type ModelRequest } from '../assistant/model.ts';
 import config from '../config/assistant.json';
 import { fakeOutside } from '../test/app.ts';
+import { NotStarted } from '../assistant/not-started.ts';
 import { claudeModel } from './claude.ts';
 
 const KEY = 'invented-model-key-for-tests';
@@ -87,12 +88,39 @@ test.each([
   });
 });
 
-test('a failed request is not tried again, because the cap has not counted a second', async () => {
-  let asked = 0;
-  fakeOutside(() => {
-    asked += 1;
-    return new Response('{}', { status: 529 });
-  });
-  await expect(claudeModel.ask(withKey, request)).rejects.toThrow();
-  expect(asked).toBe(1);
+test.each([401, 429, 529])(
+  'a request refused with %i is not tried again, and cost nothing',
+  async (status) => {
+    let asked = 0;
+    fakeOutside(() => {
+      asked += 1;
+      return new Response('{}', { status });
+    });
+    await expect(claudeModel.ask(withKey, request)).rejects.toThrow(NotStarted);
+    expect(asked).toBe(1);
+  },
+);
+
+/** Sends the first part of an answer, and then nothing more. */
+const stalled = (part: string) =>
+  new Response(
+    new ReadableStream({ start: (stream) => stream.enqueue(new TextEncoder().encode(part)) }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+
+test('an answer that opens and then stalls is stopped, and may have cost something', async () => {
+  const wait = AbortSignal.timeout.bind(AbortSignal);
+  const limit = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => wait(50));
+  fakeOutside(() => stalled('event: ping\ndata: {"type":"ping"}\n\n'));
+  const thrown: unknown = await claudeModel.ask(withKey, request).catch((error: unknown) => error);
+  expect(thrown).toBeInstanceOf(Error);
+  expect(thrown).not.toBeInstanceOf(NotStarted);
+  expect(limit).toHaveBeenCalledWith(config.timeoutSeconds * 1000);
+});
+
+test('an answer that breaks off may have cost something', async () => {
+  const error = { type: 'error', error: { type: 'overloaded_error', message: 'Busy' } };
+  const body = `event: error\ndata: ${JSON.stringify(error)}\n\n`;
+  fakeOutside(() => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }));
+  await expect(claudeModel.ask(withKey, request)).rejects.not.toBeInstanceOf(NotStarted);
 });

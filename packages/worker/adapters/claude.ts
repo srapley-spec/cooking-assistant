@@ -1,6 +1,7 @@
 /** Asks Claude, through Anthropic's API (docs/interfaces.md section 6). */
 import Anthropic from '@anthropic-ai/sdk';
 import type { Model, ModelRequest } from '../assistant/model.ts';
+import { NotStarted } from '../assistant/not-started.ts';
 import config from '../config/assistant.json';
 
 /**
@@ -28,24 +29,34 @@ function answerIn({ stop_reason, content }: Anthropic.Message): unknown {
   }
 }
 
+/** An HTTP status in place of a stream, such as for a wrong key or a busy spell, is never charged. */
+const asRefusal = (thrown: unknown): unknown =>
+  thrown instanceof Anthropic.APIError && typeof thrown.status === 'number'
+    ? new NotStarted(`Status ${thrown.status}`)
+    : thrown;
+
 export const claudeModel: Model = {
   isExample: false,
   async ask(env, request) {
     // Trying again here would spend money that the monthly cap has not counted.
-    const client = new Anthropic({
-      apiKey: env.MODEL_API_KEY ?? null,
-      maxRetries: 0,
-      timeout: config.timeoutSeconds * 1000,
-    });
+    const client = new Anthropic({ apiKey: env.MODEL_API_KEY ?? null, maxRetries: 0 });
+    // The library's own time limit stops counting once a stream opens. This one does not.
+    const signal = AbortSignal.timeout(config.timeoutSeconds * 1000);
     const reply = await client.messages
-      .stream({
-        model: config.model,
-        max_tokens: request.maxOutputTokens,
-        output_config: { effort: config.effort as 'medium' },
-        system: systemFor(request),
-        messages: [{ role: 'user', content: contentFor(request) }],
-      })
-      .finalMessage();
+      .stream(
+        {
+          model: config.model,
+          max_tokens: request.maxOutputTokens,
+          output_config: { effort: config.effort as 'medium' },
+          system: systemFor(request),
+          messages: [{ role: 'user', content: contentFor(request) }],
+        },
+        { signal },
+      )
+      .finalMessage()
+      .catch((thrown: unknown) => {
+        throw asRefusal(thrown);
+      });
     const { input_tokens: inputTokens, output_tokens: outputTokens } = reply.usage;
     return { answer: answerIn(reply), usage: { inputTokens, outputTokens } };
   },

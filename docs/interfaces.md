@@ -294,7 +294,8 @@ The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (
 
 - The schema is given to the model in words and every answer is checked here. The API cannot enforce it, because a change may set a field of any type.
 - A failed request is not tried again by itself, because the cap has not counted a second one. An answer that was cut short or refused counts what it cost, and is asked for once more like any other wrong answer.
-- Each attempt may take `timeoutSeconds`. The screens wait long enough for two.
+- A request turned away with an HTTP status, such as for a wrong key or a busy spell, never started, so it counts nothing. One that stalls or breaks off keeps counting at its most.
+- Each attempt is stopped after `timeoutSeconds`, even in the middle of an answer. The screens wait long enough for two.
 
 ## 7. I7: GitHub
 

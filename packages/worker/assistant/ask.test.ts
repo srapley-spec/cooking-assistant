@@ -7,6 +7,7 @@ import { TEST_BINDINGS } from '../test/bindings.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
 import { monthSoFar, reserve, settle } from '../store/model-usage.ts';
 import { askModel } from './ask.ts';
+import { NotStarted } from './not-started.ts';
 
 let logged: unknown[][];
 beforeEach(async () => {
@@ -110,4 +111,17 @@ test('a settled request counts at its real cost, and a new month starts from not
   await reserve(env, 'adjust', most, { ...limits, now: Date.parse('2027-02-01T12:00:00Z') });
   await settle(env, entry, { inputTokens: 1, outputTokens: 1 });
   await expect(reserve(env, 'adjust', most, limits)).resolves.toBeTypeOf('string');
+});
+
+const spentAfter = async (thrown: Error): Promise<number> => {
+  await expect(ask(scriptedModel(thrown))).rejects.toMatchObject({ code: 'unavailable' });
+  return (await monthSoFar(env)).spent;
+};
+
+test('a request turned away before it started costs nothing', async () => {
+  expect(await spentAfter(new NotStarted('Status 401'))).toBe(0);
+});
+
+test('an answer that broke off keeps counting at its most', async () => {
+  expect(await spentAfter(new Error('gone'))).toBeGreaterThan(0);
 });
