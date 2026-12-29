@@ -15,7 +15,7 @@ Status: built. Tested with invented recipes only, not on a real phone.
 7. A recipe Claude made up says so before and after it is cooked.
 8. On a phone the list starts within the first screen.
 9. Somebody not signed in is not told which are cooked, on any screen or page.
-10. No public save says which recipes have been cooked, or who made it. A recipe saved before this has been cooked if a cook record has it.
+10. No public save says which recipes have been cooked, or who made it. A recipe saved before this has been cooked if the record of a meal written up afterwards has it.
 
 ## Known limits
 

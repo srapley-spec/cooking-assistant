@@ -16,7 +16,7 @@ import { ApiError } from '../api/api-error.ts';
 import { recipesTo } from '../cooks/step-path.ts';
 import type { Env } from '../env.ts';
 import { cookedMarks, markAll } from '../store/cooked.ts';
-import { recordedSteps } from './copy.ts';
+import { stepsWrittenUp } from './copy.ts';
 import { copiedLibrary, library } from './library.ts';
 
 /** Every new recipe starts like this, whatever a screen or an assistant sends. */
@@ -44,10 +44,10 @@ export function asSaved<T extends object>(draft: DraftContent, { recipe, parts, 
 /**
  * Whether each has been cooked. One never marked here was saved before the marks were private. It
  * may still say in its public file that nobody has cooked it. If it says nothing, it has been cooked
- * if a cook record has it, and otherwise nobody has said so.
+ * if a meal written up afterwards has it, and otherwise nobody has said so.
  */
 async function whetherCooked(env: Env): Promise<(recipe: Recipe) => boolean> {
-  const [marks, steps] = await Promise.all([cookedMarks(env), recordedSteps(env)]);
+  const [marks, steps] = await Promise.all([cookedMarks(env), stepsWrittenUp(env)]);
   const recorded = new Set(
     steps.filter(({ status }) => status !== 'skipped').flatMap(({ id }) => recipesTo(id)),
   );

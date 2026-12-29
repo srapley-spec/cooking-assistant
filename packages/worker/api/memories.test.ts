@@ -9,6 +9,7 @@ import type {
 } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import privacyRules from '../../../tools/config/privacy.json';
+import { recipes } from '../../../tests/fixtures/index.ts';
 import { startCook } from '../test/app.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
@@ -168,8 +169,9 @@ test('a made-up recipe somebody cooked is no longer untested once the cook is pu
     mark: 'done',
   });
   await client.ask('POST', `${at}/finish`, { publish: await agreed() });
-  // Nobody did a step of the other, so nobody can say it was cooked.
-  expect(await notCooked(client)).toEqual(['example-steamed-veg']);
+  // Nobody did a step of the others, and the record that is public now does not say they were cooked.
+  const others = Object.keys(recipes).filter((id) => id !== 'example-soup');
+  expect((await notCooked(client)).toSorted()).toEqual(others.toSorted());
 });
 
 test('what was done the day before is in the record, and can be talked about', async () => {

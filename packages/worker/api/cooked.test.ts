@@ -90,11 +90,30 @@ test('one marked in public before can be marked as cooked', async () => {
   expect(await notCooked(client)).not.toContain(SOUP);
 });
 
-test('one saved before the marks has been cooked only if a cook record has it', async () => {
-  await before({ ...record, 'cooks/broken.json': {} });
+test('one saved before the marks has been cooked only if a meal written up has it', async () => {
+  const broken = { steps: [{ text: 'No id.' }, { id: 7 }, 'words', null] };
+  await before({ ...record, 'cooks/broken.json': broken, 'cooks/empty.json': {} });
   const others = Object.keys(recipes).filter((id) => id !== SOUP);
   expect((await notCooked(client)).toSorted()).toEqual(others.toSorted());
-  // Saving it keeps what the record says of it.
+  // Saving either keeps what was known of it.
+  const filing = { typeOfMeal: ['Lunch'], timeOfYear: [] };
+  await client.ask('PUT', `/recipes/${SOUP}/filing`, filing);
+  await client.ask('PUT', `/recipes/${ROAST}/filing`, filing);
+  expect((await notCooked(client)).toSorted()).toEqual(others.toSorted());
+});
+
+test('a step that was skipped does not say its recipe was cooked', async () => {
+  const steps = lunch.steps.map((step) => ({ ...step, status: 'skipped' }));
+  await before({ [`cooks/${lunch.id}.json`]: { ...lunch, steps } });
+  expect(await notCooked(client)).toContain(SOUP);
+});
+
+test('one marked while it is being saved keeps that mark', async () => {
+  await before({});
+  client.github.beforeMove = async () => {
+    await ask(`${SOUP}/cooked`);
+  };
   await client.ask('PUT', `/recipes/${SOUP}/filing`, { typeOfMeal: ['Lunch'], timeOfYear: [] });
+  expect(stored(SOUP).typeOfMeal).toEqual(['Lunch']);
   expect(await notCooked(client)).not.toContain(SOUP);
 });

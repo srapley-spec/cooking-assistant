@@ -38,15 +38,21 @@ export async function copiedFile(env: Env, path: string): Promise<CopiedFile | n
     .first<CopiedFile>();
 }
 
-/** The steps in the cook records, picked out by the database because the records are long. */
-export async function recordedSteps(env: Env): Promise<RecordedStep[]> {
+/**
+ * The steps in the records of meals the app did not run, picked out by the database because records
+ * are long. The app marks what was cooked in its own cooks as each one ends. A record can be written
+ * by hand, so whatever in it is not a step is left out.
+ */
+export async function stepsWrittenUp(env: Env): Promise<RecordedStep[]> {
   const { results } = await env.DB.prepare(
-    `SELECT DISTINCT json_extract(step.value, '$.id') AS id, json_extract(step.value, '$.status') AS status
+    `SELECT DISTINCT json_extract(file.content, step.fullkey || '.id') AS id,
+       json_extract(file.content, step.fullkey || '.status') AS status
      FROM data_files AS file,
        json_each(CASE WHEN json_valid(file.content) THEN file.content ELSE '{}' END, '$.steps') AS step
-     WHERE file.path LIKE 'cooks/%'`,
-  ).all<RecordedStep>();
-  return results;
+     WHERE file.path LIKE 'cooks/%'
+       AND file.path NOT IN (SELECT 'cooks/' || id || '.json' FROM cooks)`,
+  ).all<{ id: unknown; status: unknown }>();
+  return results.filter((step): step is RecordedStep => typeof step.id === 'string');
 }
 
 async function copiedNames(env: Env): Promise<StoredFile[]> {
