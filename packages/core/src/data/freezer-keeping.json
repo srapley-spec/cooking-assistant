@@ -23,6 +23,7 @@
     },
     "cooked-meal": {
       "label": "Cooked meal",
+      "isMeal": true,
       "months": 4,
       "source": "safefood, Storing food in the freezer (frozen dinners, 3 to 4 months)"
     },

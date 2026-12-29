@@ -1,5 +1,6 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
 import type { Heart } from '../library/up-next.ts';
+import type { ReadFrozenThing } from '../freezer/types.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { MealIdea, Said } from './conversation.ts';
 import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
@@ -27,6 +28,8 @@ export interface AssistantJobs {
   /** `said` is the conversation before this message, oldest first. */
   ideas: { coming?: Coming; said?: Said[] };
   'ask-step': { step: string } & ({ plan: string } | { cook: string });
+  /** Needs nothing: the person has already said which drawer. */
+  'list-freezer': Record<string, never>;
   preference: Record<string, never>;
 }
 
@@ -38,7 +41,7 @@ export interface AssistantRequest<J extends AssistantJob = AssistantJob> {
   context?: AssistantJobs[J];
   /** One photo. Send this or `images`, never both. */
   image?: JpegImage;
-  /** Several photos of one recipe, in reading order: at most `MAX_RECIPE_PHOTOS`. */
+  /** Several photos of one recipe, in reading order, or of one drawer. */
   images?: JpegImage[];
 }
 
@@ -70,12 +73,14 @@ export interface Proposal {
   example?: boolean;
 }
 
-/** Exactly one of `proposals`, `draft` and `answer` is present, by job. `ideas` come with an `answer`. */
+/** Exactly one of `proposals`, `draft`, `answer` and `frozen` is present, by job. `ideas` come with an `answer`. */
 export interface AssistantReply extends Versioned {
   proposals?: Proposal[];
   draft?: { id: string };
   answer?: string;
   ideas?: MealIdea[];
+  /** What was read at the freezer, to be checked. Nothing of it is stored. */
+  frozen?: ReadFrozenThing[];
   usage: { spent: number; cap: number; currency: string };
   example?: boolean;
 }
