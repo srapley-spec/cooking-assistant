@@ -1,0 +1,89 @@
+{
+  "name": "freezer-change",
+  "request": {
+    "method": "PUT",
+    "path": "/private/freezer/:id",
+    "access": "device",
+    "body": {
+      "revision": 1,
+      "thing": {
+        "name": "Example mince",
+        "amount": {
+          "quantity": 250,
+          "unit": "g"
+        },
+        "place": "Top drawer",
+        "kind": "meat",
+        "frozen": {
+          "from": "2030-10-01",
+          "to": "2030-10-31"
+        },
+        "bestBefore": null,
+        "unsure": false
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "name": "Example mince",
+        "amount": {
+          "quantity": 250,
+          "unit": "g"
+        },
+        "place": "Top drawer",
+        "kind": "meat",
+        "frozen": {
+          "from": "2030-10-01",
+          "to": "2030-10-31"
+        },
+        "bestBefore": null,
+        "unsure": false,
+        "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01",
+        "revision": 2
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "thing.name: Too small: expected string to have >=1 characters"
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "That is not in the freezer list."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Someone else changed this first. Load it again."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

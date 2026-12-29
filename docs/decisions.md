@@ -173,3 +173,15 @@ Sam asked for both on 29 Dec 2026. How each is met below is Claude's proposal, d
 | D212 | A shared device cannot add a passkey, but anybody can sign in on one with theirs. | A passkey is one person's, and the kitchen iPad is nobody's. | Proposed by Claude |
 | D213 | Passkeys are checked with the SimpleWebAuthn library. | Checking them by hand is easy to get subtly wrong. The cost is 24 more packages in the Worker, mostly for checks this app does not ask for. | Proposed by Claude |
 | D214 | A stranger can use up the open passkey questions and so stop passkey sign-in for a few minutes at a time. The code and signed-in devices are not affected. | Asking has to be open to anyone, and without a limit the store could be filled. Same trade as D83. | Proposed by Claude |
+
+## Added 29 Dec 2026: the freezer
+
+Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposal.
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D400 | Each thing in the freezer is a row of its own in the private store, not part of one saved list. | Two people can empty two drawers at once without overwriting each other. | Proposed by Claude |
+| D401 | When something was frozen is kept as the first and last day it can have been. A guess such as "a few months ago" is turned into days when it is given. | A first inventory is mostly guesses. Kept as days, a guess goes on ageing, and the app says "past its best" only when that is certain. | Proposed by Claude |
+| D402 | Food is at its best for 3 months (meat; soups, stews and stock) or 4 (bread and baking, fruit and vegetables, fish, cooked meals). The longer end of each published range is used. | The [Food Standards Agency](https://www.gov.uk/government/publications/how-to-chill-freeze-and-defrost-food-safely/how-to-chill-freeze-and-defrost-food-safely) gives 2 to 3 months for meat, and 3 to 4 for baked goods, fruit and vegetables. [safefood](https://safefood.net/food-storage/freezing) gives 2 to 4 for fish, 3 to 4 for frozen dinners and 2 to 3 for soups and stews. Counting stock with soups is Claude's inference. | Proposed by Claude, waiting for Sam |
+| D403 | The app speaks of age in the freezer as quality, never safety, and never says to throw something away for its age. | Both sources say food kept frozen stays safe. Calling it unsafe would cause the waste this is meant to stop. | Proposed by Claude |
+| D404 | What leaves the freezer is kept with why: used, thrown away, or listed by mistake. | Saying so can be taken back, and what gets thrown away can be counted later. | Proposed by Claude |

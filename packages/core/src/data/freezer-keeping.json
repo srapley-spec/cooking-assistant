@@ -1,0 +1,35 @@
+{
+  "soonWithinDays": 31,
+  "kinds": {
+    "meat": {
+      "label": "Meat",
+      "months": 3,
+      "source": "Food Standards Agency, How to chill, freeze and defrost food safely (best within 2 to 3 months)"
+    },
+    "bread-and-baking": {
+      "label": "Bread and baking",
+      "months": 4,
+      "source": "Food Standards Agency, How to chill, freeze and defrost food safely (best within 3 to 4 months)"
+    },
+    "fruit-and-vegetables": {
+      "label": "Fruit and vegetables",
+      "months": 4,
+      "source": "Food Standards Agency, How to chill, freeze and defrost food safely (best within 3 to 4 months)"
+    },
+    "fish": {
+      "label": "Fish",
+      "months": 4,
+      "source": "safefood, Storing food in the freezer (raw and cooked fish, 2 to 4 months)"
+    },
+    "cooked-meal": {
+      "label": "Cooked meal",
+      "months": 4,
+      "source": "safefood, Storing food in the freezer (frozen dinners, 3 to 4 months)"
+    },
+    "soup-or-stew": {
+      "label": "Soup, stew or stock",
+      "months": 3,
+      "source": "safefood, Storing food in the freezer (soups, stews and casseroles, 2 to 3 months; stock counted with them)"
+    }
+  }
+}
