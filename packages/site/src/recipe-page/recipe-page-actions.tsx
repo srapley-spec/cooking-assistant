@@ -3,7 +3,7 @@ import { Notice } from '../components/notice.tsx';
 import { useFiling } from '../library/use-filing.ts';
 import { useLoaded } from '../loading/use-loaded.ts';
 import type { NamedRecipe } from './actions-place.ts';
-import { ServicesContext, useServices, type Services } from '../services.ts';
+import { ServicesContext, useServices, useStore, type Services } from '../services.ts';
 
 function Actions({ recipe }: { recipe: NamedRecipe }) {
   const catalogue = useLoaded(useServices().loadCatalogue);
@@ -13,6 +13,12 @@ function Actions({ recipe }: { recipe: NamedRecipe }) {
       {catalogue.state.kind === 'failed' && <Notice>{catalogue.state.text}</Notice>}
     </>
   );
+}
+
+/** Anyone else has no use for the catalogue, so it is not fetched. */
+function ForSignedIn({ recipe }: { recipe: NamedRecipe }) {
+  const token = useStore(useServices().session.token);
+  return token === null ? null : <Actions recipe={recipe} />;
 }
 
 /** The part of a recipe's own page that needs a script, and somebody signed in. */
@@ -25,7 +31,7 @@ export function RecipePageActions({
 }) {
   return (
     <ServicesContext.Provider value={services}>
-      <Actions recipe={recipe} />
+      <ForSignedIn recipe={recipe} />
     </ServicesContext.Provider>
   );
 }
