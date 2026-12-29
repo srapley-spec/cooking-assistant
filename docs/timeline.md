@@ -106,10 +106,11 @@ These fill gaps found when the method was coded.
 | `probe-shared` | clash | One probe is needed in two places at once. Only after a shift |
 | `too-many-hands` | warning | More actions at once than people cooking |
 | `already-passed` | clash | Given the time now, a step should already have started |
+| `not-seared` | clash | Only in a running cook: the step that sears a food was skipped, and a later step relies on it. Known gap: searing done in a prep cook of its own is not in the main cook, so skipping it gives no warning |
 
 ## The worked example
 
-`tests/fixtures/plans/example-lunch-plan.json`: soup at 12:30, then a roast, steamed vegetables and batch puddings at 13:30, for 6. Each time was worked by hand from the method above, with its reason, in `tests/contracts/core/example-lunch-timeline.json`, and the code must reproduce it. In short:
+`tests/fixtures/plans/example-lunch-plan.json`: soup at 12:30, then a roast, steamed vegetables and batch puddings at 13:30, for 6. Each time was worked by hand from the method above, with its reason, in `tests/fixtures/core/example-lunch-timeline.json`, and the code must reproduce it. In short:
 
 | Step | Start | End | Why |
 |---|---|---|---|

@@ -18,7 +18,9 @@ export type ClashKind =
   | 'too-many-hands'
   | 'no-probe-free'
   | 'probe-shared'
-  | 'already-passed';
+  | 'already-passed'
+  /** Found only in a running cook. */
+  | 'not-seared';
 
 export interface Clash {
   kind: ClashKind;

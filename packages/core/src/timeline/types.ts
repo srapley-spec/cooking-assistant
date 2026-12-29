@@ -2,11 +2,14 @@ import type { ChosenOption } from '../meal/choose.ts';
 import type { Notice } from '../meal/notices.ts';
 import type { Duration } from '../minutes.ts';
 import type { Failed } from '../problem.ts';
+import type { ProbeHold } from '../probes/arrival.ts';
 import type { Probe, Setting, Step, StepKind } from '../types.ts';
 
 export type PrepTime = 'day-before' | 'morning';
 
 export interface AssignedProbe extends Probe {
+  /** Set when its food is only safe after staying hot for a while. */
+  hold?: ProbeHold;
   /** Which physical probe. `null` when every probe is already in use. */
   number: number | null;
 }
@@ -35,6 +38,8 @@ export interface PlannedStep {
   options: ChosenOption[];
   probes: AssignedProbe[];
   allProbes: boolean;
+  /** The foods it sears all over, as keys of the food-safety table. */
+  sears?: string[];
   batch?: { number: number; of: number; label: string };
   /** The ids of the steps that must finish first. Some may be on the prep list. */
   after: string[];
