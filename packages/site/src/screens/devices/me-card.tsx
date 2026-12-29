@@ -33,6 +33,7 @@ export function MeCard({ view, page }: { view: DevicesView; page: DevicesPage })
           options={PICTURES}
           selected={me.face}
           onSelect={page.chooseFace}
+          disabled={page.busy}
         />
       )}
       {here && (

@@ -104,6 +104,25 @@ test('a person’s page has their picture, their options and signing out', async
   await expectSoundScreen(page);
 });
 
+test('while a picture is being saved no other can be tapped and lost', async ({ page }) => {
+  const worker = await ownDevice(page);
+  let save = (): void => undefined;
+  const held = new Promise<void>((resolve) => (save = resolve));
+  await page.route('**/devices/me/face', async (route) => {
+    await held;
+    await worker.handle(route);
+  });
+  await page.goto('/devices/');
+  const picture = (name: string) => page.getByRole('button', { name, exact: true });
+  await picture('Hood').click();
+  await expect(picture('Glasses')).toBeDisabled();
+  save();
+  await picture('Glasses').click();
+  await expect
+    .poll(() => worker.sentTo('PUT', '/devices/me/face'))
+    .toEqual([{ face: 'hooded' }, { face: 'tousled' }]);
+});
+
 test('a shared device has no picture to choose, and can sign out', async ({ page }) => {
   await signedInWith(page);
   await page.goto('/devices/');

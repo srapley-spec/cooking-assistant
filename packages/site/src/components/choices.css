@@ -40,3 +40,7 @@
   background: var(--color-ink);
   color: var(--color-paper);
 }
+
+.chip:disabled {
+  cursor: default;
+}
