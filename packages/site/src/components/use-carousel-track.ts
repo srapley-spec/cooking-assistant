@@ -26,14 +26,14 @@ function show(track: HTMLElement, at: number, behavior: ScrollBehavior): void {
 
 /**
  * The track hides what is taller than it, but a browser can still scroll it down to bring a field
- * into view, which cuts off the top of the slide for good. It is put back, and the field is
- * brought into view by scrolling the page instead.
+ * into view, which cuts off the top of the slide for good. It is put back, and the page is moved
+ * by as much instead, so that whatever was being brought into view still is, whoever asked.
  */
 function keepLevel(track: HTMLElement | null): void {
-  if (!track || track.scrollTop === 0) return;
+  const down = track?.scrollTop ?? 0;
+  if (!track || down === 0) return;
   track.scrollTop = 0;
-  const { activeElement } = document;
-  if (track.contains(activeElement)) activeElement?.scrollIntoView({ block: 'nearest' });
+  scrollBy({ top: down, behavior: 'instant' });
 }
 
 interface Following {
