@@ -8,7 +8,7 @@ afterEach(() => vi.useRealTimers());
 test('a planned meal is the same place whether asked for by its plan or by its cook', async () => {
   const { get, plan, cook } = await cooking();
   const place = {
-    ...{ plan, menu: 'example-lunch', name: 'Example lunch' },
+    ...{ plan, menu: 'example-lunch', name: 'Example lunch', date: '2031-01-05' },
     cook: { id: cook, state: 'cooking' },
   };
   expect(await get<MealPlace>('GET', `/plans/${plan}/meal`)).toMatchObject(place);
@@ -40,7 +40,7 @@ test('a cook with no plan, or whose plan is gone, still says what it is', async 
   const { get, ask, plan, cook } = await cooking();
   await ask('DELETE', `/plans/${plan}`);
   expect(await get<MealPlace>('GET', `/cooks/${cook}/meal`)).toMatchObject({
-    ...{ plan: null, menu: null, name: '' },
+    ...{ plan: null, menu: null, name: '', date: null },
     cook: { id: cook, state: 'cooking' },
   });
 });

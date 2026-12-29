@@ -39,6 +39,27 @@ test('choices made over an older save are not put over a newer one', async ({ pa
   await expect(page.getByText('4 of 4 dishes chosen')).toBeVisible();
 });
 
+test('each screen of a meal says which meal it is, which stage, and how far it has got', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  await page.goto(`/shop/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByText('Sun 5 Jan · Example lunch')).toBeVisible();
+  await expect(
+    page.getByText('You are looking at Shop. This meal has got as far as Plan.'),
+  ).toBeVisible();
+  await expectSoundScreen(page);
+
+  home.cook = { id: 'example-cook', state: 'finished' };
+  await page.reload();
+  await expect(page.getByText('You are looking at Shop. This meal has been cooked.')).toBeVisible();
+
+  const wayOut = page.getByRole('main').getByRole('link', { name: 'Home' });
+  await wayOut.click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('To buy');
+});
+
 test('when who is coming is not saved, the choices stay with the meal that was', async ({
   page,
 }) => {

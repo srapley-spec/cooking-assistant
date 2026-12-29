@@ -12,7 +12,7 @@ export interface MealSoFar {
   cook: MealCook | null;
 }
 
-const STAGES: { stage: MealStage; name: string }[] = [
+export const STAGES: { stage: MealStage; name: string }[] = [
   { stage: 'choose', name: 'Choose' },
   { stage: 'adjust', name: 'Adjust' },
   { stage: 'plan', name: 'Plan' },
