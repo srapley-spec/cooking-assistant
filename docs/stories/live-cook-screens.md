@@ -1,6 +1,6 @@
 # Story: the live cook, on the screens
 
-Item 13 of [the build](slice-1.md) and the screen side of item 16. The server side is in [live-cook-server.md](live-cook-server.md). Status: built, not reviewed, not deployed.
+Item 13 of [the build](slice-1.md) and the screen side of item 16. The server side is in [live-cook-server.md](live-cook-server.md). Status: built, reviewed and merged. Not deployed, and not tried on a real device.
 
 ## Done when
 
@@ -19,7 +19,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 ## Not in this story
 
 - **Last time's curve** behind this one. The plot can draw it, but nothing supplies it yet.
-- The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it, but only on a page that was open when the cook ended.
+- The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it on a page that was open when the cook ended, and Home offers it afterwards.
 
 ## Limits
 

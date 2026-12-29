@@ -119,7 +119,13 @@ test('away from home, temperatures are typed in and nothing in the house is show
   worker.tell();
   const reading = page.getByLabel('Example joint 4, °C');
   await reading.fill('45,5');
+  worker.online = false;
   await reading.press('Enter');
+  await expect(page.getByText(/may or may not have been saved/)).toBeVisible();
+  await expect(reading).toHaveValue('45,5');
+  worker.online = true;
+  await reading.press('Enter');
+  await expect(reading).toHaveValue('');
   await expect
     .poll(() => worker.asked)
     .toContainEqual({ action: 'readings', body: { probe: 4, value: 45.5 } });
