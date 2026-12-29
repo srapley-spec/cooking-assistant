@@ -40,6 +40,16 @@ test('the heart is cut out of the pot: it is the colour of the ground', () => {
   );
 });
 
+test('on a dark ground each head has a light edge, and on a light one none', () => {
+  expect(appIcon(tokens, 'light')).not.toContain('<filter');
+  for (const appearance of ['dark', 'tinted'] as const) {
+    const drawing = appIcon(tokens, appearance);
+    expect(drawing).toContain('<filter id="edge"');
+    expect(drawing.match(/<g filter="url\(#edge\)">/g)).toHaveLength(3);
+  }
+  expect(appIcon(tokens, 'dark')).toContain(`flood-color="${colour('ink', 'dark')}"`);
+});
+
 test('the tinted icon has no colour in it, only greys', () => {
   const colours = coloursIn(appIcon(tokens, 'tinted'));
   expect(colours.length).toBeGreaterThan(1);

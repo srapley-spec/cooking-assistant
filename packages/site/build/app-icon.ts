@@ -9,12 +9,14 @@ interface Look {
   theme: 'light' | 'dark';
   /** Tinted icons are handed over in grey, and the system colours them. */
   grey: boolean;
+  /** A thin light edge round each head, so dark hair does not fade into a dark ground. */
+  edged: boolean;
 }
 
 const LOOKS: Record<Appearance, Look> = {
-  light: { theme: 'light', grey: false },
-  dark: { theme: 'dark', grey: false },
-  tinted: { theme: 'dark', grey: true },
+  light: { theme: 'light', grey: false, edged: false },
+  dark: { theme: 'dark', grey: false, edged: true },
+  tinted: { theme: 'dark', grey: true, edged: true },
 };
 
 /** The colour token each part takes. The heart is cut out of the pot, so it is the ground's. */
@@ -31,6 +33,7 @@ const PEOPLE: [HeadKind, Head][] = [
   ['hooded', { x: 512, y: 486, radius: 138 }],
 ];
 const POT = { x: 252, y: 628, width: 520, height: 300 };
+const EDGE = { id: 'edge', token: 'ink', width: 9 } as const;
 const HEART = { x: 512, y: 790, scale: 2.7 };
 const HEART_SHAPE = 'M0 34 C-70 -8 -44 -62 0 -30 C44 -62 70 -8 0 34Z';
 /** How bright each of red, green and blue looks (Rec. 709). */
@@ -50,6 +53,19 @@ function tokenColour(tokens: DesignTokens, name: string, theme: Look['theme']): 
   return value;
 }
 
+/** Grows the shape of whatever it is put on, in one colour, and draws the thing itself on top. */
+function edge(colour: string): string {
+  return [
+    `<filter id="${EDGE.id}" x="-20%" y="-20%" width="140%" height="140%">`,
+    `<feMorphology in="SourceAlpha" operator="dilate" radius="${EDGE.width}"/>`,
+    `<feComposite in2="SourceAlpha" operator="out" result="grown"/>`,
+    `<feFlood flood-color="${colour}"/>`,
+    `<feComposite in2="grown" operator="in"/>`,
+    `<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>`,
+    '</filter>',
+  ].join('');
+}
+
 /** An open pot: two handles, the body, and a rim. */
 function pot(fill: string): string {
   const { x, y, width, height } = POT;
@@ -64,7 +80,7 @@ function pot(fill: string): string {
 }
 
 export function appIcon(tokens: DesignTokens, appearance: Appearance): string {
-  const { theme, grey } = LOOKS[appearance];
+  const { theme, grey, edged } = LOOKS[appearance];
   const shown = (colour: string): string => (grey ? inGrey(colour) : colour);
   const paint: Paint = Object.assign(shown, {
     ink: shown(tokenColour(tokens, INK.token, INK.theme)),
@@ -73,7 +89,11 @@ export function appIcon(tokens: DesignTokens, appearance: Appearance): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ICON_SIZE} ${ICON_SIZE}">`,
     `<rect width="${ICON_SIZE}" height="${ICON_SIZE}" fill="${ground}"/>`,
-    ...PEOPLE.map(([kind, head]) => drawHead(kind, head, paint)),
+    ...(edged ? [edge(paint(tokenColour(tokens, EDGE.token, theme)))] : []),
+    ...PEOPLE.map(([kind, head]) => {
+      const drawn = drawHead(kind, head, paint);
+      return edged ? `<g filter="url(#${EDGE.id})">${drawn}</g>` : drawn;
+    }),
     pot(paint(tokenColour(tokens, PARTS.pot, theme))),
     `<path transform="translate(${HEART.x} ${HEART.y}) scale(${HEART.scale})" d="${HEART_SHAPE}" fill="${ground}"/>`,
     '</svg>',
