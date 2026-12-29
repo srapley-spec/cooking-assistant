@@ -4,7 +4,6 @@ import { Card } from '../../components/card.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { MarkButtons } from '../../components/mark-buttons.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
@@ -142,8 +141,7 @@ function TwoColumns({ ready, page }: PlanProps) {
 function Ready({ ready, page }: PlanProps) {
   const Layout = useDetailFits() ? TwoColumns : OneColumn;
   return (
-    <Page title={ready.view.title} label={ready.view.label} wide>
-      <MealSteps meal={page.meal} />
+    <Page title={ready.view.title} label={ready.view.label} wide meal={page.meal}>
       <Notice>{page.problem}</Notice>
       {ready.view.courses && <Caption>{ready.view.courses}</Caption>}
       <First view={ready.view} works={isCooked(page)} />
@@ -156,8 +154,7 @@ function Ready({ ready, page }: PlanProps) {
 export function PlanScreen({ page }: { page: PlanPage }) {
   if (page.state.kind === 'ready') return <Ready ready={page.state.value} page={page} />;
   return (
-    <Page title="The plan">
-      <MealSteps meal={page.meal} />
+    <Page title="The plan" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );

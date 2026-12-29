@@ -4,7 +4,6 @@ import { Card } from '../../components/card.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
 import { SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Page } from '../../components/page.tsx';
 import { StepDetails } from '../../components/step-details.tsx';
 import { CardTitle } from '../../components/text.tsx';
@@ -22,8 +21,7 @@ function Step({ step }: { step: AskedStep | null }) {
 /** One step, and two ways to ask about it: typed here, or aloud to your own assistant. */
 export function Ask({ page }: { page: AskPage }) {
   return (
-    <Page title="Ask about a step" wide>
-      <MealSteps meal={page.meal} />
+    <Page title="Ask about a step" wide meal={page.meal}>
       <SideBySide
         first={<LoadedView state={page.step.state}>{(step) => <Step step={step} />}</LoadedView>}
         second={

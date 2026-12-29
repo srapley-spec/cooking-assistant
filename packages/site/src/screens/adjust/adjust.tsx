@@ -4,7 +4,6 @@ import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
@@ -29,8 +28,7 @@ function AlreadySet({ set }: { set: MealSet }) {
 /** Changes for this one meal. The recipes themselves stay as they are. */
 export function Adjust({ page }: { page: AdjustPage }) {
   return (
-    <Page title="Adjust this meal" current="home" wide>
-      <MealSteps meal={page.meal} />
+    <Page title="Adjust this meal" current="home" wide meal={page.meal}>
       <p>
         This step is optional. What you change here is for this meal only, and flows into the plan
         and the shopping list.
