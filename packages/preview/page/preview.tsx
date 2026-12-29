@@ -28,7 +28,7 @@ export function Preview({ services, address, catalogue }: PreviewProps) {
         <RecipePage
           key={opened}
           recipe={toRecipeView(recipe, recipes)}
-          actions={<RecipePageActions services={services} recipe={recipe} />}
+          actions={<RecipePageActions services={services} recipe={toRecipeView(recipe, recipes)} />}
         />
       ) : (
         <App key={opened} services={services} />

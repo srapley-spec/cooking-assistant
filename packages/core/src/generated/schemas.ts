@@ -626,7 +626,7 @@ export interface Recipe {
     note?: string;
   };
   /**
-   * Made up by the assistant, and nobody has cooked it yet. The app sets it on a new recipe and takes it away once the recipe has been cooked. An assistant can do neither.
+   * Nobody here has cooked it yet. The app sets it on every new recipe, unless the person saving it says they cook it already, and takes it away once it has been cooked. An assistant can do neither.
    */
   untested?: true;
   /**

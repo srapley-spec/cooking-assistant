@@ -4,6 +4,7 @@ import { AssistantCard } from '../../components/assistant-card.tsx';
 import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
+import { CookedBox } from '../../components/cooked-box.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
@@ -58,6 +59,7 @@ function OpenToChange({
         <>
           <Section>
             <SectionTitle>The recipe now</SectionTitle>
+            <CookedBox cooked={shown.cooked} madeUp={shown.madeUp} />
             <RecipeDetails recipe={shown} />
             <LinkButton href={openInRecipes(shown.id)}>Open the recipe</LinkButton>
           </Section>

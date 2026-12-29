@@ -1,5 +1,9 @@
+import { useState } from 'preact/hooks';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
+import { Button } from '../../components/button.tsx';
 import { Choices } from '../../components/choices.tsx';
+import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
+import { CookedLine } from '../../components/cooked-line.tsx';
 import { Field } from '../../components/field.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -8,6 +12,7 @@ import { Page } from '../../components/page.tsx';
 import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
+import { Segments } from '../../components/segments.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
@@ -35,6 +40,61 @@ function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView 
   );
 }
 
+const COOKED = { all: undefined, cooked: true, notYet: false } as const;
+type Kind = keyof typeof COOKED;
+
+function CookedSwitch({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const { filters, change } = page;
+  const segment = (id: Kind) => {
+    const [cooked, number] = [COOKED[id], view.cookedCounts[id]];
+    return {
+      id,
+      label: cooked === undefined ? 'All' : cookedText(cooked),
+      icon: cooked !== undefined && <CookedIcon cooked={cooked} />,
+      count: { number, of: number === 1 ? 'recipe' : 'recipes' },
+    };
+  };
+  const kinds: Kind[] = ['all', 'cooked', 'notYet'];
+  return (
+    <Segments
+      label="Cooked or not"
+      segments={kinds.map(segment)}
+      selected={kinds.find((id) => COOKED[id] === filters.cooked) ?? 'all'}
+      onSelect={(id) => change({ cooked: COOKED[id], open: undefined })}
+    />
+  );
+}
+
+/** The choices fewer people make, folded away so that the list starts higher. */
+function RarerChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const { filters, change } = page;
+  const [open, setOpen] = useState(view.rarerChosen);
+  return (
+    <>
+      <Button expanded={open} onPress={() => setOpen(!open)}>
+        {open ? 'Fewer ways to choose' : 'More ways to choose'}
+      </Button>
+      {open && (
+        <>
+          <Choices
+            label="Time of year"
+            options={view.seasonOptions}
+            selected={filters.timeOfYear ?? ''}
+            onSelect={(timeOfYear) => change({ timeOfYear })}
+          />
+          <AllergenChoices page={page} view={view} />
+          <Choices
+            label="Show"
+            options={VIEWS}
+            selected={filters.view}
+            onSelect={(chosen) => change({ view: chosen })}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
 function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
   const { filters, change } = page;
   return (
@@ -48,24 +108,13 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
         onInput={(text) => change({ text })}
       />
       <Choices
-        label="Show"
-        options={VIEWS}
-        selected={filters.view}
-        onSelect={(chosen) => change({ view: chosen })}
-      />
-      <Choices
         label="Type of meal"
+        oneLine
         options={view.mealOptions}
         selected={filters.typeOfMeal ?? ''}
         onSelect={(typeOfMeal) => change({ typeOfMeal })}
       />
-      <Choices
-        label="Time of year"
-        options={view.seasonOptions}
-        selected={filters.timeOfYear ?? ''}
-        onSelect={(timeOfYear) => change({ timeOfYear })}
-      />
-      <AllergenChoices page={page} view={view} />
+      <RarerChoices page={page} view={view} />
     </>
   );
 }
@@ -73,7 +122,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
 function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   return (
     <>
-      <Caption>{view.counts}</Caption>
+      <CookedSwitch page={page} view={view} />
       <AddRecipeLink />
       <FilterChoices page={page} view={view} />
       {view.menus.map((menu) => (
@@ -83,7 +132,7 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
         <RowsCard key={list.title} {...list} />
       ))}
       <div role="status">
-        {view.isEmpty && <p>Nothing matches. Clear a filter or change the search.</p>}
+        {view.isEmpty && <p>{view.empty}</p>}
       </div>
     </>
   );
@@ -99,7 +148,8 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
-      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
+      <CookedLine recipe={recipe} on={page.cooked} />
+      <RecipeActions recipe={recipe} filing={page.filing} />
       <RecipeDetails recipe={recipe} />
     </>
   );

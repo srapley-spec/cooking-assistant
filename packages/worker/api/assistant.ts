@@ -4,7 +4,7 @@ import config from '../config/assistant.json';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeChange } from '../data/documents.ts';
 import { save } from '../data/save.ts';
-import { isMadeUp, stillUntested } from '../data/untested.ts';
+import { asSaved } from '../data/untested.ts';
 import { acceptAsNew, acceptProposal, acceptTogether } from '../proposals/accept.ts';
 import { showProposals } from '../proposals/show.ts';
 import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
@@ -57,9 +57,8 @@ const draftRoutes = [
       const draft = await getDraft(env, param('id'));
       if (!draft) throw noDraft();
       if (draft.example) throw onlyAnExample();
-      const checked = isMadeUp(draft) ? stillUntested(body) : body;
       const commit = await save(env, device.person, (library) =>
-        recipeChange(library, inDraft(checked), 'new'),
+        recipeChange(library, inDraft(asSaved(draft, body)), 'new'),
       );
       await removeDraft(env, param('id'));
       return json({ id: body.recipe.id, commit }, 201);

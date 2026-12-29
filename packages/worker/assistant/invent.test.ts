@@ -82,6 +82,29 @@ test('a recipe read from somewhere is never untested, even if the model says so'
   expect(recipe).not.toHaveProperty('untested');
 });
 
+test('one that was only just made up cannot be saved as cooked already', async () => {
+  const draft = await invented(answerWith(bake));
+  await client.ask('POST', `/drafts/${draft.id}/confirm`, { recipe: bake, cooked: true });
+  expect(saved('new-bake').untested).toBe(true);
+});
+
+test('a recipe read from somewhere is saved as not cooked yet, unless they cook it already', async () => {
+  const save = async (id: string, cooked?: boolean) => {
+    const model = scriptedModel(answerWith({ ...bake, id }));
+    const { draft } = await runJob(
+      env,
+      model,
+      { job: 'capture', text: 'Bake.', context: {} },
+      'sam',
+    );
+    const recipe = { ...bake, id, name: id };
+    await client.ask('POST', `/drafts/${draft?.id}/confirm`, { recipe, cooked });
+    return saved(id).untested;
+  };
+  expect(await save('found-bake')).toBe(true);
+  expect(await save('old-bake', true)).toBeUndefined();
+});
+
 test('saying it has been cooked takes the mark off it and its parts, once', async () => {
   const part = { ...butter, id: 'new-butter' };
   const dish = { ...bake, parts: [{ recipe: 'new-butter' }] };

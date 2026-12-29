@@ -66,11 +66,14 @@ export const isJpeg = ({ type, data }: { type: string; data: string }): boolean 
 interface Asked {
   job?: string;
   images?: unknown[];
+  cooked?: boolean;
 }
 
-/** The same job is agreed once with photos and once without. */
+/** The same job is agreed with photos and without, and the same draft as cooked already and not. */
 const isAlike = (agreedBody: Asked | null | undefined, body: Asked | null) =>
-  agreedBody?.job === body?.job && Boolean(agreedBody?.images) === Boolean(body?.images);
+  agreedBody?.job === body?.job &&
+  Boolean(agreedBody?.images) === Boolean(body?.images) &&
+  Boolean(agreedBody?.cooked) === Boolean(body?.cooked);
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);

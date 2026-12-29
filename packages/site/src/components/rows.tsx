@@ -1,10 +1,13 @@
 import type { ComponentChildren } from 'preact';
+import { CookedMark } from './cooked-mark.tsx';
 import './rows.css';
 
 export interface LinkRowProps {
   href: string;
   title: string;
   detail?: string;
+  /** For a recipe: whether anybody here has cooked it. */
+  cooked?: boolean;
   /** Shown at the end of the row, such as a count. */
   end?: string;
   current?: boolean;
@@ -14,7 +17,7 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-export function LinkRow({ href, title, detail, end, current, onOpen }: LinkRowProps) {
+export function LinkRow({ href, title, detail, cooked, end, current, onOpen }: LinkRowProps) {
   return (
     <li class="row">
       <a
@@ -29,7 +32,14 @@ export function LinkRow({ href, title, detail, end, current, onOpen }: LinkRowPr
       >
         <span class="row__text">
           <span>{title}</span>
-          {detail && <span class="caption">{detail}</span>}
+          {cooked === undefined ? (
+            detail && <span class="caption">{detail}</span>
+          ) : (
+            <span class="row__marked">
+              <CookedMark cooked={cooked} />
+              {detail && <span class="caption">{detail}</span>}
+            </span>
+          )}
         </span>
         {end && <span class="row__end">{end}</span>}
       </a>

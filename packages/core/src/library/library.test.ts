@@ -21,6 +21,34 @@ test('used in is worked out from the menus and the recipes', () => {
   expect(uses['toast']).toEqual({ menus: [], recipes: [] });
 });
 
+describe('cooked or not', () => {
+  test("finds only what has been cooked, or only what has not, a menu's dishes included", () => {
+    const recipes = Object.fromEntries(
+      Object.values(library.recipes).map((recipe) => [
+        recipe.id,
+        recipe.id === 'toast' ? { ...recipe, untested: true as const } : recipe,
+      ]),
+    );
+    const marked = { ...library, recipes };
+    const dishesOn = ({ menus }: ReturnType<typeof browse>) =>
+      menus.flatMap(({ courses }) => courses.flatMap(({ dishes }) => ids(dishes)));
+    const [cooked, not] = [browse(marked, { cooked: true }), browse(marked, { cooked: false })];
+    expect(ids(not.recipes)).toEqual(['toast']);
+    expect(ids(cooked.recipes)).toHaveLength(Object.keys(recipes).length - 1);
+    expect(ids(cooked.recipes)).not.toContain('toast');
+    expect(dishesOn(not).filter((id) => id !== 'toast')).toEqual([]);
+    expect(dishesOn(cooked)).not.toContain('toast');
+  });
+
+  test('a menu looked for by name keeps only the dishes asked for, and goes with none', () => {
+    const named = { text: menu.name };
+    expect(browse(library, { ...named, cooked: true }).menus[0]?.courses).toEqual(
+      browse(library, named).menus[0]?.courses.filter(({ dishes }) => dishes.length > 0),
+    );
+    expect(browse(library, { ...named, cooked: false }).menus).toEqual([]);
+  });
+});
+
 describe('browse', () => {
   test('with no filter, everything is listed, dishes nested in their menu in its order', () => {
     const { menus, looseDishes, parts, dishes } = browse(library);

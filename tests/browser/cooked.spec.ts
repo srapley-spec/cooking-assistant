@@ -1,47 +1,124 @@
-/** Saying that a made-up recipe has been cooked, from its card. */
+/** Whether a recipe has been cooked: on its card, in the list, and when a new one is saved. */
+import type { Draft } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { agreed, signedInWith } from './contract-worker.ts';
+import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const ID = 'example-soup';
+const NAME = recipes[ID]?.name ?? '';
 const COOKED = `/recipes/${ID}/cooked`;
-const button = (page: Page) => page.getByRole('button', { name: 'We’ve cooked it', exact: true });
+const NOT_COOKED = `/recipes/${ID}/not-cooked`;
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const cookedIt = (page: Page) => button(page, 'We’ve cooked it');
+const kinds = (page: Page) => page.getByRole('group', { name: 'Cooked or not' });
+const listed = (page: Page, title: string) =>
+  page.getByRole('region', { name: `${title}, newest first` }).getByRole('link');
 
-async function openMadeUp(page: Page) {
+async function withSoupToCook(page: Page) {
   const worker = await signedInWith(page);
   const soup = { ...recipes[ID], untested: true };
   const body = { ...agreed<object>('library-read'), recipes: { [ID]: soup }, menus: {} };
   worker.answer('library-read', { status: 200, body });
-  await page.goto(`/recipes/?open=${ID}`);
-  await expect(button(page)).toBeVisible();
   return worker;
 }
 
-test('a made-up recipe is marked as cooked with a second tap, and says so', async ({ page }) => {
-  const worker = await openMadeUp(page);
+async function openSoup(page: Page) {
+  const worker = await withSoupToCook(page);
+  await page.goto(`/recipes/?open=${ID}`);
+  await expect(cookedIt(page)).toBeVisible();
+  return worker;
+}
+
+test('one tap marks a recipe as cooked, and undoing it puts the mark back', async ({ page }) => {
+  const worker = await openSoup(page);
   await expectSoundScreen(page);
-  await button(page).click();
-  expect(worker.sentTo('POST', COOKED)).toHaveLength(0);
-  await expectSoundScreen(page);
-  await page.getByRole('button', { name: 'Yes, we’ve cooked it' }).click();
-  await expect(page.getByText('Marked as cooked.')).toBeVisible();
-  await expect(page.getByText('Not cooked yet')).toHaveCount(0);
+  await cookedIt(page).click();
+  await expect(page.getByText('Marked as cooked just now.')).toBeVisible();
   expect(worker.sentTo('POST', COOKED)).toHaveLength(1);
+  await expectSoundScreen(page);
+  await expect(button(page, 'Undo')).toBeFocused();
+  await button(page, 'Undo').click();
+  await expect(cookedIt(page)).toBeVisible();
+  expect(worker.sentTo('POST', NOT_COOKED)).toEqual([{ recipes: [ID] }]);
+});
+
+test('marked from among those not cooked yet, it stays open with Undo', async ({ page }) => {
+  await withSoupToCook(page);
+  await page.goto(`/recipes/?cooked=no&open=${ID}`);
+  await cookedIt(page).click();
+  await expect(button(page, 'Undo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
 });
 
 test('if it cannot be saved it says so, and the mark stays', async ({ page }) => {
-  const worker = await openMadeUp(page);
+  const worker = await openSoup(page);
   worker.answer('recipes-cooked', { status: 503, body: agreed('drafts-confirm', 'unavailable') });
-  await button(page).click();
-  await page.getByRole('button', { name: 'Yes, we’ve cooked it' }).click();
+  await cookedIt(page).click();
   await expect(page.getByText('Something went wrong')).toBeVisible();
-  await expect(page.getByText('Not cooked yet').first()).toBeVisible();
+  await expect(cookedIt(page)).toBeVisible();
 });
 
-test('any other recipe has no such button', async ({ page }) => {
-  await signedInWith(page);
+test('a recipe cooked before can go back, from its own page too', async ({ page }) => {
+  const worker = await signedInWith(page);
   await page.goto(`/recipes/${ID}/`);
-  await expect(page.getByRole('button', { name: 'Change where it is filed' })).toBeVisible();
-  await expect(button(page)).toHaveCount(0);
+  await expect(cookedIt(page)).toHaveCount(0);
+  await button(page, 'Change to not cooked yet').click();
+  await expect(cookedIt(page)).toBeVisible();
+  expect(worker.sentTo('POST', NOT_COOKED)).toEqual([{ recipes: [ID] }]);
+});
+
+test('somebody not signed in sees whether it was cooked, and cannot change it', async ({
+  page,
+}) => {
+  await inventHousehold(page, false);
+  await page.goto(`/recipes/${ID}/`);
+  await expect(page.getByText('Cooked', { exact: true })).toBeVisible();
+  await expect(button(page, 'Change to not cooked yet')).toHaveCount(0);
+});
+
+test('the list says which are cooked, and shows just one kind', async ({ page }) => {
+  await withSoupToCook(page);
+  await page.goto('/recipes/');
+  const all = Object.keys(recipes).length;
+  await expect(listed(page, 'All recipes')).toHaveCount(all);
+  await expect(listed(page, 'All recipes').filter({ hasText: 'Not cooked yet' })).toHaveCount(1);
+  await expectSoundScreen(page);
+  await kinds(page).getByRole('button', { name: 'Not cooked yet 1 recipe' }).click();
+  await expect(listed(page, 'Not cooked yet')).toHaveCount(1);
+  await expect(page).toHaveURL(/cooked=no/);
+  await page.reload();
+  await expect(listed(page, 'Not cooked yet')).toContainText(NAME);
+  await kinds(page)
+    .getByRole('button', { name: `Cooked ${all - 1} recipes`, exact: true })
+    .click();
+  await expect(listed(page, 'Cooked')).toHaveCount(all - 1);
+});
+
+test('the list starts on the first screen of a phone, not below it', async ({ page }) => {
+  test.skip(!test.info().project.name.endsWith('phone'), 'only a phone is this short of room');
+  await withSoupToCook(page);
+  await page.goto('/recipes/');
+  await expect(listed(page, 'All recipes').nth(2)).toBeInViewport({ ratio: 1 });
+});
+
+test('a new recipe is saved as not cooked yet, unless they say they cook it', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = agreed<Draft>('drafts-read');
+  delete draft.example;
+  worker.answer('drafts-read', { status: 200, body: draft });
+  const save = () => button(page, 'I’ve checked it: save the recipe').click();
+  const sent = () => worker.sentTo('POST', '/drafts/draft-1/confirm');
+  await page.goto('/drafts/?id=draft-1');
+  await expect(button(page, 'Not cooked yet')).toHaveAttribute('aria-pressed', 'true');
+  await save();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(sent()).toMatchObject([{ cooked: false }]);
+  await page.goto('/drafts/?id=draft-1');
+  await button(page, 'We already cook this').click();
+  await expectSoundScreen(page);
+  await save();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  expect(sent()[1]).toMatchObject({ cooked: true });
 });

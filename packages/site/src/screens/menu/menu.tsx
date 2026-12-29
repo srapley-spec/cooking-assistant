@@ -1,8 +1,9 @@
-import type { CookRecord, Recipe, RecipeMap } from '@cooking-assistant/core';
+import { isCooked, type CookRecord, type Recipe, type RecipeMap } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
+import { CookedMark } from '../../components/cooked-mark.tsx';
 import { Field } from '../../components/field.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
@@ -42,7 +43,14 @@ function DishRecipe({ recipe, recipes }: { recipe: Recipe; recipes: RecipeMap })
       <Button expanded={open} label={`${toggle}: ${recipe.name}`} onPress={() => setOpen(!open)}>
         {toggle}
       </Button>
-      {open && <RecipeDetails recipe={toRecipeView(recipe, recipes)} />}
+      {open && (
+        <>
+          <p>
+            <CookedMark cooked={isCooked(recipe)} />
+          </p>
+          <RecipeDetails recipe={toRecipeView(recipe, recipes)} />
+        </>
+      )}
     </>
   );
 }

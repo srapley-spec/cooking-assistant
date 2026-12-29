@@ -4,7 +4,7 @@ import './button.css';
 
 interface Look {
   children: ComponentChildren;
-  kind?: 'primary' | 'secondary';
+  kind?: 'primary' | 'secondary' | 'quiet';
   /** Cook screens need bigger targets, for wet or floury hands. */
   cook?: boolean;
   /** Spoken name, when the visible words are not enough on their own. */

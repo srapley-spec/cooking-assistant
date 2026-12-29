@@ -18,6 +18,7 @@ test('it opens on every recipe, on a menu or not', async ({ page }) => {
   await page.goto('/recipes/');
   const all = page.getByRole('region', { name: 'All recipes, newest first' });
   await expect(all.getByRole('link')).toHaveCount(Object.keys(recipes).length);
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await expect(page.getByRole('button', { name: 'All recipes' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -40,6 +41,7 @@ test('a search finds a recipe by where it is from and how it is filed, and a men
 
 test('a menu holds its courses, and they hold their dishes', async ({ page }) => {
   await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await page.getByRole('button', { name: 'By menu' }).click();
   await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
   const starter = page.getByRole('button', { name: /^Starter/ });
@@ -68,6 +70,7 @@ test('a search finds a dish by an ingredient, says so when nothing matches, and 
 
 test('parts have a list of their own, which says where each is used', async ({ page }) => {
   await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await page.getByRole('button', { name: 'All parts' }).click();
   await expect(row(page, butter)).toContainText(`Part of ${roast}`);
   await expect(page.getByRole('heading', { name: menu.name })).toHaveCount(0);

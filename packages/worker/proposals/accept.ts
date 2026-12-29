@@ -12,6 +12,7 @@ import { today } from '../assistant/new-recipes.ts';
 import { isSame, recipeChange, toFiles } from '../data/documents.ts';
 import { library, type Library } from '../data/library.ts';
 import { save } from '../data/save.ts';
+import { asUntested } from '../data/untested.ts';
 import type { Env } from '../env.ts';
 import { addFeedback } from '../store/feedback.ts';
 import { addPreference } from '../store/household.ts';
@@ -118,7 +119,7 @@ async function addChanged(env: Env, agreed: Agreed[], { recipe, name }: NewRecip
     ];
     return recipeChange(
       books,
-      sent.map((one) => ({ at: '', recipe: one })),
+      sent.map((one) => ({ at: '', recipe: asUntested(one) })),
       'new',
     );
   });

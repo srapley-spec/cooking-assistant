@@ -8,9 +8,9 @@ import {
 } from '../data/documents.ts';
 import { copiedLibrary, library, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
-import { markCooked } from '../data/untested.ts';
+import { asUntested, markCooked, markNotCooked } from '../data/untested.ts';
 import { ApiError } from './api-error.ts';
-import { declaration, document, filing } from './data-shapes.ts';
+import { declaration, document, filing, notCooked } from './data-shapes.ts';
 import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
@@ -94,7 +94,11 @@ export const dataRoutes = [
   declaredRoute,
   savedRoute,
   ...savingRoutes('recipes', (library, recipe, saving) =>
-    recipeChange(library, [{ at: '', recipe }], saving),
+    recipeChange(
+      library,
+      [{ at: '', recipe: saving === 'new' ? asUntested(recipe) : recipe }],
+      saving,
+    ),
   ),
   ...savingRoutes('menus', menuChange),
   route({
@@ -103,6 +107,16 @@ export const dataRoutes = [
     access: 'device',
     async handle({ env, param, device }) {
       await markCooked(env, param('id'), device.person);
+      return noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/recipes/:id/not-cooked',
+    access: 'device',
+    shape: notCooked,
+    async handle({ env, body, param, device }) {
+      await markNotCooked(env, param('id'), body.recipes, device.person);
       return noContent();
     },
   }),

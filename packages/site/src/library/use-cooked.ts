@@ -1,34 +1,54 @@
-/** Saying that a made-up recipe has been cooked, for a card that shows whether it has. */
-import { flatten, omit, resolveRecipe } from '@cooking-assistant/core';
-import { markCooked } from '../api/recipes.ts';
+/** Whether a recipe has been cooked, for a card that shows it and can change it. */
+import { flatten, isCooked, omit, resolveRecipe, type Recipe } from '@cooking-assistant/core';
+import { markCooked, markNotCooked } from '../api/recipes.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { Loading } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 
+/** `cooked` and `notCooked` throw if they could not be saved. */
 export interface RecipeCooked {
-  /** True while nobody has cooked a recipe the assistant made up. */
-  isUntested: (id: string) => boolean;
-  /** Throws if it could not be saved. */
-  cooked: (id: string) => Promise<void>;
+  isCooked: (id: string) => boolean;
+  /** Answers what had not been cooked until now: the recipe, and any of its parts. */
+  cooked: (id: string) => Promise<string[]>;
+  /** Puts the mark back on these, which are the recipe and any of its parts. */
+  notCooked: (id: string, recipes: string[]) => Promise<void>;
 }
 
-/** The catalogue as it is once a dish has been cooked, and so everything in it. */
-export function withCooked(catalogue: Catalogue, id: string): Catalogue {
-  const resolution = resolveRecipe(id, catalogue.recipes);
-  const eaten = resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe) : [];
-  const cooked = eaten.map((recipe) => [recipe.id, omit(recipe, ['untested'])] as const);
-  return { ...catalogue, recipes: { ...catalogue.recipes, ...Object.fromEntries(cooked) } };
+/** What cooking a dish marks: everything in it that nobody has cooked. */
+export function uncookedIn({ recipes }: Pick<Catalogue, 'recipes'>, id: string): string[] {
+  const resolution = resolveRecipe(id, recipes);
+  const inside = resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe) : [];
+  return [...new Set(inside.filter((recipe) => !isCooked(recipe)).map((recipe) => recipe.id))];
+}
+
+export function withCooked(catalogue: Catalogue, ids: string[], cooked: boolean): Catalogue {
+  const marked = (recipe: Recipe): Recipe =>
+    cooked ? omit(recipe, ['untested']) : { ...recipe, untested: true };
+  const changed = ids.flatMap((id) => {
+    const recipe = catalogue.recipes[id];
+    return recipe ? [[id, marked(recipe)] as const] : [];
+  });
+  return { ...catalogue, recipes: { ...catalogue.recipes, ...Object.fromEntries(changed) } };
 }
 
 export function useCooked({ state, change }: Loading<Catalogue>): RecipeCooked | null {
   const { api } = useServices();
   if (state.kind !== 'ready') return null;
-  const { recipes } = state.value;
+  const catalogue = state.value;
   return {
-    isUntested: (id) => recipes[id]?.untested === true,
+    isCooked(id) {
+      const recipe = catalogue.recipes[id];
+      return !recipe || isCooked(recipe);
+    },
     async cooked(id) {
+      const ids = uncookedIn(catalogue, id);
       await markCooked(api, id);
-      change((was) => withCooked(was, id));
+      change((was) => withCooked(was, ids, true));
+      return ids;
+    },
+    async notCooked(id, recipes) {
+      await markNotCooked(api, id, recipes);
+      change((was) => withCooked(was, recipes, false));
     },
   };
 }

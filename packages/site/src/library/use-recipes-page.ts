@@ -40,5 +40,16 @@ export function useRecipesPage(): RecipesPage {
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 
-  return { filters, change, view, filing: useFiling(catalogue), cooked: useCooked(catalogue) };
+  const cooked = useCooked(catalogue);
+  return {
+    ...{ filters, change, view, filing: useFiling(catalogue) },
+    cooked: cooked && {
+      ...cooked,
+      /** It may no longer be in the list, but it stays open, so that Undo is still there. */
+      cooked(id) {
+        change({ open: id });
+        return cooked.cooked(id);
+      },
+    },
+  };
 }

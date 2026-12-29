@@ -149,6 +149,16 @@ test('saying a recipe has been cooked answers as agreed', async () => {
   await expectKept(await send('recipes-cooked', 'gone'), 'recipes-cooked', 'not-found');
 });
 
+test('saying a recipe has not been cooked after all answers as agreed', async () => {
+  await expectKept(await send('recipes-not-cooked', 'example-soup'), 'recipes-not-cooked', 'ok');
+  await expectKept(await send('recipes-not-cooked', 'gone'), 'recipes-not-cooked', 'not-found');
+});
+
+test('saving a draft of something cooked already answers as agreed', async () => {
+  const response = await send('drafts-confirm-cooked', await newDraft());
+  await expectKept(response, 'drafts-confirm-cooked', 'ok');
+});
+
 test('filing a recipe answers as agreed', async () => {
   await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
   await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');

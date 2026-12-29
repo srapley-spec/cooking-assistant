@@ -1,4 +1,5 @@
 import './choices.css';
+import { classes } from './classes.ts';
 
 export interface Option<Id extends string = string> {
   id: Id;
@@ -7,16 +8,17 @@ export interface Option<Id extends string = string> {
 
 interface ChipsProps<Id extends string> {
   label: string;
+  oneLine?: boolean | undefined;
   options: readonly Option<Id>[];
   isOn: (id: Id) => boolean;
   onPress: (id: Id) => void;
 }
 
-function Chips<Id extends string>({ label, options, isOn, onPress }: ChipsProps<Id>) {
+function Chips<Id extends string>({ label, oneLine, options, isOn, onPress }: ChipsProps<Id>) {
   return (
     <fieldset class="choices">
       <legend class="label">{label}</legend>
-      <div class="choices__row">
+      <div class={classes('choices__row', oneLine && 'choices__row--one-line')}>
         {options.map((option) => (
           <button
             key={option.id}
@@ -39,6 +41,8 @@ interface ChoicesProps<Id extends string> {
   /** Nothing is on while this is none of them. */
   selected: Id | null;
   onSelect: (id: Id) => void;
+  /** Scrolls sideways instead of wrapping, where what is below matters more. */
+  oneLine?: boolean;
 }
 
 /** A row of chips where at most one is on. */
@@ -47,9 +51,10 @@ export function Choices<Id extends string>({
   options,
   selected,
   onSelect,
+  oneLine,
 }: ChoicesProps<Id>) {
   const isOn = (id: Id) => id === selected;
-  return <Chips label={label} options={options} isOn={isOn} onPress={onSelect} />;
+  return <Chips label={label} oneLine={oneLine} options={options} isOn={isOn} onPress={onSelect} />;
 }
 
 interface ManyChoicesProps extends Omit<ChoicesProps<string>, 'selected' | 'onSelect'> {

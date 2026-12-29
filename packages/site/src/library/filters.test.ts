@@ -17,6 +17,15 @@ test('with nothing chosen the address is plain, and a view nobody knows is the u
   expect(readFilters('?view=other').view).toBe('recipes');
 });
 
+test('cooked, not cooked and neither are three different addresses', () => {
+  const back = (cooked?: boolean) => {
+    const { search } = new URL(recipesPath({ cooked }), 'https://example.test');
+    return readFilters(search).cooked;
+  };
+  expect([back(true), back(false), back()]).toEqual([true, false, undefined]);
+  expect(readFilters('?cooked=other').cooked).toBeUndefined();
+});
+
 test('spaces alone are not a search', () => {
   expect(isFiltering({ text: '  ' })).toBe(false);
   expect(isFiltering({ timeOfYear: 'Winter' })).toBe(true);

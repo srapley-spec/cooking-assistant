@@ -17,18 +17,44 @@ const viewOf = (filters: Filters) =>
 const anyOpen = (over: Partial<Filters>) =>
   viewOf({ view: 'menus', ...over }).menus.map(({ courses }) => courses.some(({ open }) => open));
 
-test('a made-up recipe nobody has cooked says so in the list, before anything else', () => {
-  const { 'example-soup': soup } = recipes;
-  if (!soup) throw new Error('the example has a soup');
-  const { lists } = toRecipesView(
-    { ...catalogue, recipes: { ...recipes, [soup.id]: { ...soup, untested: true } } },
-    { view: 'dishes' },
+const { 'example-soup': soup, 'example-roast': roast } = recipes;
+if (!soup || !roast) throw new Error('the examples have a soup and a roast');
+const soupToCook: Catalogue = {
+  ...catalogue,
+  recipes: { ...recipes, [soup.id]: { ...soup, untested: true } },
+};
+const withSoupToCook = (filters: Partial<Filters>) =>
+  toRecipesView(
+    soupToCook,
+    { view: 'recipes', ...filters },
     { openRecipe: undefined, folds: {}, fold: () => undefined },
   );
-  const marked = lists
-    .flatMap(({ rows }) => rows)
-    .filter(({ detail }) => detail?.startsWith('Not cooked yet'));
-  expect(marked.map(({ title }) => title)).toEqual([soup.name]);
+const all = Object.keys(recipes).length;
+
+test('every recipe in a list says whether anybody has cooked it', () => {
+  const rows = withSoupToCook({}).lists.flatMap((list) => list.rows);
+  expect(rows.filter(({ cooked }) => cooked === false).map(({ title }) => title)).toEqual([
+    soup.name,
+  ]);
+  expect(rows.filter(({ cooked }) => cooked)).toHaveLength(all - 1);
+});
+
+test('each part of the switch says how many it would show, with the other choices as they are', () => {
+  expect(withSoupToCook({}).cookedCounts).toEqual({ all, cooked: all - 1, notYet: 1 });
+  const found = { all: 1, cooked: 0, notYet: 1 };
+  expect(withSoupToCook({ text: 'leeks', cooked: true }).cookedCounts).toEqual(found);
+  // The soup is on two menus, and is still one recipe.
+  expect(withSoupToCook({ text: 'leeks', view: 'menus' }).cookedCounts).toEqual(found);
+});
+
+test('one kind is listed under its own name, and an empty one says why', () => {
+  const { lists } = withSoupToCook({ cooked: false });
+  expect(lists.map(({ title, rows }) => [title, rows.length])).toEqual([
+    ['Menus', 0],
+    ['Not cooked yet, newest first', 1],
+  ]);
+  const { isEmpty, empty } = viewOf({ view: 'recipes', cooked: false });
+  expect([isEmpty, empty]).toEqual([true, expect.stringContaining('waiting to be cooked')]);
 });
 
 test('with several menus courses start folded, and a search opens what it found', () => {

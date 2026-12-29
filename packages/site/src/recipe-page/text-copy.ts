@@ -1,4 +1,5 @@
 /** The same recipe as plain text, for an assistant or anything else that reads from a link. */
+import { cookedText } from '../components/cooked-mark.tsx';
 import type { MethodStage } from '../components/method-list.tsx';
 import type { Flag } from '../components/status-flag.tsx';
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
@@ -35,7 +36,7 @@ const listed = (title: string, lines: string[]): string[] =>
 export function toText(view: RecipeViewModel): string {
   const lines = [
     view.name,
-    view.untested?.text,
+    view.cooked ? undefined : cookedText(false),
     view.summary,
     view.facts.join('. '),
     ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),

@@ -1,6 +1,7 @@
 /** What the Recipes screen shows for a set of filters. */
 import {
   browse,
+  isCooked,
   usedIn,
   type ListedMenu,
   type Listing,
@@ -8,15 +9,15 @@ import {
 } from '@cooking-assistant/core';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { Option } from '../components/choices.tsx';
+import { cookedText } from '../components/cooked-mark.tsx';
 import type { MenuCardProps } from '../components/menu-card.tsx';
 import type { LinkRowProps } from '../components/rows.tsx';
-import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
-import { isFiltering, type Filters, type View } from './filters.ts';
-import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
+import { FIRST_VIEW, isFiltering, type Filters, type View } from './filters.ts';
+import { dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
 export interface ListActions {
@@ -28,7 +29,8 @@ export interface ListActions {
 }
 
 export interface RecipesView {
-  counts: string;
+  /** How many recipes each part of the switch would show, with the other choices as they are. */
+  cookedCounts: { all: number; cooked: number; notYet: number };
   mealOptions: Option[];
   seasonOptions: Option[];
   allergenOptions: Option[];
@@ -37,6 +39,10 @@ export interface RecipesView {
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
+  /** One of the choices folded away is already made, so they are not folded. */
+  rarerChosen: boolean;
+  /** Said when there is nothing to list. */
+  empty: string;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
   /** The open recipe has the screen to itself, because it has no page of its own yet. */
@@ -71,8 +77,8 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
   return (recipe: Recipe): LinkRowProps => ({
     href: linkTo(recipe.id),
     title: recipe.name,
+    cooked: isCooked(recipe),
     detail: [
-      untestedFlag(recipe)?.text,
       tagsText(recipe),
       ...allergenTags(recipe, catalogue.recipes),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
@@ -95,11 +101,24 @@ interface Shown {
   saysWhatItIsIn?: boolean;
 }
 
+const kindOf = ({ cooked }: Filters): string =>
+  cooked === undefined ? 'All recipes' : cookedText(cooked);
+
+const isRarer = ({ timeOfYear, allergen, view }: Filters): boolean =>
+  Boolean(timeOfYear) || Boolean(allergen) || view !== FIRST_VIEW;
+
+function emptyText({ cooked }: Filters): string {
+  if (cooked === undefined) return 'Nothing matches. Clear a filter or change the search.';
+  return cooked
+    ? 'Nothing here has been cooked yet. Choose All, or clear a filter.'
+    : 'Nothing here is waiting to be cooked. Choose All, or clear a filter.';
+}
+
 /** What each view lists, of what was found. */
 function shownIn(filters: Filters, found: Listing): Shown {
   const views: Record<View, Shown> = {
     recipes: {
-      title: 'All recipes, newest first',
+      title: `${kindOf(filters)}, newest first`,
       recipes: found.recipes,
       /** Only when a menu is itself what somebody looked for. */
       menusByName: isFiltering(filters) ? found.menus.filter(({ isMatch }) => isMatch) : [],
@@ -164,6 +183,12 @@ function whatIsOpen(
   return { open: alone ? wanted : undefined, alone };
 }
 
+/** The recipes a view lists, each once, however many menus it is on. */
+function recipesIn(catalogue: Catalogue, filters: Filters): number {
+  const { menusInFull = [], recipes } = shownIn(filters, browse(catalogue, filters));
+  return new Set([...menusInFull.flatMap(recipesOn), ...recipes].map(({ id }) => id)).size;
+}
+
 export function toRecipesView(
   catalogue: Catalogue,
   filters: Filters,
@@ -179,9 +204,15 @@ export function toRecipesView(
   const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
   /** A few menus are shown in full. With many, or none being looked for, courses start folded. */
-  const startOpen = isFiltering(filters) || found.menus.length === 1;
+  const startOpen =
+    isFiltering(filters) || filters.cooked !== undefined || found.menus.length === 1;
+  const howMany = (cooked: Filters['cooked']) => recipesIn(catalogue, { ...filters, cooked });
   return {
-    counts: countsText(catalogue),
+    cookedCounts: {
+      all: howMany(undefined),
+      cooked: howMany(true),
+      notYet: howMany(false),
+    },
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
     allergenOptions: ALLERGEN_OPTIONS,
@@ -192,6 +223,8 @@ export function toRecipesView(
       { title: shown.title, rows: shown.recipes.map(toRow) },
     ],
     isEmpty: [menusInFull, menusByName, shown.recipes].every(({ length }) => length === 0),
+    rarerChosen: isRarer(filters),
+    empty: emptyText(filters),
     open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
     alone,
   };

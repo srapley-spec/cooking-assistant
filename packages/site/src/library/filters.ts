@@ -15,6 +15,9 @@ export interface Filters extends Filter {
   open?: string | undefined;
 }
 
+/** How the address says it. Everything is shown when it says nothing. */
+const COOKED: Readonly<Record<string, boolean>> = { yes: true, no: false };
+
 const isView = (value: string | null): value is View => VIEWS.some((view) => view === value);
 
 export function readFilters(query: string): Filters {
@@ -26,6 +29,7 @@ export function readFilters(query: string): Filters {
     typeOfMeal: asked.get('meal') ?? undefined,
     timeOfYear: asked.get('season') ?? undefined,
     allergen: readAllergenFilter(asked.get('allergens')),
+    cooked: COOKED[asked.get('cooked') ?? ''],
     open: asked.get('open') ?? undefined,
   };
 }
@@ -36,6 +40,7 @@ export const recipesPath = ({
   typeOfMeal,
   timeOfYear,
   allergen,
+  cooked,
   open,
 }: Partial<Filters>) =>
   withQuery(ROUTES.recipes, {
@@ -44,6 +49,7 @@ export const recipesPath = ({
     meal: typeOfMeal,
     season: timeOfYear,
     allergens: writeAllergenFilter(allergen),
+    cooked: cooked === undefined ? undefined : cooked ? 'yes' : 'no',
     open,
   });
 

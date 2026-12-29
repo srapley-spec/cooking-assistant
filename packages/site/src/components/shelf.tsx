@@ -1,4 +1,5 @@
 import { CardTitle, Caption, Label, SectionTitle } from './text.tsx';
+import { CookedMark } from './cooked-mark.tsx';
 import './shelf.css';
 
 export interface TileProps {
@@ -7,14 +8,21 @@ export interface TileProps {
   title: string;
   detail: string;
   photo?: string;
+  /** For a recipe: whether anybody here has cooked it. */
+  cooked?: boolean;
 }
 
-export function RecipeTile({ href, kind, title, detail, photo }: TileProps) {
+export function RecipeTile({ href, kind, title, detail, photo, cooked }: TileProps) {
   return (
     <a class="tile" href={href}>
       {photo && <img class="tile__photo" src={photo} alt="" loading="lazy" />}
       <Label>{kind}</Label>
       <CardTitle>{title}</CardTitle>
+      {cooked !== undefined && (
+        <span>
+          <CookedMark cooked={cooked} />
+        </span>
+      )}
       <Caption>{detail}</Caption>
     </a>
   );
