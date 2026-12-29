@@ -7,11 +7,12 @@ import {
 } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
-import { toBase64 } from '../adapters/github.ts';
-import { call, freshStore, signIn } from '../test/app.ts';
+import { call, freshStore, migrate, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import config from '../config/assistant.json';
+import { getDraft } from '../store/drafts.ts';
 import { runJob } from './run.ts';
 
 const LINK = 'https://recipes.example.test/soup';
@@ -84,7 +85,7 @@ test('a link is read, and the recipe says where it is from whatever the model sa
 /** A photo that says where it was taken, told apart from others by its colour profile. */
 const page = (name: string, taken: number[][] = []): JpegImage => ({
   type: 'image/jpeg',
-  data: toBase64(jpeg([...taken, segment(0xe2, `ICC_PROFILE\0${name}`)])),
+  data: jpeg([...taken, segment(0xe2, `ICC_PROFILE\0${name}`)]).toBase64(),
 });
 const PLACE = [segment(0xe1, 'Exif: a place')];
 const PAGES = ['one', 'two', 'three'];
@@ -109,10 +110,29 @@ test('photos go when their draft does, and no other draft loses any', async () =
   expect(results).toEqual([{ draft: second.id }]);
 });
 
+test('a draft from before photos had a table of their own keeps its photo', async () => {
+  const name = '0008_draft_photos.sql';
+  await freshStore({ before: name });
+  const content = JSON.stringify({ recipe: soup, parts: [], flags: [] });
+  const old = env.DB.prepare(
+    `INSERT INTO drafts (id, created_at, example, content, text, image_type, image)
+     VALUES (?, 1, 0, ?, 'Leek soup.', ?, ?)`,
+  );
+  const image = page('old');
+  await env.DB.batch([
+    old.bind('with', content, image.type, image.data),
+    old.bind('without', content, null, null),
+  ]);
+  await migrate({ from: name });
+  const kept = { text: 'Leek soup.' };
+  expect((await getDraft(env, 'with'))?.source).toEqual({ ...kept, image, images: [image] });
+  expect((await getDraft(env, 'without'))?.source).toEqual(kept);
+});
+
 test('six photos of the largest size are read as one recipe', async () => {
   const body = (images: JpegImage[]) => ({ job: 'capture', images });
   const large = jpeg(Array.from({ length: 16 }, () => segment(0xdb, 'x'.repeat(62_000))));
-  const photo: JpegImage = { type: 'image/jpeg', data: toBase64(large) };
+  const photo: JpegImage = { type: 'image/jpeg', data: large.toBase64() };
   const most = Array.from({ length: MAX_RECIPE_PHOTOS }, () => photo);
   const asked = await call('POST', '/assistant', { token, body: body(most) });
   expect(asked.status).toBe(200);
@@ -121,8 +141,11 @@ test('six photos of the largest size are read as one recipe', async () => {
   expect(kept.source?.images).toEqual(most);
 });
 
+const TOO_LARGE = 'A'.repeat(config.maxImageCharacters + 4);
+
 test.each([
   ['more photos than the most', { images: Array(MAX_RECIPE_PHOTOS + 1).fill(page('one')) }],
+  ['a photo over the size limit', { image: { type: 'image/jpeg', data: TOO_LARGE } }],
   ['no photo in the list', { images: [] }],
   ['one photo and several', { image: page('one'), images: [page('two')] }],
   ['one that is not a photo', { images: [page('one'), { type: 'image/jpeg', data: btoa('no') }] }],

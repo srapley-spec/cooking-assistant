@@ -3,7 +3,6 @@ import type * as z from 'zod';
 import type { assistant } from '../api/assistant-shapes.ts';
 import type { Env } from '../env.ts';
 import { cleanPhoto } from '../photos/jpeg.ts';
-import { toBase64 } from '../adapters/github.ts';
 import { adjust } from './jobs/adjust.ts';
 import { askStep } from './jobs/ask-step.ts';
 import { capture } from './jobs/capture.ts';
@@ -16,7 +15,7 @@ export type AskedJob = z.infer<typeof assistant>;
 // Where and when a photo was taken is nobody's business, the model's included.
 const cleaned = (image: JpegImage): JpegImage => ({
   type: image.type,
-  data: toBase64(cleanPhoto(image)),
+  data: cleanPhoto(image).toBase64(),
 });
 
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
