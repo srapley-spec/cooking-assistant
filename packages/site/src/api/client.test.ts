@@ -96,3 +96,15 @@ test('no answer at all is told apart from a refusal', async () => {
   const api = new ApiClient(() => Promise.reject(new TypeError('no network')), { token, end });
   await expect(api.activeCook()).rejects.toMatchObject({ code: 'offline' });
 });
+
+test('what is stored now is asked for with a short limit, and not at all without a sign-in', async () => {
+  const { api, token, fetch } = invent('library-read');
+  const limit = vi.spyOn(AbortSignal, 'timeout');
+  expect(await api.storedNow()).toHaveProperty('recipes');
+  expect(limit).toHaveBeenLastCalledWith(3000);
+  expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/v1/library', expect.anything());
+  token.set(null);
+  expect(await api.storedNow()).toBeNull();
+  expect(fetch).toHaveBeenCalledOnce();
+  limit.mockRestore();
+});
