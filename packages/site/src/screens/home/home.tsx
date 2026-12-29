@@ -1,4 +1,4 @@
-import { ActionCard } from '../../components/action-card.tsx';
+import { ActionCard, type ActionCardProps } from '../../components/action-card.tsx';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { ChipLinks } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
@@ -10,15 +10,24 @@ import { Page } from '../../components/page.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import type { LinkRowProps } from '../../components/rows.tsx';
 import { Shelf } from '../../components/shelf.tsx';
-import { SectionTitle } from '../../components/text.tsx';
+import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { HomeView, PrivateHome } from '../../home/home-view.ts';
 import type { HomePage } from '../../home/use-home-page.ts';
 import { ROUTES } from '../../routes.ts';
+
+const SIGN_IN: ActionCardProps = {
+  label: 'Not signed in',
+  title: 'Sign in to use everything',
+  detail: 'Anyone can read the recipes. Saving, planning and cooking need you to sign in once.',
+  action: { text: 'Sign in', href: ROUTES.signIn },
+  now: true,
+};
 
 /** What is in progress, what is waiting for someone, and what is planned. */
 function Household({ home }: { home: PrivateHome }) {
   return (
     <>
+      <Caption>{home.signedInAs}</Caption>
       <Notice>{home.notice}</Notice>
       <CardGrid>
         {home.carryOn && <ActionCard {...home.carryOn} />}
@@ -93,7 +102,7 @@ export function Home({ page }: { page: HomePage }) {
       <LoadedView state={page.view}>
         {(view) => (
           <>
-            {view.private && <Household home={view.private} />}
+            {view.private ? <Household home={view.private} /> : <ActionCard {...SIGN_IN} />}
             <Shelves view={view} />
             <Browse view={view} />
           </>
