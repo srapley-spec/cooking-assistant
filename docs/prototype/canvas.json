@@ -86,7 +86,7 @@
    "x": -940,
    "y": 0,
    "w": 390,
-   "h": 3020,
+   "h": 3290,
    "title": "Home (new)",
    "is_interactive": true,
    "expand": "fill"
@@ -151,17 +151,8 @@
    "is_interactive": true,
    "expand": "fill"
   },
-  "More.dc.html": {
-   "x": 0,
-   "y": 7500,
-   "w": 390,
-   "h": 720,
-   "title": "15 More: kitchen, people, devices (new 29 Dec)",
-   "is_interactive": true,
-   "expand": "fill"
-  },
   "MealNav.dc.html": {
-   "x": 470,
+   "x": 0,
    "y": 7500,
    "w": 358,
    "h": 144,
@@ -169,7 +160,7 @@
    "is_interactive": true
   },
   "TabBar.dc.html": {
-   "x": 470,
+   "x": 0,
    "y": 7764,
    "w": 358,
    "h": 62,
@@ -177,7 +168,7 @@
    "is_interactive": true
   },
   "PadWeek.dc.html": {
-   "x": 950,
+   "x": 480,
    "y": 7500,
    "w": 1194,
    "h": 834,
@@ -202,7 +193,6 @@
   "HomeView.dc.html",
   "Week.dc.html",
   "Buy.dc.html",
-  "More.dc.html",
   "MealNav.dc.html",
   "TabBar.dc.html",
   "PadWeek.dc.html"

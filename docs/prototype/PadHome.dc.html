@@ -130,7 +130,7 @@ this.state = { tab: 'Home', dish: 'Roast rib of beef' };
 renderVals() {
 const s = this.state;
 const go = (t) => () => this.setState({ tab: t });
-const items = [['Home'], ['Week', 0, 1], ['Recipes'], ['People'], ['Kitchen'], ['THIS MEAL', 1], ['Menu'], ['Adjust'], ['The plan'], ['Shopping'], ['Debrief']];
+const items = [['Home'], ['Recipes'], ['Week', 0, 1], ['People'], ['Kitchen'], ['THIS MEAL', 1], ['Menu'], ['Adjust'], ['The plan'], ['Shopping'], ['Debrief']];
 const nav = items.map((x) => { const on = s.tab === x[0]; return { label: x[0], head: !!x[1], item: !x[1] && !x[2], link: !!x[2], pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : 'transparent', ink: on ? '#FFFFFF' : '#1F1A14', pick: go(x[0]) }; });
 const notes = {
 'People': 'Phone screen 11. Who likes what, and needs such as allergies. On the iPad: people on the left, the selected person on the right.',

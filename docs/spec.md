@@ -226,7 +226,7 @@ The prototype is the reference for layout and wording: `docs/prototype/` (source
 | Week, days | `Week.dc.html`, iPad `PadWeek.dc.html` | On iPad, days and shopping are one screen. |
 | Week, shopping | `Buy.dc.html`, iPad `PadWeek.dc.html` | |
 | Where you are in a meal | `MealNav.dc.html` | On every screen of a meal. |
-| The bar on a phone | `TabBar.dc.html`, `More.dc.html` | Home, Week, Recipes, Cook, More (D194). Kitchen and People are under More. |
+| The bar on a phone | `TabBar.dc.html` | Home, Recipes, Add, Week, Cook, with Add marked as the main action (D194). Kitchen, People and devices are links at the foot of Home. |
 | Recipes | `Library.dc.html`, iPad `PadHome.dc.html` (Recipes tab) | |
 | Menu, choose | `Main.dc.html` | |
 | Adjust | `Adjust.dc.html` | |

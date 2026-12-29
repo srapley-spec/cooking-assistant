@@ -54,7 +54,7 @@ Sam: "we're cooking x on saturday and y on sunday which should then link back to
 
 Sam: "we need to be able to see where you are and go to any step because it isn't necessarily a one way process". Two things are the same on every screen (D191, D194).
 
-- **The bar**: Home, Week, Recipes, Cook, More. It shows which part of the app you are in.
+- **The bar**: Home, Recipes, Add, Week, Cook. It shows which part of the app you are in, and Add is always marked. Kitchen, People and devices are at the foot of Home.
 - **The meal header**, on every screen of a meal: back to Week, the day and the meal, the six stages, and a sentence such as "You are looking at Plan. This meal has got as far as Shop." Any stage opens in any order, and looking ahead starts nothing.
 
 Week is the map for more than one meal: every meal on it carries the same six stages.
