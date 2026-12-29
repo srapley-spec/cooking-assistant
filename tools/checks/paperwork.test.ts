@@ -15,9 +15,11 @@ test('code needs a change to the docs, or a reason', () => {
 
 test('a release needs a note, or a reason; a test alone releases nothing', () => {
   const messages = ['Release note: none — nothing visible'];
-  const notes = { 'docs/release-notes.md': '' };
   expect(releaseNoteCheck(inventRepository({ files: code }))).toHaveLength(1);
-  expect(releaseNoteCheck(inventRepository({ files: { ...code, ...notes } }))).toEqual([]);
+  for (const note of ['docs/release-notes.md', 'docs/release-notes/cards.md'])
+    expect(releaseNoteCheck(inventRepository({ files: { ...code, [note]: '' } }))).toEqual([]);
+  const about = { ...code, 'docs/release-notes/README.md': '' };
+  expect(releaseNoteCheck(inventRepository({ files: about }))).toHaveLength(1);
   expect(releaseNoteCheck(inventRepository({ files: code, messages }))).toEqual([]);
   expect(
     releaseNoteCheck(inventRepository({ files: { 'packages/core/src/a.test.ts': '' } })),
