@@ -51,6 +51,7 @@ test('spare food in the house is held to the same', async ({ page }) => {
   const asked = page.waitForRequest((request) => request.method() === 'PUT');
   await button(page, 'I’ve checked, use it').click();
   expect((await asked).postDataJSON()).toMatchObject({ mark: 'use-spare', checked: ['gluten'] });
+});
 
 test('what was being checked starts again when something else is offered', async ({ page }) => {
   const week = await inventWeek(page);
