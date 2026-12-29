@@ -3,17 +3,20 @@ import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { readFilters, recipesPath, type Filters } from './filters.ts';
+import { useFiling, type RecipeFiling } from './use-filing.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
 export interface RecipesPage {
   filters: Filters;
   change: (over: Partial<Filters>) => void;
   view: Loaded<RecipesView>;
+  filing: RecipeFiling | null;
 }
 
 export function useRecipesPage(): RecipesPage {
   const { address, loadCatalogue } = useServices();
-  const { state } = useLoaded(loadCatalogue);
+  const catalogue = useLoaded(loadCatalogue);
+  const { state } = catalogue;
   const [filters, setFilters] = useState(() => readFilters(address.search));
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const detailFits = useDetailFits();
@@ -35,5 +38,5 @@ export function useRecipesPage(): RecipesPage {
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 
-  return { filters, change, view };
+  return { filters, change, view, filing: useFiling(catalogue) };
 }

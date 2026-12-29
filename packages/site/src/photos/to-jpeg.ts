@@ -8,8 +8,8 @@ const encode = (canvas: HTMLCanvasElement, quality: number): string =>
   canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
 
 /** The photo as a file again. */
-export const toBlob = ({ type, data }: JpegImage): Blob =>
-  new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type });
+export const toFile = ({ type, data }: JpegImage, name: string): File =>
+  new File([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], name, { type });
 
 /** The size it is drawn at: no longer than the limit on either side, and never enlarged. */
 export function fitWithin(width: number, height: number, longest: number) {

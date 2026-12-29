@@ -107,7 +107,7 @@ export const assistantRoutes = [
     path: '/assistant',
     access: 'device',
     shape: shapes.assistant,
-    maxBodyBytes: config.maxBodyBytes,
+    maxBodyBytes: config.maxRequestBytes,
     async handle({ env, body, device }) {
       const model = configuredModel(env);
       const reply = await runJob(env, model, body, device.person);

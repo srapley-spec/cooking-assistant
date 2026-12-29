@@ -79,24 +79,17 @@ export async function listFiles(env: Env, { tree }: Head): Promise<StoredFile[]>
 
 export async function readText(env: Env, blob: string): Promise<string> {
   const { content } = await ask<{ content: string }>(env, 'GET', `blobs/${blob}`);
-  const bytes = Uint8Array.from(atob(content.replaceAll('\n', '')), (char) => char.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
+  return new TextDecoder().decode(Uint8Array.fromBase64(content));
 }
 
 async function treeEntry(env: Env, { path, content }: NewFile) {
   const entry = { path, mode: '100644', type: 'blob' };
   if (typeof content === 'string') return { ...entry, content };
   const { sha } = await ask<{ sha: string }>(env, 'POST', 'blobs', {
-    content: toBase64(content),
+    content: content.toBase64(),
     encoding: 'base64',
   });
   return { ...entry, sha };
-}
-
-export function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
 }
 
 /** Adds one commit on top of `head`, or throws MovedOn if the branch is no longer there. */

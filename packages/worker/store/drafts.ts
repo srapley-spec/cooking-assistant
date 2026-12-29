@@ -5,7 +5,7 @@ import type { Env } from '../env.ts';
 export interface DraftSource {
   link?: string | undefined;
   text?: string | undefined;
-  image?: JpegImage | undefined;
+  images: JpegImage[];
 }
 
 export interface NewDraft extends DraftContent {
@@ -26,16 +26,19 @@ type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
   const { recipe, parts, flags, source, isExample } = draft;
-  await env.DB.prepare(
-    `INSERT INTO drafts (id, created_at, example, content, link, text, image_type, image)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      ...[id, Date.now(), isExample ? 1 : 0, JSON.stringify({ recipe, parts, flags })],
+  const content = JSON.stringify({ recipe, parts, flags });
+  const addPhoto = env.DB.prepare(
+    'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',
+  );
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT INTO drafts (id, created_at, example, content, link, text) VALUES (?, ?, ?, ?, ?, ?)',
+    ).bind(
+      ...[id, Date.now(), isExample ? 1 : 0, content],
       ...[source.link ?? null, source.text ?? null],
-      ...[source.image?.type ?? null, source.image?.data ?? null],
-    )
-    .run();
+    ),
+    ...source.images.map(({ type, data }, position) => addPhoto.bind(id, position, type, data)),
+  ]);
   return id;
 }
 
@@ -55,29 +58,38 @@ export async function listDrafts(env: Env): Promise<DraftSummary[]> {
   return results.map(summaryOf);
 }
 
+async function photosOf(env: Env, id: string): Promise<JpegImage[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT type, image AS data FROM draft_photos WHERE draft = ? ORDER BY position',
+  )
+    .bind(id)
+    .all<JpegImage>();
+  return results;
+}
+
 export async function getDraft(env: Env, id: string) {
   const row = await env.DB.prepare(
-    `SELECT id, created_at AS createdAt, example, content, link, text, image_type AS type, image
+    `SELECT id, created_at AS createdAt, example, content, link, text
      FROM drafts WHERE id = ?`,
   )
     .bind(id)
-    .first<
-      Row & { link: string | null; text: string | null } & (
-          { type: 'image/jpeg'; image: string } | { type: null; image: null }
-        )
-    >();
+    .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
   const { recipe, parts } = JSON.parse(row.content) as Kept;
+  const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
     ...(row.text && { text: row.text }),
-    ...(row.type && { image: { type: row.type, data: row.image } }),
+    ...(images.length > 0 && { image: images[0], images }),
   };
   return { ...summaryOf(row), recipe, parts, source };
 }
 
 /** Removes a draft that was confirmed or rejected, and with it what it was read from. */
 export async function removeDraft(env: Env, id: string): Promise<boolean> {
-  const { meta } = await env.DB.prepare('DELETE FROM drafts WHERE id = ?').bind(id).run();
-  return meta.changes > 0;
+  const [gone] = await env.DB.batch([
+    env.DB.prepare('DELETE FROM drafts WHERE id = ?').bind(id),
+    env.DB.prepare('DELETE FROM draft_photos WHERE draft = ?').bind(id),
+  ]);
+  return (gone?.meta.changes ?? 0) > 0;
 }

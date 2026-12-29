@@ -5,6 +5,7 @@ import { isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const LINK = 'https://example.test/soup';
+const MAKE = 'Make the recipe';
 const nothing = { text: null, photo: null, left: 0 };
 
 /** The app says that something is waiting, as it does when it comes to the front. */
@@ -26,12 +27,35 @@ test('a link shared with the app opens Add a recipe with it filled in, and sends
   expect(worker.sentTo('POST', '/assistant')).toEqual([]);
   await expectSoundScreen(page);
 
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('Draft ready.')).toBeVisible();
   answers['share.take'] = { ...nothing, text: 'https://example.test/pie' };
-  await page.getByRole('button', { name: 'Ask something else' }).click();
+  await page.getByRole('button', { name: 'Add another recipe' }).click();
   await expect(page.getByRole('textbox')).toHaveValue('https://example.test/pie');
   await expect(page.getByText('to add after this one')).toHaveCount(0);
+});
+
+test('words shared with the app are kept whole, even with a link among them', async ({ page }) => {
+  const words = `Leek soup\n2 leeks\nFrom ${LINK}`;
+  await inventFrame(page, { 'share.take': { ...nothing, text: words } });
+  const worker = await signedInWith(page);
+  await page.goto('/add/');
+  await expect(page.getByRole('textbox')).toHaveValue(words);
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('Draft ready.')).toBeVisible();
+  expect(worker.sentTo('POST', '/assistant')).toEqual([
+    { job: 'capture', text: words, context: { link: LINK } },
+  ]);
+});
+
+test('choosing another way leaves the next shared recipe waiting', async ({ page }) => {
+  const shared = { ...nothing, text: LINK, left: 1 };
+  const asked = await inventFrame(page, { 'share.take': shared });
+  await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByRole('button', { name: 'Add it another way' }).click();
+  await expect(page.getByRole('button', { name: 'Paste a link' })).toBeVisible();
+  expect(asked('share.take')).toHaveLength(1);
 });
 
 test('a photo shared with the app is ready to send', async ({ page }) => {
@@ -39,11 +63,13 @@ test('a photo shared with the app is ready to send', async ({ page }) => {
   await inventFrame(page, { 'share.take': { ...nothing, photo } });
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  await expect(page.getByText('Photo added: the one you shared')).toBeVisible();
-  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('img', { name: 'Photo 1' })).toBeVisible();
+  await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('Draft ready.')).toBeVisible();
-  const [sent] = worker.sentTo('POST', '/assistant') as [{ image: { type: string; data: string } }];
-  expect(isJpeg(sent.image)).toBe(true);
+  const [sent] = worker.sentTo('POST', '/assistant') as [
+    { images: { type: string; data: string }[] },
+  ];
+  expect(sent.images.map(isJpeg)).toEqual([true]);
 });
 
 test('something shared never replaces what is being typed', async ({ page }) => {
@@ -52,6 +78,7 @@ test('something shared never replaces what is being typed', async ({ page }) => 
   await signedInWith(page);
   await page.goto('/add/');
   await expect.poll(() => asked('share.take').length).toBe(1);
+  await page.getByRole('button', { name: 'Describe it in words' }).click();
   await page.getByRole('textbox').fill('Leek soup');
   answers['share.take'] = { ...nothing, text: LINK };
   await tellPage(page);
@@ -64,7 +91,7 @@ test('something shared never replaces an answer that is on the screen', async ({
   const asked = await inventFrame(page, answers);
   await signedInWith(page);
   await page.goto('/add/');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('Draft ready.')).toBeVisible();
   await tellPage(page);
   await page.waitForTimeout(500);

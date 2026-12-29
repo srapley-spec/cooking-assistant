@@ -10,7 +10,7 @@ export interface Shared {
 }
 
 /** What was shared with the app, one at a time, and never over something already begun. */
-export function useShared(inUse: boolean, fill: (thing: SharedThing) => Promise<void>): Shared {
+export function useShared(inUse: boolean, fill: (thing: SharedThing) => void): Shared {
   const { platform } = useServices();
   const [waiting, setWaiting] = useState(0);
   const latest = useRef({ inUse, fill });
@@ -23,7 +23,7 @@ export function useShared(inUse: boolean, fill: (thing: SharedThing) => Promise<
     const shared = await platform.takeShared();
     if (shared.ok) {
       setWaiting(shared.value.left);
-      await latest.current.fill(shared.value);
+      latest.current.fill(shared.value);
     }
     taking.current = false;
   }, [platform]);

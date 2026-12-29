@@ -1,5 +1,6 @@
 export * from './api-error.ts';
 export type * from './api/private.ts';
+export * from './assistant/limits.ts';
 export type * from './assistant/types.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
@@ -48,6 +49,7 @@ export * from './types.ts';
 export * from './validate/documents.ts';
 export * from './validate/recipe.ts';
 export * from './library/browse.ts';
+export * from './library/filing.ts';
 export { usedIn, type Library, type Uses } from './library/library.ts';
 export * from './library/up-next.ts';
 export { writeAmount, writeQuantity } from './shopping/quantity.ts';

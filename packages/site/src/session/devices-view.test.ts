@@ -18,6 +18,7 @@ const ways = (over: Partial<WaysIn> = {}): WaysIn => ({
   connectors: [
     { id: 'c', person: 'laura', client: 'https://chat.example.test/x', connectedAt: at },
   ],
+  ...{ person: 'sam', people: ['sam', 'laura', 'shared'] },
   ...over,
 });
 
@@ -39,11 +40,23 @@ test('this device is named as such, and signing it out is worded differently', (
 
 test('only a device that is one person’s can have a passkey', () => {
   expect(toDevicesView(ways()).isOnePersons).toBe(true);
-  expect(toDevicesView(ways({ thisDevice: 'two' })).isOnePersons).toBe(false);
-  expect(toDevicesView(ways({ thisDevice: 'gone' })).isOnePersons).toBe(false);
+  expect(toDevicesView(ways({ person: 'shared' })).isOnePersons).toBe(false);
 });
 
 test('an assistant that gives no proper address is still listed', () => {
   const connectors = [{ id: 'c', person: 'sam', client: 'not an address', connectedAt: at }];
   expect(toDevicesView(ways({ connectors })).assistants[0]?.title).toBe('not an address');
+});
+
+test('a passkey counts as the person’s only if it is theirs', () => {
+  expect(toDevicesView(ways()).hasPasskey).toBe(true);
+  expect(toDevicesView(ways({ person: 'laura' })).hasPasskey).toBe(false);
+});
+
+test('anyone can be let in, and a shared screen is worded as one', () => {
+  expect(toDevicesView(ways()).invitees.map(({ label }) => label)).toEqual([
+    'Sam',
+    'Laura',
+    'A shared screen',
+  ]);
 });
