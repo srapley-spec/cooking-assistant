@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Keeps what was shared for the app to open next. Apple gives an extension no supported way to
-/// open its own app (D88), so it says what to do instead.
+/// open its own app (D89), so it says what to do instead.
 final class ShareViewController: UIViewController {
     // The site makes a photo smaller again before it sends it. This keeps small print readable.
     private let reader = SharedItemReader(photo: SharedPhoto(longestSide: 2400, quality: 0.85))

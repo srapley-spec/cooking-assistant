@@ -27,7 +27,7 @@ function Photo({ page }: { page: AddPage }) {
 /** A web page, a photo or a description, all through one card. It makes a draft, never a recipe. */
 export function Add({ page }: { page: AddPage }) {
   return (
-    <Page title="Add a recipe" current="home">
+    <Page title="Add a recipe" current="add">
       <AssistantCard
         {...page.conversation}
         title="Where is it from?"
