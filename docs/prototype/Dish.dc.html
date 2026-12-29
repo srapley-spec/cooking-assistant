@@ -13,7 +13,7 @@ body{margin:0}
 a{color:#B4411C}a:hover{color:#8F3215}
 </style>
 </helmet>
-<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3300px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3390px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <a href="Timeline.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to the plan</a>
@@ -97,9 +97,10 @@ a{color:#B4411C}a:hover{color:#8F3215}
 <div style="font-size: 17px; line-height: 26px">Keep the bird itself at 63°C or above while it is held. Last time it came out at 13:01, was held in the oven until 14:09, and the thigh read 62.8°C at 15:21.</div>
 </div>
 
+<div style="position: sticky; bottom: 12px"><dc-import name="TabBar" current="recipes" hint-size="100%,62px"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3390}}'>
 class Component extends DCLogic {
 renderVals() {
 const v = this.baseVals() || {};

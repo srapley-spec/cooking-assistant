@@ -3,7 +3,8 @@ import { carryAlerts, type CookState, type Marks } from '@cooking-assistant/core
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from './outcome.ts';
-import { cookObject } from '../store/cooks.ts';
+import { seedFor } from './seeds.ts';
+import { addActiveCook, cookObject } from '../store/cooks.ts';
 import { fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
 import { expectShape } from '../test/contracts.ts';
@@ -236,3 +237,43 @@ test.each(Object.entries(states))(
     expectShape(await client.state(), example);
   },
 );
+
+/** A cook of its own, whose roast is only ready after two minutes at 60 degrees. */
+async function startWithHold() {
+  await client.post('/finish');
+  const now = at(0);
+  const seed = await seedFor(env, { plan: 'example', mode: 'home', now });
+  const steps = seed.steps.map((one) =>
+    one.id === ROAST
+      ? {
+          ...{ ...one, start: now, after: [] },
+          probes: [{ number: 1, label: 'Middle', target: 60, hold: { minimum: 60, minutes: 2 } }],
+        }
+      : one,
+  );
+  await addActiveCook(env, seed);
+  const cook = cookObject(env, seed.id);
+  await cook.start({ ...seed, steps });
+  return async () => {
+    const state = unwrap(await cook.state());
+    return { reachedAt: step(state, ROAST)?.reachedAt, probe: state.probes[0] };
+  };
+}
+
+test('food that has to stay hot is ready only once it has, and a dip starts it again', async () => {
+  const roast = await startWithHold();
+  const read = async (minutes: number, value: number) => {
+    vi.setSystemTime(begin + minutes * 60_000);
+    const reading = { source: 'probe-1', kind: 'core-temperature', value, at: at(minutes) };
+    expect((await house('POST', '/ingest/readings', { readings: [reading] })).status).toBe(204);
+    return roast();
+  };
+  for (const minutes of [0, 5, 10, 15]) await read(minutes, 20 + minutes * 2);
+  const { reachedAt, probe } = await read(20, 60);
+  expect(reachedAt).toBeUndefined();
+  expect(probe).toMatchObject({ hold: { minimum: 60, minutes: 2 }, forecast: { eta: at(22) } });
+  expect((await read(21, 59)).reachedAt).toBeUndefined();
+  expect((await read(22, 60)).reachedAt).toBeUndefined();
+  expect((await read(23, 60)).reachedAt).toBeUndefined();
+  expect((await read(24, 60)).reachedAt).toBe(at(24));
+});

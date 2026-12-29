@@ -109,7 +109,7 @@ export const assistantRoutes = [
     shape: shapes.assistant,
     maxBodyBytes: config.maxBodyBytes,
     async handle({ env, body, device }) {
-      const model = configuredModel();
+      const model = configuredModel(env);
       const reply = await runJob(env, model, body, device.person);
       const usage = await monthSoFar(env);
       return json({ ...reply, usage, ...(model.isExample && { example: true }) });

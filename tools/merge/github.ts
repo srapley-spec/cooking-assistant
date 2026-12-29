@@ -153,9 +153,10 @@ export class GitHub {
     return asked;
   }
 
-  async checks(commit: string): Promise<CheckRun[]> {
+  /** GitHub leaves out what a re-run replaced, unless asked for `all`. */
+  async checks(commit: string, attempts: 'latest' | 'all' = 'latest'): Promise<CheckRun[]> {
     const runs = await this.#all(
-      `commits/${encodeURIComponent(commit)}/check-runs`,
+      `commits/${encodeURIComponent(commit)}/check-runs?filter=${attempts}`,
       (page: { check_runs: (CheckRun & { app: { slug: string } | null })[] }) => page.check_runs,
     );
     return runs.filter(({ app }) => app?.slug === ACTIONS_APP);

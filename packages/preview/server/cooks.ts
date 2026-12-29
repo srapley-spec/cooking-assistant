@@ -20,7 +20,7 @@ function values() {
 }
 
 function alarm(wake: () => void) {
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return {
     setAlarm(at: number) {
       clearTimeout(timer);
