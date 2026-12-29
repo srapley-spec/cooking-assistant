@@ -101,7 +101,7 @@ Targets are **Proposed** starting points; change them with evidence.
 | `packages/core/**` | Unit, contract, integration, browser, structure |
 | `packages/site/src/components/**`, `packages/site/src/screens/**`, `packages/site/src/styles/**` | Unit, contract, browser, accessibility, layout, structure |
 | `packages/worker/**` | Unit, contract, integration, security, secret scan |
-| `schemas/**`, `tests/contracts/**` | Contract, compatibility, integration; independent review |
+| `schemas/**`, `tests/contracts/**` | Contract (for `tests/contracts/**`, the frame's side too, on Linux), compatibility, integration; independent review |
 | `recipes/**`, `menus/**`, `cooks/**`, `photos/**`, `config/**` | Schema validation, privacy check |
 | `docs/**` only | Links, privacy check, secret scan |
 | `app/**` | Swift build and unit tests on a Mac runner, bridge contract; independent review |

@@ -139,6 +139,7 @@ See `docs/spec.md` section 14: confirmation that preferences are private; one he
 | D181 | The app remembers how much of each thing was sent to Reminders for each meal, and next time sends only what is missing. | Meals are planned a few at a time, so the list is sent more than once, and the whole of it would be added again. The app cannot see what is ticked off in Reminders, so "in the house" is still ticked in the app. | Proposed by Claude |
 | D182 | A meal that shrinks after its food was sent changes nothing in Reminders. | The app only adds reminders. Buying too much is a smaller fault than taking away something a person may have edited. | Proposed by Claude |
 | D220 | This repository looks for new data on a schedule. The data repository does not ask for a rebuild. | Asking would need a token that can start workflows here, kept in a repository meant to hold only data. Looking needs none. The cost is a delay of ten minutes or more, which the Worker's own copy covers. | Proposed by Claude |
+| D230 | A change to the contracts alone tests the frame on Linux. Only a change to `app/**` waits for a Mac. | GitHub is short of Mac machines and dropped the check after about 15 minutes, which held up most of the queue. The only Swift that reads the contracts is `app/FrameKit`, which is made to run on Linux. The cost: a fault that shows only on a Mac is found by the nightly run or the next change to the app. | Proposed by Claude |
 
 ## Added 29 Dec 2026: meals across days, and seeing where you are
 
