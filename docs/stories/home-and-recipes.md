@@ -10,7 +10,8 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - A device that is not signed in sees only what is public, and a card above it with a Sign in button. A signed-in one says who it is signed in as (Sam, 29 Dec 2026: there was nowhere to sign in).
 - If one request fails, the rest of Home still shows and it says something may be missing.
 - Recipes shows a menu as the parent of its courses and dishes, never beside them in a list (F2). All dishes and all parts are lists of their own.
-- Search finds a recipe by name or ingredient, including an ingredient in one of its parts.
+- Recipes opens on every recipe, newest first (D240).
+- Search finds a recipe by name or ingredient, including an ingredient in one of its parts, by where it came from, and by how it is filed. A menu is found by its name and how it is filed.
 - What is searched and filtered is in the address, so a link or a reload returns to it.
 - On an iPad a recipe opens beside the list. On a phone the same tap opens its page (F20).
 
