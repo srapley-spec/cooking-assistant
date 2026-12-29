@@ -203,6 +203,7 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | D311 | Apple holds the signing certificate and signs in its cloud. The repository's secrets hold one App Store Connect team key with the Admin role, and no certificate or profile. | Nothing has to be exported from a Mac or renewed each year. The cost: developers report that cloud signing for distribution refuses any lower role, and an Admin key can act on the whole Apple team. So it sits in an environment of its own, is given to one step that runs none of the app's own build, and the script it is given to is merged only by Sam. | Proposed | |
 | D312 | Builds are marked for internal testing only. | The app plays silence during a cook (D87), which is acceptable only while it goes to Sam and Laura. This makes Apple refuse to send a build any further. | Proposed | |
 | D313 | Mac jobs run on GitHub's Intel runner, `macos-26-intel`. | On 29 Dec 2026 GitHub dropped three Mac checks after 15 minutes each, saying it had no Apple silicon machine free. The app is the same whichever Mac builds it. | Proposed | `macos-latest` |
+| D314 | An agent may start TestFlight builds, as well as Sam. It starts one when a change to `app/` is on `main` and its checks have passed, or before a build expires, and tells Sam what is new in it. | Sam chose "Yes, every build from now on" on 29 Dec 2026, over allowing one build or none. When to start one is Claude's proposal. | Decided by Sam; when, proposed | The last clause of D310 |
 
 ## Added 29 Dec 2026: signing in with Face ID
 
