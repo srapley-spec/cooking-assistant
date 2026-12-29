@@ -1,0 +1,36 @@
+{
+  "name": "passkeys-list",
+  "request": {
+    "method": "GET",
+    "path": "/passkeys",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "addNeedsCode": true,
+        "passkeys": [
+          {
+            "id": "passkey-1",
+            "person": "sam",
+            "name": "iPhone",
+            "addedAt": "2027-01-03T12:00:00.000Z",
+            "lastUsedAt": "2027-01-03T12:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

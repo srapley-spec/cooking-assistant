@@ -48,6 +48,7 @@ Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.
 | F20 | Same on every device | Every function reachable on a phone is reachable on an iPad, and the reverse | Checked by a route list compared across layouts |
 | F21 | HomeView page | Shows the current and next step and updates | The last step; nothing cooking |
 | F22 | Recipe pages | Each recipe has an HTML page with valid schema.org Recipe markup and a text copy | A recipe with parts; a recipe with stages |
+| F25 | Passkeys | A passkey signs a new device in as its person; the code still works | From another site; without a face, finger or passcode; used twice; too late; removed; a shared device; a browser that has none |
 
 ## 3. Interface tests
 
@@ -75,7 +76,7 @@ Targets are **Proposed** starting points; change them with evidence.
 
 | Id | Quality | Requirement | How it is tested |
 |---|---|---|---|
-| N1 | Security: access | No write, private read or model call succeeds without a valid device token; the household code is accepted only at sign-in and is rate limited; a live-connection ticket works once; the ingest secret works only on its four requests; MCP sign-in cannot reach household-code endpoints | Integration tests over every route, generated from the route list so a new route cannot be missed |
+| N1 | Security: access | No write, private read or model call succeeds without a valid device token; the household code is accepted only at sign-in and is rate limited; a live-connection ticket works once; a passkey's answer works once, only from this site, only with a face, a finger or a passcode, and only for the device it was asked on; the ingest secret works only on its four requests; MCP sign-in cannot reach household-code endpoints | Integration tests over every route, generated from the route list so a new route cannot be missed |
 | N2 | Security: secrets | No secret in the repo, the built site, logs, error messages or prompts | Secret scan on every push (rule 12.2); a test that greps the built site and captured logs for each secret's fixture value |
 | N3 | Privacy | The built site and every committed file contain no person's preferences or needs, no kitchen list, and no name outside an allow-list of the two adults | A check over the build and the data folders; a test that a cook record carries counts only |
 | N4 | Household safety | The Worker has no code path that calls Home Assistant other than the empty nudge; nothing can control an appliance | A test that the only outbound house request has an empty body; review under rule 9.1 |

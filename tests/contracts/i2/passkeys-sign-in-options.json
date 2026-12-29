@@ -1,0 +1,32 @@
+{
+  "name": "passkeys-sign-in-options",
+  "request": {
+    "method": "POST",
+    "path": "/passkeys/sign-in/options",
+    "access": "passkey"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "options": {
+          "rpId": "example.test",
+          "challenge": "aW52ZW50ZWQ",
+          "timeout": 60000,
+          "userVerification": "required"
+        }
+      }
+    },
+    "rate-limited": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "rate-limited",
+          "message": "Too many tries. Wait a few minutes and try again."
+        }
+      }
+    }
+  }
+}

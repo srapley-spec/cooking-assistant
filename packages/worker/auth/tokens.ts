@@ -10,16 +10,16 @@ export function randomToken(bytes = TOKEN_BYTES): string {
   return toHex(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-async function digest(value: string): Promise<Uint8Array> {
+export async function hashBytes(value: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 }
 
 export async function hash(value: string): Promise<string> {
-  return toHex(await digest(value));
+  return toHex(await hashBytes(value));
 }
 
 /** Compares two secrets in time that does not depend on where they differ, or on their lengths. */
 export async function sameSecret(given: string, expected: string): Promise<boolean> {
-  const [left, right] = await Promise.all([digest(given), digest(expected)]);
+  const [left, right] = await Promise.all([hashBytes(given), hashBytes(expected)]);
   return crypto.subtle.timingSafeEqual(left, right);
 }

@@ -23,3 +23,4 @@ Nothing has been released. Waiting for the first release:
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- The server can sign in a new device with Face ID or Touch ID. The button for it comes next.

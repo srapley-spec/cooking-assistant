@@ -74,12 +74,18 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 - Phones, iPads and the HomeView all sign in this way. T1 checks that the HomeView keeps the token between visits; if it does not, the fallback is a pairing step approved from a phone.
 - The household code is at least 20 random characters, made by Sam, not chosen. Wrong codes: five attempts per address per 15 minutes, and 20 in total per hour from anywhere, then `429 rate-limited`. Comparison is constant-time.
 - **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **Passkeys** (D210 to D214). A passkey signs in a new device with Face ID, Touch ID or the device's passcode instead of the code. `POST /passkeys/sign-in/options` gives `{ options }` to hand to the browser, and `POST /passkeys/sign-in` with the browser's `response` and a `name` for the device gives `{ id, token, person }`: the same kind of token as the code does, for a device that counts as that person's from the start. `401` here means that the passkey was not accepted.
+  - **Adding one** takes a signed-in device that is one person's, not a shared one: `POST /passkeys/options`, then `POST /passkeys`. The passkey belongs to whoever the device does. If the device signed in more than 10 minutes ago the first of these also needs the household `code`: without it the answer is `409`, and a wrong one is `422`, not `401`, which would sign the device out. `GET /passkeys` says which with `addNeedsCode`. These tries count towards the one limit on wrong codes.
+  - Each question is good for one answer within 5 minutes, from the device it was put to. At most 20 are open per address and 500 in total, then `429`. The numbers are in `packages/worker/config/passkeys.json`.
+  - The Worker keeps only the public half of a passkey. Removing one (`DELETE /passkeys/:id`) signs no device out, and removing a device removes no passkey, so the screen that does either shows both.
+  - A passkey belongs to the host in `PUBLIC_ORIGIN` for good. On another domain every passkey has to be made again, and the code is the way in.
+  - `/.well-known/apple-app-site-association` names the iPhone and iPad app to Apple, from `APNS_TEAM_ID` and `APNS_TOPIC`; it is `404` until both are set. Passkeys do not work inside the app without it.
 - **Who is using it.** After sign-in the person picks who mainly uses the device and the site sends `PUT /devices/me` `{ person }`. Until then the device counts as `shared`. The person fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
 - **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
 - **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`; `4429` too many screens are watching. Signing a device out also cancels tickets it has not used.
-- **`401` means one thing**: the token is missing, wrong or revoked. The exception is `POST /devices`, where it means a wrong code.
+- **`401` means one thing**: the token is missing, wrong or revoked. The exceptions are `POST /devices`, where it means a wrong code, and `POST /passkeys/sign-in`.
 - **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
 - The household code is never stored on a device and never sent after sign-in.
 
@@ -182,6 +188,12 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/confirm/:changeId`, `/undo/:changeId` | | state; for changes made by the voice assistant |
 | `GET /cooks/active` | | `{ id }` or 204 |
 | `POST`, `GET`, `DELETE /devices` | see signing in | |
+| `POST /passkeys/sign-in/options` | | `{ options }`. No sign-in |
+| `POST /passkeys/sign-in` | `{ name, response }` | 201 `{ id, token, person }`. No sign-in |
+| `GET /passkeys` | | `{ passkeys: [{ id, person, name, addedAt, lastUsedAt }], addNeedsCode }`. `name` is the device it was added on |
+| `POST /passkeys/options` | `{ code? }` | `{ options }` |
+| `POST /passkeys` | `{ response }` | 201 `{ id }`; `409` if it is already here |
+| `DELETE /passkeys/:id` | | 204 |
 | `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
