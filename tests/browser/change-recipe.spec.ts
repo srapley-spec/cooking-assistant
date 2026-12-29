@@ -78,6 +78,10 @@ test('a recipe is changed from its card: say it, see it, save it together', asyn
   await expect(save(page)).toHaveCount(0);
   await expect(leeks(page)).toContainText('2');
   expect(worker.sentTo('POST', TOGETHER)).toEqual([{ ids: ['fewer', 'sooner'] }]);
+
+  // Not the recipe's own page, which is old until the site is built again.
+  await page.getByRole('link', { name: 'Open the recipe' }).click();
+  await expect(page).toHaveURL(`/recipes/?open=${ID}`);
 });
 
 test('a change that is rejected is left out of what is saved', async ({ page }) => {

@@ -626,6 +626,10 @@ export interface Recipe {
     note?: string;
   };
   /**
+   * Made up by the assistant, and nobody has cooked it yet. The app sets it on a new recipe and takes it away once the recipe has been cooked. An assistant can do neither.
+   */
+  untested?: true;
+  /**
    * What the quantities as written make. A plan scales from this.
    */
   serves: number;

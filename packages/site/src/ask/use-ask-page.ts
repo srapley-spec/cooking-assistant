@@ -8,6 +8,7 @@ import { formatSetting } from '../format/measures.ts';
 import { formatClock } from '../format/time.ts';
 import { readable } from '../format/words.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
 
 type About = AssistantJobs['ask-step'];
@@ -18,6 +19,7 @@ export interface AskedStep {
 }
 
 export interface AskPage {
+  meal: Meal;
   about: About;
   step: Loading<AskedStep | null>;
   handOff: HandOff;
@@ -60,5 +62,10 @@ export function useAskPage(about: About): AskPage {
   // Held as text, because a new object each time would fetch it again.
   const key = JSON.stringify(about);
   const load = useCallback(() => findStep(api, JSON.parse(key) as About), [api, key]);
-  return { about, step: useLoaded(load), handOff: useHandOff(BY_VOICE) };
+  const isCook = 'cook' in about;
+  const meal = useMeal(
+    isCook ? 'cook' : 'plan',
+    isCook ? { cookId: about.cook } : { plan: about.plan },
+  );
+  return { about, meal, step: useLoaded(load), handOff: useHandOff(BY_VOICE) };
 }

@@ -1,6 +1,7 @@
 import { render } from 'preact-render-to-string';
 import { expect, test } from 'vitest';
-import { AssistantCard, type Exchange } from './assistant-card.tsx';
+import { AssistantCard } from './assistant-card.tsx';
+import type { Exchange } from './assistant-reply.tsx';
 import { HandOffCard, type VoiceAssistant } from './hand-off-card.tsx';
 import { Hearts } from './hearts.tsx';
 import { ProposalList, type ProposalView } from './proposal.tsx';

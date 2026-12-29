@@ -3,7 +3,8 @@ import { Card } from '../../components/card.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Page } from '../../components/page.tsx';
 import type { DraftOutcome, DraftPage } from '../../draft/use-draft-page.ts';
-import { ROUTES, recipePath } from '../../routes.ts';
+import { openInRecipes } from '../../catalogue/stored-now.ts';
+import { ROUTES } from '../../routes.ts';
 import { CheckDraft } from './draft-editor.tsx';
 
 function Outcome({ outcome }: { outcome: DraftOutcome }) {
@@ -17,8 +18,10 @@ function Outcome({ outcome }: { outcome: DraftOutcome }) {
   }
   return (
     <Card tone="accent">
-      <p role="status">Saved. It appears in Recipes once the app’s pages have been rebuilt.</p>
-      <LinkButton href={recipePath(outcome.recipe)}>Open the recipe</LinkButton>
+      <p role="status">Saved. It is in Recipes now, and search will find it.</p>
+      <LinkButton kind="primary" href={openInRecipes(outcome.recipe)}>
+        Open the recipe
+      </LinkButton>
       <LinkButton href={ROUTES.drafts}>Back to drafts</LinkButton>
     </Card>
   );
@@ -28,6 +31,11 @@ export function DraftScreen({ page }: { page: DraftPage }) {
   const { loading, outcome, finish } = page;
   return (
     <Page title="Check the draft" label="Draft · not saved yet" current="home" wide>
+      {!outcome && (
+        <a class="text-link" href={ROUTES.drafts}>
+          Back to drafts
+        </a>
+      )}
       {outcome ? (
         <Outcome outcome={outcome} />
       ) : (

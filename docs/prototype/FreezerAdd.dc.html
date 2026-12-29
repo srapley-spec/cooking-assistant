@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Freezer: list what is in a drawer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 1420px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">FREEZER · {{tally}}</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">{{title}}</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{lead}}</div>
+</div>
+
+<sc-if value="{{sPlace}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{anyDone}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 8px 0 4px">DONE</div>
+<sc-for list="{{done}}" as="d" hint-placeholder-count="1">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid #E3DACB"><span style="font-size: 17px; line-height: 24px">✓ {{d.name}}</span><span style="font-size: 15px; line-height: 22px; color: #5C5346">{{d.count}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TAP THE ONE YOU ARE AT</div>
+<sc-for list="{{places}}" as="p" hint-placeholder-count="5">
+<button onClick="{{p.pick}}" style="height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 20px; font-weight: 600; text-align: left; padding: 0 16px">{{p.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px; color: #5C5346">Or call it what you call it at home
+<input type="text" placeholder="Left basket, ice tray shelf" value="{{own}}" onChange="{{onOwn}}" style="height: 64px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 16px; font-size: 20px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<button onClick="{{useOwn}}" disabled="{{ownOff}}" style="height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: {{ownInk}}; font-size: 17px; font-weight: 600">Use this name</button>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">These names are only suggestions. The ones you use become the places on the Freezer screen.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sWay}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 24px; font-weight: 600; color: #1F1A14">Say it or type it
+<textarea rows="5" placeholder="two chicken thighs, big bag of peas, lamb mince from October" value="{{said}}" onChange="{{onSaid}}" style="min-height: 176px; border-radius: 12px; border: 1px solid #8A7F70; padding: 16px; font-size: 22px; line-height: 30px; font-weight: 400; background: #FFFFFF; color: #1F1A14; width: 100%; box-sizing: border-box; resize: vertical"></textarea></label>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">To speak, tap the box, then the microphone on your keyboard. Read the drawer out as you lift things. Rough is fine: you check the list next.</div>
+<button onClick="{{make}}" style="height: 72px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 20px; font-weight: 600">Make the list</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">OTHER WAYS</div>
+<button onClick="{{goPhoto}}" style="min-height: 72px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; text-align: left; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px"><span style="font-size: 17px; line-height: 24px; font-weight: 600">Take a photo</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">Of the open drawer or of the labels. It only sees what is on top.</span></button>
+<button onClick="{{goOne}}" style="min-height: 72px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; text-align: left; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px"><span style="font-size: 17px; line-height: 24px; font-weight: 600">Add one thing at a time</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">Slower. Good for one new thing going in.</span></button>
+</div>
+<button onClick="{{toPlace}}" style="align-self: flex-start; height: 56px; padding: 0 16px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Back: a different place</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sPhoto}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div data-picture-slot style="display: flex; width: 100%; aspect-ratio: 4 / 3; background: #F1EBE0; border-radius: 20px; align-items: center; justify-content: center; text-align: center; padding: 16px; box-sizing: border-box; font-size: 15px; line-height: 22px; color: #5C5346">The phone's camera opens here. In this prototype there is no real photo.</div>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Labels facing up read best. Anything underneath, or in a tub with no label, will not be on the list: add those by saying them on the next screen.</div>
+<button onClick="{{readPhoto}}" style="height: 72px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 20px; font-weight: 600">Read this photo</button>
+<button onClick="{{toWay}}" style="height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Back: say or type it instead</button>
+</div>
+</sc-if>
+
+<sc-if value="{{sCheck}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0 4px">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{listHead}}</h2>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{listHint}}</div>
+</div>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; padding: 10px 0 12px; border-top: 1px solid #E3DACB">Nothing on the list yet. Add the first thing below.</div>
+</sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="border-top: 1px solid #E3DACB; display: flex; flex-direction: column">
+<button onClick="{{r.edit}}" aria-expanded="{{r.editX}}" aria-label="{{r.editAria}}" style="display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 10px 0; border: none; background: transparent; color: #1F1A14; text-align: left">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><span style="font-size: 20px; line-height: 26px; font-weight: 600">{{r.name}}</span><span style="flex: none; font-size: 17px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.amount}}</span></span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{r.when}}</span>
+<sc-if value="{{r.unsure}}" hint-placeholder-val="{{ false }}">
+<span style="align-self: flex-start; font-size: 13px; line-height: 18px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 3px 6px">? {{r.why}}</span>
+</sc-if>
+</button>
+<sc-if value="{{r.askRight}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; padding-bottom: 12px">
+<button onClick="{{r.ok}}" style="flex: 1; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">That is right</button>
+<button onClick="{{r.edit}}" style="flex: 1; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Change it</button>
+</div>
+</sc-if>
+<sc-if value="{{r.editing}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: #5C5346">What it is
+<input type="text" value="{{r.name}}" onChange="{{r.onName}}" style="height: 56px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 20px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: #5C5346">How much
+<input type="text" value="{{r.amountRaw}}" onChange="{{r.onAmt}}" placeholder="500 g, 4, 2 portions, 1 bag" style="height: 56px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 20px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<div style="display: flex; gap: 8px">
+<button onClick="{{r.edit}}" style="flex: 1; height: 56px; border-radius: 12px; border: none; background: #1F1A14; color: #FFFFFF; font-size: 17px; font-weight: 600">Done</button>
+<button onClick="{{r.remove}}" aria-label="{{r.removeAria}}" style="flex: 1; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Remove</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="border-top: 1px solid #E3DACB; padding: 12px 0 8px; display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px; color: #5C5346">{{moreLabel}}
+<input type="text" placeholder="half a loaf, 4 fish fingers" value="{{more}}" onChange="{{onMore}}" style="height: 64px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 16px; font-size: 20px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<button onClick="{{addMore}}" disabled="{{moreOff}}" style="height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: {{moreInk}}; font-size: 17px; font-weight: 600">Add to the list</button>
+</div>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Roughly when was this lot frozen?</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{guesses}}" as="o" hint-placeholder-count="4">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 17px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{guessNote}}</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{save}}" disabled="{{saveOff}}" style="min-height: 72px; padding: 8px 12px; border-radius: 12px; border: none; background: {{saveBg}}; color: {{saveInk}}; font-size: 20px; font-weight: 600">{{saveLabel}}</button>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Nothing is saved until you press this. Anything still marked not sure is saved with that mark, so you can settle it later.</div>
+<button onClick="{{toWay}}" style="height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Back: start this place again</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{sSaved}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="background: #DDEDE3; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 20px; line-height: 26px; font-weight: 600">✓ {{savedLine}}</div>
+<div style="font-size: 15px; line-height: 22px">{{savedMore}}</div>
+</div>
+<button onClick="{{toPlace}}" style="height: 72px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 20px; font-weight: 600">Next drawer</button>
+<a href="Freezer.dc.html" style="display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">That is enough for now</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">You can stop here and do the rest another day. This is a prototype, so what you saved here does not appear on the Freezer board.</div>
+</div>
+</sc-if>
+
+<div style="position: sticky; bottom: 12px; margin-top: auto"><dc-import name="TabBar" current="none" hint-size="100%,62px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1420}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { step: 'place', place: '', own: '', said: '', way: 'say', rows: [], guess: '', more: '', edit: 0, next: 1, done: [] };
+}
+read(text) {
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+const cap = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+return text.split(/[,;\n.]+/).map((p) => p.trim()).filter((p) => p).map((raw) => {
+let t = raw.replace(/^and\s+/i, '');
+let month = '';
+const mm = new RegExp('\\s*\\b(?:from|frozen in|in)\\s+(' + MONTHS.join('|') + ')\\b', 'i').exec(t);
+if (mm) { month = cap(mm[1].toLowerCase()); t = t.replace(mm[0], '').trim(); }
+let amount = '';
+let m = /^(\d+(?:\.\d+)?)\s?(g|kg|ml|l)\b\s*(?:of\s+)?/i.exec(t);
+if (m) { amount = m[1] + ' ' + m[2].toLowerCase(); t = t.slice(m[0].length); }
+else {
+m = /^(?:(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|half a|half an)\s+)?(?:(big|small|large|little|open|opened)\s+)?(bag|tub|pack|packet|box|portion|loaf|block|tray|pot|jar)(s|es)?\s+(?:of\s+)?/i.exec(t);
+if (m) { const c = (m[1] || '1').toLowerCase(); const n = /^half/.test(c) ? 'Half a' : (NUM[c] || +c); amount = n + ' ' + (m[2] ? m[2].toLowerCase() + ' ' : '') + m[3].toLowerCase() + (n !== 1 && n !== 'Half a' ? 's' : ''); t = t.slice(m[0].length); }
+else {
+m = /^(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+/i.exec(t);
+if (m) { amount = String(NUM[m[1].toLowerCase()] || m[1]); t = t.slice(m[0].length); }
+else { m = /^(half an?)\s+/i.exec(t); if (m) { amount = 'Half'; t = t.slice(m[0].length); } }
+}
+}
+const unsure = /maybe|something|not sure|no label|unlabelled|i think|possibly|\?/i.test(raw);
+return { name: cap(t.trim()) || 'Something', amount: amount, month: month, unsure: unsure, why: 'Not sure what this is' };
+});
+}
+renderVals() {
+const s = this.state;
+const set = (o) => this.setState(o);
+const SUGGEST = ['Top drawer', 'Middle drawer', 'Bottom drawer', 'Shelf', 'Door'];
+const EXAMPLE = 'two chicken thighs, big bag of peas, lamb mince from October, tub of something red';
+const PHOTO = [
+{ name: 'Fish fingers', amount: '1 box', month: '', unsure: false, why: '' },
+{ name: 'Sweetcorn', amount: '1 bag', month: '', unsure: false, why: '' },
+{ name: 'Ragu', amount: '1 tub', month: 'September', unsure: true, why: 'Handwritten label, hard to read' },
+{ name: 'Something in a clear bag', amount: '1 bag', month: '', unsure: true, why: 'No label. The photo cannot tell what it is' }
+];
+const low = s.place.toLowerCase();
+const withIds = (list) => { let n = s.next; const out = list.map((r) => Object.assign({ id: n++ }, r)); return { rows: out, next: n }; };
+const total = s.done.reduce((a, d) => a + d.n, 0);
+const things = (n) => n + (n === 1 ? ' thing' : ' things');
+const GUESS = [['month', 'This month', 'Frozen this month'], ['few', 'A few months ago', 'Frozen a few months ago'], ['old', 'Over six months ago', 'Frozen over six months ago'], ['unknown', 'Do not know', 'Date not known']];
+const g = GUESS.find((x) => x[0] === s.guess);
+const nUnsure = s.rows.filter((r) => r.unsure).length;
+const titles = { place: 'Which part are you doing?', way: 'What is in the ' + low + '?', photo: 'Photo of the ' + low, check: 'Check the ' + low, saved: 'Saved' };
+const leads = {
+place: 'One drawer or shelf at a time. Each one is saved when you finish it, so you can stop whenever your hands are cold.',
+way: 'Say what you can see. You do not need weights or dates: a name is enough.',
+photo: 'Take one picture with the drawer open.',
+check: s.way === 'photo' ? 'This is what the photo showed. Tap a line to put it right, and add what was underneath.' : s.way === 'one' ? 'Add things one at a time. They are saved together at the end.' : 'This is what the app made of it. Tap a line to put it right or take it off.',
+saved: ''
+};
+return {
+tally: s.done.length ? s.done.length + (s.done.length === 1 ? ' PLACE' : ' PLACES') + ' DONE · ' + things(total).toUpperCase() : 'MAKING THE LIST',
+title: titles[s.step], lead: leads[s.step],
+sPlace: s.step === 'place', sWay: s.step === 'way', sPhoto: s.step === 'photo', sCheck: s.step === 'check', sSaved: s.step === 'saved',
+anyDone: s.done.length > 0, done: s.done.map((d) => ({ name: d.name, count: things(d.n) })),
+places: SUGGEST.filter((p) => !s.done.some((d) => d.name === p)).map((p) => ({ label: p, pick: () => set({ step: 'way', place: p, said: '', rows: [], guess: '', more: '', edit: 0 }) })),
+own: s.own, onOwn: (e) => set({ own: e.target.value }), ownOff: !s.own.trim(), ownInk: s.own.trim() ? '#1F1A14' : '#5C5346',
+useOwn: () => set({ step: 'way', place: s.own.trim(), own: '', said: '', rows: [], guess: '', more: '', edit: 0 }),
+said: s.said, onSaid: (e) => set({ said: e.target.value }),
+make: () => set(Object.assign({ step: 'check', way: 'say' }, withIds(this.read(s.said.trim() || EXAMPLE)))),
+goPhoto: () => set({ step: 'photo' }),
+readPhoto: () => set(Object.assign({ step: 'check', way: 'photo' }, withIds(PHOTO))),
+goOne: () => set({ step: 'check', way: 'one', rows: [] }),
+toPlace: () => set({ step: 'place' }), toWay: () => set({ step: 'way', rows: [], guess: '', edit: 0 }),
+listHead: 'IN THE ' + s.place.toUpperCase() + ' · ' + s.rows.length, listHint: nUnsure ? nUnsure + ' not sure' : s.rows.length ? 'Tap a line to change it' : '',
+noRows: !s.rows.length,
+rows: s.rows.map((r) => ({
+name: r.name, amount: r.amount || 'Amount not given', amountRaw: r.amount,
+when: r.month ? 'Frozen in ' + r.month + ', as you said' : g ? g[2] : 'Uses the answer below',
+unsure: r.unsure, why: r.why,
+editing: s.edit === r.id, editX: s.edit === r.id ? 'true' : 'false', editAria: 'Change or remove ' + r.name, askRight: r.unsure && s.edit !== r.id,
+edit: () => set({ edit: s.edit === r.id ? 0 : r.id }),
+onName: (e) => set({ rows: s.rows.map((x) => x.id === r.id ? Object.assign({}, x, { name: e.target.value, unsure: false }) : x) }),
+onAmt: (e) => set({ rows: s.rows.map((x) => x.id === r.id ? Object.assign({}, x, { amount: e.target.value }) : x) }),
+ok: () => set({ rows: s.rows.map((x) => x.id === r.id ? Object.assign({}, x, { unsure: false }) : x) }),
+remove: () => set({ rows: s.rows.filter((x) => x.id !== r.id) }), removeAria: 'Remove ' + r.name
+})),
+moreLabel: s.way === 'one' ? 'What is it, and how much?' : 'Missed something? Say or type it',
+more: s.more, onMore: (e) => set({ more: e.target.value }), moreOff: !s.more.trim(), moreInk: s.more.trim() ? '#1F1A14' : '#5C5346',
+addMore: () => { let n = s.next; const add = this.read(s.more).map((r) => Object.assign({ id: n++ }, r)); set({ rows: s.rows.concat(add), next: n, more: '' }); },
+guesses: GUESS.map((x) => { const on = s.guess === x[0]; return { label: x[1], pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => set({ guess: on ? '' : x[0] }) }; }),
+guessNote: g ? 'One answer for everything in this list, apart from anything you gave a month for.' : 'A guess is enough. If you leave this, the list is saved as date not known.',
+saveOff: !s.rows.length, saveBg: s.rows.length ? '#B4411C' : '#F1EBE0', saveInk: s.rows.length ? '#FFFFFF' : '#5C5346',
+saveLabel: s.rows.length ? 'Save ' + things(s.rows.length) + ' to the ' + low : 'Nothing to save yet',
+save: () => set({ step: 'saved', done: s.done.filter((d) => d.name !== s.place).concat([{ name: s.place, n: s.rows.length, unsure: nUnsure }]) }),
+savedLine: s.place + ' saved: ' + things(s.rows.length) + '.',
+savedMore: (nUnsure ? nUnsure + (nUnsure === 1 ? ' is' : ' are') + ' still marked not sure. ' : '') + s.done.length + (s.done.length === 1 ? ' place' : ' places') + ' done so far, ' + things(total) + ' in all.'
+};
+}
+}
+</script>
+</body>
+</html>

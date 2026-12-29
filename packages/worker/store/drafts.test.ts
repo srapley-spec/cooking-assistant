@@ -12,7 +12,7 @@ test('an assistant cannot say a draft was checked, and what the source claims is
     checkedFree: ['gluten'],
     checkedFoods: [{ allergen: 'gluten', food: 'flour' }],
   } as never;
-  const draft = { recipe, parts: [recipe], flags: [], source: {}, isExample: false };
+  const draft = { recipe, parts: [recipe], flags: [], source: { images: [] }, isExample: false };
   const kept = await getDraft(env, await addDraft(env, draft));
   for (const one of [kept?.recipe, kept?.parts[0]]) {
     expect(one?.diet).toEqual(['gluten-free']);

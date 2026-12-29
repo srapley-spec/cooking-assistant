@@ -26,4 +26,4 @@ Status: built, awaiting independent review. Tested against a scripted stand-in f
 - A cooking time in a recipe with no temperature check can be shortened. The person sees it before saving, but nothing else stops it.
 - The assistant is told not to swap one meat for another where there are temperature checks. The Worker cannot tell meat from anything else, so it warns about every new food. It sees a food only as an ingredient or a part, not in the words of a step.
 - A person can type only into the box and the allergy lists. There is no screen for editing a saved recipe line by line.
-- A recipe's own page is written when the site is built, so it shows the old version until the next build.
+- A recipe's own page is written when the site is built, so it shows the old version until the next build. The screen links to the recipe inside Recipes instead, which shows what is stored now.

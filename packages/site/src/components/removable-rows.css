@@ -1,0 +1,15 @@
+.removable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding-block: var(--space-2);
+}
+
+.removable__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

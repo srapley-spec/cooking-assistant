@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iPad: the freezer, the list and the opened thing side by side</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1194px; height: 834px; box-sizing: border-box; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; overflow: hidden">
+
+<nav aria-label="Parts of the app" style="flex: none; width: 168px; box-sizing: border-box; padding: 24px 12px; border-right: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 4px">
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 17px; line-height: 24px; font-weight: 600; white-space: nowrap; padding: 0 12px 12px">Cartref Recipes</div>
+<a href="Home.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Home</a>
+<a href="Library.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Recipes</a>
+<a href="Home.dc.html" aria-label="Add a recipe" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Add</a>
+<a href="Week.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Week</a>
+<a href="Live.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Cook</a>
+<div style="height: 1px; background: #E3DACB; margin: 8px 12px"></div>
+<a href="PadFreezer.dc.html" aria-current="page" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: #1F1A14; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Freezer</a>
+<a href="Kitchen.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Kitchen</a>
+<a href="People.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 12px; border-radius: 12px; background: transparent; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">People</a>
+</nav>
+
+<div style="flex: none; width: 368px; box-sizing: border-box; border-right: 1px solid #E3DACB; display: flex; flex-direction: column; min-height: 0">
+<div style="flex: none; padding: 24px 24px 12px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">FREEZER · {{count}}</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">In the freezer</h1>
+</div>
+<sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<input type="search" aria-label="Search the freezer" placeholder="Search the freezer" value="{{q}}" onChange="{{onQ}}" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%; padding: 0 16px">
+<div role="group" aria-label="How to look at the freezer" style="display: flex; gap: 4px; background: #F1EBE0; border-radius: 14px; padding: 4px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+<button aria-pressed="{{v.pressed}}" onClick="{{v.pick}}" style="flex: 1; height: 44px; border-radius: 10px; border: none; background: {{v.bg}}; color: {{v.ink}}; font-size: 15px; font-weight: 600">{{v.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px 16px; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 24px; line-height: 30px; font-weight: 600">Nothing listed yet</div>
+<div style="font-size: 17px; line-height: 26px">Go through the freezer one drawer at a time. Say what you can see and the app makes the list for you to check.</div>
+<a href="FreezerAdd.dc.html" style="display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Start with one drawer</a>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">You do not have to do it all at once. Each drawer is saved when you finish it. Once food is listed, this screen shows what to use first, and the shopping list tells you when you already have something frozen.</div>
+</div>
+</sc-if>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{noMatchText}}</div>
+</sc-if>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<section style="flex: none; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 0; overflow: hidden">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 16px 4px">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{g.name}}</h2>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{g.hint}}</div>
+</div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<div style="border-top: 1px solid #E3DACB; display: flex; flex-direction: column">
+<button onClick="{{it.toggle}}" aria-pressed="{{it.current}}" style="display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 64px; box-sizing: border-box; padding: 10px 16px; border: none; border-radius: 0; background: {{it.rowBg}}; color: #1F1A14; text-align: left">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><span style="font-size: 17px; line-height: 24px; font-weight: 600">{{it.name}}</span><span style="flex: none; font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{it.amount}}</span></span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{it.where}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 2px">
+<sc-if value="{{it.past}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 3px 6px">Past its best, still safe</span>
+</sc-if>
+<sc-if value="{{it.plain}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 13px; line-height: 22px; font-weight: 500; color: #1F1A14">{{it.quality}}</span>
+</sc-if>
+<sc-if value="{{it.unsure}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 3px 6px">? Not sure what it is</span>
+</sc-if>
+<sc-if value="{{it.kept}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 3px 6px">{{it.keptText}}</span>
+</sc-if>
+</span>
+</button>
+</div>
+</sc-for>
+<sc-if value="{{g.addHere}}" hint-placeholder-val="{{ false }}">
+<a href="FreezerAdd.dc.html" style="display: flex; align-items: center; min-height: 48px; padding: 0 16px; border-top: 1px solid #E3DACB; font-size: 15px; line-height: 22px; font-weight: 600; text-decoration: none">Add to this place</a>
+</sc-if>
+</section>
+</sc-for>
+<button onClick="{{proto}}" style="flex: none; align-self: flex-start; height: 44px; padding: 0 4px; border: none; background: transparent; color: #5C5346; font-size: 13px; font-weight: 600; text-decoration: underline">{{protoLabel}}</button>
+</div>
+<div style="flex: none; padding: 12px 24px 24px; border-top: 1px solid #E3DACB; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #F6E9C8; border: 1px solid #8A7F70; border-radius: 12px; padding: 4px 4px 4px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="font-size: 15px; line-height: 22px">{{undoText}}</div>
+<button onClick="{{undo}}" style="flex: none; height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Undo</button>
+</div>
+</sc-if>
+<sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}">
+<a href="FreezerAdd.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; background: #B4411C; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">Add to the freezer</a>
+</sc-if>
+</div>
+</div>
+
+<div style="flex: 1; min-width: 0; overflow-y: auto; box-sizing: border-box; padding: 24px">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">OPENED</div>
+<h2 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">{{sel.name}}</h2>
+<div style="font-size: 17px; line-height: 26px; color: #5C5346">{{sel.head}}</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<sc-if value="{{sel.past}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 3px 6px">Past its best, still safe</span>
+</sc-if>
+<sc-if value="{{sel.plain}}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 13px; line-height: 22px; font-weight: 500; color: #1F1A14">{{sel.quality}}</span>
+</sc-if>
+<sc-if value="{{sel.unsure}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 3px 6px">? Not sure what it is</span>
+</sc-if>
+<sc-if value="{{sel.kept}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 3px 6px">{{sel.keptText}}</span>
+</sc-if>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start">
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 15px; line-height: 22px; color: #1F1A14">{{sel.why}}</div>
+<sc-if value="{{sel.kept}}" hint-placeholder-val="{{ false }}">
+<div style="background: #DDEDE3; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+<a href="Week.dc.html" style="display: flex; align-items: center; min-height: 44px; font-size: 17px; line-height: 24px; font-weight: 600; color: #1F1A14">{{sel.keptText}}</a>
+<span style="font-size: 13px; line-height: 18px; color: #1F1A14">{{sel.keptMore}}</span>
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px">
+<button onClick="{{sel.toggleSome}}" aria-expanded="{{sel.someX}}" style="flex: 1; height: 56px; font-size: 17px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Used some</button>
+<button onClick="{{sel.usedAll}}" style="flex: 1; height: 56px; font-size: 17px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Used it all</button>
+</div>
+<sc-if value="{{sel.someOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">HOW MUCH IS LEFT?</div>
+<sc-if value="{{sel.isCount}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px">
+<button onClick="{{sel.minus}}" aria-label="One fewer left" style="flex: none; width: 56px; height: 56px; font-size: 24px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">−</button>
+<div aria-live="polite" style="flex: 1; text-align: center; font-size: 22px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums">{{sel.left}}</div>
+<button onClick="{{sel.plus}}" aria-label="One more left" style="flex: none; width: 56px; height: 56px; font-size: 24px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">+</button>
+</div>
+<button onClick="{{sel.saveLeft}}" style="height: 56px; border-radius: 12px; border: none; background: #1F1A14; color: #FFFFFF; font-size: 17px; font-weight: 600">{{sel.saveLeftLabel}}</button>
+</div>
+</sc-if>
+<sc-if value="{{sel.notCount}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{sel.fractions}}" as="f" hint-placeholder-count="3">
+<button onClick="{{f.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{f.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">A rough answer is fine. For an exact amount, use Change.</div>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button onClick="{{sel.threw}}" style="flex: 1.4 1 auto; height: 44px; padding: 0 12px; white-space: nowrap; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Threw it away</button>
+<button onClick="{{sel.toggleMove}}" aria-expanded="{{sel.moveX}}" style="flex: 1 1 auto; height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Move</button>
+<button onClick="{{sel.toggleChange}}" aria-expanded="{{sel.changeX}}" style="flex: 1 1 auto; height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Change</button>
+</div>
+<sc-if value="{{sel.moveOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MOVE IT TO</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{sel.places}}" as="o" hint-placeholder-count="4">
+<button onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{sel.changeOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: #5C5346">What it is
+<input type="text" value="{{sel.dName}}" onChange="{{sel.onName}}" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: #5C5346">How much: a weight, a count, portions, or just "1 bag"
+<input type="text" value="{{sel.dAmt}}" onChange="{{sel.onAmt}}" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: #5C5346">When it was frozen
+<input type="date" value="{{sel.dDate}}" onChange="{{sel.onDate}}" style="height: 52px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 12px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%"></label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px">
+<span style="flex: 1 1 160px; font-size: 13px; line-height: 18px; color: #5C5346">{{sel.dateNote}}</span>
+<button onClick="{{sel.noDate}}" style="flex: none; height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Date not known</button>
+</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{sel.saveChange}}" style="flex: 1; height: 52px; border-radius: 12px; border: none; background: #1F1A14; color: #FFFFFF; font-size: 17px; font-weight: 600">Save</button>
+<button onClick="{{sel.cancel}}" style="flex: 1; height: 52px; font-size: 17px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Cancel</button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">COOK WITH THIS</div>
+<sc-if value="{{sel.hasRecipes}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column">
+<div style="font-size: 13px; line-height: 18px; color: #5C5346; padding-bottom: 2px">From your recipes</div>
+<sc-for list="{{sel.recipes}}" as="r" hint-placeholder-count="2">
+<a href="{{r.href}}" style="display: flex; flex-direction: column; justify-content: center; min-height: 56px; border-top: 1px solid {{r.rule}}; text-decoration: none; color: #1F1A14"><span style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 20px; line-height: 26px; font-weight: 600">{{r.name}}</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">{{r.note}}</span></a>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{sel.noRecipes}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">{{sel.noneText}}</div>
+</sc-if>
+<sc-if value="{{sel.isMeal}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">This is a meal already cooked. Give it a day and it is kept for that day.</div>
+<a href="Week.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; font-size: 17px; text-decoration: none; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Put it on a day in Week</a>
+</div>
+</sc-if>
+<sc-if value="{{sel.isUnsure}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">Nobody knows what this is yet. Next time the freezer is open, look, then name it with Change.</div>
+</sc-if>
+<sc-if value="{{sel.canIdeas}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{sel.getIdeas}}" style="height: 52px; font-size: 17px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Get ideas</button>
+</sc-if>
+<sc-if value="{{sel.ideasOpen}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #8A7F70; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">ASSISTANT · IN THIS APP</div>
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">{{sel.ideasTitle}}</div>
+<sc-for list="{{sel.ideas}}" as="d" hint-placeholder-count="3">
+<a href="Library.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid {{d.rule}}; text-decoration: none; color: #1F1A14"><span style="font-size: 17px; line-height: 24px">{{d.text}}</span><span style="flex: none; font-size: 15px; line-height: 22px; font-weight: 600; color: #B4411C">Make a draft</span></a>
+</sc-for>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Example reply, to show the screen. An idea becomes a recipe only when you make a draft and check it.</div>
+<button onClick="{{sel.closeIdeas}}" style="align-self: flex-start; height: 44px; padding: 0 16px; font-size: 15px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-weight: 600">Close ideas</button>
+</div>
+</sc-if>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">To use it: defrost it in the fridge, and eat it within 24 hours of it being fully thawed.</div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 17px; line-height: 26px; color: #5C5346">Choose something on the left to see what to do with it.</div>
+</sc-if>
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 17px; line-height: 26px; color: #5C5346">Once food is listed, what you open shows here, with the recipes of yours that use it.</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["full","empty"],"default":"full"},"$preview":{"width":1194,"height":834}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const all = [
+{ id: 1, name: 'Chicken thighs', n: 8, unit: 'thighs', place: 'Top drawer', frozen: '2026-08-02', cat: 'meat', recipes: [['Chicken, leek and mustard traybake', 'Uses 8 thighs', 'Library.dc.html']], ideas: ['Chicken and white bean stew', 'Sticky thighs with rice', 'Chicken and mushroom pie'] },
+{ id: 2, name: 'Pork chops', n: 4, unit: 'chops', place: 'Garage freezer', frozen: '2026-09-06', cat: 'meat', recipes: [], ideas: ['Pork chops with apples and cider', 'Chops with mustard and cream', 'Braised chops with onions'] },
+{ id: 3, name: 'Raspberries', n: 300, unit: 'g', place: 'Bottom drawer', frozen: '2026-08-20', cat: 'fruit', recipes: [['Trifle', 'Uses 300 g of raspberries', 'Trifle.dc.html']], ideas: ['Raspberry crumble', 'Raspberry sauce for ice cream', 'Raspberry and oat muffins'] },
+{ id: 4, name: 'Lamb mince', n: 500, unit: 'g', place: 'Top drawer', frozen: '2026-10-15', approx: true, cat: 'meat', recipes: [["Shepherd's pie", 'Uses 500 g', 'Library.dc.html']], ideas: ['Lamb koftas with flatbread', 'Spiced lamb with aubergine', 'Lamb and pea curry'] },
+{ id: 5, name: 'Chicken stock', n: 500, unit: 'ml', place: 'Middle drawer', frozen: '2026-10-20', cat: 'stock', recipes: [['Sunday roast', 'On Sunday. The gravy needs 500 ml', 'Week.dc.html'], ['Sausage and bean stew', 'On Monday. Needs 400 ml', 'Week.dc.html']], ideas: ['Leek and potato soup', 'Risotto', 'Chicken noodle broth'] },
+{ id: 6, name: 'Bolognese sauce', n: 3, unit: 'portions', place: 'Middle drawer', frozen: '2026-09-28', cat: 'dinner', meal: true, recipes: [], ideas: [] },
+{ id: 7, name: 'Beef stew', n: 2, unit: 'portions', place: 'Middle drawer', frozen: '2026-11-14', cat: 'stew', meal: true, recipes: [], ideas: [] },
+{ id: 8, name: 'Salmon fillets', n: 4, unit: 'fillets', place: 'Garage freezer', frozen: '2026-11-05', cat: 'fish', recipes: [], ideas: ['Baked salmon with lemon and dill', 'Salmon fishcakes', 'Salmon and leek pasta'] },
+{ id: 9, name: 'Pitta breads', n: 6, unit: '', place: 'Door shelf', frozen: '2026-12-12', cat: 'baked', recipes: [], ideas: ['Pitta pizzas', 'Toasted pitta with hummus', 'Fattoush salad'] },
+{ id: 10, name: 'Peas', n: null, text: '1 big bag', place: 'Bottom drawer', frozen: '', cat: 'veg', kept: "Kept for Saturday's fish pie", keptMore: "Sunday's roast needs some too: 500 g in all. Using them for something else could leave a meal short.", recipes: [['Fish pie', 'On Saturday. Needs 200 g', 'Week.dc.html'], ['Sunday roast', 'On Sunday. Needs 300 g', 'Week.dc.html']], ideas: ['Pea and mint soup', 'Peas with lettuce and bacon', 'Pea risotto'] },
+{ id: 11, name: 'Tub of something red', n: null, text: '1 tub', place: 'Door shelf', frozen: '', cat: '', unsure: true, recipes: [], ideas: [] }
+];
+this.all = all;
+const empty = (props && props.start) === 'empty';
+this.state = { items: empty ? [] : all, view: 'first', q: '', open: 1, mode: '', left: 0, undo: null, ideas: false, dName: '', dAmt: '', dDate: '' };
+}
+renderVals() {
+const s = this.state;
+const set = (o) => this.setState(o);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const TODAY = new Date(2026, 11, 29);
+const CATS = {
+meat: [3, 'Meat is at its best within 2 to 3 months of freezing'],
+fish: [4, 'Fish is at its best within 2 to 4 months of freezing'],
+veg: [4, 'Vegetables are at their best within 3 to 4 months of freezing'],
+fruit: [4, 'Fruit is at its best within 3 to 4 months of freezing'],
+baked: [4, 'Bread and baking are at their best within 3 to 4 months of freezing'],
+stew: [3, 'Soups and stews are at their best within 2 to 3 months of freezing'],
+stock: [3, 'Stock is counted with soups and stews, which are at their best within 2 to 3 months of freezing'],
+dinner: [4, 'Frozen dinners are at their best within 3 to 4 months of freezing']
+};
+const PLACES = ['Top drawer', 'Middle drawer', 'Bottom drawer', 'Door shelf', 'Garage freezer'];
+const date = (t) => { const p = t.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+const fmt = (it) => {
+if (it.n === null || it.n === undefined) return it.text || 'Amount not given';
+if ((it.unit === 'g' || it.unit === 'ml') && it.n >= 1000) return (it.n / 1000) + (it.unit === 'g' ? ' kg' : ' l');
+return it.unit ? it.n + ' ' + it.unit : String(it.n);
+};
+const facts = (it) => {
+const f = it.frozen ? date(it.frozen) : null;
+const cat = CATS[it.cat];
+let best = null;
+if (f && cat) { best = new Date(f.getFullYear(), f.getMonth() + cat[0], f.getDate()); }
+const days = best ? Math.round((best - TODAY) / 86400000) : null;
+const frozenText = !f ? 'Date not known' : it.approx ? 'Frozen in ' + MONTHS[f.getMonth()] : 'Frozen ' + f.getDate() + ' ' + MONTHS[f.getMonth()];
+const ago = f ? Math.round((TODAY - f) / 86400000 / 30.4) : 0;
+const past = best !== null && days < 0;
+const bestText = !best ? '' : (it.approx || days > 31) ? 'Best by ' + MONTHS[best.getMonth()] : 'Best by ' + best.getDate() + ' ' + MONTHS[best.getMonth()];
+let why;
+if (!f) why = 'Nobody recorded when this was frozen, so the app cannot say how good it still is. Kept frozen, it is still safe to eat. If you remember roughly when it went in, add that with Change.';
+else if (!cat) why = frozenText + '. The app does not know what this is, so it cannot give it a best by.';
+else if (past) why = frozenText + ', about ' + ago + ' months ago. ' + cat[1] + '. Kept frozen, it is still safe to eat. It may have lost some taste or texture, so use it soon.';
+else why = frozenText + '. ' + cat[1] + ', so this is ' + bestText.replace('Best by', 'at its best until') + '.';
+const group = !f || !cat ? 3 : past ? 0 : days <= 31 ? 1 : 2;
+return { frozenText: frozenText, past: past, bestText: bestText, why: why, group: group, key: best ? best.getTime() : 9e15 };
+};
+const snap = (text, items, more) => set(Object.assign({ undo: { text: text, items: s.items }, items: items, mode: '', ideas: false }, more || {}));
+const patch = (id, o) => s.items.map((x) => x.id === id ? Object.assign({}, x, o) : x);
+const without = (id) => s.items.filter((x) => x.id !== id);
+const afterGone = (id) => { if (!true) return 0; const rest = without(id); return rest.length ? rest.slice().sort((a, b) => facts(a).key - facts(b).key)[0].id : 0; };
+const mk = (it, i, inPlace) => {
+const f = facts(it);
+const open = s.open === it.id;
+const mode = open ? s.mode : '';
+const isCount = it.n !== null && it.n !== undefined && it.unit !== 'g' && it.unit !== 'ml';
+const isWeight = it.n !== null && it.n !== undefined && !isCount;
+const left = Math.min(Math.max(s.left, 1), Math.max((it.n || 2) - 1, 1));
+const frac = [['About three quarters', 0.75], ['About half', 0.5], ['About a quarter', 0.25]].map((p) => ({
+label: p[0] + ' left',
+pick: () => {
+if (isWeight) { const n = Math.max(25, Math.round(it.n * p[1] / 25) * 25); snap(it.name + ': ' + fmt(it) + ' changed to ' + fmt(Object.assign({}, it, { n: n })) + '.', patch(it.id, { n: n })); }
+else { const t = (it.text || 'what was there').split(',')[0] + ', ' + p[0].toLowerCase() + ' left'; snap(it.name + ': now ' + t + '.', patch(it.id, { text: t })); }
+}
+}));
+const parseAmt = (t) => { const m = /^\s*(\d+(?:\.\d+)?)\s*(kg|l)?\s*(.*)$/i.exec(t || ''); if (!m) return { n: null, text: (t || '').trim() || 'Amount not given' }; let n = +m[1]; let u = m[3].trim(); if (m[2]) { n = n * 1000; u = m[2].toLowerCase() === 'kg' ? 'g' : 'ml'; } return { n: n, unit: u, text: '' }; };
+return {
+id: it.id, name: it.name, amount: fmt(it),
+where: (inPlace ? '' : it.place + ' · ') + f.frozenText,
+head: fmt(it) + ' · ' + it.place + ' · ' + f.frozenText,
+past: f.past, plain: !f.past && !!f.bestText, quality: f.bestText,
+kept: !!it.kept, keptText: '✓ ' + (it.kept || ''), keptMore: it.keptMore || '',
+unsure: !!it.unsure,
+open: open, expanded: open ? 'true' : 'false', current: open ? 'true' : 'false', rowBg: open && true ? '#FBEDE5' : 'transparent',
+toggle: () => set({ open: open && !true ? 0 : it.id, mode: '', ideas: false }),
+why: f.why,
+usedAll: () => snap(it.name + ' used up and taken off the list.', without(it.id), { open: afterGone(it.id) }),
+threw: () => snap(it.name + ' thrown away and taken off the list.', without(it.id), { open: afterGone(it.id) }),
+someOpen: mode === 'some', someX: mode === 'some' ? 'true' : 'false',
+toggleSome: () => set({ mode: mode === 'some' ? '' : 'some', left: Math.max((it.n || 2) - 1, 1) }),
+isCount: isCount, notCount: !isCount, left: left + (it.unit ? ' ' + it.unit : ''),
+minus: () => set({ left: Math.max(1, left - 1) }), plus: () => set({ left: Math.min((it.n || 2) - 1, left + 1) }),
+saveLeftLabel: 'Save: ' + left + ' left',
+saveLeft: () => snap(it.name + ': ' + fmt(it) + ' changed to ' + fmt(Object.assign({}, it, { n: left })) + '.', patch(it.id, { n: left })),
+oneLeft: isCount && it.n <= 1,
+fractions: frac,
+moveOpen: mode === 'move', moveX: mode === 'move' ? 'true' : 'false',
+toggleMove: () => set({ mode: mode === 'move' ? '' : 'move' }),
+places: PLACES.filter((p) => p !== it.place).map((p) => ({ label: p, pick: () => snap(it.name + ' moved to ' + p.toLowerCase() + '.', patch(it.id, { place: p })) })),
+changeOpen: mode === 'change', changeX: mode === 'change' ? 'true' : 'false',
+toggleChange: () => set({ mode: mode === 'change' ? '' : 'change', dName: it.name, dAmt: fmt(it), dDate: it.frozen || '' }),
+dName: s.dName, dAmt: s.dAmt, dDate: s.dDate,
+onName: (e) => set({ dName: e.target.value }), onAmt: (e) => set({ dAmt: e.target.value }), onDate: (e) => set({ dDate: e.target.value }),
+noDate: () => set({ dDate: '' }),
+dateNote: s.dDate ? 'The exact day, or your best guess.' : 'No date: it will say date not known.',
+saveChange: () => snap(it.name + ' changed.', patch(it.id, Object.assign({ name: s.dName.trim() || it.name, frozen: s.dDate, approx: false }, s.dName.trim() && s.dName.trim() !== it.name ? { unsure: false } : {}, parseAmt(s.dAmt)))),
+cancel: () => set({ mode: '' }),
+hasRecipes: it.recipes.length > 0, noRecipes: !it.recipes.length && !it.meal && !it.unsure,
+noneText: 'None of your recipes use ' + it.name.toLowerCase() + ' yet.',
+recipes: it.recipes.map((r, k) => ({ name: r[0], note: r[1], href: r[2], rule: k ? '#E3DACB' : 'transparent' })),
+isMeal: !!it.meal, isUnsure: !!it.unsure,
+canIdeas: it.ideas.length > 0 && !(open && s.ideas), ideasOpen: open && s.ideas && it.ideas.length > 0,
+getIdeas: () => set({ ideas: true }), closeIdeas: () => set({ ideas: false }),
+ideasTitle: 'Ideas for ' + it.name.toLowerCase(),
+ideas: it.ideas.map((t, k) => ({ text: t, rule: k ? '#E3DACB' : 'transparent' }))
+};
+};
+const q = s.q.trim().toLowerCase();
+const shown = s.items.filter((it) => !q || (it.name + ' ' + it.place).toLowerCase().indexOf(q) >= 0);
+const sorted = shown.slice().sort((a, b) => facts(a).key - facts(b).key);
+let groups;
+if (s.view === 'first') {
+const names = [['PAST ITS BEST, STILL SAFE', 'Oldest first'], ['BEST IN THE NEXT MONTH', 'Soonest first'], ['BEST LATER', ''], ['DATE NOT KNOWN', 'Could be old']];
+groups = names.map((n, gi) => { const its = sorted.filter((it) => facts(it).group === gi); return { name: n[0] + ' · ' + its.length, hint: n[1], items: its.map((it, i) => mk(it, i, false)), any: its.length > 0, addHere: false }; }).filter((g) => g.any);
+} else {
+groups = PLACES.map((p) => { const its = sorted.filter((it) => it.place === p); return { name: p.toUpperCase() + ' · ' + its.length, hint: '', items: its.map((it, i) => mk(it, i, true)), any: its.length > 0, addHere: true }; }).filter((g) => g.any);
+}
+const selIt = s.items.find((it) => it.id === s.open);
+const nPlaces = PLACES.filter((p) => s.items.some((it) => it.place === p)).length;
+const seg = (id, label) => { const on = s.view === id; return { label: label, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : 'transparent', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => set({ view: id }) }; };
+return {
+count: s.items.length ? s.items.length + (s.items.length === 1 ? ' THING' : ' THINGS') + ' · ' + nPlaces + (nPlaces === 1 ? ' PLACE' : ' PLACES') : 'NOTHING LISTED YET',
+views: [seg('first', 'Use first'), seg('place', 'By place')],
+q: s.q, onQ: (e) => set({ q: e.target.value }),
+groups: groups,
+isEmpty: !s.items.length, hasItems: s.items.length > 0,
+noMatch: s.items.length > 0 && !shown.length, noMatchText: 'Nothing in the freezer matches "' + s.q.trim() + '".',
+hasSel: !!selIt, noSel: !selIt && s.items.length > 0, sel: selIt ? mk(selIt, 0, false) : {},
+hasUndo: !!s.undo, undoText: s.undo ? s.undo.text : '', undo: () => set({ items: s.undo.items, undo: null, open: true && !s.undo.items.some((x) => x.id === s.open) ? s.undo.items[0].id : s.open }),
+protoLabel: s.items.length ? 'Prototype only: show it empty' : 'Prototype only: show it full',
+proto: () => set({ items: s.items.length ? [] : this.all, undo: null, open: true && !s.items.length ? 1 : 0, mode: '' })
+};
+}
+}
+</script>
+</body>
+</html>

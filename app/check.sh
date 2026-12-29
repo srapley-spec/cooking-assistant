@@ -21,10 +21,12 @@ if [[ -z "$simulator" ]]; then
   exit 1
 fi
 
+# A test that hangs is stopped and named, rather than using up the whole run.
 # Signed for this machine only ("-"), because the Keychain refuses an app with no signature at all.
 xcodebuild test \
   -project CookingAssistant.xcodeproj -scheme CookingAssistant \
   -destination "platform=iOS Simulator,id=$simulator" \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 
 # A release is built for a real device and with other settings, so build one too.

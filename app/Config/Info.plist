@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>FrameAppGroup</key>
+	<string>$(APP_GROUP)</string>
 	<key>FrameExternalAppSchemes</key>
 	<array>
 		<string>claude</string>

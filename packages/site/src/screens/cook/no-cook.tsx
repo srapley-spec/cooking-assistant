@@ -1,5 +1,6 @@
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { MealSteps } from '../../components/meal-steps.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
@@ -24,9 +25,21 @@ function TryIt({ page }: { page: CookPage }) {
   );
 }
 
+function NothingOn({ page }: { page: CookPage }) {
+  return (
+    <>
+      <LinkButton cook href={ROUTES.home}>
+        Find a planned meal on Home
+      </LinkButton>
+      <TryIt page={page} />
+    </>
+  );
+}
+
 export function NoCook({ page }: { page: CookPage }) {
   return (
     <Page title="The cook" current="cook">
+      {page.isAboutMeal && <MealSteps meal={page.meal} />}
       <Notice>{page.problem}</Notice>
       <p>{page.message}</p>
       {page.finished && (
@@ -34,7 +47,7 @@ export function NoCook({ page }: { page: CookPage }) {
           Say how it went
         </LinkButton>
       )}
-      {page.idle && <TryIt page={page} />}
+      {page.idle && <NothingOn page={page} />}
     </Page>
   );
 }

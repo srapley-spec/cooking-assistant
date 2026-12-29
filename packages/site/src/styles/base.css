@@ -4,11 +4,29 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: var(--sight-top);
+}
+
 body {
   margin: 0;
+  padding-right: var(--covered-right);
+  padding-left: var(--covered-left);
   background: var(--color-paper);
   color: var(--color-ink);
   font: var(--type-body);
+}
+
+/* Every screen starts below the clock, and what scrolls up passes behind this, not behind the
+   clock's figures. */
+body::before {
+  content: '';
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--covered-top);
+  background: var(--color-paper);
 }
 
 h1,

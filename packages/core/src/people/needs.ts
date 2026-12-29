@@ -30,12 +30,15 @@ export interface BrokenNeed {
   message: string;
 }
 
-export interface NeedsInput {
-  plan: Plan;
-  recipes: RecipeMap;
+export interface Eating {
   household: Household;
   /** Without it, everyone's needs count. */
   coming?: Coming | null | undefined;
+}
+
+export interface NeedsInput extends Eating {
+  plan: Plan;
+  recipes: RecipeMap;
 }
 
 type Finding = Pick<BrokenNeed, 'kind' | 'term' | 'message'>;
@@ -107,20 +110,18 @@ const findingsFor = (recipe: Recipe, { avoid = [], diet = [] }: Need, who: strin
   ...diet.flatMap((term) => dietFinding(recipe, term, who)),
 ];
 
-function needsThatCount({ household, coming }: NeedsInput): Need[] {
+/** The needs of whoever is eating. */
+export function needsThatCount({ household, coming }: Eating): Need[] {
   if (!coming) return household.needs;
   const eaters = eatersOf(coming, household);
   return household.needs.filter(({ who }) => eaters.some((eater) => isAbout(who, eater)));
 }
 
-/** Every need this meal breaks, or might. Nothing here can be turned off. */
-export function brokenNeeds(input: NeedsInput): BrokenNeed[] {
-  const { people, groups } = input.household;
+/** Every need these recipes break, or might. Nothing here can be turned off. */
+export function needsBrokenBy(recipes: readonly Recipe[], eating: Eating): BrokenNeed[] {
+  const { people, groups } = eating.household;
   const nameOf = (who: string) => [...people, ...groups].find(({ id }) => id === who)?.name ?? who;
-  const { plan } = input;
-  const adapted = adaptRecipes(input.recipes, plan.adaptations ?? []).recipes;
-  const recipes = recipesIn(plan, checksStillTrueIn(input.recipes, adapted));
-  return needsThatCount(input).flatMap((need) =>
+  return needsThatCount(eating).flatMap((need) =>
     recipes.flatMap((recipe) =>
       findingsFor(recipe, need, nameOf(need.who)).map((finding) => ({
         ...{ needId: need.id, who: need.who, recipeId: recipe.id },
@@ -128,4 +129,10 @@ export function brokenNeeds(input: NeedsInput): BrokenNeed[] {
       })),
     ),
   );
+}
+
+/** Every need this meal breaks, or might. */
+export function brokenNeeds({ plan, recipes, ...eating }: NeedsInput): BrokenNeed[] {
+  const adapted = adaptRecipes(recipes, plan.adaptations ?? []).recipes;
+  return needsBrokenBy(recipesIn(plan, checksStillTrueIn(recipes, adapted)), eating);
 }

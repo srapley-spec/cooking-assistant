@@ -13,6 +13,8 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - Away, or when the house goes quiet, temperatures are typed in, and away hides ovens and the kitchen speaker (F11).
 - What the voice assistant changed is marked until a person keeps or undoes it.
 - Before any timer it says when food being kept hot has cooled too far, what no longer works, and how late the meal is, with one button to move it by that much. If nobody has set the lowest temperature for hot food, it says there will be no warning.
+- The row of stages leads from the cook to the meal's other screens and back, on a phone and an iPad, without disturbing the cook (D175). Opened for a meal that has not been started, it lists the steps and one button to start (D176).
+- On a phone, finished steps can be shown again, read and taken back.
 - With no signal the page still opens, times still count down, and marks are kept and sent later (F12). A step marked done then is not announced, here or by the locked phone.
 - An alert is said aloud once, by a page that is open, and the Worker is told only if it was really said (F10).
 

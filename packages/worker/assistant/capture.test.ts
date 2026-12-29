@@ -1,12 +1,18 @@
 import { env } from 'cloudflare:workers';
-import type { Categories, Draft, Recipe } from '@cooking-assistant/core';
+import {
+  MAX_RECIPE_PHOTOS,
+  type Categories,
+  type Draft,
+  type JpegImage,
+  type Recipe,
+} from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { categories, recipes } from '../../../tests/fixtures/index.ts';
-import { toBase64 } from '../adapters/github.ts';
-import { call, freshStore, signIn } from '../test/app.ts';
+import { call, freshStore, migrate, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import { getDraft } from '../store/drafts.ts';
 import { runJob } from './run.ts';
 
 const LINK = 'https://recipes.example.test/soup';
@@ -44,10 +50,11 @@ const answerWith = (recipe: object, parts: object[] = [], flags: object[] = []) 
 interface Sent {
   text?: string;
   link?: string;
-  image?: { type: 'image/jpeg'; data: string };
+  image?: JpegImage;
+  images?: JpegImage[];
 }
-const capture = (model: ScriptedModel, { text = '', link, image }: Sent) =>
-  runJob(env, model, { job: 'capture', text, context: { link }, image }, 'sam');
+const capture = (model: ScriptedModel, { text = '', link, ...photos }: Sent) =>
+  runJob(env, model, { job: 'capture', text, context: { link }, ...photos }, 'sam');
 
 async function captured(answer: object, sent: Sent = { text: 'Leek soup.' }): Promise<Draft> {
   const { draft } = await capture(scriptedModel(answer), sent);
@@ -116,11 +123,79 @@ test('a dish and its part can each bring a new name', async () => {
   ]);
 });
 
-test('a photo reaches the model without where it was taken', async () => {
-  const photo = jpeg([segment(0xe1, 'Exif: a place')]);
+/** A photo that says where it was taken, told apart from others by its colour profile. */
+const page = (name: string, taken: number[][] = []): JpegImage => ({
+  type: 'image/jpeg',
+  data: jpeg([...taken, segment(0xe2, `ICC_PROFILE\0${name}`)]).toBase64(),
+});
+const PLACE = [segment(0xe1, 'Exif: a place')];
+const PAGES = ['one', 'two', 'three'];
+
+test.each([
+  ['one photo', { image: page('one', PLACE) }, ['one']],
+  ['several photos', { images: PAGES.map((name) => page(name, PLACE)) }, PAGES],
+])('%s reach the model in order, without where they were taken', async (_, sent, names) => {
   const model = scriptedModel(answerWith(soup));
-  await capture(model, { image: { type: 'image/jpeg', data: toBase64(photo) } });
-  expect(model.asked[0]?.image).toEqual({ type: 'image/jpeg', data: toBase64(jpeg()) });
+  const { draft } = await capture(model, sent);
+  const clean = names.map((name) => page(name));
+  expect(model.asked[0]?.images).toEqual(clean);
+  const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+  expect(kept.source).toEqual({ image: clean[0], images: clean });
+});
+
+test('photos go when their draft does, and no other draft loses any', async () => {
+  const first = await captured(answerWith(soup), { images: PAGES.map((name) => page(name)) });
+  const second = await captured(answerWith(soup), { images: [page('other')] });
+  await call('POST', `/drafts/${first.id}/reject`, { token });
+  const { results } = await env.DB.prepare('SELECT draft FROM draft_photos').all();
+  expect(results).toEqual([{ draft: second.id }]);
+});
+
+test('a draft from before photos had a table of their own keeps its photo', async () => {
+  const name = '0008_draft_photos.sql';
+  await freshStore({ before: name });
+  const content = JSON.stringify({ recipe: soup, parts: [], flags: [] });
+  const old = env.DB.prepare(
+    `INSERT INTO drafts (id, created_at, example, content, text, image_type, image)
+     VALUES (?, 1, 0, ?, 'Leek soup.', ?, ?)`,
+  );
+  const image = page('old');
+  await env.DB.batch([
+    old.bind('with', content, image.type, image.data),
+    old.bind('without', content, null, null),
+  ]);
+  await migrate({ from: name });
+  const kept = { text: 'Leek soup.' };
+  expect((await getDraft(env, 'with'))?.source).toEqual({ ...kept, image, images: [image] });
+  expect((await getDraft(env, 'without'))?.source).toEqual(kept);
+});
+
+/** A sound JPEG of this many large pieces. The most that is accepted has 16. */
+const photoOf = (pieces: number): JpegImage => ({
+  type: 'image/jpeg',
+  data: jpeg(Array.from({ length: pieces }, () => segment(0xdb, 'x'.repeat(62_000)))).toBase64(),
+});
+
+test('six photos of the largest size are read as one recipe', async () => {
+  const body = (images: JpegImage[]) => ({ job: 'capture', images });
+  const photo = photoOf(16);
+  const most = Array.from({ length: MAX_RECIPE_PHOTOS }, () => photo);
+  const asked = await call('POST', '/assistant', { token, body: body(most) });
+  expect(asked.status).toBe(200);
+  const { draft } = await asked.json<{ draft: { id: string } }>();
+  const kept = await (await call('GET', `/drafts/${draft.id}`, { token })).json<Draft>();
+  expect(kept.source?.images).toEqual(most);
+});
+
+test.each([
+  ['more photos than the most', { images: Array(MAX_RECIPE_PHOTOS + 1).fill(page('one')) }],
+  ['a photo over the size limit', { image: photoOf(17) }],
+  ['no photo in the list', { images: [] }],
+  ['one photo and several', { image: page('one'), images: [page('two')] }],
+  ['one that is not a photo', { images: [page('one'), { type: 'image/jpeg', data: btoa('no') }] }],
+])('%s is refused', async (_, photos) => {
+  const body = { job: 'capture', ...photos };
+  expect((await call('POST', '/assistant', { token, body })).status).toBe(422);
 });
 
 test('nothing at all is refused before the model is asked', async () => {

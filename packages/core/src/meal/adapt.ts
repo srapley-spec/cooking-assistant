@@ -5,7 +5,7 @@ import type { Adaptation, Ingredient, Recipe, RecipeMap } from '../types.ts';
 import { withoutIngredient } from './without-ingredient.ts';
 
 /** The checks are a person's word about the packets, so no change made for them can give one. */
-const FIXED_FIELDS = new Set(['id', 'v', 'source', 'checkedFree', 'checkedFoods']);
+const FIXED_FIELDS = new Set(['id', 'v', 'source', 'untested', 'checkedFree', 'checkedFoods']);
 
 export interface Adapted {
   recipes: RecipeMap;

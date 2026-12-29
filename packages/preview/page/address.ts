@@ -29,6 +29,12 @@ export function pageAddress(host: Window, start: string): PageAddress {
     get search() {
       return at.search;
     },
+    get fragment() {
+      return at.hash.slice(1);
+    },
+    // Every move here opens a screen afresh.
+    onFragment: () => () => undefined,
+    full: (to) => parse(to).href,
     go(to) {
       host.history.pushState(to, '');
       show(to);
