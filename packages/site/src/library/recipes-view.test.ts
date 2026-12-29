@@ -20,12 +20,14 @@ const anyOpen = (over: Partial<Filters>) =>
 test('a made-up recipe nobody has cooked says so in the list, before anything else', () => {
   const { 'example-soup': soup } = recipes;
   if (!soup) throw new Error('the example has a soup');
-  const { rows } = toRecipesView(
+  const { lists } = toRecipesView(
     { ...catalogue, recipes: { ...recipes, [soup.id]: { ...soup, untested: true } } },
     { view: 'dishes' },
     { openRecipe: undefined, folds: {}, fold: () => undefined },
   );
-  const marked = rows.rows.filter(({ detail }) => detail?.startsWith('Not cooked yet'));
+  const marked = lists
+    .flatMap(({ rows }) => rows)
+    .filter(({ detail }) => detail?.startsWith('Not cooked yet'));
   expect(marked.map(({ title }) => title)).toEqual([soup.name]);
 });
 
