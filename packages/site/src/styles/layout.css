@@ -1,6 +1,13 @@
 /* Measurements of the layout itself, taken from the prototype. Colour, type, spacing and radius
    are design tokens and are not repeated here. */
 :root {
+  /* What the device covers: the clock and camera, the line at the foot, a camera on its side. All
+     are nothing in an ordinary browser. */
+  --covered-top: env(safe-area-inset-top, 0px);
+  --covered-bottom: env(safe-area-inset-bottom, 0px);
+  --covered-left: env(safe-area-inset-left, 0px);
+  --covered-right: env(safe-area-inset-right, 0px);
+  --screen-height: calc(100dvh - var(--covered-top));
   --hairline: 1px;
   --focus-ring: 3px;
   --edge: 4px;

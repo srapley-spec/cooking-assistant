@@ -14,6 +14,7 @@ import type { RecipesPage } from '../../library/use-recipes-page.ts';
 import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
+  { id: 'recipes', label: 'All recipes' },
   { id: 'menus', label: 'By menu' },
   { id: 'dishes', label: 'All dishes' },
   { id: 'parts', label: 'All parts' },
@@ -24,10 +25,10 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
   return (
     <>
       <Field
-        label="Search by name or ingredient"
+        label="Search by name, ingredient or source"
         hideLabel
         search
-        placeholder="Search by name or ingredient"
+        placeholder="Name, ingredient or source"
         value={filters.text ?? ''}
         onInput={(text) => change({ text })}
       />
@@ -62,7 +63,9 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
       {view.menus.map((menu) => (
         <MenuCard key={menu.href} {...menu} />
       ))}
-      <RowsCard {...view.rows} />
+      {view.lists.map((list) => (
+        <RowsCard key={list.title} {...list} />
+      ))}
       <div role="status">
         {view.isEmpty && <p>Nothing matches. Clear a filter or change the search.</p>}
       </div>
@@ -86,7 +89,7 @@ function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
   );
 }
 
-/** Every menu, dish and part. On an iPad the recipe opens beside the list. */
+/** Every recipe, and the menus they are on. On an iPad the recipe opens beside the list. */
 export function Recipes({ page }: { page: RecipesPage }) {
   return (
     <Page title="Recipes" current="recipes" wide>

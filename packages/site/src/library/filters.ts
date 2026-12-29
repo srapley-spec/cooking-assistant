@@ -2,8 +2,11 @@
 import type { Filter } from '@cooking-assistant/core';
 import { ROUTES, withQuery } from '../routes.ts';
 
-export const VIEWS = ['menus', 'dishes', 'parts'] as const;
+export const VIEWS = ['recipes', 'menus', 'dishes', 'parts'] as const;
 export type View = (typeof VIEWS)[number];
+
+/** What Recipes opens on, and what an address that names no view means. */
+export const FIRST_VIEW: View = 'recipes';
 
 export interface Filters extends Filter {
   view: View;
@@ -17,7 +20,7 @@ export function readFilters(query: string): Filters {
   const asked = new URLSearchParams(query);
   const view = asked.get('view');
   return {
-    view: isView(view) ? view : 'menus',
+    view: isView(view) ? view : FIRST_VIEW,
     text: asked.get('text') ?? undefined,
     typeOfMeal: asked.get('meal') ?? undefined,
     timeOfYear: asked.get('season') ?? undefined,
@@ -27,7 +30,7 @@ export function readFilters(query: string): Filters {
 
 export const recipesPath = ({ view, text, typeOfMeal, timeOfYear, open }: Partial<Filters>) =>
   withQuery(ROUTES.recipes, {
-    view: view === 'menus' ? undefined : view,
+    view: view === FIRST_VIEW ? undefined : view,
     text,
     meal: typeOfMeal,
     season: timeOfYear,

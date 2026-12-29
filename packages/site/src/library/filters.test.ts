@@ -13,8 +13,8 @@ test('what the address says is what is shown, and back again', () => {
 });
 
 test('with nothing chosen the address is plain, and a view nobody knows is the usual one', () => {
-  expect(recipesPath({ view: 'menus', text: '' })).toBe('/recipes/');
-  expect(readFilters('?view=other').view).toBe('menus');
+  expect(recipesPath({ view: 'recipes', text: '' })).toBe('/recipes/');
+  expect(readFilters('?view=other').view).toBe('recipes');
 });
 
 test('spaces alone are not a search', () => {
