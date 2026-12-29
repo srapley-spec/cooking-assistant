@@ -2,7 +2,7 @@
 
 What Sam or Laura asked for, and the tests that prove each still works (development rule 11.3). The gate fails if a listed test disappears. Removing a feature needs `Removes feature: <id> — Sam approved <date>`.
 
-Each pull request that builds one fills in its row. Ids match `test-plan.md` section 2.
+A feature may have a file of its own instead, or as well: `tests/features/<id>.md` (its README says how). Write anything new there, so that pull requests stop meeting in this table. The rows here move there too. Ids match `test-plan.md` section 2.
 
 | Id | Feature | Asked for | Proving tests |
 |---|---|---|---|

@@ -130,11 +130,11 @@ The canonical rules also define a Programme role, a Product role, status issues,
 
 ## 11. Regression contracts
 
-11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md` and proved by tests.
+11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md` and `tests/features/`, and proved by tests.
 
 11.2 No agent reverses one without Sam's say-so. Deferred or dropped scope is a decision, not unfinished work to pick up.
 
-11.3 **Agreed features are registered and the gate protects them.** `docs/features.md` lists what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
+11.3 **Agreed features are registered and the gate protects them.** `docs/features.md` and the files in `tests/features/` list what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
 
 11.4 A pull request that builds an agreed feature adds its register entry and proving test. A feature without a proving test is listed as such and backfilled.
 

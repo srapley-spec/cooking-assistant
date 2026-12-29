@@ -65,7 +65,7 @@
       "checks": ["unit", "browser"]
     },
     {
-      "paths": ["docs/**", "*.md"],
+      "paths": ["docs/**", "*.md", "tests/features/**"],
       "checks": []
     }
   ]
