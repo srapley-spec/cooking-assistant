@@ -1,17 +1,21 @@
-/** The cook in a few plain sentences, for an assistant to read aloud from. Pure. */
+/** What the tools say in a few plain sentences, for an assistant to read aloud from. Pure. */
 import {
   attentionAt,
   currentAndNext,
   isWaitingForProbe,
   type CookState,
   type CookStep,
+  type Kitchen,
+  type ProbeCurve,
   type ProbeState,
+  type Proposal,
+  type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE } from '../live/time.ts';
 
 const spell = (minutes: number) => `${minutes} minute${minutes === 1 ? '' : 's'}`;
 
-function fromNow(time: string, now: string): string {
+export function fromNow(time: string, now: string): string {
   const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);
   if (minutes === 0) return 'now';
   const size = spell(Math.abs(minutes));
@@ -30,7 +34,7 @@ function describeForecast({ forecast, stale }: ProbeState, now: string): string 
   return ` Expected at target ${fromNow(forecast.eta, now)}.${sure}`;
 }
 
-function describeProbe(probe: ProbeState, now: string): string {
+export function describeProbe(probe: ProbeState, now: string): string {
   const { number, label, value, target, holdSafety } = probe;
   if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
   const outlook = describeForecast(probe, now);
@@ -67,4 +71,30 @@ export function describeCook(state: CookState): string {
       .map(({ id }) => `The ${id} is not set to what the step needs.`),
     ...state.courses.map(({ name, serveAt }) => `${name} is served ${fromNow(serveAt, now)}.`),
   ].join('\n');
+}
+
+export function describeCurve({ label, readings }: ProbeCurve): string[] {
+  const [first] = readings;
+  const last = readings.at(-1);
+  if (!first || !last) return [];
+  const minutes = Math.round((Date.parse(last.at) - Date.parse(first.at)) / MINUTE);
+  return [`${label} went from ${first.value}°C to ${last.value}°C in ${spell(minutes)}.`];
+}
+
+export function describeMark({ text, marked }: CookStep): string {
+  return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
+}
+
+export function describeProposal({ title, before, after }: Proposal): string {
+  const change = [before && `now ${before}`, after ? `would be ${after}` : 'would be removed'];
+  return `Waiting for a yes in the app. ${title}: ${change.filter(Boolean).join(', ')}.`;
+}
+
+export function describeRecipe({ name, serves, ingredients, steps }: Recipe): string {
+  return `${name}, for ${serves}: ${ingredients.length} ingredients and ${steps.length} steps.`;
+}
+
+export function describeKitchen({ equipment, probes }: Kitchen): string {
+  const names = equipment.map(({ id, label }) => label ?? id);
+  return `The kitchen has: ${names.join(', ')}. Temperature probes: ${probes}.`;
 }

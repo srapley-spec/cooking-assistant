@@ -1,7 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
   CONTRACT_VERSION,
-  type Actor,
   type CookState,
   type DeviceAlerts,
   type LiveStep,
@@ -12,14 +11,18 @@ import { ApiError } from '../api/api-error.ts';
 import { nudgeHouse } from '../adapters/house.ts';
 import live from '../config/live.json';
 import type { Env } from '../env.ts';
+import { tellPlan } from '../meals/prep.ts';
+import { endCook, moveCook } from '../store/cooks.ts';
 import { AlertLog } from './alert-log.ts';
 import { Announcer, deviceAlerts } from './announcer.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
-import { nextLook, speakerQueue } from './dispatch.ts';
-import { isKnownSource, probeSource } from './house.ts';
+import { speakerQueue } from './dispatch.ts';
+import { probeSource, usableReadings } from './house.ts';
+import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
-import { noticeTargets, probeCurves } from './probes.ts';
+import * as prep from './prep.ts';
+import { targetsReached, withTargets, probeCurves } from './probes.ts';
 import { ReadingStore, type Reading } from './readings.ts';
 import {
   lastingPart,
@@ -28,76 +31,100 @@ import {
   type CookSeed,
   type LiveRecord,
 } from './record.ts';
+import { RecordStore } from './record-store.ts';
 import { running, type RunningCook } from './running.ts';
 import { RequestLimit } from './request-limit.ts';
 import { buildState, type Stores } from './state.ts';
-import { isAfter, later, now, SECOND } from './time.ts';
-
-const RECORD = 'record';
+import { now } from './time.ts';
 
 /**
  * One running cook. Everything that changes it goes through here one at a time, so two devices
  * can never disagree about what happened. It survives restarts: nothing lives only in memory.
  */
 export class CookObject extends DurableObject<Env> {
+  readonly #records: RecordStore;
   readonly #stores: Stores;
   readonly #connections: Connections;
-  readonly #announcer: Announcer;
+  readonly #lookout: Lookout;
   readonly #ingestLimit = new RequestLimit(live.ingest);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    const { sql } = ctx.storage;
+    const { kv, sql } = ctx.storage;
+    this.#records = new RecordStore(kv);
     this.#stores = { readings: new ReadingStore(sql), log: new AlertLog(sql) };
     this.#connections = new Connections(ctx);
-    this.#announcer = new Announcer(env, this.#stores);
+    this.#lookout = new Lookout({
+      storage: ctx.storage,
+      stores: this.#stores,
+      connections: this.#connections,
+      announcer: new Announcer(env, this.#stores),
+      current: () => this.#at(this.#records.read()),
+    });
   }
 
   // --- What the API and the assistant call ---
 
   start(seed: CookSeed): Promise<Outcome<CookState>> {
     return outcome(async () => {
-      if (this.#stored()) throw new ApiError('conflict', 'This cook has already started.');
+      if (this.#records.find()) throw new ApiError('conflict', 'This cook has already started.');
       const record = newRecord(seed, now());
       await this.#save(record);
-      if (record.mode === 'home') this.ctx.waitUntil(nudgeHouse(this.env));
+      this.#tellHouse(record);
       return this.#state(record);
     });
   }
 
   state(): Promise<Outcome<CookState>> {
-    return outcome(() => this.#state(this.#record()));
+    return outcome(() => this.#state(this.#records.read()));
   }
 
   mark(request: change.MarkRequest): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.markStep(record, request, now()));
+    return outcome(() => {
+      const record = change.markStep(this.#records.running(), request, now());
+      return this.#applyMark(record, request.stepId);
+    });
   }
 
-  shift(minutes: number): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.shiftCook(this.#at(record), minutes, now()));
+  /** Gives a block of prep its timers. Starting it twice changes nothing. */
+  startPrep(request: prep.PrepRequest): Promise<Outcome<CookState>> {
+    return this.#change((record) => prep.addPrep(this.#at(record), request, now()));
   }
 
-  addTimer(request: {
-    text: string;
-    minutes: number;
-    actor: Actor;
-  }): Promise<Outcome<{ state: CookState; timer: LiveStep }>> {
+  /** The meal itself starts while its prep is still going on. */
+  joinMeal(seed: CookSeed): Promise<Outcome<CookState>> {
     return outcome(async () => {
-      const { record, timer } = change.addTimer(this.#running(), request, now());
+      const { id } = prep.requirePrepOnly(this.#records.running());
+      await moveCook(this.env, id, seed.mode);
+      // Read again, because something may have been marked meanwhile.
+      const record = prep.joinMeal(this.#records.running(), seed, now());
+      const state = await this.#apply(record);
+      this.#tellHouse(record);
+      return state;
+    });
+  }
+
+  shift(request: change.ScheduleMove): Promise<Outcome<CookState>> {
+    return this.#change((record) => change.shiftCook(this.#at(record), request, now()));
+  }
+
+  addTimer(request: change.NewTimer): Promise<Outcome<{ state: CookState; timer: LiveStep }>> {
+    return outcome(async () => {
+      const { record, timer } = change.addTimer(this.#records.running(), request, now());
       return { state: await this.#apply(record), timer };
     });
   }
 
-  changeTimer(request: {
-    timerId: string;
-    minutes: number;
-    actor: Actor;
-  }): Promise<Outcome<CookState>> {
+  changeTimer(request: change.TimerChange): Promise<Outcome<CookState>> {
     return this.#change((record) => change.changeTimer(this.#at(record), request, now()));
   }
 
   settleChange(id: string, settlement: change.Settlement): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.settleChange(record, id, settlement));
+    return outcome(() => {
+      const record = this.#records.running();
+      const settled = change.settleChange(this.#at(record), id, settlement, now());
+      return this.#applyMark(settled, change.findChange(record, id).stepId);
+    });
   }
 
   setSpeaker(on: boolean): Promise<Outcome<CookState>> {
@@ -116,78 +143,62 @@ export class CookObject extends DurableObject<Env> {
   /** Readings from the house, or an empty list to say it is still there. */
   houseReadings(readings: Reading[]): Promise<Outcome<null>> {
     return outcome(async () => {
-      const record = this.#running();
+      const record = this.#records.running();
       if (!this.#ingestLimit.allow()) {
         throw new ApiError('rate-limited', 'Send readings less often.');
       }
-      const latest = later(now(), live.clockToleranceSeconds * SECOND);
-      const usable = readings.filter((item) => isKnownSource(item) && !isAfter(item.at, latest));
-      const next = this.#withReadings({ ...record, heardAt: now() }, usable);
-      const reached = next.steps.some(
-        ({ reachedAt }, index) => reachedAt !== record.steps[index]?.reachedAt,
+      const next = this.#withReadings(
+        { ...record, heardAt: now() },
+        usableReadings(readings, now()),
       );
-      await this.#save(next, reached);
+      await this.#save(next, targetsReached(next) > targetsReached(record));
       return null;
     });
   }
 
   curves(): Promise<Outcome<ProbeCurves>> {
-    return outcome(() => ({ v: CONTRACT_VERSION, curves: this.#curves(this.#at(this.#record())) }));
+    return outcome(() => ({
+      v: CONTRACT_VERSION,
+      curves: this.#curves(this.#at(this.#records.read())),
+    }));
   }
 
   /** What happened, for the lasting record. Can be asked for before or after the end. */
   history(): Promise<Outcome<CookHistory>> {
     return outcome(() => {
-      const cook = this.#at(this.#record());
-      const announcements = this.#stores.log.all();
-      return { ...lastingPart(cook), probes: this.#curves(cook), announcements };
+      const cook = this.#at(this.#records.read());
+      const probes = this.#curves(cook);
+      return { ...lastingPart(cook), probes, announcements: this.#stores.log.all() };
     });
   }
 
   alerts(): Promise<Outcome<DeviceAlerts>> {
-    return outcome(() => deviceAlerts(this.#at(this.#running()), this.#stores, now()));
+    return outcome(() => deviceAlerts(this.#at(this.#records.running()), this.#stores, now()));
   }
 
   deviceSpoke(alertId: string, device: string): Promise<Outcome<null>> {
-    return outcome(async () => {
-      const record = this.#running();
-      this.#stores.log.add(alertId, 'device-spoke', now(), device);
-      await this.#save(record);
-      return null;
-    });
+    return this.#spoken(alertId, 'device-spoke', device);
   }
 
   /** The sentence the kitchen speaker should say now. The same answer until it is said or lapses. */
   nextToSpeak(): Promise<Outcome<{ id: string; text: string } | null>> {
     return outcome(() => {
-      const [next] = speakerQueue(this.#at(this.#running()), this.#stores, now());
+      const [next] = speakerQueue(this.#at(this.#records.running()), this.#stores, now());
       return next ? { id: next.id, text: next.text } : null;
     });
   }
 
   speakerSpoke(announcementId: string, by: string): Promise<Outcome<null>> {
-    return outcome(async () => {
-      const record = this.#running();
-      this.#stores.log.add(announcementId, 'speaker-spoke', now(), by);
-      await this.#save(record);
-      return null;
-    });
+    return this.#spoken(announcementId, 'speaker-spoke', by);
   }
 
   finish(): Promise<Outcome<CookState>> {
-    return outcome(async () => {
-      const record = this.#record();
-      if (record.finishedAt) return this.#state(record);
-      const state = await this.#apply({ ...record, finishedAt: now() });
-      this.#connections.closeAll();
-      if (record.mode === 'home') this.ctx.waitUntil(nudgeHouse(this.env));
-      return state;
-    });
+    return outcome(() => this.#end());
   }
 
   issueTicket(deviceId: string): Promise<Outcome<string>> {
     return outcome(() => {
-      this.#running();
+      this.#records.running();
       return this.#connections.issueTicket(deviceId);
     });
   }
@@ -201,8 +212,8 @@ export class CookObject extends DurableObject<Env> {
   /** Only the live connection arrives as a request. Its ticket is checked here. */
   override async fetch(request: Request): Promise<Response> {
     const ticket = new URL(request.url).searchParams.get('ticket') ?? '';
-    const response = await this.#connections.open(ticket, () => this.#state(this.#record()));
-    await this.#schedule(this.#at(this.#record()));
+    const response = await this.#connections.open(ticket, () => this.#state(this.#records.read()));
+    await this.#lookout.schedule(this.#at(this.#records.read()));
     return response;
   }
 
@@ -212,27 +223,19 @@ export class CookObject extends DurableObject<Env> {
   }
 
   override async alarm() {
-    const record = this.#stored();
-    if (!record || record.finishedAt) return;
-    await this.#save(record);
+    const record = this.#records.find();
+    if (record && !record.finishedAt) await this.#save(record);
   }
 
   // --- Inside ---
 
-  #stored(): LiveRecord | undefined {
-    return this.ctx.storage.kv.get<LiveRecord>(RECORD);
-  }
-
-  #record(): LiveRecord {
-    const record = this.#stored();
-    if (!record) throw new ApiError('not-found', 'There is no such cook.');
-    return record;
-  }
-
-  #running(): LiveRecord {
-    const record = this.#record();
-    if (record.finishedAt) throw new ApiError('conflict', 'This cook has ended.');
-    return record;
+  #spoken(id: string, event: 'device-spoke' | 'speaker-spoke', by: string): Promise<Outcome<null>> {
+    return outcome(async () => {
+      const record = this.#records.running();
+      this.#stores.log.add(id, event, now(), by);
+      await this.#save(record);
+      return null;
+    });
   }
 
   /** The cook with its real times. They are worked out when needed and never stored. */
@@ -250,48 +253,47 @@ export class CookObject extends DurableObject<Env> {
 
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
     this.#stores.readings.add(readings);
-    const curves = this.#stores.readings.curve.bind(this.#stores.readings);
-    const noticed = noticeTargets(this.#at(record).steps, record.marks, curves, now());
-    const steps = record.steps.map((step, index) => {
-      const reachedAt = noticed[index]?.reachedAt;
-      return reachedAt ? { ...step, reachedAt } : step;
-    });
-    return { ...record, steps };
+    return withTargets(this.#at(record), this.#stores.readings, now());
   }
 
-  #change(work: (record: LiveRecord) => LiveRecord): Promise<Outcome<CookState>> {
-    return outcome(() => this.#apply(work(this.#running())));
+  /** Saves what may have changed a mark. The plan hears of it, and prep that is all done ends. */
+  async #applyMark(record: LiveRecord, stepId: string | null): Promise<CookState> {
+    const state = await this.#apply(record);
+    if (stepId !== null) await tellPlan(this.env, record, stepId);
+    return prep.isPrepOver(this.#records.read()) ? this.#end() : state;
   }
 
-  /** Saves a change someone made, and tells locked phones that their schedule is out of date. */
-  #apply(record: LiveRecord): Promise<CookState> {
-    return this.#save(record, true);
-  }
-
-  /** The one way anything is stored: save, show, set the next look, announce what is due. */
-  async #save(record: LiveRecord, scheduleChanged = false): Promise<CookState> {
-    this.ctx.storage.kv.put(RECORD, record);
-    const cook = this.#at(record);
-    const state = this.#state(record, cook);
-    this.#connections.send(state);
-    await this.#schedule(cook);
-    this.ctx.waitUntil(this.#announce(cook, scheduleChanged));
+  /** Ends the cook. The list of cooks goes first, so if that fails the cook can be ended again. */
+  async #end(): Promise<CookState> {
+    await this.#records.closedWhile(() => endCook(this.env, this.#records.read()));
+    const record = this.#records.read();
+    if (record.finishedAt) return this.#state(record);
+    const state = await this.#apply({ ...record, finishedAt: now() });
+    this.#connections.closeAll();
+    this.#tellHouse(record);
     return state;
   }
 
-  async #announce(cook: RunningCook, scheduleChanged: boolean) {
-    const [houseTookIt] = await Promise.all([
-      this.#announcer.nudgeIfNeeded(cook, now()),
-      this.#announcer.pushDue(cook, now()),
-      ...(scheduleChanged ? [this.#announcer.pushRefresh(cook.record.id)] : []),
-    ]);
-    if (!houseTookIt) await this.#schedule(this.#at(this.#record()), true);
+  /** So that the house starts, or stops, sending readings. */
+  #tellHouse({ mode }: LiveRecord) {
+    if (mode === 'home') this.ctx.waitUntil(nudgeHouse(this.env));
   }
 
-  async #schedule(cook: RunningCook, retry = false) {
-    const watching = this.#connections.watching;
-    const next = nextLook(cook, this.#stores, { watching, retry, now: now() });
-    if (next) await this.ctx.storage.setAlarm(Date.parse(next));
-    else await this.ctx.storage.deleteAlarm();
+  #change(work: (record: LiveRecord) => LiveRecord): Promise<Outcome<CookState>> {
+    return outcome(() => this.#apply(work(this.#records.running())));
+  }
+
+  /** Saves a change someone made, and tells locked phones that their schedule is out of date. */
+  #apply = (record: LiveRecord): Promise<CookState> => this.#save(record, true);
+
+  /** The one way anything is stored: save, show, set the next look, announce what is due. */
+  async #save(record: LiveRecord, scheduleChanged = false): Promise<CookState> {
+    this.#records.put(record);
+    const cook = this.#at(record);
+    const state = this.#state(record, cook);
+    this.#connections.send(state);
+    await this.#lookout.schedule(cook);
+    this.ctx.waitUntil(this.#lookout.announce(cook, scheduleChanged));
+    return state;
   }
 }

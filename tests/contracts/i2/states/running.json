@@ -4,6 +4,7 @@
   "mode": "home",
   "degraded": false,
   "finished": false,
+  "prepOnly": false,
   "now": "2027-01-03T12:06:00.000Z",
   "courses": [
     {

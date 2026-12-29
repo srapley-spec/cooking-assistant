@@ -23,9 +23,9 @@ export function isVoicePath(pathname: string): boolean {
 
 const tools: ExportedHandler<Env> & Required<Pick<ExportedHandler<Env>, 'fetch'>> = {
   async fetch(request, env, ctx) {
-    const { auth } = ctx as unknown as OAuthResourceContext<AssistantAccess>;
+    const { auth, props } = ctx as unknown as OAuthResourceContext<AssistantAccess>;
     if (!auth.scope.includes(voice.scope)) return insufficientScope(auth, [voice.scope]);
-    const handler = createMcpHandler(() => voiceServer(env), {
+    const handler = createMcpHandler(() => voiceServer({ env, person: props.person }), {
       maxRequestBodySize: limits.maxBodyBytes,
       onerror: (error) => console.warn('Voice connector', error.name),
     });
