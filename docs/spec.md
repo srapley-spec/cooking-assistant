@@ -58,7 +58,7 @@ Checking the draft stays (rule 5), but it must be quick for a simple recipe. Pro
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
-Navigation: Add is in the middle of the phone's bar and marked as the main action, Week and Cook stay in the bar beside it, and Kitchen and People move to the foot of Home (all on the card Sam chose). Proposed (D194): the order is Home, Recipes, Add, Week, Cook, and devices go to the foot of Home too. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
+Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Recipes, Add and Ideas: looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping and the freezer reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. Proposed: the bar has no Home, so the app opens on Recipes, which leads with search and then the photo and link actions; Kitchen, People and devices are links at its foot; every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away. Until Recipes has taken over what Home shows, Home stays as the first entry of the first group; Ideas and Week join the bar with their screens.
 
 What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
@@ -261,7 +261,7 @@ The prototype is the reference for layout and wording: `docs/prototype/` (source
 | Week, days | `Week.dc.html`, iPad `PadWeek.dc.html` | On iPad, days and shopping are one screen. |
 | Week, shopping | `Buy.dc.html`, iPad `PadWeek.dc.html` | |
 | Where you are in a meal | `MealNav.dc.html` | On every screen of a meal. |
-| The bar on a phone | `TabBar.dc.html` | Home, Recipes, Add, Week, Cook, with Add marked as the main action (D194). Kitchen, People and devices are links at the foot of Home. |
+| The bar on a phone | `TabBar.dc.html` | Two groups with a line between: Recipes, Add, Ideas, then Week, Cook, with Add marked as the main action (D202). |
 | Recipes | `Library.dc.html`, iPad `PadHome.dc.html` (Recipes tab) | |
 | Menu, choose | `Main.dc.html` | |
 | Adjust | `Adjust.dc.html` | |
