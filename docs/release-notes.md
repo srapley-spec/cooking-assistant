@@ -6,6 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Home has a Sign in button until the device is signed in, and then says who it is signed in as.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
@@ -27,3 +28,4 @@ Nothing has been released. Waiting for the first release:
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
+- The server can sign in a new device with Face ID or Touch ID. The button for it comes next.

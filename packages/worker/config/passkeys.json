@@ -1,0 +1,6 @@
+{
+  "siteName": "Cartref Recipes",
+  "challengeMinutes": 5,
+  "freshSignInMinutes": 10,
+  "openChallenges": { "perAddress": 20, "overall": 500 }
+}

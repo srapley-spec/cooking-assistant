@@ -53,7 +53,8 @@ spawnSync(
     'wrangler',
     'dev',
     ...['--port', String(port), '--persist-to', STATE],
-    ...['--var', `HOUSEHOLD_CODE:${householdCode}`, '--log-level', 'warn'],
+    ...['--var', `HOUSEHOLD_CODE:${householdCode}`],
+    ...['--var', `PUBLIC_ORIGIN:http://localhost:${port}`, '--log-level', 'warn'],
   ],
   { cwd: WORKER, stdio: 'inherit' },
 );
