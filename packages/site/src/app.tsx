@@ -20,6 +20,7 @@ import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
 import { DevicesScreen } from './screens/devices/devices.tsx';
+import { JoinScreen } from './screens/join/join.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
 import { Now } from './screens/now/now.tsx';
@@ -33,6 +34,7 @@ import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
 import { signedIn } from './session/signed-in.tsx';
 import { useDevicesPage } from './session/use-devices-page.ts';
+import { useJoinPage } from './session/use-join-page.ts';
 import { useSignIn } from './session/use-sign-in.ts';
 
 function SignInScreen() {
@@ -48,14 +50,24 @@ function MenuRoute() {
 const CookScreen = signedIn(() => <Cook page={useCookPage()} wide={useWide()} />);
 const NowScreen = signedIn(() => <Now page={useNowPage()} />);
 
-/** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
-function SignInRoute() {
+function useHomeOnceSignedIn(isLeaving = true): void {
   const { session, address } = useServices();
   const token = useStore(session.token);
   useEffect(() => {
-    if (token !== null) address.replace(ROUTES.home);
-  }, [token, address]);
+    if (isLeaving && token !== null) address.replace(ROUTES.home);
+  }, [isLeaving, token, address]);
+}
+
+/** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
+function SignInRoute() {
+  useHomeOnceSignedIn();
   return <SignInScreen />;
+}
+
+function JoinRoute() {
+  const page = useJoinPage();
+  useHomeOnceSignedIn(page.stage !== 'already');
+  return <JoinScreen page={page} />;
 }
 
 const HomeScreen = () => <Home page={useHomePage()} />;
@@ -67,6 +79,7 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   cook: CookScreen,
   now: NowScreen,
   signIn: SignInRoute,
+  join: JoinRoute,
   menu: MenuRoute,
   plan: signedIn(() => <PlanScreen page={usePlanPage(useQuery('id') ?? '')} />),
   shop: signedIn(() => (

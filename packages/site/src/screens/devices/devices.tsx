@@ -1,6 +1,6 @@
-import { AddForm } from '../../components/add-form.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { Field } from '../../components/field.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -8,30 +8,27 @@ import { RemovableRows } from '../../components/removable-rows.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { DevicesView } from '../../session/devices-view.ts';
 import type { DevicesPage } from '../../session/use-devices-page.ts';
+import { InviteCard } from './invite-card.tsx';
 
 interface ReadyProps {
   view: DevicesView;
   page: DevicesPage;
 }
 
-function AddHere({ view, page }: ReadyProps) {
-  const { add } = page;
-  if (!add) return null;
-  if (view.needsProof) {
+/** Asked for only when the device signed in a while ago. */
+function Show({ page: { showing } }: { page: DevicesPage }) {
+  if (showing.by === 'code') {
     return (
-      <AddForm
-        label="Household code, to add your passkey"
-        button="Add Face ID or Touch ID"
-        disabled={page.busy}
-        onAdd={add}
+      <Field
+        label="Household code, to add or invite"
+        value={showing.code}
+        onInput={showing.setCode}
+        autocomplete="off"
       />
     );
   }
-  return (
-    <Button disabled={page.busy} onPress={() => void add()}>
-      Add Face ID or Touch ID
-    </Button>
-  );
+  if (showing.by === 'none') return null;
+  return <Button onPress={showing.typeInstead}>No Face ID here? Type the household code</Button>;
 }
 
 function Passkeys({ view, page }: ReadyProps) {
@@ -39,11 +36,15 @@ function Passkeys({ view, page }: ReadyProps) {
     <Card label="Face ID and Touch ID">
       <SectionTitle>Face ID and Touch ID</SectionTitle>
       <Caption>
-        A passkey signs in a new device with a face, a finger or a passcode, instead of the
-        household code. Removing one signs nothing out.
+        A passkey signs in a new device with a face, a finger or a passcode. Removing one signs
+        nothing out.
       </Caption>
       <RemovableRows rows={view.passkeys} disabled={page.busy} onRemove={page.remove} />
-      <AddHere view={view} page={page} />
+      {page.add && (
+        <Button disabled={page.busy || !page.showing.ready} onPress={page.add}>
+          Add Face ID or Touch ID
+        </Button>
+      )}
     </Card>
   );
 }
@@ -66,6 +67,14 @@ export function DevicesScreen({ page }: { page: DevicesPage }) {
       <LoadedView state={page.state}>
         {(view) => (
           <>
+            <Show page={page} />
+            {page.inviting && (
+              <InviteCard
+                inviting={page.inviting}
+                invitees={view.invitees}
+                disabled={page.busy || !page.showing.ready}
+              />
+            )}
             <Passkeys view={view} page={page} />
             <Card label="Signed-in devices">
               <SectionTitle>Signed-in devices</SectionTitle>

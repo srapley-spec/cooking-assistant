@@ -1,6 +1,6 @@
 # Story: signing in with Face ID or Touch ID
 
-Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status: the server's part and the screens are built. The one-time invite and the app's setting follow, each in its own pull request. Nothing has been tried on a real device.
+Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status: the server's part and the screens are built. So are one-time invites. The app's setting follows in its own pull request. Nothing has been tried on a real device.
 
 ## Acceptance criteria
 
@@ -10,15 +10,16 @@ Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status:
 | An answer from another site, for another site, without a face, finger or passcode, late, or used twice signs nobody in | the same |
 | Adding a passkey needs a recent sign-in or the household code, and wrong codes count towards the one limit | the same |
 | The household code works as before, with or without passkeys | the same, and `devices.test.ts` |
+| Somebody signed in can let in another person or a shared screen, once, without the code being typed there | `packages/worker/api/invites.test.ts`, `tests/browser/invites.spec.ts` |
 | A person can see and remove passkeys and devices in one place | `tests/browser/passkeys.spec.ts`, `packages/site/src/session/devices-view.test.ts` |
-| A device with no passkeys, such as an older browser, is offered only the code | `tests/browser/passkeys.spec.ts` |
-| Where there are passkeys, they are offered first and the code is one press away | the same |
+| A device with no passkeys, such as an older browser, is offered only typing: a number from a signed-in phone, or the code | `tests/browser/passkeys.spec.ts` |
+| Where there are passkeys, they are offered first and typing is one press away | the same |
 
 ## What is known about each device
 
 - **iPhone, iPad and Mac, in Safari:** passkeys are supported, and iCloud Keychain shares them between one person's devices.
 - **Inside the iPhone and iPad app:** Apple's [Supporting passkeys](https://developer.apple.com/documentation/authenticationservices/supporting-passkeys) says a web view can use them once the site is one of the app's associated domains. The app needs that setting, the Worker has to name the app, and the app's identifier at Apple needs the "Associated Domains" capability.
-- **HomeView:** unknown. Nothing published by Apple that was found on 29 Dec 2026 says whether its Safari has passkeys. It signs in with the code.
+- **HomeView:** unknown. Nothing published by Apple that was found on 29 Dec 2026 says whether its Safari has passkeys. It signs in with the code, or with a number made on a signed-in phone.
 
 ## Not included
 
