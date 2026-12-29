@@ -39,7 +39,7 @@ async function outcome(
     // One error for turning it down, running out of time and having no passkey: the standard hides
     // which, so that a site cannot find out.
     if (nameOf(error) === 'NotAllowedError') return failed('denied', stopped);
-    return failed('failed', 'This device could not use a passkey. The household code still works.');
+    return failed('failed', 'This device could not use a passkey. Sign in another way.');
   }
 }
 
@@ -59,6 +59,6 @@ export const browserPasskeys: Passkeys = {
         startAuthentication({
           optionsJSON: question as unknown as Options<typeof startAuthentication>,
         }),
-      'No passkey was used. Try again, or type the household code.',
+      'No passkey was used. Try again, or do it another way.',
     ),
 };
