@@ -21,8 +21,13 @@ const cleaned = (image: JpegImage): JpegImage => ({
   data: cleanPhoto(image).toBase64(),
 });
 
-/** The photos sent with a job. `image` is the older way to send just one. */
-const photosIn = ({ images, image }: { images?: JpegImage[]; image?: JpegImage }): JpegImage[] =>
+/** `image` is the older way to send just one. */
+interface Photos {
+  images?: JpegImage[] | undefined;
+  image?: JpegImage | undefined;
+}
+
+const photosIn = ({ images, image }: Photos): JpegImage[] =>
   (images ?? (image ? [image] : [])).map(cleaned);
 
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
