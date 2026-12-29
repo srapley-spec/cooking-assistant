@@ -1,0 +1,186 @@
+{
+  "name": "people-save",
+  "request": {
+    "method": "PUT",
+    "path": "/private/people",
+    "access": "device",
+    "body": {
+      "revision": 0,
+      "household": {
+        "v": 1,
+        "people": [
+          {
+            "id": "robin",
+            "name": "Robin"
+          },
+          {
+            "id": "ash",
+            "name": "Ash"
+          },
+          {
+            "id": "kit",
+            "name": "Kit"
+          }
+        ],
+        "groups": [
+          {
+            "id": "hill-walkers",
+            "name": "Hill walkers",
+            "members": ["ash", "kit"],
+            "others": 2
+          },
+          {
+            "id": "book-club",
+            "name": "Book club",
+            "members": ["kit"]
+          }
+        ],
+        "preferences": [
+          {
+            "id": "walkers-soft",
+            "who": "hill-walkers",
+            "kind": "vegetable-doneness",
+            "option": "soft",
+            "from": "Invented for tests"
+          },
+          {
+            "id": "club-crunchy",
+            "who": "book-club",
+            "kind": "vegetable-doneness",
+            "option": "crunchy"
+          },
+          {
+            "id": "ash-carrots",
+            "who": "ash",
+            "recipe": "example-steamed-carrots",
+            "option": "crunchy"
+          }
+        ],
+        "needs": [
+          {
+            "id": "robin-celery",
+            "who": "robin",
+            "label": "No celery",
+            "avoid": ["celery"]
+          },
+          {
+            "id": "club-vegetarian",
+            "who": "book-club",
+            "label": "Vegetarian",
+            "diet": ["vegetarian"]
+          }
+        ]
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "revision": 1,
+        "household": {
+          "v": 1,
+          "people": [
+            {
+              "id": "robin",
+              "name": "Robin"
+            },
+            {
+              "id": "ash",
+              "name": "Ash"
+            },
+            {
+              "id": "kit",
+              "name": "Kit"
+            }
+          ],
+          "groups": [
+            {
+              "id": "hill-walkers",
+              "name": "Hill walkers",
+              "members": ["ash", "kit"],
+              "others": 2
+            },
+            {
+              "id": "book-club",
+              "name": "Book club",
+              "members": ["kit"]
+            }
+          ],
+          "preferences": [
+            {
+              "id": "walkers-soft",
+              "who": "hill-walkers",
+              "kind": "vegetable-doneness",
+              "option": "soft",
+              "from": "Invented for tests"
+            },
+            {
+              "id": "club-crunchy",
+              "who": "book-club",
+              "kind": "vegetable-doneness",
+              "option": "crunchy"
+            },
+            {
+              "id": "ash-carrots",
+              "who": "ash",
+              "recipe": "example-steamed-carrots",
+              "option": "crunchy"
+            }
+          ],
+          "needs": [
+            {
+              "id": "robin-celery",
+              "who": "robin",
+              "label": "No celery",
+              "avoid": ["celery"]
+            },
+            {
+              "id": "club-vegetarian",
+              "who": "book-club",
+              "label": "Vegetarian",
+              "diet": ["vegetarian"]
+            }
+          ]
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The list of people is not right yet.",
+          "details": [
+            {
+              "path": "needs/0/who",
+              "message": "there is nobody called \"gone\""
+            }
+          ]
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Someone else changed this first. Load it again."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

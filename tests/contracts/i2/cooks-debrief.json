@@ -1,0 +1,77 @@
+{
+  "name": "cooks-debrief",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/:id/debrief",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "cook": {
+          "id": "example-1",
+          "name": "Example lunch",
+          "date": "2027-01-03",
+          "menu": "example-lunch",
+          "dishes": ["example-soup", "example-roast"],
+          "finished": true,
+          "published": false
+        },
+        "feedback": [
+          {
+            "id": "feedback-1",
+            "by": "sam",
+            "cook": "example-1",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            },
+            "text": "The soup was just right.",
+            "verdict": "keep",
+            "at": "2027-01-03T12:00:00.000Z"
+          }
+        ],
+        "photos": [
+          {
+            "id": "photo-1",
+            "url": "/api/v1/photos/photo-1",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            },
+            "caption": "The soup",
+            "cook": "example-1"
+          }
+        ],
+        "gaps": [
+          {
+            "about": "example-soup/ladle",
+            "text": "Nobody confirmed when this was done."
+          }
+        ]
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

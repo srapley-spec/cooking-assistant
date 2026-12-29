@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "household.schema.json",
+  "title": "Household",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "The people who eat together, how they like things, and what they cannot have. Private: held by the Worker, never committed (D40). Every example in this repository is invented.",
+  "required": ["v", "people", "groups", "preferences", "needs"],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "members"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "Never the same as a person's id."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "members": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "description": "The ids of the people in it who are listed."
+          },
+          "others": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many more are in it who are not listed by name. Default 0."
+          }
+        }
+      }
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "who", "option"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "who": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "A person or a group."
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The kind of choice it is about, as recipes name it, for example vegetable-doneness."
+          },
+          "recipe": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "One recipe, instead of a kind. It counts before a kind does."
+          },
+          "option": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "The option they like."
+          },
+          "from": {
+            "type": "string",
+            "description": "Where this came from, in a few words."
+          }
+        },
+        "oneOf": [
+          {
+            "required": ["kind"]
+          },
+          {
+            "required": ["recipe"]
+          }
+        ]
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A hard rule: flagged on every plan, and no proposal can trade it away.",
+        "required": ["id", "who", "label"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "who": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "A person or a group."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "How it is written on a screen."
+          },
+          "avoid": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "[A-Za-z]"
+            },
+            "description": "What they cannot have, in the words recipes use under contains."
+          },
+          "diet": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "[A-Za-z]"
+            },
+            "description": "What a recipe has to be, in the words recipes use under diet."
+          }
+        },
+        "anyOf": [
+          {
+            "required": ["avoid"]
+          },
+          {
+            "required": ["diet"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "name": "cooks-record-preview",
+  "request": {
+    "method": "GET",
+    "path": "/cooks/:id/record-preview",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "record": {
+          "v": 1,
+          "id": "example-lunch-cook",
+          "menu": "example-lunch",
+          "date": "2031-01-05",
+          "away": false,
+          "choices": {
+            "example-steamed-carrots": {
+              "doneness": {
+                "crunchy": 4,
+                "soft": 2
+              },
+              "glaze": "plain"
+            }
+          },
+          "adaptations": [
+            {
+              "recipe": "example-roast",
+              "path": "steps/crisp/minutes",
+              "value": 15
+            }
+          ],
+          "pins": {
+            "example-soup": "0123abc"
+          },
+          "courses": [
+            {
+              "id": "starter",
+              "name": "Starter",
+              "plannedServeAt": "2031-01-05T12:30:00+00:00"
+            }
+          ],
+          "steps": [
+            {
+              "id": "example-soup/simmer",
+              "text": "Simmer the leeks in the stock.",
+              "status": "done",
+              "planned": {
+                "start": "2031-01-05T12:05:00+00:00",
+                "end": "2031-01-05T12:25:00+00:00"
+              },
+              "actual": {
+                "start": "2031-01-05T12:08:00+00:00"
+              }
+            },
+            {
+              "id": "example-soup/ladle",
+              "text": "Ladle into bowls.",
+              "status": "not-confirmed"
+            }
+          ],
+          "probes": [
+            {
+              "number": 1,
+              "step": "example-roast/roast",
+              "place": "thickest part of the thigh",
+              "target": 75,
+              "readings": [
+                {
+                  "at": "2031-01-05T11:00:00+00:00",
+                  "value": 12.5
+                },
+                {
+                  "at": "2031-01-05T11:10:00+00:00",
+                  "value": 19
+                }
+              ]
+            }
+          ],
+          "gaps": [
+            {
+              "about": "example-soup/ladle",
+              "text": "Nobody confirmed when this was done."
+            }
+          ],
+          "photos": [
+            {
+              "file": "example-soup-1.jpg",
+              "target": {
+                "level": "recipe",
+                "id": "example-soup"
+              }
+            }
+          ],
+          "feedback": [
+            {
+              "by": "example-cook",
+              "target": {
+                "level": "step",
+                "id": "example-soup/simmer"
+              },
+              "text": "Five minutes less."
+            }
+          ],
+          "headCount": 6
+        },
+        "fingerprint": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such cook."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

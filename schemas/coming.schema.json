@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "coming.schema.json",
+  "title": "Coming",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Who is coming to one meal. Private, and kept beside the plan rather than in it, because a plan holds head counts only.",
+  "required": ["ids", "others"],
+  "properties": {
+    "ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "People and groups. Someone who is listed and also in a listed group is counted once."
+    },
+    "others": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many more are coming who are in neither list."
+    }
+  }
+}

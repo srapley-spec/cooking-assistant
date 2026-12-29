@@ -7,4 +7,6 @@ export const TEST_BINDINGS = {
   APNS_TOPIC: 'test.example.cook',
   APNS_KEY_ID: 'TESTKEY',
   APNS_TEAM_ID: 'TESTTEAM',
+  DATA_REPOSITORY: 'example/data',
+  GITHUB_DATA_TOKEN: 'invented-github-token-for-tests',
 };

@@ -19,7 +19,8 @@ const own = CONTRACTS.filter(({ request }) => request.path.startsWith('/'));
 test('every endpoint has an agreed example, and says who may call it', () => {
   const described = own.map(({ request }) => `${request.method} ${request.path} ${request.access}`);
   const served = ROUTES.map(({ method, path, access }) => `${method} ${path} ${access}`);
-  expect(described.sort()).toEqual(served.sort());
+  // One endpoint can have several examples, as asking the assistant does.
+  expect([...new Set(described)].sort()).toEqual(served.sort());
 });
 
 /** Fills in the parts of an address that vary. */
@@ -118,9 +119,14 @@ test.each(examplesOf('unauthorised').filter((name) => name !== 'devices-sign-in'
   },
 );
 
-test.each(examplesOf('invalid'))('%s with a bad body answers as agreed', async (name) => {
-  await expectKept(await send(name, {}, { nonsense: true, readings: 'x' }), name, 'invalid');
-});
+const takesBody = (name: string) => contract(name).request.body !== undefined;
+
+test.each(examplesOf('invalid').filter(takesBody))(
+  '%s with a bad body answers as agreed',
+  async (name) => {
+    await expectKept(await send(name, {}, { nonsense: true, readings: 'x' }), name, 'invalid');
+  },
+);
 
 test.each(examplesOf('not-found').filter((name) => name.startsWith('cooks-')))(
   '%s on a cook or step that does not exist answers as agreed',
