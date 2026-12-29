@@ -6,6 +6,7 @@ import capture from './capture.json';
 import common from './common.json';
 import debrief from './debrief.json';
 import invent from './invent.json';
+import listFreezer from './list-freezer.json';
 import preference from './preference.json';
 
 const written = (own: string[]) => [...own, ...common].join('\n');
@@ -16,5 +17,6 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   capture: written(capture),
   debrief: written(debrief),
   invent: written(invent),
+  'list-freezer': written(listFreezer),
   preference: written(preference),
 };

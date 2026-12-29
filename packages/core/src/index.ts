@@ -55,6 +55,7 @@ export * from './validate/documents.ts';
 export * from './validate/recipe.ts';
 export * from './library/browse.ts';
 export * from './library/filing.ts';
+export { mentions } from './library/text.ts';
 export { usedIn, type Library, type Uses } from './library/library.ts';
 export * from './library/up-next.ts';
 export { writeAmount, writeQuantity } from './shopping/quantity.ts';

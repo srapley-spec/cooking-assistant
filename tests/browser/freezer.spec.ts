@@ -1,0 +1,172 @@
+import type { AssistantReply } from '@cooking-assistant/core';
+import { expect, test, type Page } from '@playwright/test';
+import { agreed, OTHER_PHOTO, PHOTO } from './contract-worker.ts';
+import { FROZEN, inventFreezer } from './invented-freezer.ts';
+import { expectSoundScreen } from './screen.ts';
+
+test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows only the cook.');
+
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+
+test('what to use first is first, and is still called safe', async ({ page }) => {
+  await inventFreezer(page);
+  await page.goto('/freezer/');
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 });
+  await expect(headings.first()).toHaveText('Past its best, still safe · 1');
+  await expect(page.getByText('4 things · 2 places')).toBeVisible();
+  await expectSoundScreen(page);
+  await button(page, 'By place').click();
+  await expect(page.getByRole('heading', { name: 'Bottom drawer · 1' })).toBeVisible();
+  await page.getByLabel('Search the freezer').fill('zzz');
+  await expect(page.getByText('Nothing here matches “zzz”.')).toBeVisible();
+});
+
+test('using some and using it all are each one step to undo', async ({ page }) => {
+  const freezer = await inventFreezer(page);
+  await page.goto('/freezer/');
+  await button(page, /^Example thighs/).click();
+  await expect(page.getByText('it is still safe to eat')).toBeVisible();
+  await button(page, 'Used some').click();
+  await button(page, 'One fewer thighs').click();
+  await expectSoundScreen(page);
+  await button(page, 'Save: 6 left').click();
+  await expect(page.getByText('8 thighs changed to 6 thighs.')).toBeVisible();
+  await button(page, 'Undo that').click();
+  await expect(button(page, /^Example thighs/)).toContainText('8 thighs');
+
+  await button(page, 'Used it all').click();
+  await expect(page.getByText('Example thighs used up')).toBeVisible();
+  await expect(button(page, /^Example thighs/)).toHaveCount(0);
+  expect(freezer.gone).toEqual({ thighs: 'used' });
+  await button(page, 'Undo that').click();
+  await expect(button(page, /^Example thighs/)).toBeVisible();
+  expect(freezer.gone).toEqual({ thighs: null });
+});
+
+test('something can be moved, and put right', async ({ page }) => {
+  const freezer = await inventFreezer(page);
+  await page.goto('/freezer/');
+  await button(page, /^Something red/).click();
+  await button(page, 'Move').click();
+  await page.getByLabel('Somewhere else').fill('Garage');
+  await button(page, 'Move it there').click();
+  await expect(button(page, /^Something red/)).toContainText('Garage');
+  await button(page, 'Change').click();
+  await page.getByLabel('What it is').fill('Example sauce');
+  await page.getByLabel('Day it was frozen').fill('2031-01-06');
+  await button(page, 'Save').click();
+  await expect(page.getByText('a day still to come')).toBeVisible();
+  await page.getByLabel('Day it was frozen').fill('2031-01-04');
+  await page.getByLabel(/^Kind of food/).selectOption('Cooked meal');
+  await expectSoundScreen(page);
+  await button(page, 'Save').click();
+  await expect(button(page, /^Example sauce/)).toContainText('Best by 4 May');
+  expect(freezer.things.find(({ id }) => id === 'red')).toMatchObject({
+    ...{ name: 'Example sauce', place: 'Garage', kind: 'cooked-meal', unsure: false },
+    ...{ amount: { quantity: 1, unit: 'tub' }, frozen: { from: '2031-01-04', to: '2031-01-04' } },
+  });
+});
+
+test('the household’s own recipes that use something are offered', async ({ page }) => {
+  const { worker } = await inventFreezer(page);
+  // Nothing saved since the site was built.
+  const body = { v: 1, recipes: {}, menus: {} };
+  worker.answer('library-read', { status: 200, body });
+  await page.goto('/freezer/?id=leeks');
+  const soup = page.getByRole('main').getByRole('link', { name: /soup/i });
+  await expect(soup.first()).toHaveAttribute('href', /^\/recipes\//);
+});
+
+test('when someone else changed it first, theirs is shown', async ({ page }) => {
+  const freezer = await inventFreezer(page);
+  await page.goto('/freezer/?id=thighs');
+  await expect(button(page, 'Used it all')).toBeVisible();
+  freezer.conflict = true;
+  freezer.things = FROZEN.map((one) => (one.id === 'thighs' ? { ...one, place: 'Garage' } : one));
+  await button(page, 'Used it all').click();
+  await expect(page.getByText(/Someone else changed this first/)).toBeVisible();
+  await expect(button(page, /^Example thighs/)).toContainText('Garage');
+});
+
+test('a drawer is said, checked and then saved in one go', async ({ page }) => {
+  const freezer = await inventFreezer(page, []);
+  const reply = agreed<AssistantReply>('assistant-list-freezer');
+  freezer.worker.answer('assistant-list-freezer', {
+    status: 200,
+    body: { ...reply, example: false },
+  });
+  await page.goto('/freezer/');
+  await expectSoundScreen(page);
+  await page.getByRole('link', { name: 'List the first drawer' }).click();
+  await expectSoundScreen(page);
+  await button(page, 'Top drawer').click();
+  await expect(button(page, 'Make the list')).toBeDisabled();
+  await page.getByLabel('Say it or type it').fill('A big bag of peas, and mince from October');
+  await expectSoundScreen(page);
+  await button(page, 'Make the list').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Top drawer: check the list');
+  await expect(button(page, /^Example mince/)).toContainText('Frozen in October 2030');
+  expect(freezer.things).toEqual([]);
+  await expectSoundScreen(page);
+
+  await button(page, 'That is right').click();
+  await expect(button(page, 'That is right')).toHaveCount(0);
+  await button(page, /^Example mince/).click();
+  await page.getByLabel(/^How much/).fill('500 g');
+  await button(page, 'Save').first().click();
+  await button(page, 'A few months ago').click();
+  await button(page, 'Save 2 things to Top drawer').click();
+  await expect(page.getByText('✓ Top drawer: 2 things')).toBeVisible();
+  await expectSoundScreen(page);
+  expect(freezer.things).toMatchObject([
+    { name: 'Example peas', place: 'Top drawer', unsure: false, frozen: { from: '2030-07-05' } },
+    { name: 'Example mince', amount: { quantity: 500, unit: 'g' }, frozen: { to: '2030-10-31' } },
+  ]);
+  await button(page, 'Next drawer').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which part are you doing?');
+});
+
+test('a made-up reply is never saved', async ({ page }) => {
+  await inventFreezer(page, []);
+  await page.goto('/freezer/add/');
+  await button(page, 'Shelf').click();
+  await page.getByLabel('Say it or type it').fill('peas');
+  await button(page, 'Make the list').click();
+  await expect(page.getByText('This is an example reply, so it cannot be saved.')).toBeVisible();
+  await expect(button(page, /^Save \d/)).toHaveCount(0);
+});
+
+test('photos of one drawer are sent together with the words', async ({ page }) => {
+  const { worker } = await inventFreezer(page, []);
+  await page.goto('/freezer/add/');
+  await button(page, 'Door').click();
+  await page.getByLabel('Take a photo').setInputFiles([PHOTO, OTHER_PHOTO]);
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
+  await expectSoundScreen(page);
+  await button(page, 'Make the list').click();
+  await expect.poll(() => worker.sentTo('POST', '/assistant').length).toBe(1);
+  expect(worker.sentTo('POST', '/assistant')[0]).toMatchObject({
+    job: 'list-freezer',
+    images: [{ type: 'image/jpeg' }, { type: 'image/jpeg' }],
+  });
+});
+
+test('without the assistant, things are added one at a time', async ({ page }) => {
+  const freezer = await inventFreezer(page, []);
+  await page.goto('/freezer/add/');
+  await page.getByLabel('Or what you call it at home').fill('Garage');
+  await button(page, 'Use this name').click();
+  await button(page, 'Add one thing at a time').click();
+  await expect(button(page, /^Save 0/)).toBeDisabled();
+  await button(page, 'Add to the list').click();
+  await expect(page.getByText('Say what it is.')).toBeVisible();
+  await page.getByLabel('What it is').fill('Example loaf');
+  await page.getByLabel(/^How much/).fill('½ loaf');
+  await button(page, 'Add to the list').click();
+  await expect(page.getByLabel('What it is')).toHaveValue('');
+  await expectSoundScreen(page);
+  await button(page, 'Save 1 thing to Garage').click();
+  await expect(page.getByText('✓ Garage: 1 thing')).toBeVisible();
+  expect(freezer.worker.sentTo('POST', '/assistant')).toEqual([]);
+  expect(freezer.things).toMatchObject([{ name: 'Example loaf', place: 'Garage', frozen: null }]);
+});

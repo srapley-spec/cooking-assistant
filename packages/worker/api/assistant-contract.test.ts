@@ -48,19 +48,25 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'capture-photos', 'debrief', 'invent', 'preference', 'ask-step'])(
-  'asking the assistant to %s answers as agreed',
-  async (job) => {
-    if (job === 'invent') {
-      await client.ask('PUT', '/private/people', { revision: 0, household });
-    }
-    if (job === 'capture') {
-      client.github.elsewhere = () =>
-        new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
-    }
-    await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
-  },
-);
+test.each([
+  'adjust',
+  'capture',
+  'capture-photos',
+  'debrief',
+  'invent',
+  'list-freezer',
+  'preference',
+  'ask-step',
+])('asking the assistant to %s answers as agreed', async (job) => {
+  if (job === 'invent') {
+    await client.ask('PUT', '/private/people', { revision: 0, household });
+  }
+  if (job === 'capture') {
+    client.github.elsewhere = () =>
+      new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
+  }
+  await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
+});
 
 test('the assistant refuses as agreed', async () => {
   const { path, body } = contract('assistant-adjust').request;

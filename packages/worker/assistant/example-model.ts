@@ -5,6 +5,7 @@ import askStep from '../data/example-replies/ask-step.json';
 import capture from '../data/example-replies/capture.json';
 import debrief from '../data/example-replies/debrief.json';
 import invent from '../data/example-replies/invent.json';
+import listFreezer from '../data/example-replies/list-freezer.json';
 import preference from '../data/example-replies/preference.json';
 import type { Model } from './model.ts';
 
@@ -14,6 +15,7 @@ const ANSWERS: Readonly<Record<AssistantJob, unknown>> = {
   capture,
   debrief,
   invent,
+  'list-freezer': listFreezer,
   preference,
 };
 

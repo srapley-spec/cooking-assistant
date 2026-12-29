@@ -1,18 +1,17 @@
-import { MAX_RECIPE_PHOTOS, type JpegImage } from '@cooking-assistant/core';
+import type { JpegImage } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
-import { toJpeg } from '../photos/to-jpeg.ts';
+import { toJpeg } from './to-jpeg.ts';
 
 const NOT_READ = 'could not be read as a photo and was left out.';
-const TOO_MANY = `One recipe can have ${MAX_RECIPE_PHOTOS} photos at most. The rest were left out.`;
 
-export interface RecipePhoto {
+export interface PhotoPage {
   id: string;
   image: JpegImage;
 }
 
-export interface RecipePhotos {
-  pages: RecipePhoto[];
-  /** False once there are as many as one recipe can have. */
+export interface PhotoPages {
+  pages: PhotoPage[];
+  /** False once there are as many as can be sent together. */
   hasRoom: boolean;
   /** While chosen photos are being made small enough to send. */
   preparing: boolean;
@@ -24,7 +23,7 @@ export interface RecipePhotos {
 
 /** One after another, because a phone can run out of memory opening several at once. */
 async function read(files: File[]) {
-  const pages: RecipePhoto[] = [];
+  const pages: PhotoPage[] = [];
   const failed: string[] = [];
   for (const file of files) {
     try {
@@ -36,12 +35,18 @@ async function read(files: File[]) {
   return { pages, failed };
 }
 
-/** The photos of one recipe, in the order they were added. */
-export function useRecipePhotos(): RecipePhotos {
-  const [pages, setPages] = useState<RecipePhoto[]>([]);
+interface PhotoLimit {
+  max: number;
+  /** Said when more are chosen. */
+  tooMany: string;
+}
+
+/** Photos to be sent together, in the order they were added. */
+export function usePhotoPages({ max, tooMany }: PhotoLimit): PhotoPages {
+  const [pages, setPages] = useState<PhotoPage[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const room = MAX_RECIPE_PHOTOS - pages.length;
+  const room = max - pages.length;
 
   async function add(files: File[]): Promise<void> {
     setPreparing(true);
@@ -50,7 +55,7 @@ export function useRecipePhotos(): RecipePhotos {
     setPages((before) => [...before, ...more]);
     const problems = [
       ...failed.map((name) => `${name} ${NOT_READ}`),
-      ...(files.length > room ? [TOO_MANY] : []),
+      ...(files.length > room ? [tooMany] : []),
     ];
     setProblem(problems.join(' ') || null);
     setPreparing(false);

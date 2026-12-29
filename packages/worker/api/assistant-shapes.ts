@@ -1,5 +1,5 @@
 /** What the assistant, drafts, proposals, hearts, feedback and photos may be sent. */
-import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
+import { MAX_FREEZER_PHOTOS, MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
 import * as z from 'zod';
 import config from '../config/assistant.json';
 import { document } from './data-shapes.ts';
@@ -44,6 +44,11 @@ export const assistant = z.discriminatedUnion('job', [
         coming: z.object({ ids: z.array(id), others: z.number().int().nonnegative() }).optional(),
       })
       .default({}),
+  }),
+  z.object({
+    job: z.literal('list-freezer'),
+    text: words.default(''),
+    images: z.array(image).min(1).max(MAX_FREEZER_PHOTOS).default([]),
   }),
   z.object({ job: z.literal('preference'), text: words.min(1) }),
 ]);

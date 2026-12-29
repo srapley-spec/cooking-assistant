@@ -8,6 +8,7 @@ import { askStep } from './jobs/ask-step.ts';
 import { capture } from './jobs/capture.ts';
 import { debrief } from './jobs/debrief.ts';
 import { invent } from './jobs/invent.ts';
+import { listFreezer } from './jobs/list-freezer.ts';
 import { preference } from './jobs/preference.ts';
 import type { Model } from './model.ts';
 
@@ -34,6 +35,12 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
       return debrief({ ...given, context: asked.context });
     case 'invent':
       return invent({ ...given, context: asked.context });
+    case 'list-freezer':
+      return listFreezer({
+        ...given,
+        context: undefined,
+        images: asked.images.map(cleaned),
+      });
     case 'preference':
       return preference({ ...given, context: undefined });
   }
