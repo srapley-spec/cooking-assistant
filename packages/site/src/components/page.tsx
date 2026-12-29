@@ -16,6 +16,7 @@ const RECIPES: Place[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
   { route: 'add', label: 'Add', spoken: 'Add a recipe' },
+  { route: 'newRecipe', label: 'Ideas', spoken: 'Get ideas for what to cook' },
 ];
 
 /** Buying the food and cooking it: everything else. */

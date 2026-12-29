@@ -37,6 +37,9 @@ test('what you have becomes ideas, an answer back changes them, and one becomes 
 }) => {
   const worker = await withIdeas(page);
   expect(lastSent(worker)).toEqual({ job: 'ideas', text: HAVE, context: {} });
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  const place = bar.getByRole('link', { name: 'Get ideas for what to cook' });
+  await expect(place).toHaveAttribute('aria-current', 'page');
   await expectSoundScreen(page);
 
   answering(worker, reply('These are done on the hob.', idea('Leek and potato soup')));
@@ -73,7 +76,7 @@ test('an earlier idea can still be chosen', async ({ page }) => {
 test('somebody who knows what they want skips the ideas', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  await page.getByRole('link', { name: 'Get ideas for what to cook' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Get ideas for what to cook' }).click();
   await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeDisabled();
   await expect(page.getByText('With nobody chosen, that is everyone in People.')).toBeVisible();
   await page.getByRole('button', { name: 'Robin' }).click();
@@ -114,6 +117,18 @@ test('when it fails the words are kept, and nothing is used up', async ({ page }
   await expect(page.getByRole('textbox')).toHaveValue('No oven.');
   await expect(page.getByText('9 messages left')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Write this recipe: Leek pie' })).toBeEnabled();
+});
+
+test('signing out forgets the conversation, for whoever uses the screen next', async ({ page }) => {
+  const worker = await withIdeas(page);
+  worker.answer('assistant-ideas', {
+    status: 401,
+    body: { v: 1, error: { code: 'unauthorised', message: 'Signed out' } },
+  });
+  await say(page, 'No oven.', 'Send');
+  await expect(page.getByText('Is the oven free?')).toHaveCount(0);
+  const kept = () => page.evaluate(() => Object.keys(sessionStorage));
+  await expect.poll(kept).toEqual([]);
 });
 
 test('after the last message an idea can still be written', async ({ page }) => {

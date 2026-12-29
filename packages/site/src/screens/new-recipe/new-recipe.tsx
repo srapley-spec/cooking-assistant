@@ -195,7 +195,7 @@ function AnswerBox({ page: { text, setText, suggest, isBusy, left } }: PageProps
 export function NewRecipe({ page }: PageProps) {
   const view = talkView(page.talk, page.doing, page.people);
   return (
-    <Page title="What do you fancy?" current="add" wide>
+    <Page title="What do you fancy?" current="newRecipe" wide>
       <Talk
         said={<Said page={page} view={view} />}
         offers={view.offers.length > 0 && <Ideas page={page} ideas={view.offers} />}

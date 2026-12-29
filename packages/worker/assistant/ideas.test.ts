@@ -6,6 +6,7 @@ import {
   MAX_MESSAGES,
   type Household,
   type MealIdea,
+  type Recipe,
   type Said,
 } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -83,6 +84,7 @@ test('picking an idea writes the recipe with the whole conversation behind it', 
 test.each([
   ['in what it uses', { uses: ['celery'] }],
   ['in its name', { name: 'Celery pie' }],
+  ['in what it says about it', { about: 'Topped with crunchy celery.' }],
   ['in what it contains', { contains: ['celery'] }],
   ['by diet', { diet: [] }],
 ])('an idea somebody cannot eat is refused: %s', async (_, change) => {
@@ -105,6 +107,18 @@ test('a recipe there is already is checked by what it says, not by what the mode
   });
   const claim = { recipe: 'example-soup', name: 'Broth', uses: ['stock'] };
   expect(await refusal(suggested(claim))).toContain('cannot have: leeks');
+});
+
+test('a recipe with a part that cannot be found is never called safe', async () => {
+  const path = 'recipes/example-soup.json';
+  const soup = { ...client.github.json<Recipe>(path), parts: [{ recipe: 'no-such-part' }] };
+  await client.github.commitElsewhere({ [path]: JSON.stringify(soup) });
+  expect(await refusal(suggested({ recipe: 'example-soup' }))).toContain('cannot be found');
+});
+
+test('an answer too long to send back with the next message is refused', async () => {
+  const about = 'a'.repeat(config.maxSaidLength);
+  expect(await refusal(suggested({ about }))).toContain('too long');
 });
 
 test.each([

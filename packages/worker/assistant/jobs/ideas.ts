@@ -1,5 +1,5 @@
 /** Suggests what to cook, and carries on from what was said before. It writes no recipe. */
-import type { MealIdea, Problem, Recipe } from '@cooking-assistant/core';
+import { answerInWords, type MealIdea, type Problem, type Recipe } from '@cooking-assistant/core';
 import * as z from 'zod';
 import config from '../../config/assistant.json';
 import { library, type Library } from '../../data/library.ts';
@@ -35,18 +35,29 @@ const answerShape = z.object({
 });
 
 /** An idea as the recipe it might become, so that needs are checked in one way everywhere. */
-const asRecipe = ({ name, uses, contains, diet }: Suggestion): Recipe => ({
+const asRecipe = ({ name, about, uses, contains, diet }: Suggestion): Recipe => ({
   ...{ v: 1, id: name, name, source: { title: name }, serves: 1, contains, diet },
-  ingredients: [name, ...uses].map((item, index) => ({ id: `${index}`, item })),
+  ingredients: [name, about, ...uses].map((item, index) => ({ id: `${index}`, item })),
   steps: [],
 });
 
-function problemsWith(idea: Suggestion, { recipes }: Library, eating: Eating): Problem[] {
-  if (idea.recipe === undefined) return brokenNeeds([asRecipe(idea)], eating);
-  return Object.hasOwn(recipes, idea.recipe)
-    ? brokenNeeds(withParts(idea.recipe, recipes), eating)
-    : [{ path: 'recipe', message: 'is not in existingRecipes. Leave it out for a new dish' }];
+const refused = (message: string): Problem[] => [{ path: 'recipe', message }];
+
+/** A recipe there is already is held to its own record, whatever the idea says of it. */
+function problemsWithSaved(id: string, { recipes }: Library, eating: Eating): Problem[] {
+  if (!Object.hasOwn(recipes, id)) {
+    return refused('is not in existingRecipes. Leave it out for a new dish');
+  }
+  const all = withParts(id, recipes);
+  return all
+    ? brokenNeeds(all, eating)
+    : refused(`${id} has a part that cannot be found. Suggest something else`);
 }
+
+const problemsWith = (idea: Suggestion, books: Library, eating: Eating): Problem[] => [
+  ...brokenNeeds([asRecipe(idea)], eating),
+  ...(idea.recipe === undefined ? [] : problemsWithSaved(idea.recipe, books, eating)),
+];
 
 /** What the person sees. A recipe there is already goes by its own name. */
 const asIdea = (
@@ -61,6 +72,11 @@ const NO_TEMPERATURES = {
   path: '',
   message: 'gives a temperature. Say nothing about temperatures until there is a recipe',
 };
+
+/** It is sent back with the next message, which would be refused for good if this were too long. */
+const isTooLong = ({ answer, ideas: given }: { answer: string; ideas: MealIdea[] }): boolean =>
+  answerInWords(answer, given).length > config.maxSaidLength;
+const TOO_LONG = { path: '', message: 'is too long. Say it in fewer words' };
 
 export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
   const books = await library(env);
@@ -77,16 +93,17 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
     },
     shape: answerShape,
     judge(given) {
+      const value = {
+        answer: given.answer,
+        ideas: given.ideas.map((idea) => asIdea(idea, books)),
+      };
       const errors = [
         ...given.ideas.flatMap((idea) => problemsWith(idea, books, eating)),
         ...repeatedIn(given),
         ...(namesTemperature(JSON.stringify(given)) ? [NO_TEMPERATURES] : []),
+        ...(isTooLong(value) ? [TOO_LONG] : []),
       ];
-      if (errors.length > 0) return { ok: false, errors };
-      return {
-        ok: true,
-        value: { answer: given.answer, ideas: given.ideas.map((idea) => asIdea(idea, books)) },
-      };
+      return errors.length > 0 ? { ok: false, errors } : { ok: true, value };
     },
   });
 };

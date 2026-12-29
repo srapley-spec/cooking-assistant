@@ -23,7 +23,7 @@ test('a photo and a link are the two main ways to add a recipe', async ({ page }
   const words = await page.getByRole('button', { name: 'Type it in' }).boundingBox();
   expect(link).toMatchObject({ width: photo?.width, height: photo?.height });
   expect(words?.height).toBeLessThan(link?.height ?? 0);
-  const ideas = page.getByRole('link', { name: 'Get ideas for what to cook' });
+  const ideas = page.getByRole('main').getByRole('link', { name: 'Get ideas for what to cook' });
   expect((await ideas.boundingBox())?.y).toBeGreaterThan(link?.y ?? 0);
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expectSoundScreen(page);

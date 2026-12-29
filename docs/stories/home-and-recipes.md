@@ -5,7 +5,7 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 ## Done when
 
 - Home shows, in this order: search, adding a recipe from a photo or a link (spec section 4.0), the one thing in progress, meals planned, what is waiting for a person, ideas for the time of year, favourites, cooked recently, ways into Recipes, and links to Kitchen and People (F19).
-- The bar on a phone is in two groups with a line between (D202): Home, Recipes and Add (the main action), then Cook. An iPad's sidebar has the same under the names Recipes and Cooking, then Kitchen and People. Ideas joins the first group and Week the second with their screens. Home leaves the bar once Recipes shows what Home shows (proposed).
+- The bar on a phone is in two groups with a line between (D202): Home, Recipes, Add (the main action) and Ideas, then Cook. An iPad's sidebar has the same under the names Recipes and Cooking, then Kitchen and People. Week joins the second group with its screen. Home leaves the bar once Recipes shows what Home shows (proposed).
 - Home stays the same length however many recipes there are.
 - A device that is not signed in sees only what is public, and a card above it with a Sign in button. A signed-in one says who it is signed in as (Sam, 29 Dec 2026: there was nowhere to sign in).
 - If one request fails, the rest of Home still shows and it says something may be missing.

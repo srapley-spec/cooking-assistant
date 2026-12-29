@@ -37,10 +37,10 @@ export async function whoIsEating(env: Env, coming: Coming | undefined): Promise
 export const howMany = ({ household, coming }: Eating): number | undefined =>
   household && coming ? eatersOf(coming, household).length : undefined;
 
-/** A recipe and every part in it. */
-export function withParts(id: string, known: RecipeMap): Recipe[] {
+/** A recipe and every part in it, or null if one cannot be found, so that nobody calls it safe. */
+export function withParts(id: string, known: RecipeMap): Recipe[] | null {
   const resolution = resolveRecipe(id, known);
-  return resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe) : [];
+  return resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe) : null;
 }
 
 const WHY: Readonly<Record<NeedKind, (term: string) => string>> = {

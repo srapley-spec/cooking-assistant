@@ -58,7 +58,9 @@ const ownLimits = (content: DraftContent): Problem[] =>
 /** The new recipe and everything in it, recipes there were already included. */
 function everythingIn({ recipe, parts }: DraftContent, known: RecipeMap): Recipe[] {
   const added = Object.fromEntries([recipe, ...parts].map((one) => [one.id, one]));
-  return [...new Set([...withParts(recipe.id, { ...known, ...added }), ...parts])];
+  // An answer with a part that cannot be found was refused before this.
+  const found = withParts(recipe.id, { ...known, ...added }) ?? [recipe];
+  return [...new Set([...found, ...parts])];
 }
 
 function namesSomebody(content: DraftContent, household: Household | null): DraftFlag[] {

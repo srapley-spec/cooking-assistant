@@ -28,7 +28,10 @@ export function keptTalk(storage: TabStorage): Talk {
   return kept === null ? NEW_TALK : (JSON.parse(kept) as Talk);
 }
 
+/** For whoever signs in next on the same screen. */
+export const forgetTalk = (storage: TabStorage): void => storage.removeItem(KEY);
+
 export function keepTalk(storage: TabStorage, talk: Talk): void {
-  if (talk.turns.length === 0) storage.removeItem(KEY);
+  if (talk.turns.length === 0) forgetTalk(storage);
   else storage.setItem(KEY, JSON.stringify(talk));
 }
