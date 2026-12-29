@@ -6,6 +6,8 @@ import type { Recipe, Step } from '../types.ts';
 import { findClashes, type ClashKind } from './clashes.ts';
 
 const MEALS = 600;
+/** It takes under a second alone, but several when every other check runs beside it. */
+const TIME_LIMIT_MS = 30_000;
 
 /** The planner may leave these for a person. Anything else means that it broke its own rules. */
 const EXPECTED: readonly ClashKind[] = [
@@ -49,13 +51,17 @@ const inventDish = (random: Random, id: string): Recipe =>
     Array.from({ length: 2 + random(5) }, (_, index) => inventStep(random, index)),
   );
 
-test('no invented meal loses a step, overfills equipment, breaks an order or a hold', () => {
-  const random = randomFrom(20310105);
-  for (let meal = 0; meal < MEALS; meal += 1) {
-    const dishes = ['a', 'b', 'c'].slice(0, 2 + random(2)).map((id) => inventDish(random, id));
-    const { steps } = served(dishes);
-    expect(steps).toHaveLength(dishes.flatMap((dish) => dish.steps).length);
-    const broken = findClashes(steps, kitchen).filter(({ kind }) => !EXPECTED.includes(kind));
-    expect(broken, `meal ${meal}`).toEqual([]);
-  }
-});
+test(
+  'no invented meal loses a step, overfills equipment, breaks an order or a hold',
+  () => {
+    const random = randomFrom(20310105);
+    for (let meal = 0; meal < MEALS; meal += 1) {
+      const dishes = ['a', 'b', 'c'].slice(0, 2 + random(2)).map((id) => inventDish(random, id));
+      const { steps } = served(dishes);
+      expect(steps).toHaveLength(dishes.flatMap((dish) => dish.steps).length);
+      const broken = findClashes(steps, kitchen).filter(({ kind }) => !EXPECTED.includes(kind));
+      expect(broken, `meal ${meal}`).toEqual([]);
+    }
+  },
+  TIME_LIMIT_MS,
+);
