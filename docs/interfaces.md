@@ -179,7 +179,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /shopping/:lineId` | `{ plans[], mark: "have" \| "undo-have" \| "undo-sent" \| "use-spare" }` | 204. The same record as `/plans/:id/shopping/:lineId`, for several meals at once. `undo-have` also makes spare again what the meals took of spare food. `use-spare` gives what is spare to the meals in the order named, as far as each still has some to buy; `409` when it is not spare any more |
 | `POST /shopping/bought` | `{ lines: [{ plan, line }] }` | 204. Back from the shop: all of these are in the house. Name the lines the person was shown, so that nothing they did not see is ticked |
 | `DELETE /shopping/spare/:lineId` | | 204. For spare food eaten or thrown away |
-| `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is `needed` from `lines[].meals[]` when it was sent: all the meal wants on the list, not only what was added this time |
+| `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written, and name only the meals whose `state` is `to-buy`: they are what was missing from the list. `quantity` is `needed` from `lines[].meals[]` when it was sent: all the meal wants on the list, not only what was added this time |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |

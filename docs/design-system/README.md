@@ -55,8 +55,8 @@ Spacing steps: 4, 8, 12, 16, 24, 32, 48. Screen edge is 16 on a phone and 24 on 
 
 ## Layout
 
-- **Phone**: one column, maximum width 430, the step row (Choose, Adjust, Plan, Shop, Cook) on every meal screen, a bottom bar for Home, Recipes, Kitchen, People.
-- **iPad** (landscape 1194 by 834 drawn; portrait not designed): a sidebar for navigation, then list on the left and detail on the right. During a cook: three columns, the whole meal, the selected step, live data.
+- **Phone**: one column, maximum width 430, the step row (Choose, Adjust, Plan, Shop, Cook) on every meal screen, a bottom bar for Home, Recipes, Add (the main action) and Cook. Kitchen and People are at the foot of Home.
+- **iPad** (landscape 1194 by 834 drawn; portrait not designed): a sidebar for navigation (the phone's bar, then Kitchen and People), then list on the left and detail on the right. During a cook: three columns, the whole meal, the selected step, live data.
 - **HomeView** (size assumed 1024 by 640): two cards, the current step and the next step.
 - One set of components. Layout changes with width; function does not.
 

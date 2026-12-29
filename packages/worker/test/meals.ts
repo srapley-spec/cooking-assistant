@@ -27,7 +27,7 @@ export interface TwoMeals {
   list: (query?: string) => Promise<MealsShopping>;
   line: (id: string, query?: string) => Promise<LineForMeals>;
   say: (id: string, mark: string, plans?: string[]) => Promise<Response>;
-  /** As a screen does it: everything on the line, at the amount each meal needs now. */
+  /** As a screen does it: the meals that still have it to buy, at the amount each needs now. */
   send: (id: string) => Promise<void>;
 }
 
@@ -46,7 +46,9 @@ export async function twoMeals(): Promise<TwoMeals> {
   }
   async function send(id: string) {
     const { meals } = await line(id);
-    const lines = meals.map(({ plan, needed }) => ({ plan, line: id, quantity: needed }));
+    const lines = meals
+      .filter(({ state }) => state === 'to-buy')
+      .map(({ plan, needed }) => ({ plan, line: id, quantity: needed }));
     expect((await client.ask('POST', '/shopping/sent', { lines })).status).toBe(204);
   }
   return {
