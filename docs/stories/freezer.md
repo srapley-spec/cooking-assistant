@@ -20,10 +20,7 @@ Built here:
 - From something in the freezer, the household's own recipes that use it are offered.
 - The shopping list offers what is already frozen, and uses it only when a person says so. Where the amounts cannot be compared, it asks whether there is enough.
 - Something kept for a planned meal says so, and is free again when the meal is removed.
-
-Still to come:
-
-- After the household's own recipes, ideas for new ones that use it.
+- After the household's own recipes, "Get ideas" opens the conversation about what to cook with the question already in the box. Nothing is sent until somebody chooses Suggest ideas.
 
 ## Limits
 

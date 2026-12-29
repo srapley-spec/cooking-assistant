@@ -2,6 +2,7 @@ import type { Household, MealIdea } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import type { Option } from '../components/choices.tsx';
+import { useAskFor } from '../freezer/ideas-for.ts';
 import { useLoaded } from '../loading/use-loaded.ts';
 import { allergenTags } from '../recipe/allergen-view.ts';
 import { invitable } from '../menu/who-is-coming.ts';
@@ -18,14 +19,17 @@ export interface NewRecipePage extends TalkPage {
 const listed = (household: Household | null | undefined): Option[] =>
   household ? invitable(household) : [];
 
-export function useNewRecipePage(): NewRecipePage {
+/** `frozen` is the id of something in the freezer to ask about, when that is where they came from. */
+export function useNewRecipePage(frozen?: string): NewRecipePage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async () => (await peopleList.read(api)).value, [api]);
   const { state } = useLoaded(load);
   const { state: books } = useLoaded(loadCatalogue);
   const recipes = books.kind === 'ready' ? books.value.recipes : {};
+  const talk = useTalk();
+  useAskFor(frozen, talk.offer);
   return {
-    ...useTalk(),
+    ...talk,
     people: listed(state.kind === 'ready' ? state.value : null),
     allergensIn: ({ recipe: id = '' }) => {
       const recipe = recipes[id];

@@ -1,3 +1,4 @@
+import { LinkButton } from '../../components/button.tsx';
 import { LinkRow, Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
@@ -28,7 +29,7 @@ function KeptFor({ keptFor }: Pick<Details, 'keptFor'>) {
   );
 }
 
-function CookWithThis({ recipes, cooking }: Details) {
+function CookWithThis({ recipes, cooking, ideas }: Details) {
   return (
     <>
       <Label>Cook with this</Label>
@@ -40,6 +41,7 @@ function CookWithThis({ recipes, cooking }: Details) {
           ))}
         </Rows>
       )}
+      {ideas && <LinkButton href={ideas}>Get ideas</LinkButton>}
       <Caption>{TO_USE}</Caption>
     </>
   );

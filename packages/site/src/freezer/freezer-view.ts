@@ -16,6 +16,7 @@ import { formatQuantity } from '../format/quantity.ts';
 import { count } from '../format/words.ts';
 import { amountText } from './amounts.ts';
 import { GROUPS, keepingFlags, whenText, whyText } from './frozen-text.ts';
+import { ideasLink } from './ideas-for.ts';
 import { keptFlags, keptRows } from './kept-text.ts';
 import { placesFor } from './places.ts';
 
@@ -41,6 +42,8 @@ export interface FrozenDetails extends FrozenRow {
   recipes: LinkRowProps[];
   /** Said where there are no recipes to show, or nothing at all. */
   cooking: string | null;
+  /** Where to get ideas for it. Null for a meal, and for something nobody can name. */
+  ideas: string | null;
 }
 
 export interface FreezerView {
@@ -116,6 +119,7 @@ function toDetails(
     keptFor: keptRows(thing, looking.today),
     recipes,
     cooking: recipes.length > 0 ? null : cookingText(thing),
+    ideas: ideasLink(thing),
   };
 }
 

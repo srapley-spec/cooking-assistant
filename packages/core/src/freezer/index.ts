@@ -7,5 +7,5 @@ export {
   type FrozenOffer,
   type KeptFrozen,
 } from './for-meals.ts';
-export { recipesUsing, type Using } from './recipes-using.ts';
+export { isCooking, recipesUsing, type Using } from './recipes-using.ts';
 export type * from './types.ts';
