@@ -89,6 +89,7 @@ public final class BridgeRouter {
             return sharedItem(item, left: router.device.shares.count)
         },
         "ready": { router, _ in
+            if router.device.shares.count > 0 { router.events.send(.shareReceived) }
             router.events.pageBecameReady()
             return nothing
         }

@@ -10,7 +10,7 @@ import { Page } from '../../components/page.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import type { LinkRowProps } from '../../components/rows.tsx';
 import { Shelf } from '../../components/shelf.tsx';
-import { Caption, SectionTitle } from '../../components/text.tsx';
+import { SectionTitle } from '../../components/text.tsx';
 import type { HomeView, PrivateHome } from '../../home/home-view.ts';
 import type { HomePage } from '../../home/use-home-page.ts';
 import { ROUTES } from '../../routes.ts';
@@ -27,7 +27,9 @@ const SIGN_IN: ActionCardProps = {
 function Household({ home }: { home: PrivateHome }) {
   return (
     <>
-      <Caption>{home.signedInAs}</Caption>
+      <a class="text-link" href={ROUTES.devices}>
+        {home.signedInAs}
+      </a>
       <Notice>{home.notice}</Notice>
       <CardGrid>
         {home.carryOn && <ActionCard {...home.carryOn} />}

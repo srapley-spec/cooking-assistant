@@ -1,6 +1,6 @@
 # Story: the app frame
 
-Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for the first run of the `release-app` workflow (issue 6).
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: build 1 reached TestFlight on 29 Dec 2026 (issue 6).
 
 ## Acceptance criteria
 
@@ -25,7 +25,7 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 | A link is preferred to the title or picture that comes with it; a photo is made smaller and loses its location; text is kept as it is | `SharedItemsTests` |
 | Several shared things are kept in order, and a damaged one does not block the rest | `ShareInboxTests` |
 | The page is told, and takes each thing once | `SitePageTests`, `BridgeContractTests` |
-| Add a recipe opens with it filled in, sends nothing by itself, and never replaces what is being typed or leaves a cook | `tests/browser/share.spec.ts` |
+| Add a recipe opens with it filled in, sends nothing by itself, and never replaces what is being typed, or leaves a cook, a draft or signing in | `tests/browser/share.spec.ts` |
 
 One photo at a time, until Add a recipe can send several.
 

@@ -129,6 +129,8 @@ type Answerer = (home: InventedStore, asked: StoreAsked) => Answer;
 const ANSWERS: [string, RegExp, Answerer][] = [
   ['GET', /\/devices\/me$/, () => ({ json: { v: 1, person: 'one', people: ['one', 'shared'] } })],
   ['GET', /\/hearts$/, () => ({ json: hearts.responses.ok.body })],
+  // Nothing saved since the site was built.
+  ['GET', /\/library$/, () => ({ json: { v: 1, recipes: {}, menus: {} } })],
   ['GET', /\/proposals$/, () => ({ json: proposals.responses.ok.body })],
   ['GET', /\/people$/, ({ household }) => ({ json: { v: 1, revision: 1, household } })],
   ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],

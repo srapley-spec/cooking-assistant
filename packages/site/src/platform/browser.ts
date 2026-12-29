@@ -1,3 +1,4 @@
+import { browserPasskeys } from './passkeys.ts';
 import {
   failed,
   succeeded,
@@ -56,6 +57,7 @@ function createScreenLock(host: BrowserHost) {
 export function createBrowserPlatform(host: BrowserHost): Platform {
   return {
     speaksScheduledAlerts: false,
+    passkeys: browserPasskeys,
     info: () =>
       Promise.resolve({
         bridge: null,

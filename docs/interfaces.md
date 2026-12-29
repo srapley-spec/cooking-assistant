@@ -74,19 +74,22 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 - **A device signs in once.** `POST /devices` with `{ code, name }` where `code` is the household code and `name` is what the person calls the device ("Kitchen iPad"). The Worker answers `{ id, token, people }`: `people` are the names to offer in the next step, and `token` is 32 random bytes, shown once, stored by the Worker only as a hash. The site keeps it in `localStorage`. Every other request sends `Authorization: Bearer <token>`.
 - Phones, iPads and the HomeView all sign in this way. T1 checks that the HomeView keeps the token between visits; if it does not, the fallback is a pairing step approved from a phone.
 - The household code is at least 20 random characters, made by Sam, not chosen. Wrong codes: five attempts per address per 15 minutes, and 20 in total per hour from anywhere, then `429 rate-limited`. Comparison is constant-time.
-- **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits, and so do invites. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **Invites** (D215 to D217). A signed-in device that is one person's lets in one more device, as the person named, with nobody typing the code there. `POST /invites` `{ person, kind }` gives `{ secret, expiresAt }`, and `POST /invites/accept` `{ secret, name }` on the new device gives `{ id, token, person }`, as a passkey does. It works once. A second invite of the same kind for the same person takes the place of the first, and signing out the device that made one takes it back.
+  - `kind` is `link`, a long secret the site puts after the `#` of an address, so that it reaches no server log; good for a day. Or `number`, 8 digits to type on a screen that cannot open a link; good for 10 minutes. The figures are in `packages/worker/config/invites.json`.
+  - Making one needs the same recent sign-in, passkey or code as adding a passkey. Wrong secrets count towards the one limit on wrong codes, and are answered with `401`.
 - **Passkeys** (D210 to D214). A passkey signs in a new device with Face ID, Touch ID or the device's passcode instead of the code. `POST /passkeys/sign-in/options` gives `{ options }` to hand to the browser, and `POST /passkeys/sign-in` with the browser's `response` and a `name` for the device gives `{ id, token, person }`: the same kind of token as the code does, for a device that counts as that person's from the start. `401` here means that the passkey was not accepted.
-  - **Adding one** takes a signed-in device that is one person's, not a shared one: `POST /passkeys/options`, then `POST /passkeys`. The passkey belongs to whoever the device does. If the device signed in more than 10 minutes ago the first of these also needs the household `code`: without it the answer is `409`, and a wrong one is `422`, not `401`, which would sign the device out. `needsProof` in `GET /passkeys` says which. These tries count towards the one limit on wrong codes.
-  - Each question is good for one answer within 5 minutes, from the device it was put to. At most 20 are open per address and 500 in total, then `429`. The numbers are in `packages/worker/config/passkeys.json`.
+  - **Adding one** takes a signed-in device that is one person's, not a shared one: `POST /passkeys/options`, then `POST /passkeys`. The passkey belongs to whoever the device does. If the device signed in more than 10 minutes ago the first of these also needs the household `code`, or as `proof` an answer from that person's passkey to the question for signing in. Without either the answer is `409`, and a wrong one is `422`, not `401`, which would sign the device out. `needsProof` in `GET /passkeys` says which. These tries count towards the one limit on wrong codes.
+  - Each question is good for one answer within 5 minutes, from the device and the person it was put to. At most 20 are open per address and 500 in total, then `429`. The numbers are in `packages/worker/config/passkeys.json`.
   - The Worker keeps only the public half of a passkey. Removing one (`DELETE /passkeys/:id`) signs no device out, and removing a device removes no passkey, so the screen that does either shows both.
   - A passkey belongs to the host in `PUBLIC_ORIGIN` for good. On another domain every passkey has to be made again, and the code is the way in.
-  - `/.well-known/apple-app-site-association` names the iPhone and iPad app to Apple, from `APNS_TEAM_ID` and `APNS_TOPIC`; it is `404` until both are set. Passkeys do not work inside the app without it.
+  - `/.well-known/apple-app-site-association` names the iPhone and iPad app to Apple, from `APNS_TEAM_ID` and `APNS_TOPIC`; it is `404` until both are set. Passkeys do not work inside the app without it. It also has addresses under `/join/` open in the app, for invites.
 - **Who is using it.** After sign-in the person picks who mainly uses the device and the site sends `PUT /devices/me` `{ person }`. Until then the device counts as `shared`. The person fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
 - **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
 - **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`; `4429` too many screens are watching. Signing a device out also cancels tickets it has not used.
-- **`401` means one thing**: the token is missing, wrong or revoked. The exceptions are `POST /devices`, where it means a wrong code, and `POST /passkeys/sign-in`.
+- **`401` means one thing**: the token is missing, wrong or revoked. The exceptions are `POST /devices`, where it means a wrong code, `POST /passkeys/sign-in` and `POST /invites/accept`.
 - **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
 - The household code is never stored on a device and never sent after sign-in.
 
@@ -183,6 +186,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /shopping?from=&to=` or `?plan=` | days as `2031-01-05`, `to` optional and both included; or one plan's id | `{ meals, lines }`, one list for all of those meals. `meals[]` is `{ plan, problems[], total, sent, have }`: a meal that no longer works gives its reasons, adds no lines, and does not stop the others. `lines[]` are those of `shoppingAcross`. `422` with neither a plan nor a first day |
 | `PUT /shopping/:lineId` | `{ plans[], mark: "have" \| "undo-have" \| "undo-sent" }` | 204. The same record as `/plans/:id/shopping/:lineId`, for several meals at once. A plan that has gone is passed over |
 | `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is all the meal needed when it was sent, as in `lines[].meals[]`, not only what was added this time |
+| `GET /library` | | `{ recipes, menus }`, each by id: every recipe and menu as stored now. The site's own catalogue is written when it is built, so the screens lay this over it and a recipe saved since then is listed and found at once (D201). Later it may also carry `categories`. The screens give up on it after 3 seconds (`storedNowLimitMs`) and use what the site was built with |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
@@ -195,9 +199,11 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /passkeys/sign-in/options` | | `{ options }`. No sign-in |
 | `POST /passkeys/sign-in` | `{ name, response }` | 201 `{ id, token, person }`. No sign-in |
 | `GET /passkeys` | | `{ passkeys: [{ id, person, name, addedAt, lastUsedAt }], needsProof }`. `name` is the device it was added on |
-| `POST /passkeys/options` | `{ code? }` | `{ options }` |
+| `POST /passkeys/options` | `{ code?, proof? }` | `{ options }` |
 | `POST /passkeys` | `{ response }` | 201 `{ id }`; `409` if it is already here |
 | `DELETE /passkeys/:id` | | 204 |
+| `POST /invites` | `{ person, kind: link or number, code?, proof? }` | 201 `{ secret, expiresAt }` |
+| `POST /invites/accept` | `{ secret, name }` | 201 `{ id, token, person }`. No sign-in |
 | `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
@@ -389,7 +395,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notification.opened` | `{ alertId, cook }`, so the screens go to that step |
 | `push.received` | `{ cook }`, so the screens refresh |
 | `app.foreground` | |
-| `share.received` | None. Something shared waits for `share.take`. Sent each time the app comes to the front until nothing is left |
+| `share.received` | None. Something shared waits for `share.take`. Sent when the app comes to the front and after each `ready`, until nothing is left |
 
 Rules:
 
@@ -399,7 +405,7 @@ Rules:
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
 - **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
 - **A notification can say its sentence itself** (D86). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
-- **Sharing into the app.** A share extension accepts one web link, some text or one photo, and leaves it in a folder it shares with the app (an App Group). It shows only whether that worked, holds no sign-in and calls no server. On `share.received` the site opens Add a recipe, unless a cook is open, and Add fills itself in with `share.take`. Nothing is sent to the assistant until the person presses Send. The extension does not open the app (D89).
+- **Sharing into the app.** A share extension accepts one web link, some text or one photo, and leaves it in a folder it shares with the app (an App Group). It shows only whether that worked, holds no sign-in and calls no server. On `share.received` the site opens Add a recipe from Home or Recipes. From any other page it waits, because something there may be half done. Add fills itself in with `share.take`. Nothing is sent to the assistant until the person presses Send. The extension does not open the app (D89).
 - **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
 - **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.

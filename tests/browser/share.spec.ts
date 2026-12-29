@@ -72,7 +72,7 @@ test('something shared never replaces an answer that is on the screen', async ({
   expect(asked('share.take')).toHaveLength(1);
 });
 
-for (const path of ['/cook/', '/now/']) {
+for (const path of ['/cook/', '/now/', '/drafts/?id=draft-1', '/sign-in/']) {
   test(`something shared waits while ${path} is open`, async ({ page }) => {
     const asked = await inventFrame(page, { 'share.take': { ...nothing, text: LINK } });
     await signedInWith(page);
