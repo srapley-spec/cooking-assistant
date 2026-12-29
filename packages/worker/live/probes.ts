@@ -111,7 +111,7 @@ export function probeStates(cook: RunningCook, curves: Curves, now: string): Pro
 /** What each probe measured in each step, up to when the next step took it. */
 export function probeCurves(
   { steps, marks }: Pick<RunningCook, 'steps' | 'marks'>,
-  thinned: (probe: number, since: string, until: string) => Point[],
+  store: { thinned: (probe: number, since: string, until: string) => Point[] },
   now: string,
 ): ProbeCurve[] {
   return [...usesByProbe(steps, marks).values()].flatMap((uses) =>
@@ -120,7 +120,7 @@ export function probeCurves(
       const { number, label, target } = probe;
       const taken = uses[index + 1]?.step.start ?? now;
       const until = isAfter(taken, now) ? now : taken;
-      return { number, label, target, readings: thinned(number, step.start, until) };
+      return { number, label, target, readings: store.thinned(number, step.start, until) };
     }),
   );
 }

@@ -1,7 +1,7 @@
 import { genericKitchen, type LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import limits from '../config/limits.json';
-import { addTimer, changeTimer, markStep, settleChange, shiftCook } from './changes.ts';
+import { addTimer, changeTimer, markStep, settleChange, shiftCook, stepsMoved } from './changes.ts';
 import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
 import { running } from './running.ts';
 import { later, MINUTE } from './time.ts';
@@ -240,4 +240,15 @@ test('undoing a timer that was also marked removes its mark', () => {
   const marked = mark(added.record, { stepId: added.timer.id, mark: 'done' });
   expect(marked.marks).toHaveProperty(added.timer.id);
   expect(undo(marked)).toEqual(record);
+});
+
+test('a late step whose times follow the clock is not counted as moved', () => {
+  const late: LiveStep = {
+    ...{ ...steam, id: 'roast', start: at(-30), end: at(-5), kind: 'probe', after: [] },
+    probes: [{ number: 1, label: 'Middle', target: 60 }],
+  };
+  const cook = running(newRecord({ ...seed, steps: [late, boil] }, at(-30)), noReadings, NOW);
+  const moved = shiftCook(cook, { minutes: 10, actor: 'person' }, NOW);
+  expect(cook.steps.find(({ id }) => id === 'roast')?.end).not.toBe(late.end);
+  expect(stepsMoved(cook, cook.asIf(moved))).toEqual(['boil']);
 });
