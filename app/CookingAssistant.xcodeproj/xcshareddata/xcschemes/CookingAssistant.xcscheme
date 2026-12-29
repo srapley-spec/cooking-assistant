@@ -12,6 +12,9 @@
          <TestableReference skipped="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="5CEFFE35A025B302138F2E1B" BuildableName="CookingAssistantTests.xctest" BlueprintName="CookingAssistantTests" ReferencedContainer="container:CookingAssistant.xcodeproj"></BuildableReference>
          </TestableReference>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="7C1E0A5B2D3F4A6B8C9D0F13" BuildableName="CookingAssistantUITests.xctest" BlueprintName="CookingAssistantUITests" ReferencedContainer="container:CookingAssistant.xcodeproj"></BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">

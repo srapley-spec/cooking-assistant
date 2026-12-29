@@ -1,13 +1,15 @@
 import type { JpegImage } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
-import { toJpeg } from '../photos/to-jpeg.ts';
+import { toBlob, toJpeg } from '../photos/to-jpeg.ts';
+import { useShared } from './use-shared.ts';
 
 const LINK = /https?:\/\/\S+/i;
 const DRAFT_READY =
   'Draft ready. Check it against where it came from. Nothing is saved until then.';
 const NO_DRAFT = 'No recipe came back. Try describing it another way.';
 const READ_PHOTO = 'Read the recipe in this photo.';
+const SHARED_PHOTO = 'the one you shared';
 const NOT_A_PHOTO = 'That photo could not be read. Choose another.';
 
 const count = (text: string, letter: string): number => text.split(letter).length - 1;
@@ -33,6 +35,8 @@ export interface AddPage {
   photoProblem: string | null;
   /** The id of the draft that came back. */
   draft: string | null;
+  /** How many more recipes were shared with the app and wait their turn. */
+  waiting: number;
 }
 
 export function useAddPage(): AddPage {
@@ -51,14 +55,22 @@ export function useAddPage(): AddPage {
     onReply: (reply) => setDraft(reply.draft?.id ?? null),
   });
 
-  async function pickPhoto(file: File): Promise<void> {
+  async function pickPhoto(file: Blob, name: string): Promise<void> {
     setPhotoProblem(null);
     try {
-      setPhoto({ name: file.name, image: await toJpeg(file) });
+      setPhoto({ name, image: await toJpeg(file) });
     } catch {
       setPhotoProblem(NOT_A_PHOTO);
     }
   }
+
+  const { text, setText, exchange } = conversation;
+  const inUse = text !== '' || photo !== null || exchange.state !== 'idle';
+
+  const { waiting, next } = useShared(inUse, async (thing) => {
+    if (thing.text !== null) setText(thing.text);
+    if (thing.photo) await pickPhoto(toBlob(thing.photo), SHARED_PHOTO);
+  });
 
   return {
     conversation: {
@@ -67,12 +79,14 @@ export function useAddPage(): AddPage {
         setPhoto(null);
         setDraft(null);
         conversation.again();
+        void next();
       },
     },
     photo,
-    pickPhoto: (file) => void pickPhoto(file),
+    pickPhoto: (file) => void pickPhoto(file, file.name),
     removePhoto: () => setPhoto(null),
     photoProblem,
     draft,
+    waiting,
   };
 }

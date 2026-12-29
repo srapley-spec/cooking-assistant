@@ -5,6 +5,7 @@ import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
 import { Caption } from '../../components/text.tsx';
+import { count } from '../../format/words.ts';
 import { ROUTES, withQuery } from '../../routes.ts';
 
 function Photo({ page }: { page: AddPage }) {
@@ -42,6 +43,9 @@ export function Add({ page }: { page: AddPage }) {
       >
         <Photo page={page} />
       </AssistantCard>
+      {page.waiting > 0 && (
+        <Caption>{`${count(page.waiting, 'more shared recipe')} to add after this one.`}</Caption>
+      )}
       <Caption>
         For a voice note, tap the microphone on your keyboard and say the recipe aloud.
       </Caption>

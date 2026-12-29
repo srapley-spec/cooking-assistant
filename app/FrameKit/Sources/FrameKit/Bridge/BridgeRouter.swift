@@ -84,11 +84,27 @@ public final class BridgeRouter {
             try router.setSession(params)
             return nothing
         },
+        "share.take": { router, _ in
+            let item = try router.device.shares.take()
+            return sharedItem(item, left: router.device.shares.count)
+        },
         "ready": { router, _ in
             router.events.pageBecameReady()
             return nothing
         }
     ]
+
+    private static func sharedItem(_ item: SharedItem?, left: Int) -> JSONValue {
+        var text = JSONValue.null
+        var photo = JSONValue.null
+        switch item {
+        case .text(let words)?: text = .string(words)
+        case .photo(let jpeg)?:
+            photo = .object(["type": .string("image/jpeg"), "data": .string(jpeg.base64EncodedString())])
+        case nil: break
+        }
+        return .object(["text": text, "photo": photo, "left": .number(Double(left))])
+    }
 
     private func info() async -> InfoResult {
         InfoResult(
