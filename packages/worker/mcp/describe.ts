@@ -11,9 +11,7 @@ import {
   type Proposal,
   type Recipe,
 } from '@cooking-assistant/core';
-import { MINUTE } from '../live/time.ts';
-
-const spell = (minutes: number) => `${minutes} minute${minutes === 1 ? '' : 's'}`;
+import { MINUTE, spell } from '../live/time.ts';
 
 export function fromNow(time: string, now: string): string {
   const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);

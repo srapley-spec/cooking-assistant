@@ -134,17 +134,20 @@ const startWithTwoProbes = () =>
     return { ...one, start: now, probes: [probe, { ...probe, number: 2, label: 'Middle' }] };
   });
 
+/** The example's rest is a hold under way, and the vegetables wait for it. */
+function holdUnderWay(one: LiveStep, now: string, over: Partial<LiveStep> = {}): LiveStep {
+  const from = (minutes: number) => new Date(Date.parse(now) + minutes * MINUTE).toISOString();
+  const alone = { ...one, after: [] };
+  if (one.id === 'example-roast/rest') {
+    return { ...alone, kind: 'hold', start: from(-1), end: from(5), ...over };
+  }
+  return one.id === STEP
+    ? { ...alone, after: ['example-roast/rest'], start: from(5), end: from(8) }
+    : { ...alone, start: from(-9), end: from(-8) };
+}
+
 test('a move by voice counts a hold under way that now lasts longer', async () => {
-  await startWith((one, now) => {
-    const from = (minutes: number) => new Date(Date.parse(now) + minutes * MINUTE).toISOString();
-    const alone = { ...one, after: [] };
-    if (one.id === 'example-roast/rest') {
-      return { ...alone, kind: 'hold', start: from(-1), end: from(5) };
-    }
-    return one.id === STEP
-      ? { ...alone, after: ['example-roast/rest'], start: from(5), end: from(8) }
-      : { ...alone, start: from(-9), end: from(-8) };
-  });
+  await startWith((one, now) => holdUnderWay(one, now));
   const said = await tell('shift_schedule', { minutes: 10 });
   expect(wordsOf(said)).toContain('Steps with new times: 2.');
 });
@@ -174,6 +177,32 @@ test.each([
   expect(result.isError).toBe(true);
   expect(result.content?.[0]?.text).toBeTruthy();
   expect((await client.state()).changes).toEqual([]);
+});
+
+test('skipping one searing step by voice does not repeat the warning about another', async () => {
+  const [ROAST, REST] = ['example-roast/roast', 'example-roast/rest'];
+  await startWith((it) => {
+    if (it.id === STEP) return { ...it, after: [], sears: ['first joint'] };
+    if (it.id === ROAST) return { ...it, after: [], sears: ['second joint'] };
+    const foods = ['first joint', 'second joint'];
+    return it.id === REST ? { ...it, after: [STEP, ROAST], foods } : it;
+  });
+  const warnings = (said: string) => said.split('Sear the food all over now').length - 1;
+  expect(warnings(wordsOf(await tell('mark_step', { id: ROAST, mark: 'skipped' })))).toBe(1);
+  const said = wordsOf(await tell('mark_step', { id: STEP, mark: 'skipped' }));
+  expect(warnings(said)).toBe(1);
+  expect(said).toContain('“Chop the example vegetables” was skipped');
+});
+
+test('marking a step by voice says nothing of a problem that is not about searing', async () => {
+  const HOLD = 'example-roast/rest';
+  const ask = await startWith((it, now) => holdUnderWay(it, now, { maxMinutes: 8 }));
+  await tell('shift_schedule', { minutes: 10 });
+  const { problems } = await (await ask('GET', '/state')).json<CookState>();
+  const found = problems.find(({ stepIds }) => stepIds[0] === HOLD);
+  expect(found?.kind).toBe('hold-too-long');
+  const said = wordsOf(await tell('mark_step', { id: HOLD, mark: 'undo' }));
+  expect(said).not.toContain(found?.message);
 });
 
 test('skipping a searing step by voice says what is no longer safe, until it is taken back', async () => {
