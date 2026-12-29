@@ -74,9 +74,9 @@ Listed here so the workflow pull request can name them. An agent does not change
 1. Protect `main`: require a pull request with no approvals needed, require the `checks` status, block force pushes. Leave "require branches to be up to date" off.
 2. Allow merge commits, and turn squash and rebase merging off. Squashing breaks branches stacked on the one merged. GitHub's automatic merge is not used.
 3. Create a token for the Worker limited to the contents of the data repository, `srapley-spec/recipes` (created 29 Dec 2026).
-4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker and its D1 database, because a deploy applies database migrations first. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set a third, `DATA_REPOSITORY`, to `srapley-spec/recipes`; until then the site is built from this repository's `recipes/`. The Worker has the same setting in `packages/worker/wrangler.jsonc`, so change both together. None is a secret. Before the first deploy an agent empties the list in `tools/config/compatibility.json`; until then the deploy stops and says so.
+4. Create the `production` environment, restrict it to `main`, and put `CLOUDFLARE_API_TOKEN` in it. The token is scoped to editing this one Worker and its D1 database, because a deploy applies database migrations first. Then set two repository variables: `CLOUDFLARE_ACCOUNT_ID`, and `DEPLOY_ENABLED` to `true`. Set a third, `DATA_REPOSITORY`, to `srapley-spec/recipes`; until then the site is built from this repository's `recipes/`. The Worker has the same setting in `packages/worker/wrangler.jsonc`, so change both together. None is a secret. The list in `tools/config/compatibility.json` was emptied on 29 Dec 2026, so the deploy no longer stops for it.
 5a. In his Apple developer account: the app's identifier with push notifications enabled, a push key for the Worker, the TestFlight app, and Laura as a tester.
-6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`. The database (D1) and the key-value store (KV) each have an id, which is not a secret: an agent puts both in `packages/worker/wrangler.jsonc` in place of the zeros. Once the app's address is known, `PUBLIC_ORIGIN` is set there too, and the voice connector starts to work.
+6. Create the Cloudflare resources and Worker secrets in `docs/secrets-and-keys.md`. The database (D1) and the key-value store (KV) were created on 29 Dec 2026. Their ids, which are not secret, are in `packages/worker/wrangler.jsonc`, with the app's address as `PUBLIC_ORIGIN`. If the Worker is renamed or gets its own domain, change `PUBLIC_ORIGIN` in the same pull request.
 
 ## Data commits
 
@@ -89,4 +89,4 @@ Confirmed recipes, menus, finished cook records and photos are committed by the 
 - **Not proven.** A merged change to the site or the Worker is deployed. Record how long each takes.
 - **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
 - **Not done.** `CLAUDE.md` no longer says that nothing has been deployed.
-- **Not done.** `tools/config/compatibility.json` lists nothing as not in use. The deploy refuses to run until it is emptied. Empty it before the first app build is sent too.
+- **Done.** `tools/config/compatibility.json` lists nothing as not in use (29 Dec 2026). From here a schema or a contract test may only change in ways old data survives.
