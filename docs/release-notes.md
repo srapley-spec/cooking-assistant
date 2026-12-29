@@ -8,6 +8,7 @@ Nothing has been released. Waiting for the first release:
 
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
+- In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
 - Home has a Sign in button until the device is signed in, and then says who it is signed in as.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
