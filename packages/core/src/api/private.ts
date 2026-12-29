@@ -46,6 +46,22 @@ export interface PlanTimeline {
   started: Record<string, { cook: string; at: string }>;
 }
 
+/** The cook made from a plan. `prep` while only what is done beforehand is running. */
+export interface MealCook {
+  id: string;
+  state: 'prep' | 'cooking' | 'finished';
+}
+
+/** Which meal something belongs to, so that every screen of it can lead to the others. */
+export interface MealPlace {
+  /** Null for a cook that never had a plan, or whose plan has been deleted. */
+  plan: string | null;
+  menu: string | null;
+  /** Empty when neither the plan nor its menu has a name. */
+  name: string;
+  cook: MealCook | null;
+}
+
 export interface PlannedShoppingLine extends ShoppingLine {
   /** Someone has said it is already in the house. It stays said when the plan is rebuilt. */
   have: boolean;

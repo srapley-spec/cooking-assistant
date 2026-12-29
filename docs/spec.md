@@ -51,7 +51,7 @@ The interface always shows a menu as the parent of its courses and dishes, never
 
 ### 4.2 The flow for a meal (D37, D42)
 
-Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tapped in any order. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
+Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
 
 | Step | What happens |
 |---|---|

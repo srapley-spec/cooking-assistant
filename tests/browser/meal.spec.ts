@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { CONFLICT, inventStore, PLAN } from './invented-store.ts';
+import { CONFLICT, inventStore, PLAN, type InventedStore } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
 /** The first step of what is done beforehand for the puddings. */
 const PUDDINGS = 'example-batch-puddings/batter';
+/** Everything sent that changes a meal, or starts one. */
+const mealChanges = ({ changes }: InventedStore) =>
+  changes.filter((change) => /\/(plans|cooks)/.test(change));
 const isPad = () => test.info().project.name.endsWith('ipad');
 
 test.use({ timezoneId: 'Europe/London' });
@@ -132,7 +135,7 @@ test('a meal with its day cleared cannot be planned, and says what is missing', 
   await page.getByLabel('Day', { exact: true }).fill('');
   await expect(page.getByText('Choose the day.')).toBeVisible();
   await expect(page.getByRole('button', { name: /build the plan/ })).toBeDisabled();
-  expect(home.changes.filter((change) => change.includes('/plans'))).toEqual([]);
+  expect(mealChanges(home)).toEqual([]);
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {
@@ -172,13 +175,75 @@ test('shopping can be skipped, and any step opened from any other', async ({ pag
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
-  await expect(steps.getByRole('link')).toHaveCount(5);
+  await expect(steps.getByRole('link')).toHaveCount(6);
   await steps.getByRole('link', { name: 'Shop' }).click();
   await expect(page).toHaveURL(`/shop/?id=${PLAN}`);
   await steps.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
-  await expect(page).toHaveURL('/cook/');
+  await expect(page).toHaveURL(`/cook/?id=${PLAN}`);
   expect(home.changes.at(-1)).toBe('POST /cooks');
+});
+
+test('choices not saved yet are still there after looking at other stages', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('switch', { name: 'Example soup' }).click();
+  const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
+  await steps.getByRole('link', { name: 'Plan' }).click();
+  await expect(page.getByText(/changed under Choose is not saved/)).toBeVisible();
+  await expectSoundScreen(page);
+  expect(mealChanges(home)).toEqual([]);
+  await steps.getByRole('link', { name: 'Choose' }).click();
+  await expect(page.getByText('3 of 4 dishes chosen')).toBeVisible();
+  await expect(page.getByText(/^These are your choices from before/)).toBeVisible();
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await page.waitForURL(/\/plan\//);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
+  await expect(page.getByText(/changed under Choose/)).toHaveCount(0);
+});
+
+test('choices made over an older save are not put over a newer one', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('switch', { name: 'Example soup' }).click();
+  home.revision += 1;
+  await page.reload();
+  await expect(page.getByText(/^This meal was saved again/)).toBeVisible();
+  await expect(page.getByText('4 of 4 dishes chosen')).toBeVisible();
+});
+
+test('Back after saving a new meal returns to that meal, not to a fresh one', async ({ page }) => {
+  await inventStore(page);
+  await page.goto(MENU);
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await signIn(page);
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await page.waitForURL(/\/plan\//);
+  await page.goBack();
+  await expect(page).toHaveURL(`${MENU}&plan=${PLAN}`);
+});
+
+test('a recipe is read without leaving the meal', async ({ page }) => {
+  await inventStore(page);
+  await page.goto(MENU);
+  await page.getByRole('button', { name: 'See the recipe: Example soup' }).click();
+  await expect(page.getByText('Slice the leeks').first()).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Hide the recipe: Example soup' }).click();
+  await expect(page.getByText('Slice the leeks')).toHaveCount(0);
+});
+
+test('stages of a meal nobody has planned say what will be there', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto('/debrief/?menu=example-lunch');
+  await signIn(page);
+  await expect(page.getByText('What will be here')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('link', { name: 'Choose what to eat' }).click();
+  await expect(page).toHaveURL(MENU);
+  expect(mealChanges(home)).toEqual([]);
 });
 
 test('a second cook cannot be started over the first, and it says why', async ({ page }) => {

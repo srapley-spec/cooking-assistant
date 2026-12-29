@@ -45,6 +45,7 @@ test.each([
   ['cooks-active', {}],
   ['cooks-active-alerts', {}],
   ['cooks-state', {}],
+  ['cooks-meal', {}],
   ['cooks-curves', {}],
   ['cooks-ticket', {}],
   ['cooks-mark-step', step],

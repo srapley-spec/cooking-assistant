@@ -10,7 +10,7 @@ import type { StepDetailsView } from '../components/step-details.tsx';
 import type { TimerRowView } from '../components/timer-row.tsx';
 import cookConfig from '../config/cook.json';
 import { formatMinutes, formatTemperature } from '../format/measures.ts';
-import { formatAway } from '../format/time.ts';
+import { formatAway, formatClock } from '../format/time.ts';
 import { inWords, readable } from '../format/words.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
@@ -119,3 +119,20 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
       choices: toChoices(step, time),
     }));
 }
+
+/** What has been dealt with, as it was planned, so that it can be read again or taken back. */
+export const toFinishedViews = ({ steps, now }: CookState): TimerView[] =>
+  steps.filter(isFinishedWith).map((step) => ({
+    row: {
+      id: step.id,
+      clock: formatClock(step.start),
+      away: '',
+      text: step.text,
+      detail: `${dishOf(step)}.`,
+      tags: stepTags(step),
+      flags: [STEP_FLAGS[step.status]],
+      next: false,
+    },
+    details: toDetails(step),
+    choices: toChoices(step, Date.parse(now)),
+  }));

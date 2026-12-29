@@ -51,14 +51,14 @@ test('a meal goes from the plan to the cook to saying how it went, with no netwo
   await finish();
 
   await page.goBack();
-  await page.getByRole('link', { name: 'Open the plan' }).click();
+  await page.getByRole('link', { name: 'Open the plan' }).last().click();
   await page.getByRole('button', { name: /start the cook/ }).click();
   await finish();
   await page.getByRole('link', { name: 'Say how it went' }).click();
   await expect(page.getByText(/^Example lunch, /)).toBeVisible();
 
   await open(page, 'Home');
-  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
+  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('2');
   expect(asked).toEqual([]);
 });
 
@@ -74,4 +74,60 @@ test('a recipe opens, and Back returns to it from another screen', async ({ page
   await expect(page.getByText('Slice the leeks')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByText('Slice the leeks').first()).toBeVisible();
+});
+
+const STAGES = ['Choose', 'Adjust', 'Plan', 'Shop', 'Cook', 'After'];
+const stages = (page: Page) => page.getByRole('navigation', { name: 'Steps for this meal' });
+const openStage = async (page: Page, name: string) => {
+  await stages(page)
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click();
+  // It says where you are, and every other stage is still one tap away.
+  await expect(stages(page).locator('[aria-current=step]')).toHaveText(new RegExp(name));
+  await expect(stages(page).getByRole('link')).toHaveCount(STAGES.length);
+};
+
+test('from a running cook every stage opens, back and forward, and the cook is as it was', async ({
+  page,
+}) => {
+  await openPreview(page);
+  await page.getByRole('link', { name: 'Open the cook' }).click();
+  const progress = page.getByText(/^\d+ of \d+ done$/);
+  const before = await progress.innerText();
+  for (const stage of [...STAGES].reverse()) await openStage(page, stage);
+  await expect(stages(page).getByRole('link', { name: 'Cook under way' })).toBeVisible();
+  for (const stage of STAGES.slice(0, -1)) await openStage(page, stage);
+  await expect(progress).toHaveText(before);
+});
+
+test('looking ahead from a meal that is only planned shows each stage and starts nothing', async ({
+  page,
+}) => {
+  await openPreview(page);
+  await page.getByRole('link', { name: 'Open the plan' }).last().click();
+  await openStage(page, 'After');
+  await expect(page.getByText('this meal has not been cooked')).toBeVisible();
+  await openStage(page, 'Cook');
+  await expect(page.getByText(/^Not started yet\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Simmer the leeks/ })).toBeVisible();
+  // Another meal is being cooked, so this leads there and offers no way to start a second.
+  await expect(page.getByRole('button', { name: 'Start the cook' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Open the meal being cooked' }).click();
+  await expect(stages(page).getByRole('link', { name: 'Cook under way' })).toBeVisible();
+});
+
+test('a menu nobody has planned still opens every stage, to see what will be there', async ({
+  page,
+}) => {
+  await openPreview(page);
+  await page
+    .getByRole('link', { name: /2 courses/ })
+    .first()
+    .click();
+  for (const stage of STAGES.slice(1)) {
+    await openStage(page, stage);
+    await expect(page.getByText('this meal has not been planned')).toBeVisible();
+  }
+  await openStage(page, 'Choose');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example lunch');
 });

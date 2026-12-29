@@ -26,16 +26,27 @@ function Navigation({ current }: { current: RouteName | undefined }) {
 }
 
 /**
- * A screen left open in the kitchen: all of the screen, no navigation, and only a way home.
+ * A screen left open in the kitchen: all of the screen, no navigation, and a way out.
  */
-export function KitchenPage({ title, children }: Pick<PageProps, 'title' | 'children'>) {
+export function KitchenPage({
+  title,
+  onward,
+  children,
+}: Pick<PageProps, 'title' | 'children'> & { onward?: { href: string; text: string } }) {
   return (
     <main class="kitchen">
       <header class="kitchen__head">
         <h1 class="kitchen__title">{title}</h1>
-        <a class="text-link" href={ROUTES.home}>
-          Home
-        </a>
+        <span class="kitchen__links">
+          {onward && (
+            <a class="text-link" href={onward.href}>
+              {onward.text}
+            </a>
+          )}
+          <a class="text-link" href={ROUTES.home}>
+            Home
+          </a>
+        </span>
       </header>
       {children}
     </main>

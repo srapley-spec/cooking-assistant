@@ -124,6 +124,11 @@ const shoppingOf = ({ have }: InventedStore) => ({
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
 });
 
+const placeOf = ({ plan: { id, menu } }: InventedStore) => ({
+  ...{ v: 1, plan: id, menu, name: 'Example lunch' },
+  cook: null,
+});
+
 type Answerer = (home: InventedStore, asked: StoreAsked) => Answer;
 
 const ANSWERS: [string, RegExp, Answerer][] = [
@@ -137,6 +142,7 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['GET', /\/timeline$/, (home) => ({ json: timelineOf(home) })],
   ['POST', /\/plans\/[^/]+\/steps\//, markStep],
   ['POST', /\/prep\//, startPrep],
+  ['GET', /\/plans\/[^/]+\/meal$/, (home) => ({ json: placeOf(home) })],
   ['GET', /\/shopping$/, (home) => ({ json: shoppingOf(home) })],
   ['PUT', /\/shopping\//, saveHave],
   ['PUT', /\/coming$/, (home, { body }) => saveComing(home, body)],

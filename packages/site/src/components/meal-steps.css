@@ -1,13 +1,21 @@
+/* It stays in reach however far down a long plan or cook has been scrolled. */
 .meal-steps {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   gap: var(--space-1);
+  padding-block: var(--space-1);
+  background: var(--color-paper);
 }
 
 .meal-steps__step {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   min-height: var(--touch-min);
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
@@ -16,15 +24,12 @@
   text-decoration: none;
 }
 
-.meal-steps__step--done {
+.meal-steps__step--done,
+.meal-steps__step--under-way {
   background: var(--color-herb-tint);
 }
 
 .meal-steps__step--current {
   background: var(--color-ink);
   color: var(--color-paper);
-}
-
-.meal-steps__step--closed {
-  color: var(--color-ink-muted);
 }

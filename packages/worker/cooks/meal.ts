@@ -15,6 +15,10 @@ export interface CookedMeal {
   recipeIds: string[];
 }
 
+/** What a planned meal is called: its own name, or its menu's. */
+export const nameOf = (plan: Plan | null, menus: Readonly<Record<string, { name: string }>>) =>
+  plan?.name ?? menus[plan?.menu ?? '']?.name;
+
 export async function cookedMeal(env: Env, cook: string): Promise<CookedMeal> {
   if (!(await cookExists(env, cook))) throw new ApiError('not-found', 'There is no such cook.');
   const history = unwrap(await cookObject(env, cook).history());

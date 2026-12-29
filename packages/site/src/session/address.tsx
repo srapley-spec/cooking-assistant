@@ -15,13 +15,14 @@ function NothingToShow() {
   );
 }
 
-/** Reads the query once, and draws the screen only when `find` finds what it needs there. */
+/** Reads the query once, and draws the screen when `find` finds there what it needs. */
 export const fromAddress = <T,>(
   find: (valueOf: (name: string) => string | undefined) => T | undefined,
   Screen: (props: { of: T }) => JSX.Element,
+  Otherwise: () => JSX.Element = NothingToShow,
 ) =>
   function AddressScreen() {
     const { search } = useServices().address;
     const found = find((name) => valueIn(search, name));
-    return found === undefined ? <NothingToShow /> : <Screen of={found} />;
+    return found === undefined ? <Otherwise /> : <Screen of={found} />;
   };
