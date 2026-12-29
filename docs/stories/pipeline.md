@@ -69,7 +69,7 @@ Rules for every workflow:
 
 1. **find**: picks the newest commit of `main` that has passed `checks`, as a deploy does.
 2. **archive**: `app/archive.sh` builds that commit for a real device with the real settings. It runs the project's own build, so it is never given the key. `app/check.sh` runs the same script with placeholders, so a pull request that would break a release fails first.
-3. **upload**: `tools/deploy/upload-app.sh` has Apple sign the archive (D311) and uploads it, for internal testers only (D312). The build number is the run's number.
+3. **upload**: `tools/deploy/upload-app.sh` has Apple sign the archive (D311) and uploads it. A build can go to the internal group Household at once, and to testers outside the Apple team only after Apple's review, which Sam starts or approves each time (D316). The build number is the run's number.
 
 **By April 2027:** Apple will refuse uploads not built with the iOS 27 SDK (Xcode 27) or later. Build 1 used the iOS 26.5 SDK, from the `macos-26-intel` runner. Move `release-app.yml` and `app-checks.yml` to a runner that has Xcode 27 before then.
 

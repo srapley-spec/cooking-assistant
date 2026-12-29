@@ -47,8 +47,8 @@ public final class AlertCoordinator {
         apply(nil, askedAt: nextTurn())
     }
 
-    /// Throws when the device cannot stay running for the cook. The alerts are still set up, so
-    /// it speaks while it is open and the notifications do the rest.
+    /// Throws when the device cannot get ready for the cook. The alerts are still set up. The app
+    /// speaks while it is open, and once iOS has stopped it the notifications do the rest.
     public func setCookActive(_ active: Bool) throws {
         cookIsActive = active
         defer { alertsFollowCook() }

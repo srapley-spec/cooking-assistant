@@ -11,6 +11,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- In the iPhone and iPad app, a timer that ends while the phone is locked is said by the notification itself. The app no longer keeps running in the background.
 - Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.

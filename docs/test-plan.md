@@ -122,7 +122,7 @@ These need Sam's devices and go on `docs/physical-tests.md` once there is someth
 | Id | Test | Looks for |
 |---|---|---|
 | T1 | Open a recipe page and the current-step page on the HomeView | Cooking mode offered; the page keeps updating for 10 minutes; note the real screen size |
-| T2 | Let timers end with the app on screen, in the background, and with the phone locked, on iPhone and iPad, during a cook of at least three hours | Whether it speaks in each case, early and late in the cook |
+| T2 | Let timers end with the app on screen, in the background, and with the phone locked, on iPhone and iPad, during a cook of at least three hours | Whether it is said in each case, by the app on screen and by the notification otherwise, once only, early and late in the cook |
 | T3 | Let a scheduled timer and a pushed alert each end with both phones and the iPad locked | Each arrives on every device, and how late |
 | T4 | Send a 39-line list to Reminders from the app | 39 reminders in "Shopping", in order, with quantities |
 | T5 | In Claude voice and ChatGPT voice, ask "how is the beef doing?" and "start a ten minute timer" | Whether each calls the server, how long it takes, whether the timer appears |

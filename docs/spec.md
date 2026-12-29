@@ -38,7 +38,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 - **Sam and Laura.** Either can do everything.
 - **iPhone and iPad have the same functionality** (D45). Nothing is phone-only or iPad-only. Layout follows screen width: one column on a phone; on an iPad a sidebar for navigation, then a list on the left and the detail on the right.
 - **Expected use** (not a restriction): choosing and voice on the phone; the iPad on a stand as the kitchen display. The iPad matters most for complex meals.
-- **On iPhone and iPad the app is a native Swift app that is a thin frame around the web screens** (D57). The frame adds what a web page cannot do reliably: notifications on a locked phone, speech in the background, writing to Reminders, keeping the screen awake. It is released through TestFlight. Screens change by merging to the repo, with no new app build.
+- **On iPhone and iPad the app is a native Swift app that is a thin frame around the web screens** (D57). The frame adds what a web page cannot do reliably: notifications on a locked phone that say their sentence, writing to Reminders, keeping the screen awake. It is released through TestFlight. Screens change by merging to the repo, with no new app build.
 - **HomeView** shows only the current step and the next step (D46). It opens the site in Safari; there is no way to install an app on it. Unverified: its screen size, and whether its Safari keeps a page updating.
 
 ## 4. What it does
@@ -144,7 +144,7 @@ Every timed action is a timer that says what to do and where when it ends ("Take
 When a timer ends:
 
 1. Each phone and iPad shows a notification with the instruction in its text. Timers with a known end are scheduled on the device itself, so they fire without signal; anything unpredictable, such as a probe reaching target, is pushed by the Worker.
-2. Any device with a cook active speaks the instruction, locked or not, and reports to the Worker that it spoke.
+2. Any device with the cook on its screen speaks the instruction, and reports to the Worker that it spoke. A phone that is locked, or showing something else, says it through its notification's own sound and cannot report it (D86, D315).
 3. At home only: if no device reports having spoken within 10 seconds, the kitchen speaker says it once, over the music (section 8).
 4. A timer nobody confirms is chased: the app asks, the speaker repeats at 2 and 5 minutes then stops, and the assistant is told about unconfirmed steps first in every answer (D24).
 
@@ -318,7 +318,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 | # | Question | If the answer is no |
 |---|---|---|
 | T1 | Does HomeView's Safari keep a page updating, and what is its screen size? Does recipe markup trigger its cooking mode? | HomeView shows a page that reloads on a timer, or falls back to the built-in cooking mode. |
-| T2 | Does the app speak a timer with the phone locked, throughout a cook of several hours? | The notification, with its sound, and the kitchen speaker carry it; speech only while the app is open. |
+| T2 | Does a locked phone say a timer's sentence through its notification, throughout a cook of several hours? | The notification's text, with a plain sound, and the kitchen speaker carry it. |
 | T3 | Do local and pushed notifications arrive on time on a locked phone and iPad? | Expected to work. If pushed ones lag, lean on local scheduling and the speaker. |
 | T4 | Does the app add a 39-line list to Reminders, in order, with quantities? | Expected to work. Otherwise the list is copied as text. |
 | T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |

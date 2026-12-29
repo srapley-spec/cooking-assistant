@@ -1,4 +1,3 @@
-import AVFoundation
 import XCTest
 
 @testable import CookingAssistant
@@ -22,7 +21,9 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(domains, [try XCTUnwrap(AppSettings(bundle: .main).site.site.host())])
     }
 
-    func testTheSilentSoundCanBePlayed() async throws {
-        XCTAssertEqual(try AVAudioPlayer(data: SilentSound.wav).duration, 1, accuracy: 0.01)
+    /// Apple's review objects to playing silence to keep running, so the app never asks to play in the background (D315).
+    func testTheAppRunsInTheBackgroundOnlyForAPush() async throws {
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String]
+        XCTAssertEqual(modes, ["remote-notification"])
     }
 }

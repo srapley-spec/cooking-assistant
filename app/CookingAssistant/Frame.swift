@@ -17,7 +17,6 @@ final class Frame {
         shares: any SharesPort = SharedWithApp(inbox: ShareSettings(bundle: .main).inbox)
     ) {
         self.shares = shares
-        let audio = CookAudio()
         let session = KeychainSession()
         let links = AppLinks()
         let kind: DeviceKind = UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
@@ -25,8 +24,8 @@ final class Frame {
         let device = DevicePorts(
             appVersion: settings.appVersion, kind: kind, notifications: notifications,
             pushRegistration: pushRegistration, reminders: RemindersList(), links: links,
-            session: session, speech: Speaker(audio: audio, recordings: SentenceRecordings()),
-            presence: CookPresence(audio: audio), shares: shares)
+            session: session, speech: Speaker(audio: SpeechAudio(), recordings: SentenceRecordings()),
+            presence: CookPresence(), shares: shares)
         let service = AlertsService(
             site: settings.site.site, http: SiteRequests(), session: session, device: kind)
         alerts = AlertCoordinator(device: device, service: service)

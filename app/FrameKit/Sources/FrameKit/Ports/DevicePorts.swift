@@ -68,7 +68,7 @@ public protocol SpeechPort {
     func prepareSoundFiles(for sentences: [String]) async
 }
 
-/// Keeps the app running and the screen awake while a cook is active.
+/// Keeps the screen awake while a cook is active.
 @MainActor
 public protocol CookPresencePort {
     func setActive(_ active: Bool) throws

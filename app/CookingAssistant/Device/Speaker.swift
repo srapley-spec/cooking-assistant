@@ -5,11 +5,11 @@ import FrameKit
 /// locks (developer.apple.com/forums/thread/849627); a recording can also be a notification's sound.
 @MainActor
 final class Speaker: SpeechPort {
-    private let audio: CookAudio
+    private let audio: SpeechAudio
     private let recordings: SentenceRecordings
     private var playback: Playback?
 
-    init(audio: CookAudio, recordings: SentenceRecordings) {
+    init(audio: SpeechAudio, recordings: SentenceRecordings) {
         self.audio = audio
         self.recordings = recordings
     }

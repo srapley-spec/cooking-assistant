@@ -76,7 +76,7 @@ A menu's dishes can each be cooked alone, or a few together. Toggling dishes off
 | The connector is not available in voice mode. | Unverified until test T5. Fallback: a private plain-text page of the live cook that the assistant can re-read. |
 | A recipe is written for different equipment. | The assistant adapts it from the kitchen list ("fan 180°C" becomes a setting on a named oven) and the change is shown for you to confirm. |
 | Probes drop out. | The tile says when the last reading was; a probe timer falls back to "check by hand" rather than guessing. |
-| A timer ends while the phone is locked. | A notification, scheduled on the device or pushed, with the instruction in its text. The app also speaks it; whether that lasts through a long cook with the phone locked is test T2. |
+| A timer ends while the phone is locked. | A notification, scheduled on the device or pushed, with the instruction in its text. The notification's sound is the instruction, spoken; whether a locked phone plays it is test T2. |
 | Wet or floury hands. | Cook mode targets are at least 64px; voice does the rest. |
 | Two things need one oven. | Every timeline row names its appliance. |
 | Running late. | One control, or one sentence to the assistant, moves every remaining timer by the same amount. |
