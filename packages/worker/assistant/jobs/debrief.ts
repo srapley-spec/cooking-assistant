@@ -13,6 +13,7 @@ import { addProposals, type NewProposal } from '../../store/proposals.ts';
 import { askModel, type Judged } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
 import type { Job } from '../job.ts';
+import { RECIPE_FORMAT } from '../recipe-format.ts';
 
 const said = z.object({
   target: z.object({ level: z.enum(['menu', 'course', 'recipe', 'step']), id: z.string() }),
@@ -54,6 +55,7 @@ export const debrief: Job<{ cook: string }> = async ({ env, model, by, text, con
     text,
     facts: {
       recipes: meal.recipeIds.flatMap((id) => books.recipes[id] ?? []),
+      recipeFormat: RECIPE_FORMAT,
       changesForThisMeal: withoutReasons(meal.plan?.adaptations),
       canBeAbout: targetsOf(meal),
     },

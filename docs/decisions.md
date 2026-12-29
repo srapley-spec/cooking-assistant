@@ -55,7 +55,7 @@ A new decision is added here before it is built (development rule 17.6). A decis
 
 ## Decisions not yet made
 
-See `docs/spec.md` section 14: the model provider, key and cap; confirmation that preferences are private; one heart each or shared; the starting category lists. And section 13 for everything that depends on an untested device behaviour.
+See `docs/spec.md` section 14: confirmation that preferences are private; one heart each or shared; the starting category lists. And section 13 for everything that depends on an untested device behaviour.
 
 ## Added 28 Dec 2026, after the independent review
 
@@ -112,6 +112,7 @@ See `docs/spec.md` section 14: the model provider, key and cap; confirmation tha
 | D107 | Each request to the model is counted at the most it could cost before it is sent. | Otherwise several sent together could pass the cap. The cost is that the last few pennies of a month may go unused. | Proposed by Claude |
 | D108 | The Worker keeps a copy of the data repository in its database and commits through GitHub's Git database API. | The copy makes reading quick and possible while GitHub is down. The API can save a recipe and its parts in one commit. | Proposed by Claude |
 | D109 | While no model is connected, made-up drafts and proposals cannot be saved. | A made-up recipe would be committed in public. | Proposed by Claude |
+| D110 | The in-app assistant uses Claude Opus 5.6, through Anthropic's API, with a cap of $30 a month. | Estimated from published prices at about $15 in a busy month, going by guessed numbers of requests. A second provider would be one more adapter. No model has been compared on real recipes. Anthropic's published terms for this model require it to keep requests for 30 days. | Decided by Sam, 29 Dec 2026 |
 | D120 | Before a cook starts, "Running late" moves the times the plan is eaten. Steps for the day before and that morning are marked done or skipped on the plan; timed steps are marked in the cook. | A cook holds only the timed steps, so early ones would have nowhere to be recorded. | Proposed by Claude |
 | D121 | The shopping list is grouped by dish, with what several dishes share first. | The prototype groups by aisle, but no recipe records one, and guessing it would be a hard-coded list. | Proposed by Claude |
 | D122 | Recipes that do not say whether they suit someone are gathered into one line for each need, every recipe named. | One line each hid the meals that are known to be unsafe. None can be dismissed. | Proposed by Claude |
@@ -137,6 +138,23 @@ See `docs/spec.md` section 14: the model provider, key and cap; confirmation tha
 | D180 | The shopping list for several meals is worked out from their plans each time, like one meal's. Only what a person said about it is stored, for each meal. | Moving, changing or removing a meal then corrects the list by itself. The cost: food bought for a meal that is then removed is no longer shown. | Proposed by Claude |
 | D181 | The app remembers how much of each thing was sent to Reminders for each meal, and next time sends only what is missing. | Meals are planned a few at a time, so the list is sent more than once, and the whole of it would be added again. The app cannot see what is ticked off in Reminders, so "in the house" is still ticked in the app. | Proposed by Claude |
 | D182 | A meal that shrinks after its food was sent changes nothing in Reminders. | The app only adds reminders. Buying too much is a smaller fault than taking away something a person may have edited. | Proposed by Claude |
+
+## Added 29 Dec 2026: meals across days, and seeing where you are
+
+Sam asked for both on 29 Dec 2026. How each is met below is Claude's proposal, drawn in `docs/prototype/`. Sam looked at the drawings and said on 29 Dec 2026 that the meal planning designs are fine. The numbers start at D190 to stay clear of work in progress elsewhere.
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D190 | Meals are put on days in a screen called Week, with two views: days, and shopping. | Sam: "we're cooking x on saturday and y on sunday which should then link back to food being bought". "Plan" already names a stage of one meal, so a second thing called a plan would confuse. | Sam, shape proposed | "Meal planning across days" in the spec's list of what is not in version 1 |
+| D191 | Every meal shown in Week carries the row of six stages, and every screen of a meal has one header: back to Week, the six stages, and a sentence saying which stage is being looked at and how far the meal has got. | Sam: "we need to be able to see where you are and go to any step because it isn't necessarily a one way process", most of all during prep, for a big meal, or while learning the app. With the row on Week, any stage of any meal is one tap from one place. | Sam, shape proposed | Each screen's own "Back to" link |
+| D192 | There is one shopping list for all planned meals, bought for a run of days from today. A meal's Shop stage is that list narrowed to the meal. A tick means "in the house" in both. | Food for Saturday and Sunday is bought in one trip, and the same food for two meals should be one line. One meaning for a tick, because the prototype's meal list used a tick to mean "send this". | Proposed | The tick in the meal's shopping list meaning "send this" |
+| D193 | Food is marked as in the house by a person, with one button for a whole shop. | The app cannot see a reminder being ticked off. Without the button every line is ticked twice, once in Reminders and once in the app. | Proposed | |
+| D194 | The phone's bar is Home, Recipes, Add, Week, Cook, with Add in the middle and marked as the main action. Kitchen, People and devices are links at the foot of Home. The iPad's sidebar holds the same entries in the same order. | Sam, 29 Dec 2026, chose one app with recipes first and no simple and full modes: saving a recipe from a photo or a link is the base of the app, and planning and cooking sit beside it. Five entries is the most a phone bar holds legibly, and Kitchen and People are set up once. | Sam (one app, recipes first); the bar's entries are proposed | The bar of Home, Recipes, Cook, Kitchen, People |
+
+## Added 29 Dec 2026: signing in with Face ID
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
 | D210 | Sam and Laura can each sign in with Face ID or Touch ID, using passkeys. The household code is only the first way in and a way back; nobody else in the household should have to see it. | Sam, 29 Dec 2026: "We can't have this household code for long. No one will understand it. It needs to be actived by faceID". One-time invites, so that a second person needs no code, are a later pull request. | Decided by Sam |
 | D211 | A device that signed in more than 10 minutes ago needs the household code again to add a passkey. | A passkey outlasts the device it was added on. Somebody who picks up an unlocked phone should not be able to leave with a way in that removing the phone does not close. | Proposed by Claude |
 | D212 | A shared device cannot add a passkey, but anybody can sign in on one with theirs. | A passkey is one person's, and the kitchen iPad is nobody's. | Proposed by Claude |
