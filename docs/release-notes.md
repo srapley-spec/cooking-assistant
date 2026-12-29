@@ -26,3 +26,4 @@ Nothing has been released. Waiting for the first release:
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
 - In the iPhone and iPad app, you can share a web page, some text or a photo to it. The next time you open the app, Add a recipe has it filled in.
+- Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.

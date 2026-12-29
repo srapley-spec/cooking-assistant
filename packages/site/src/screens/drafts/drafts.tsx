@@ -1,4 +1,4 @@
-import { LinkButton } from '../../components/button.tsx';
+import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { Card } from '../../components/card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -7,7 +7,6 @@ import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { LinkRow, Rows, type LinkRowProps } from '../../components/rows.tsx';
 import { SectionTitle } from '../../components/text.tsx';
 import type { DraftsPage } from '../../draft/use-drafts-page.ts';
-import { ROUTES } from '../../routes.ts';
 
 function DraftRows({ rows }: { rows: LinkRowProps[] }) {
   if (rows.length === 0) return <p>No drafts to check.</p>;
@@ -32,7 +31,7 @@ export function Drafts({ page }: { page: DraftsPage }) {
             <LoadedView state={page.loading.state}>
               {(rows) => <DraftRows rows={rows} />}
             </LoadedView>
-            <LinkButton href={ROUTES.add}>Add a recipe</LinkButton>
+            <AddRecipeLink />
           </Section>
         }
         second={

@@ -49,6 +49,7 @@ Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.
 | F21 | HomeView page | Shows the current and next step and updates | The last step; nothing cooking |
 | F22 | Recipe pages | Each recipe has an HTML page with valid schema.org Recipe markup and a text copy | A recipe with parts; a recipe with stages |
 | F23 | Meals across days | Meals on different days share one list, and each line says which meals it is for; what was sent is not sent again; a meal moved to another day keeps what was bought | A meal that grows or shrinks after sending; one in the house for one meal and not another; a meal whose recipe no longer works; a meal removed after sending |
+| F24 | The recipe box | A photo or a link becomes a draft and then a card drawn by the same component as every other; it saves with only a name, ingredients and a method; it is filed under both lists; it is found by name, ingredient, source and filing as soon as it is saved | A recipe with no timings; two photos of one recipe; a link shared from the browser; a new category added while filing; a search made seconds after saving |
 
 ## 3. Interface tests
 
@@ -101,7 +102,7 @@ Targets are **Proposed** starting points; change them with evidence.
 | `packages/core/**` | Unit, contract, integration, browser, structure |
 | `packages/site/src/components/**`, `packages/site/src/screens/**`, `packages/site/src/styles/**` | Unit, contract, browser, accessibility, layout, structure |
 | `packages/worker/**` | Unit, contract, integration, security, secret scan |
-| `schemas/**`, `tests/contracts/**` | Contract, compatibility, integration; independent review |
+| `schemas/**`, `tests/contracts/**` | Contract (for `tests/contracts/**`, the frame's side too, on Linux), compatibility, integration; independent review |
 | `recipes/**`, `menus/**`, `cooks/**`, `photos/**`, `config/**` | Schema validation, privacy check |
 | `docs/**` only | Links, privacy check, secret scan |
 | `app/**` | Swift build and unit tests on a Mac runner, bridge contract; independent review |
