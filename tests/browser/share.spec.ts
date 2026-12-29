@@ -72,6 +72,26 @@ test('a photo shared with the app is ready to send', async ({ page }) => {
   expect(sent.images.map(isJpeg)).toEqual([true]);
 });
 
+test('a second shared photo waits its turn, and becomes a recipe of its own', async ({ page }) => {
+  const photo = { type: 'image/jpeg', data: PHOTO.buffer.toString('base64') };
+  const asked = await inventFrame(page, { 'share.take': { ...nothing, photo, left: 1 } });
+  const worker = await signedInWith(page);
+  await page.goto('/add/');
+  const pages = page.getByRole('img', { name: /^Photo/ });
+  await expect(pages).toHaveCount(1);
+  await tellPage(page);
+  await page.waitForTimeout(500);
+  await expect(pages).toHaveCount(1);
+  expect(asked('share.take')).toHaveLength(1);
+
+  await page.getByRole('button', { name: MAKE }).click();
+  await page.getByRole('button', { name: 'Add another recipe' }).click();
+  await expect(pages).toHaveCount(1);
+  expect(asked('share.take')).toHaveLength(2);
+  const sent = worker.sentTo('POST', '/assistant') as [{ images: unknown[] }];
+  expect(sent.map(({ images }) => images.length)).toEqual([1]);
+});
+
 test('something shared never replaces what is being typed', async ({ page }) => {
   const answers: Record<string, unknown> = { 'share.take': nothing };
   const asked = await inventFrame(page, answers);
