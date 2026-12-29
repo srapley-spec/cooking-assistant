@@ -175,6 +175,19 @@ Sam asked for both on 29 Dec 2026. How each is met below is Claude's proposal, d
 | D194 | The phone's bar is Home, Recipes, Add, Week, Cook, with Add in the middle and marked as the main action. Kitchen, People and devices are links at the foot of Home. The iPad's sidebar holds the same entries in the same order. | Sam, 29 Dec 2026, chose one app with recipes first and no simple and full modes: saving a recipe from a photo or a link is the base of the app, and planning and cooking sit beside it. Five entries is the most a phone bar holds legibly, and Kitchen and People are set up once. | Sam (one app, recipes first); the bar's entries are proposed | The bar of Home, Recipes, Cook, Kitchen, People |
 | D300 | The icon is three cartoon heads together above a pot with its lid on and a heart on it, on the paper colour. One drawing, with dark and tinted versions, and the site uses the same drawing. | Sam's own idea, 29 Dec 2026, and he approved the drawing and the paper ground. It replaced two recipe cards with a heart, which he had picked from four drawn options an hour before. The dark and tinted versions and the use on the site are Claude's. | Sam, shape proposed | The stand-in pot |
 
+## Added 29 Dec 2026: the freezer
+
+Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposal, drawn in `docs/prototype/`. Sam looked at the drawings the same day and chose to have them built with speaking or typing as the first way in and photos as the second.
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D400 | Each thing in the freezer is a row of its own in the private store, not part of one saved list. | Two people can empty two drawers at once without overwriting each other. | Proposed by Claude |
+| D401 | When something was frozen is kept as the first and last day it can have been. A guess such as "a few months ago" is turned into days when it is given. | A first inventory is mostly guesses. Kept as days, a guess goes on ageing, and the app says "past its best" only when that is certain. | Proposed by Claude |
+| D402 | Food is at its best for 3 months (meat; soups, stews and stock) or 4 (bread and baking, fruit and vegetables, fish, cooked meals). The longer end of each published range is used. | The [Food Standards Agency](https://www.gov.uk/government/publications/how-to-chill-freeze-and-defrost-food-safely/how-to-chill-freeze-and-defrost-food-safely) gives 2 to 3 months for meat, and 3 to 4 for baked goods, fruit and vegetables. [safefood](https://safefood.net/food-storage/freezing) gives 2 to 4 for fish, 3 to 4 for frozen dinners and 2 to 3 for soups and stews. Counting stock with soups is Claude's inference. | Sam agreed the times, 29 Dec 2026 |
+| D403 | The app speaks of age in the freezer as quality, never safety, and never says to throw something away for its age. | Both sources say food kept frozen stays safe. Calling it unsafe would cause the waste this is meant to stop. | Proposed by Claude |
+| D404 | What leaves the freezer is kept with why: used, thrown away, or listed by mistake. | Saying so can be taken back, and what gets thrown away can be counted later. | Proposed by Claude |
+| D405 | The first inventory is spoken or typed, one drawer at a time. A photo is the second way in. | A photo cannot see under the top layer or into a tub with no label, which is where forgotten food sits. | Sam chose it, 29 Dec 2026 |
+
 ## Added 29 Dec 2026: releasing the iPhone app
 
 | Id | Decision | Why | Status | Replaces |
