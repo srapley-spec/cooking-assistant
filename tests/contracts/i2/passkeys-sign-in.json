@@ -1,0 +1,53 @@
+{
+  "name": "passkeys-sign-in",
+  "request": {
+    "method": "POST",
+    "path": "/passkeys/sign-in",
+    "access": "passkey",
+    "body": {
+      "name": "iPad",
+      "response": {
+        "id": "ZXhhbXBsZQ",
+        "rawId": "ZXhhbXBsZQ",
+        "type": "public-key",
+        "clientExtensionResults": {},
+        "response": {
+          "clientDataJSON": "e30",
+          "authenticatorData": "AAAA",
+          "signature": "AAAA"
+        }
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "device-2",
+        "token": "00000000…",
+        "person": "sam"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That passkey does not open this app."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "response: Invalid input"
+        }
+      }
+    }
+  }
+}

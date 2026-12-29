@@ -9,11 +9,13 @@ import { householdRoutes } from './household.ts';
 import { planRoutes } from './plans.ts';
 import { memoryRoutes } from './memories.ts';
 import { shoppingRoutes } from './shopping.ts';
+import { passkeyRoutes } from './passkeys.ts';
 import type { Route } from './route.ts';
 
 /** Every endpoint there is. The access tests are generated from this list. */
 export const ROUTES: Route[] = [
   ...deviceRoutes,
+  ...passkeyRoutes,
   ...connectorRoutes,
   ...cookRoutes,
   ...cookChangeRoutes,
