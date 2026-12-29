@@ -27,7 +27,7 @@ Each pull request that builds one fills in its row. Ids match `test-plan.md` sec
 | F20 | The same functionality on iPhone and iPad | Sam, 28 Dec 2026 | `tests/browser/recipes.spec.ts#a recipe opens beside the list where there is room, and on its own page where not`, `tests/browser/meal.spec.ts#the plan shows every step, what to check` |
 | F21 | HomeView shows the current and next step | Sam, 28 Dec 2026 | `tests/browser/now.spec.ts#the current and next step are shown`, `tests/browser/now.spec.ts#Done moves on to the next step` |
 | F23 | Meals planned across days, with one shopping list worked out from them. The server side only; the screens are not built | Sam, 29 Dec 2026 | `packages/core/src/shopping/across-meals.test.ts`, `packages/worker/api/shopping.test.ts` |
-| F25 | Sign in with Face ID or Touch ID | Sam, 29 Dec 2026 | `packages/worker/api/passkeys.test.ts` |
+| F25 | Sign in with Face ID or Touch ID | Sam, 29 Dec 2026 | `packages/worker/api/passkeys.test.ts`, `tests/browser/passkeys.spec.ts` |
 | — | Adjust and shop can be skipped; any step reachable at any time | Sam, 28 Dec 2026 | `tests/browser/meal.spec.ts#a menu can be read without signing in`, `tests/browser/meal.spec.ts#shopping can be skipped, and any step opened from any other` |
 | — | Voice with his own Claude or ChatGPT, which can see and act on the live cook | Sam, 28 Dec 2026 | `packages/worker/mcp/voice.test.ts`, `packages/worker/mcp/cook-tools.test.ts`, `packages/worker/mcp/keeping-tools.test.ts` |
 

@@ -139,6 +139,11 @@ export class ApiClient {
     return this.signedIn((token) => this.send<T>(method, path, body, token, limitMs));
   }
 
+  /** As a device whose session has not started here, or as nobody. */
+  askAs<T>(token: string | null, method: string, path: string, body?: object): Promise<T> {
+    return this.send<T>(method, path, body, token);
+  }
+
   /** A picture, from the address the Worker gave. An image tag cannot send the sign-in itself. */
   picture(url: string): Promise<Blob> {
     return this.signedIn(async (token) => {
