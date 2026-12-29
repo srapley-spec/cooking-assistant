@@ -96,6 +96,19 @@ test('two people using the same spare food at once share it out once', async () 
   expect(await spare()).toEqual([]);
 });
 
+test('of two people taking a part of the same spare food at once, one is told to load it again', async () => {
+  const later = [await meals.add(soupAlone(NEXT_DAY)), await meals.add(soupAlone(NEXT_DAY))];
+  await meals.say(LEEKS, 'have');
+  await remove(meals.lunch);
+  await remove(meals.soup);
+  expect(await spare()).toEqual(['9 leeks']);
+  const answers = await Promise.all(later.map((plan) => meals.say(LEEKS, 'use-spare', [plan])));
+  expect(answers.map(({ status }) => status).sort()).toEqual([204, 409]);
+  const states = (await meals.line(LEEKS)).meals.map(({ state }) => state);
+  expect(states.sort()).toEqual(['have', 'to-buy']);
+  expect(await spare()).toEqual(['4.5 leeks']);
+});
+
 test('spare food can be cleared, and what is not there cannot be used', async () => {
   await meals.say(LEEKS, 'have', [meals.soup]);
   await remove(meals.soup);

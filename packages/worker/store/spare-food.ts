@@ -1,5 +1,5 @@
 /** Food in the house that no meal needs, and what meals have taken of it. */
-import { writeAmount, type Portion, type SpareFood } from '@cooking-assistant/core';
+import { leftOfSpare, writeAmount, type Portion, type SpareFood } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import type { Env } from '../env.ts';
 import { LISTED } from './listed.ts';
@@ -60,8 +60,7 @@ export async function takeSpare(
   food: SpareFood,
   shares: readonly (Portion & { plan: string })[],
 ): Promise<void> {
-  const taken = shares.reduce((sum, { quantity }) => sum + (quantity ?? 0), 0);
-  const left = food.quantity === null ? null : food.quantity - taken;
+  const left = leftOfSpare(food, shares);
   const isAsRead = 'line_id = ?1 AND quantity IS ?2';
   const answers = await env.DB.batch([
     ...shares.map(({ plan, quantity }) =>
@@ -72,12 +71,12 @@ export async function takeSpare(
          ON CONFLICT (plan_id, line_id) DO UPDATE SET quantity = quantity + excluded.quantity`,
       ).bind(food.id, food.quantity, plan, quantity),
     ),
-    left === null || left <= 0
+    left === null
       ? env.DB.prepare(`DELETE FROM spare_food WHERE ${isAsRead}`).bind(food.id, food.quantity)
       : env.DB.prepare(`UPDATE spare_food SET quantity = ?3 WHERE ${isAsRead}`).bind(
           food.id,
           food.quantity,
-          left,
+          left.quantity,
         ),
   ]);
   if ((answers.at(-1)?.meta.changes ?? 0) === 0) {

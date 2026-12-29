@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   buyingProgress,
   leftBy,
+  leftOfSpare,
   shareSpare,
   shoppingAcross,
   type MealLine,
@@ -137,6 +138,24 @@ test('spare food goes to the first meals that still have some to buy', () => {
   ]);
   expect(shares(60)).toEqual([{ plan: 'saturday', quantity: 60 }]);
   expect(shares(null)).toEqual([{ plan: 'saturday', quantity: null }]);
+});
+
+test('a meal that already took some spare food takes only what it still lacks', () => {
+  const claims = [
+    { plan: 'saturday', line: line(100, { held: some(40) }) },
+    { plan: 'sunday', line: line(50) },
+  ];
+  expect(shareSpare(some(80), claims)).toEqual([
+    { plan: 'saturday', quantity: 60 },
+    { plan: 'sunday', quantity: 20 },
+  ]);
+});
+
+test('spare food that is all taken is gone, even when fractions do not add up exactly', () => {
+  expect(leftOfSpare(some(80), [some(60)])).toEqual({ quantity: 20 });
+  expect(leftOfSpare(some(80), [some(60), some(20)])).toBeNull();
+  expect(leftOfSpare(some(0.1 + 0.2), [some(0.3)])).toBeNull();
+  expect(leftOfSpare(some(null), [some(null)])).toBeNull();
 });
 
 test('a meal not cooked leaves what was in the house for it, and nothing else', () => {
