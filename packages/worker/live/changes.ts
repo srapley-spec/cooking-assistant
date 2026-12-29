@@ -153,14 +153,20 @@ export function changeTimer(
   return remember(changed, actor, { stepId: timerId, text: step.text, before: step }, now);
 }
 
+/** A change nobody has confirmed or undone yet. */
+export function findChange({ changes }: LiveRecord, changeId: string): Change {
+  const change = changes.find(({ id }) => id === changeId);
+  if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
+  return change;
+}
+
 /** Confirms or undoes one thing the assistant did. */
 export function settleChange(
   record: LiveRecord,
   changeId: string,
   settlement: Settlement,
 ): LiveRecord {
-  const change = record.changes.find(({ id }) => id === changeId);
-  if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
+  const change = findChange(record, changeId);
   const settled = { ...record, changes: record.changes.filter((other) => other !== change) };
   if (settlement === 'confirm') return settled;
   if (change.before) return withStep(settled, change.before);

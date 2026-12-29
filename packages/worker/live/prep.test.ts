@@ -107,11 +107,20 @@ test('the meal joins its prep, which carries on', () => {
   expect(() => joinMeal(joined, meal, NOW)).toThrow('already in progress');
 });
 
+test('a prep step the plan has since given a time is not in the cook twice', () => {
+  const prepping = addPrep(at0(newRecord(seed, NOW)), { block, meal: [] }, NOW);
+  const joined = joinMeal(prepping, { ...seed, steps: [timed('a', 60, 90)] }, NOW);
+  expect(joined.steps).toEqual(prepping.steps);
+  expect(joined.planned).toEqual(prepping.planned);
+});
+
 test('only a cook of nothing but prep ends when all is marked', () => {
   const record = { ...newRecord({ ...seed, steps: [timed('a', 0, 5)] }, NOW), marks: marked('a') };
   expect(isPrepOver(record)).toBe(true);
   expect(isPrepOver({ ...record, prepOnly: false })).toBe(false);
   expect(isPrepOver({ ...record, marks: {} })).toBe(false);
+  const change = { id: 'c', stepId: 'a', text: 'Marked', at: NOW, before: null };
+  expect(isPrepOver({ ...record, changes: [change] })).toBe(false);
 });
 
 test('the lasting record has prep once: with its times if it was started', () => {

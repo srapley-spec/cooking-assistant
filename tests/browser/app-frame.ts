@@ -1,4 +1,4 @@
-/** Stands in for the iPhone and iPad app around the page: it hears everything and answers nothing. */
+/** Stands in for the iPhone and iPad app around the page: it hears everything, and answers what it is told to. */
 import type { Page } from '@playwright/test';
 
 interface FrameMessage {
@@ -7,11 +7,20 @@ interface FrameMessage {
 }
 
 /** Call before the page is opened. Answers with what the app has been asked, by the method's name. */
-export async function inventFrame(page: Page): Promise<(method: string) => unknown[]> {
+export async function inventFrame(
+  page: Page,
+  answers: Record<string, unknown> = {},
+): Promise<(method: string) => unknown[]> {
   const heard: FrameMessage[] = [];
-  await page.exposeFunction('tellFrame', (message: FrameMessage) => void heard.push(message));
+  await page.exposeFunction('tellFrame', (message: FrameMessage) => {
+    heard.push(message);
+    return answers[message.method] ?? null;
+  });
   await page.addInitScript(
-    'window.webkit = { messageHandlers: { bridge: { postMessage: (m) => window.tellFrame(m) } } };',
+    `const reply = (id) => (result) =>
+       result === null || window.__bridge.receive({ v: 1, id, result });
+     const postMessage = (m) => void window.tellFrame(m).then(reply(m.id));
+     window.webkit = { messageHandlers: { bridge: { postMessage } } };`,
   );
   return (method) => heard.filter((one) => one.method === method).map(({ params }) => params);
 }

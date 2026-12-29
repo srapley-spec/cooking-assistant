@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { inventFrame } from './app-frame.ts';
 import { inventWorker, signIn } from './invented-cook.ts';
 import { inventCurves, inventLargeMeal, inventMeal } from './invented-meal.ts';
+import { isPhone, openStep } from './open-step.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const PARSNIPS = 'Put the example parsnips in the oven';
@@ -31,15 +31,8 @@ async function open(page: Page) {
   await expect(page.getByText(PARSNIPS).first()).toBeVisible();
   return worker;
 }
-const isPhone = () => test.info().project.name.endsWith('phone');
 const isIpad = () => test.info().project.name.endsWith('ipad');
 const plot = (page: Page) => page.getByRole('img', { name: /Core temperatures/ });
-
-/** Opens the steps of one thing: in place on a phone, beside the list on an iPad. */
-async function openStep(page: Page, text: string): Promise<void> {
-  if (isPhone()) await page.getByRole('button', { name: `Show the steps: ${text}` }).click();
-  else await page.getByRole('button', { name: text }).first().click();
-}
 
 test('everything going on is on one screen', async ({ page }) => {
   await open(page);
@@ -194,29 +187,6 @@ test('with no signal timers carry on, and marks are sent when it is back', async
     .poll(() => worker.marks.map(({ mark }) => mark), { timeout: 20_000 })
     .toEqual(['done']);
   await expect(page.getByText(/Not connected since/)).toHaveCount(0);
-});
-
-test('in the app, a step marked done with no signal is not announced by the phone later', async ({
-  page,
-}) => {
-  const asked = await inventFrame(page);
-  const worker = await inventWorker(page);
-  const meal = inventMeal();
-  const stepIds = meal.steps.filter(({ text }) => text === PARSNIPS).map(({ id }) => id);
-  const due = new Date(Date.parse(meal.now) + 120_000).toISOString();
-  const alert = { id: 'a-1', text: PARSNIPS, due, stepIds, spokenBy: null };
-  worker.cook = { ...meal, alerts: [alert] };
-  const given = () => JSON.stringify(asked('notify.schedule').at(-1) ?? null);
-  await page.goto('/cook/');
-  await signIn(page);
-  await expect.poll(given).toContain(PARSNIPS);
-
-  worker.online = false;
-  await worker.drop();
-  await openStep(page, PARSNIPS);
-  await page.getByRole('button', { name: 'Mark as done' }).click();
-  await expect.poll(given).not.toContain(PARSNIPS);
-  expect(given()).toContain('alerts');
 });
 
 test('with nothing cooking, an invented meal can be started to try it', async ({ page }) => {
