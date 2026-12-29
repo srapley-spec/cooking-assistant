@@ -116,13 +116,12 @@ function offerPlanChanges(server: McpServer, caller: Caller) {
     annotations: CHANGES,
     run: ({ minutes }) =>
       withCook(async (cook) => {
-        const before = unwrap(await cook.state());
-        const { steps, courses, now } = unwrap(await cook.shift({ minutes, actor }));
-        const wasAt = new Map(before.steps.map(({ id, start, end }) => [id, start + end]));
-        const moved = steps.filter(({ id, start, end }) => wasAt.get(id) !== start + end);
+        const { state, moved } = unwrap(await cook.shift({ minutes, actor }));
+        const { courses, now } = state;
+        const steps = state.steps.filter(({ id }) => moved.includes(id));
         const served = courses.map((it) => `${it.name} is now served ${fromNow(it.serveAt, now)}.`);
         const words = [`Steps with new times: ${moved.length}.`, ...served];
-        return say(words.join(' '), { steps: moved, courses });
+        return say(words.join(' '), { steps, courses });
       }, caller)(),
   });
 }

@@ -196,7 +196,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 
 The types are in `packages/core/src/assistant/types.ts`, and an example of every request and answer is in `tests/contracts/i2/`.
 
-- **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change.
+- **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change. A step or an ingredient replaced whole shows every field that differs, one to a line, and a change whose `before` and `after` would read the same is refused.
 - **Kinds of proposal.** `meal` changes one plan, `recipe` commits a change to the recipe, `preference` adds to the household, and `feedback` is what the assistant understood from what somebody said. Feedback a person types themselves is saved at once.
 - **What an assistant cannot propose:** anything that removes, lowers or goes round a safe minimum; a target below the food-safety table; removing something from `contains`, declaring it for the first time, or adding to `diet`; and, for a meal, anything that breaks a need of somebody who is eating. The refusal never says whose need it is.
 - **Made-up answers.** Until a model is connected, drafts and proposals are marked `example`, and cannot be confirmed or accepted.
