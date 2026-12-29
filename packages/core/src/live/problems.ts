@@ -6,15 +6,18 @@ import type { LiveStep, Marks } from './types.ts';
 type IsSkipped = (step: LiveStep) => boolean;
 
 /**
- * The steps that count on one step's searing: those in its food that wait for it, directly or not.
+ * The steps that count on one step's searing of a food: those in that food that wait for it, directly or not.
  * Once one has, a step that sears the food again starts afresh, as each batch does. Before that it
  * may be searing another piece, so what follows still counts on the first.
  */
-function relyingOn(sear: LiveStep, steps: readonly LiveStep[], isSkipped: IsSkipped): LiveStep[] {
+function relyingOn(
+  { sear, food }: { sear: LiveStep; food: string },
+  steps: readonly LiveStep[],
+  isSkipped: IsSkipped,
+): LiveStep[] {
   const followers = followersOf(steps);
-  const isSameFood = (id: string) => sear.sears?.includes(id) === true;
-  const isUse = ({ foods = [] }: LiveStep) => foods.some(isSameFood);
-  const isAfresh = (step: LiveStep) => !isSkipped(step) && step.sears?.some(isSameFood);
+  const isUse = ({ foods = [] }: LiveStep) => foods.includes(food);
+  const isAfresh = (step: LiveStep) => !isSkipped(step) && step.sears?.includes(food);
   // Each step after the sear, once for before the food was used and once for after.
   const seen = new Set<string>();
   const follow = (from: LiveStep, wasUsed: boolean): LiveStep[] =>
@@ -35,7 +38,9 @@ function relyingOn(sear: LiveStep, steps: readonly LiveStep[], isSkipped: IsSkip
 export function notSeared(steps: readonly LiveStep[], marks: Marks): Clash[] {
   const isSkipped: IsSkipped = ({ id }) => marks[id]?.mark === 'skipped';
   return steps.filter(isSkipped).flatMap((sear): Clash[] => {
-    const relying = relyingOn(sear, steps, isSkipped);
+    // Each food on its own: searing one again does nothing for another.
+    const found = (sear.sears ?? []).flatMap((food) => relyingOn({ sear, food }, steps, isSkipped));
+    const relying = steps.filter((step) => found.includes(step));
     if (relying.length === 0) return [];
     const names = relying.map(({ text }) => `“${text}”`).join(', ');
     return [

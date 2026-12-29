@@ -101,6 +101,15 @@ describe('batches, one after another', () => {
     ]);
   });
 
+  test('searing one food again does nothing for another seared with it', () => {
+    const both = { ...sear1, sears: [FOOD, 'example-bird'] };
+    const bird = { ...roast2, foods: ['example-bird'] };
+    const marks = { 'sear.1': 'skipped' } as const;
+    expect(found([both, roast1, sear2, bird], marks)).toEqual([['sear.1', 'roast.1', 'roast.2']]);
+    const mixed = { ...roast2, foods: both.sears };
+    expect(found([both, mixed], marks)).toEqual([['sear.1', 'roast.2']]);
+  });
+
   test('pieces seared one by one and then cooked together all have to be seared', () => {
     const together = [sear1, sear2, roast];
     expect(found(together, { 'sear.1': 'skipped' })).toEqual([['sear.1', 'roast']]);
