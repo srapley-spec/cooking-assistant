@@ -89,3 +89,18 @@ test('a recipe can be added from the list of recipes', async ({ page }) => {
   await page.getByRole('link', { name: 'Add a recipe from a photo or a link' }).click();
   await expect(page).toHaveURL('/add/');
 });
+
+test('a recipe saved since the site was built is listed, found and opened', async ({ page }) => {
+  const pie = { ...recipes['example-soup'], id: 'new-pie', name: 'New pie' };
+  await page.addInitScript(() => localStorage.setItem('device-token', 'example-token'));
+  await page.route('**/api/v1/library', (route) =>
+    route.fulfill({ json: { v: 1, recipes: { [pie.id]: pie }, menus: {} } }),
+  );
+  await page.goto('/recipes/?view=dishes&text=pie');
+  await row(page, pie.name).click();
+  await expect(page).toHaveURL(/open=new-pie/);
+  await expect(page.getByRole('heading', { name: pie.name })).toBeVisible();
+  await expect(page.getByText('Ingredients', { exact: true })).toBeVisible();
+  if (!isWide()) await expect(page.getByRole('link', { name: 'All recipes' })).toBeVisible();
+  await expectSoundScreen(page);
+});

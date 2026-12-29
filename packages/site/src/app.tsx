@@ -19,6 +19,7 @@ import { Cook } from './screens/cook/cook.tsx';
 import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
+import { DevicesScreen } from './screens/devices/devices.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
 import { Now } from './screens/now/now.tsx';
@@ -31,6 +32,7 @@ import { useReminders } from './shop/use-reminders.ts';
 import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
 import { signedIn } from './session/signed-in.tsx';
+import { useDevicesPage } from './session/use-devices-page.ts';
 import { useSignIn } from './session/use-sign-in.ts';
 
 function SignInScreen() {
@@ -72,6 +74,7 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   )),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
+  devices: signedIn(() => <DevicesScreen page={useDevicesPage()} />),
   adjust: AdjustScreen,
   add: AddScreen,
   drafts: DraftsRoute,
