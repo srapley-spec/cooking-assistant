@@ -11,7 +11,6 @@ import { call, freshStore, migrate, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import config from '../config/assistant.json';
 import { getDraft } from '../store/drafts.ts';
 import { runJob } from './run.ts';
 
@@ -129,10 +128,15 @@ test('a draft from before photos had a table of their own keeps its photo', asyn
   expect((await getDraft(env, 'without'))?.source).toEqual(kept);
 });
 
+/** A sound JPEG of this many large pieces. The most that is accepted has 16. */
+const photoOf = (pieces: number): JpegImage => ({
+  type: 'image/jpeg',
+  data: jpeg(Array.from({ length: pieces }, () => segment(0xdb, 'x'.repeat(62_000)))).toBase64(),
+});
+
 test('six photos of the largest size are read as one recipe', async () => {
   const body = (images: JpegImage[]) => ({ job: 'capture', images });
-  const large = jpeg(Array.from({ length: 16 }, () => segment(0xdb, 'x'.repeat(62_000))));
-  const photo: JpegImage = { type: 'image/jpeg', data: large.toBase64() };
+  const photo = photoOf(16);
   const most = Array.from({ length: MAX_RECIPE_PHOTOS }, () => photo);
   const asked = await call('POST', '/assistant', { token, body: body(most) });
   expect(asked.status).toBe(200);
@@ -141,11 +145,9 @@ test('six photos of the largest size are read as one recipe', async () => {
   expect(kept.source?.images).toEqual(most);
 });
 
-const TOO_LARGE = 'A'.repeat(config.maxImageCharacters + 4);
-
 test.each([
   ['more photos than the most', { images: Array(MAX_RECIPE_PHOTOS + 1).fill(page('one')) }],
-  ['a photo over the size limit', { image: { type: 'image/jpeg', data: TOO_LARGE } }],
+  ['a photo over the size limit', { image: photoOf(17) }],
   ['no photo in the list', { images: [] }],
   ['one photo and several', { image: page('one'), images: [page('two')] }],
   ['one that is not a photo', { images: [page('one'), { type: 'image/jpeg', data: btoa('no') }] }],
