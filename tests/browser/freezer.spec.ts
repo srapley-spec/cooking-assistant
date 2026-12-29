@@ -229,3 +229,27 @@ test('an undo that somebody else has overtaken is not offered again', async ({ p
   await expect(page.getByText(/Someone else changed this first/)).toBeVisible();
   await expect(button(page, 'Undo that')).toHaveCount(0);
 });
+
+test('something kept for a meal says which, and what taking it off the list does', async ({
+  page,
+}) => {
+  const keptFor = [
+    { plan: 'lunch', name: 'Example lunch', date: '2031-01-08', quantity: 4, unit: null },
+  ];
+  const freezer = await inventFreezer(
+    page,
+    FROZEN.map((one) => (one.id === 'thighs' ? { ...one, keptFor } : one)),
+  );
+  await page.goto('/freezer/');
+  await expect(button(page, /^Example thighs/)).toContainText('Kept for a meal on Wednesday');
+  await button(page, /^Example thighs/).click();
+  await expect(page.getByRole('link', { name: 'Example lunch, Wednesday' })).toContainText('Keeping 4');
+  await expectSoundScreen(page);
+  await button(page, 'Used some').click();
+  await button(page, 'One fewer thighs').click();
+  await button(page, /^Save/).click();
+  await expect(button(page, /^Example thighs/)).toContainText('Kept for a meal on Wednesday');
+  expect(freezer.things.find(({ id }) => id === 'thighs')).not.toHaveProperty('keptFor');
+  await button(page, 'Threw it away').click();
+  await expect(page.getByText('It is back on the shopping list for Example lunch.')).toBeVisible();
+});

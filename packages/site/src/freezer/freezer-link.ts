@@ -8,7 +8,12 @@ import { useLoaded } from '../loading/use-loaded.ts';
 import { ROUTES } from '../routes.ts';
 import { useServices } from '../services.ts';
 
-const LINK: LinkRowProps = { href: ROUTES.freezer, title: 'In the freezer' };
+/** Always two lines, so that nothing below it moves when the list arrives. */
+const LINK: LinkRowProps = {
+  href: ROUTES.freezer,
+  title: 'In the freezer',
+  detail: 'What is there, and what to use first',
+};
 
 export function freezerLink(things: readonly StoredFrozenThing[], today: string): LinkRowProps {
   if (things.length === 0) return { ...LINK, detail: 'List what is in it, a drawer at a time' };

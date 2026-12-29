@@ -4,8 +4,11 @@
  */
 import {
   buyingProgress,
+  frozenFor,
+  keptFor,
   shoppingAcross,
   shoppingList,
+  type KeptFrozen,
   type ListedPlan,
   type MealCook,
   type MealLine,
@@ -48,6 +51,8 @@ export class InventedWeek {
   /** By plan and line, as `plan/line`. */
   have = new Set<string>();
   sent: Portions = new Map();
+  /** What meals keep of what is in the store's freezer. */
+  kept: KeptFrozen[] = [];
   /** Plans whose recipes have changed under them. */
   broken: string[] = [];
   changes: string[] = [];
@@ -67,7 +72,10 @@ export class InventedWeek {
       have: this.have.has(`${plan.id}/${line.id}`),
       sent: this.sent.get(`${plan.id}/${line.id}`) ?? null,
       held: null,
-      frozen: null,
+      frozen: keptFor(
+        line,
+        this.kept.filter((one) => one.plan === plan.id && one.line === line.id),
+      ),
     }));
   }
 
@@ -85,7 +93,11 @@ export class InventedWeek {
           : [],
         ...buyingProgress(lines),
       })),
-      lines: shoppingAcross(meals, { spare: this.spare }),
+      lines: shoppingAcross(meals, {
+        spare: this.spare,
+        frozenFor: (line) =>
+          frozenFor(line, this.store.freezer, { kept: this.kept, today: '2031-01-04' }),
+      }),
       spare: this.spare,
     };
   }
@@ -111,11 +123,22 @@ export class InventedWeek {
   }
 
   private say(path: string, method: string, body: AskedOfWeek['body']): Answer {
-    const what = decodeURIComponent(path.split('/').at(-1) ?? '');
+    const [, , line = '', how] = path.split('/').map(decodeURIComponent);
+    const what = how ?? line;
+    if (how === 'frozen') {
+      this.keep(line, body);
+      return { status: 204 };
+    }
     if (method === 'DELETE') this.spare = this.spare.filter(({ id }) => id !== what);
     else if (method === 'PUT') this.mark(what, body);
     else this.record(what, body);
     return { status: 204 };
+  }
+
+  /** All of it, for the first meal named. How it is shared out is the Worker's to test. */
+  private keep(line: string, body: AskedOfWeek['body']): void {
+    const [plan = ''] = body?.['plans'] as string[];
+    this.kept.push({ plan, line, thing: body?.['thing'] as string, quantity: null, unit: null });
   }
 
   private mark(line: string, body: AskedOfWeek['body']): void {

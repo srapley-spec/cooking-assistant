@@ -261,3 +261,22 @@ test('the freezer opens from both views, and says when something in it wants usi
   await link.click();
   await expect(page).toHaveURL('/freezer/');
 });
+
+test('what is in the freezer is offered, and kept for the meal once somebody says', async ({
+  page,
+}) => {
+  const week = await inventWeek(page);
+  week.store.freezer = FROZEN.filter(({ id }) => id === 'leeks');
+  await page.goto('/week/?view=shopping');
+  await signIn(page);
+  await expect(page.getByText('In the freezer: Leeks, 500 g. Is that enough?')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Yes, use it: Leeks, 500 g, from the freezer' }).click();
+  await expect.poll(() => week.changes).toEqual(['PUT /shopping/leeks-count/frozen']);
+  const kept = page.getByRole('link', { name: /^From the freezer: / });
+  await expect(kept).toContainText('Defrost it in the fridge the day before.');
+  await expect(page.getByText('Is that enough?')).toHaveCount(0);
+  await expectSoundScreen(page);
+  await kept.click();
+  await expect(page).toHaveURL('/freezer/');
+});

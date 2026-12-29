@@ -126,3 +126,18 @@ test('what still has to go on a list is counted', () => {
   expect(toBuyCount(listOf({ sat: lunch }))).toBe(lunch.length);
   expect(toBuyCount(listOf({ sat: lunch.map((line) => ({ ...line, have: true })) }))).toBe(0);
 });
+
+test('a line says what is in the freezer, and what a meal is keeping there', () => {
+  const offer = { thing: 'one', text: 'Leeks, 6', isMeasured: true };
+  const rowOf = (line: MealLine) => {
+    const lines = shoppingAcross([{ plan: 'sat', lines: [line] }], { frozenFor: () => offer });
+    return toShoppingView({ meals: [], lines, spare: [] }, byMeal).groups.flatMap(
+      ({ rows }) => rows,
+    )[0];
+  };
+  expect(rowOf(leeks)).toMatchObject({ frozen: offer, fromFreezer: null });
+  expect(rowOf({ ...leeks, frozen: { quantity: 4.5 } })).toMatchObject({
+    ...{ inHouse: true, frozen: null },
+    fromFreezer: { href: '/freezer/', title: 'From the freezer: 4.5 leeks.' },
+  });
+});

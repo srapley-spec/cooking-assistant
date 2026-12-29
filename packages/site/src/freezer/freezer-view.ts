@@ -16,6 +16,7 @@ import { formatQuantity } from '../format/quantity.ts';
 import { count } from '../format/words.ts';
 import { amountText } from './amounts.ts';
 import { GROUPS, keepingFlags, whenText, whyText } from './frozen-text.ts';
+import { keptFlags, keptRows } from './kept-text.ts';
 import { placesFor } from './places.ts';
 
 export type Order = 'use-first' | 'by-place';
@@ -31,6 +32,8 @@ export interface FrozenRow {
 export interface FrozenDetails extends FrozenRow {
   thing: StoredFrozenThing;
   why: string;
+  /** The meals still to come that are keeping it. */
+  keptFor: LinkRowProps[];
   /** The most there can be of something counted, once some is used. */
   mostLeft: number;
   /** The places it could move to. */
@@ -68,7 +71,7 @@ const toRow = ({ thing, keeping }: KeptThing, { today, order }: Looking): Frozen
   detail: [order === 'by-place' ? '' : thing.place, whenText(thing, today)]
     .filter(Boolean)
     .join(' · '),
-  flags: keepingFlags(thing, keeping, today),
+  flags: [...keepingFlags(thing, keeping, today), ...keptFlags(thing, today)],
 });
 
 function toGroups(kept: readonly KeptThing[], looking: Looking): FreezerView['groups'] {
@@ -110,6 +113,7 @@ function toDetails(
     mostLeft: (thing.amount?.quantity ?? 1) - 1,
     why: whyText(thing, keeping, looking.today),
     places: places.filter((place) => place !== thing.place),
+    keptFor: keptRows(thing, looking.today),
     recipes,
     cooking: recipes.length > 0 ? null : cookingText(thing),
   };

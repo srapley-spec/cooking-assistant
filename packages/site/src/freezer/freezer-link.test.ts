@@ -14,7 +14,7 @@ const unknown = thing('2030-06-02', { unsure: true });
 
 test.each([
   ['nothing at all', [], 'List what is in it, a drawer at a time'],
-  ['nothing old', [fresh], undefined],
+  ['nothing old', [fresh], 'What is there, and what to use first'],
   ['one old thing', [fresh, old], '1 thing past its best, still safe'],
   ['two old things', [old, older], '2 things past their best, still safe'],
   ['something nobody can name', [old, unknown], '2 things past their best'],

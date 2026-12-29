@@ -18,18 +18,19 @@ Built here:
 - Using some, using it all, throwing it away, moving and changing something can each be undone.
 - Week links to the freezer from both of its views, and says how many things in it are past their best.
 - From something in the freezer, the household's own recipes that use it are offered.
+- The shopping list offers what is already frozen, and uses it only when a person says so. Where the amounts cannot be compared, it asks whether there is enough.
+- Something kept for a planned meal says so, and is free again when the meal is removed.
 
 Still to come:
 
 - After the household's own recipes, ideas for new ones that use it.
-- The shopping list offers what is already frozen, and uses it only when a person says so. Built on the server, not on the screens.
-- Something kept for a planned meal says so, and is free again when the meal is removed. Built on the server, not on the screens.
 
 ## Limits
 
 - Recipes are found by the words of their ingredients, so one that says it another way, such as "stock" for chicken stock, is missed.
 - A photo and a spoken list have never been read by a real model, and the screens have not been used on a real phone or iPad.
 - When part of something kept for a meal is taken out early, the app offers less of the rest than there is until that meal is over. It cannot tell whether what was taken was the meal's own.
+- Something kept for part of a line is let go by ticking the line and unticking it again. There is no button of its own for that.
 - Something kept for a meal and then used is still counted for that meal, even if it was used for something else.
 - The app trusts the date and place it is given. It does not know the freezer's temperature.
 - It says nothing about food frozen after its use-by date.

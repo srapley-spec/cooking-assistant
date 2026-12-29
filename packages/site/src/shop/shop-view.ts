@@ -1,13 +1,16 @@
 /** A shopping list in words: what to buy, what is on the list that was sent, what is in the house. */
 import {
   writeQuantity,
+  type FrozenOffer,
   type LineForMeals,
   type MealsShopping,
   type MealShare,
   type SpareFood,
 } from '@cooking-assistant/core';
 import type { PlanLine, SentLine } from '../api/shopping.ts';
+import type { LinkRowProps } from '../components/rows.tsx';
 import { count } from '../format/words.ts';
+import { ROUTES } from '../routes.ts';
 
 export interface ShoppingRow {
   id: string;
@@ -21,6 +24,10 @@ export interface ShoppingRow {
   spare: string | null;
   /** What came from spare food. */
   fromSpare: string | null;
+  /** What is in the freezer that would do for some of it. */
+  frozen: FrozenOffer | null;
+  /** What meals are keeping in the freezer. */
+  fromFreezer: LinkRowProps | null;
   /** No recipe says how much. */
   noAmount: boolean;
   /** The meals that need it. */
@@ -80,9 +87,28 @@ export const forDishes =
 
 const isGrown = ({ onList, toSend }: LineForMeals): boolean => onList !== null && toSend !== null;
 
+/** "From spare: 2 leeks." */
+function cameFrom(where: string, taken: (string | null | undefined)[]): string | null {
+  const some = taken.filter(Boolean);
+  return some.length === 0 ? null : `From ${where}: ${some.join(', ')}.`;
+}
+
+function toFreezer(meals: readonly MealShare[]): LinkRowProps | null {
+  const title = cameFrom(
+    'the freezer',
+    meals.map(({ fromFreezer }) => fromFreezer),
+  );
+  return title === null
+    ? null
+    : {
+        href: ROUTES.freezer,
+        title,
+        detail: 'Kept there. Defrost it in the fridge the day before.',
+      };
+}
+
 function toRow(line: LineForMeals, sayFor: SayFor): ShoppingRow {
   const { id, text, pack, optional, state, onList, toSend, spare, meals, quantity, amounts } = line;
-  const taken = meals.flatMap(({ fromSpare }) => fromSpare ?? []);
   return {
     id,
     text,
@@ -90,7 +116,12 @@ function toRow(line: LineForMeals, sayFor: SayFor): ShoppingRow {
     inHouse: state === 'have',
     grown: isGrown(line) ? `On the list: ${onList ?? ''}. Still to add: ${toSend ?? ''}` : null,
     spare,
-    fromSpare: taken.length === 0 ? null : `From spare: ${taken.join(', ')}.`,
+    fromSpare: cameFrom(
+      'spare',
+      meals.map(({ fromSpare }) => fromSpare),
+    ),
+    frozen: line.frozen ?? null,
+    fromFreezer: toFreezer(meals),
     noAmount: quantity === undefined && amounts.length === 0,
     plans: meals.map(({ plan }) => plan),
   };
