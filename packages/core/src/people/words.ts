@@ -19,6 +19,9 @@ function stem(word: string): string {
 /** "Gluten-free" says what is not there. "Milk, free range eggs" and "oil free from nuts" do not. */
 const ABSENT = /(\p{L}+)(?:-|\s+)free\b(?!(?:-|\s+)(?:range|from|of)\b)/gu;
 
+/** Text copied from a web page often has a longer dash, or one that does not break. */
+export const plainDashes = (text: string): string => text.replace(/[\u2010-\u2015\u2212]/g, '-');
+
 const lettersOf = (text: string): string[] =>
   text
     .toLowerCase()
@@ -41,7 +44,7 @@ const isKindOf: Matches = (word, wanted) =>
 
 function isNamed(text: string, term: string, matches: Matches): boolean {
   const wanted = wordsOf(term);
-  const words = wordsOf(text.toLowerCase().replace(ABSENT, 'without'));
+  const words = wordsOf(plainDashes(text).toLowerCase().replace(ABSENT, 'without'));
   return words.some(
     (_, at) =>
       wanted.length > 0 && wanted.every((word, offset) => matches(words[at + offset] ?? '', word)),
