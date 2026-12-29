@@ -42,6 +42,8 @@ export interface PlanTimeline {
   kitchen: 'home' | 'generic';
   /** Steps of `timeline.prep` that someone has dealt with. Timed steps are marked on the cook. */
   marks: Marks;
+  /** The prep blocks whose timers are running now, by block id. */
+  started: Record<string, { cook: string; at: string }>;
 }
 
 export interface PlannedShoppingLine extends ShoppingLine {

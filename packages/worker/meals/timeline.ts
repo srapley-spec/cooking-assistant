@@ -19,6 +19,7 @@ import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
 import { requirePlan } from './plans.ts';
+import { cookUnderWay, startedBlocks } from './under-way.ts';
 
 type UsedKitchen = Pick<PlanTimeline, 'kitchen'> & { list: Kitchen };
 
@@ -48,11 +49,13 @@ export async function prepMarks(env: Env, planId: string, { prep }: Timeline): P
   return Object.fromEntries(marks.filter(([id]) => current.has(id)));
 }
 
+type WorkedPlan = Omit<PlanTimeline, 'started'>;
+
 async function work(
   env: Env,
   { plan, coming }: SavedPlan,
   { data, place }: { data: Library; place: CookMode },
-): Promise<{ answer: PlanTimeline; list: Kitchen }> {
+): Promise<{ answer: WorkedPlan; list: Kitchen }> {
   const { recipes, foodSafety } = data;
   const { kitchen, list } = await kitchenFor(env, place);
   const built = buildTimeline(plan, recipes, list, { foodSafety });
@@ -62,7 +65,7 @@ async function work(
   }
   const { timeline } = built;
   const { household } = await getHousehold(env);
-  const answer: PlanTimeline = {
+  const answer: WorkedPlan = {
     timeline,
     clashes: findClashes(timeline.steps, list, {
       cooks: plan.cooks,
@@ -82,10 +85,11 @@ export async function timelineOf(env: Env, planId: string): Promise<PlanTimeline
     data: await library(env),
     place: saved.plan.kitchen,
   });
-  return answer;
+  const cook = await cookUnderWay(env, planId);
+  return { ...answer, started: startedBlocks(answer.timeline.prep, cook) };
 }
 
-export interface PlannedMeal extends PlanTimeline {
+export interface PlannedMeal extends WorkedPlan {
   plan: Plan;
   /** What the timeline was fitted to. Private: never sent to a device. */
   kitchenList: Kitchen;

@@ -26,17 +26,17 @@ async function find(kept: Kept, path: string): Promise<Response | undefined> {
   return undefined;
 }
 
+/**
+ * `wait` ends when the network has had long enough. A connection that hangs is as bad as none, so
+ * then what was kept is used, and the network is still waited for when nothing was.
+ */
 export async function answer(
   policy: Exclude<Policy, 'network-only'>,
   path: string,
-  { kept, ask }: { kept: Kept; ask: () => Promise<Response> },
+  { kept, ask, wait }: { kept: Kept; ask: () => Promise<Response>; wait: () => Promise<void> },
 ): Promise<Response> {
   if (policy === 'kept-first') return (await find(kept, path)) ?? ask();
-  try {
-    return await ask();
-  } catch (cause) {
-    const found = await find(kept, path);
-    if (found) return found;
-    throw cause;
-  }
+  const asked = ask();
+  const soon = await Promise.race([asked, wait()]).catch(() => undefined);
+  return soon ?? (await find(kept, path)) ?? asked;
 }

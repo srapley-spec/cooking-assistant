@@ -41,6 +41,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     mode: 'home',
     degraded: false,
     finished: false,
+    prepOnly: false,
     now: '2027-01-03T14:00:00Z',
     courses: [],
     shiftMinutes: 0,
@@ -53,7 +54,11 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     alerts: [],
     speaker: { on: true },
     changes: [],
-    rules: { overdueAfterMinutes: 2, hotHolding: null },
+    rules: {
+      overdueAfterMinutes: 2,
+      hotHolding: null,
+      alerts: { title: 'Time to act', mergeWindowSeconds: 30 },
+    },
     ...cook,
   },
 });

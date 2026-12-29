@@ -30,9 +30,10 @@ export interface CookPage {
   lastDone: Step | null;
   mark: (step: Step, as: Mark | 'undo') => void;
   giveTime: (step: string, minutes: number) => void;
-  addTimer: (text: string, minutes: number) => void;
+  /** These two answer whether it was saved, so that a form can keep what was typed. */
+  addTimer: (text: string, minutes: number) => Promise<boolean>;
+  read: (probe: number, value: number) => Promise<boolean>;
   shift: (minutes: number) => void;
-  read: (probe: number, value: number) => void;
   setSpeaker: (on: boolean) => void;
   settle: (change: string, as: 'confirm' | 'undo') => void;
   sayNext: () => void;

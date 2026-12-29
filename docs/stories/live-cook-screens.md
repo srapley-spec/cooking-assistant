@@ -13,7 +13,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - Away, or when the house goes quiet, temperatures are typed in, and away hides ovens and the kitchen speaker (F11).
 - What the voice assistant changed is marked until a person keeps or undoes it.
 - Before any timer it says when food being kept hot has cooled too far, what no longer works, and how late the meal is, with one button to move it by that much. If nobody has set the lowest temperature for hot food, it says there will be no warning.
-- With no signal the page still opens, times still count down, and marks are kept and sent later (F12).
+- With no signal the page still opens, times still count down, and marks are kept and sent later (F12). A step marked done then is not announced, here or by the locked phone.
 - An alert is said aloud once, by a page that is open, and the Worker is told only if it was really said (F10).
 
 ## Not in this story
@@ -23,7 +23,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 
 ## Choices made here, pending Sam
 
-- Decisions D130 to D132 in [decisions.md](../decisions.md).
+- Decisions D130 to D133 in [decisions.md](../decisions.md).
 - On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps come first, and all but the last two are folded away.
 - An iPad held upright was never drawn. It has two columns, with the temperatures and controls below.
 - Finishing a cook asks once more, because it cannot be undone.
