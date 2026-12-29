@@ -1,5 +1,5 @@
 {
-  "name": "Cartref Recipes",
+  "name": "Sous Chef",
   "tokens": "../../docs/design-system/tokens.json",
   "exampleData": "../../tests/fixtures/",
   "touchIcon": "./icons/apple-touch-icon.png"
