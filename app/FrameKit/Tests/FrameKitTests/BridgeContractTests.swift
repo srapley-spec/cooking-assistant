@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 
 @testable import FrameKit
@@ -25,6 +26,7 @@ final class BridgeContractTests: XCTestCase {
         bench.time.set("2027-01-03T14:00:00Z")
         bench.push.result = .success(PushRegistration(deviceToken: "00ff00ff", environment: .sandbox))
         bench.reminders.state = .notAsked
+        bench.shares.items = [.text("https://example.com/soup"), .text("next")]
         switch response {
         case "denied":
             bench.notifications.state = .denied
@@ -34,6 +36,11 @@ final class BridgeContractTests: XCTestCase {
             bench.presence.error = BridgeError(.failed, "no")
             bench.session.error = BridgeError(.failed, "no")
             bench.reminders.error = BridgeError(.failed, "no")
+            bench.shares.error = BridgeError(.failed, "no")
+        case "photo":
+            bench.shares.items = [.photo(Data("example".utf8))]
+        case "empty":
+            bench.shares.items = []
         case "unavailable":
             bench.push.result = .failure(BridgeError(.unavailable, "no"))
         case "interrupted":
@@ -73,7 +80,8 @@ final class BridgeContractTests: XCTestCase {
     func testSendsEveryEventAsTheScreensExpect() async throws {
         let events: [BridgeEvent] = [
             .notificationOpened(alertId: "a-12", cook: "example-2027-01-03"),
-            .pushReceived(cook: "example-2027-01-03"), .appForeground
+            .pushReceived(cook: "example-2027-01-03"), .appForeground,
+            .shareReceived
         ]
         let fixtures = try fixtures().filter { $0.value.event != nil }
         XCTAssertEqual(fixtures.count, events.count)

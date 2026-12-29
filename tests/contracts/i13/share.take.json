@@ -1,0 +1,57 @@
+{
+  "name": "share.take",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "share.take",
+    "params": {}
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "text": "https://example.com/soup",
+        "photo": null,
+        "left": 1
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "failed": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "failed",
+        "message": "What was shared could not be read."
+      }
+    },
+    "photo": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "text": null,
+        "photo": {
+          "type": "image/jpeg",
+          "data": "ZXhhbXBsZQ=="
+        },
+        "left": 0
+      }
+    },
+    "empty": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "text": null,
+        "photo": null,
+        "left": 0
+      }
+    }
+  }
+}
