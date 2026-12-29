@@ -1,6 +1,6 @@
-import type { Draft, DraftContent } from '@cooking-assistant/core';
+import { MAX_RECIPE_PHOTOS, type Draft, type DraftContent } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
-import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
+import { agreed, isJpeg, OTHER_PHOTO, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const DRAFT = '/drafts/?id=draft-1';
@@ -12,12 +12,39 @@ function realDraft(): Draft {
 }
 const SAVE = 'I’ve checked it: save the recipe';
 
+const PHOTOS = 'Take or choose photos';
+const MAKE = 'Make the recipe';
+const photos = (count: number) => Array.from({ length: count }, () => PHOTO);
+const NOT_A_PHOTO = {
+  name: 'list.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from('not a photo'),
+};
+
+test('a photo and a link are the two main ways to add a recipe', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/add/');
+  const photo = await page.locator('label', { hasText: PHOTOS }).boundingBox();
+  const link = await page.getByRole('button', { name: 'Paste a link' }).boundingBox();
+  const words = await page.getByRole('button', { name: 'Describe it in words' }).boundingBox();
+  expect(link).toMatchObject({ width: photo?.width, height: photo?.height });
+  expect(words?.height).toBeLessThan(link?.height ?? 0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expectSoundScreen(page);
+});
+
 test('a pasted link becomes a draft to check, and nothing is saved', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Paste a link' }).click();
+  await expect(page.getByLabel('Link to the recipe')).toBeFocused();
+  await expect(page.getByRole('button', { name: MAKE })).toBeDisabled();
+  await page.getByRole('textbox').fill('example.test');
+  await expect(page.getByText('That is not a whole link yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: MAKE })).toBeDisabled();
   await page.getByRole('textbox').fill('This one: https://example.test/soup.');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('Draft ready.')).toBeVisible();
   await expect(page.getByText('This is an example reply.')).toBeVisible();
   expect(worker.sentTo('POST', '/assistant')).toEqual([
@@ -34,29 +61,54 @@ test('a pasted link becomes a draft to check, and nothing is saved', async ({ pa
   expect(worker.sentTo('POST', CONFIRM)).toEqual([]);
 });
 
-test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
+test('several photos are sent as one recipe, in the order they were added', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  await page.getByLabel('Add a photo of the recipe').setInputFiles(PHOTO);
-  await expect(page.getByText('Photo added: photo.png')).toBeVisible();
-  await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
-  const [request] = worker.sentTo('POST', '/assistant') as [
-    { image: { type: string; data: string } },
-  ];
-  expect(isJpeg(request.image)).toBe(true);
+  await page.getByLabel(PHOTOS).setInputFiles(photos(2));
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
+  await page.getByLabel('Add another page').setInputFiles(OTHER_PHOTO);
+  await expect(page.getByRole('img', { name: 'Photo 3' })).toBeVisible();
+  await expectSoundScreen(page);
+  const last = await page.getByRole('img', { name: 'Photo 3' }).getAttribute('src');
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
+  expect(worker.sentTo('POST', '/assistant')).toEqual([]);
 
-  await page.getByRole('button', { name: 'Ask something else' }).click();
-  await expect(page.getByText('Photo added: photo.png')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('Draft ready.')).toBeVisible();
+  const requests = worker.sentTo('POST', '/assistant') as [
+    { images: { type: string; data: string }[] },
+  ];
+  expect(requests).toHaveLength(1);
+  const [{ images }] = requests;
+  expect(images.map(isJpeg)).toEqual([true, true]);
+  expect(last).toContain(images[1]?.data);
+  expect(images[0]?.data).not.toBe(images[1]?.data);
+
+  await page.getByRole('button', { name: 'Add another recipe' }).click();
+  await expect(page.getByLabel(PHOTOS)).toBeEnabled();
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(0);
 });
 
-test('a file that is not a photo is refused in plain words', async ({ page }) => {
+test('a recipe takes no more photos than the most it can have', async ({ page }) => {
   await signedInWith(page);
   await page.goto('/add/');
-  const file = { name: 'list.png', mimeType: 'image/png', buffer: Buffer.from('not a photo') };
-  await page.getByLabel('Add a photo of the recipe').setInputFiles(file);
-  await expect(page.getByText('That photo could not be read.')).toBeVisible();
+  await page.getByLabel(PHOTOS).setInputFiles(photos(MAX_RECIPE_PHOTOS + 1));
+  await expect(page.getByText('The rest were left out.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(MAX_RECIPE_PHOTOS);
+  await expect(page.getByLabel('Add another page')).toHaveCount(0);
+});
+
+test('a file that is not a photo is left out by name, and the others are kept', async ({
+  page,
+}) => {
+  await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(NOT_A_PHOTO);
+  await expect(page.getByText('list.png could not be read as a photo')).toBeVisible();
+  await page.getByLabel(PHOTOS).setInputFiles([NOT_A_PHOTO, PHOTO]);
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(1);
+  await expect(page.getByText('list.png could not be read as a photo')).toBeVisible();
 });
 
 test('when the allowance is spent it says so, and the words are kept', async ({ page }) => {
@@ -66,11 +118,26 @@ test('when the allowance is spent it says so, and the words are kept', async ({ 
     body: agreed('assistant-adjust', 'cap-reached'),
   });
   await page.goto('/add/');
+  await page.getByRole('button', { name: 'Describe it in words' }).click();
   await page.getByRole('textbox').fill('Leek soup');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('used this month’s allowance')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
-  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
+});
+
+test('photos are kept when the assistant does not answer', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('assistant-capture-photos', {
+    status: 503,
+    body: agreed('assistant-adjust', 'unavailable'),
+  });
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(photos(2));
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('The assistant is not available.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
 });
 
 test('drafts and proposed changes wait in one place', async ({ page }) => {

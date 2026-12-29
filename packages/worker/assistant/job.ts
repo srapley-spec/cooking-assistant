@@ -10,7 +10,8 @@ export interface JobInput<Context> {
   by: string;
   text: string;
   context: Context;
-  image?: JpegImage | undefined;
+  /** Photos to read, in order. */
+  images?: JpegImage[];
 }
 
 /** A job answers with a draft, proposals or words. It never changes anything itself. */

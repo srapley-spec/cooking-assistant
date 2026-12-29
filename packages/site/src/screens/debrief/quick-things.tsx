@@ -52,7 +52,10 @@ export function QuickThings({ quick, photos }: { quick: Quick; photos: DebriefVi
           />
           <HeartsFor target={about.target} name={about.name} />
           <Line quick={quick} />
-          <PhotoPicker onPick={quick.savePhoto} disabled={quick.saving}>
+          <PhotoPicker
+            onPick={([photo]) => photo && quick.savePhoto(photo)}
+            disabled={quick.saving}
+          >
             Add a photo of the food
           </PhotoPicker>
           <Caption>

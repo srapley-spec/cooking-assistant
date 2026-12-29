@@ -1,5 +1,10 @@
 import { env } from 'cloudflare:workers';
-import type { Draft, Recipe } from '@cooking-assistant/core';
+import {
+  MAX_RECIPE_PHOTOS,
+  type Draft,
+  type JpegImage,
+  type Recipe,
+} from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { toBase64 } from '../adapters/github.ts';
@@ -44,10 +49,11 @@ const answerWith = (recipe: object, parts: object[] = [], flags: object[] = []) 
 interface Sent {
   text?: string;
   link?: string;
-  image?: { type: 'image/jpeg'; data: string };
+  image?: JpegImage;
+  images?: JpegImage[];
 }
-const capture = (model: ScriptedModel, { text = '', link, image }: Sent) =>
-  runJob(env, model, { job: 'capture', text, context: { link }, image }, 'sam');
+const capture = (model: ScriptedModel, { text = '', link, ...photos }: Sent) =>
+  runJob(env, model, { job: 'capture', text, context: { link }, ...photos }, 'sam');
 
 async function captured(answer: object, sent: Sent = { text: 'Leek soup.' }): Promise<Draft> {
   const { draft } = await capture(scriptedModel(answer), sent);
@@ -75,11 +81,54 @@ test('a link is read, and the recipe says where it is from whatever the model sa
   expect(kept.source).toEqual({ link: LINK });
 });
 
-test('a photo reaches the model without where it was taken', async () => {
-  const photo = jpeg([segment(0xe1, 'Exif: a place')]);
+/** A photo that says where it was taken, told apart from others by its colour profile. */
+const page = (name: string, taken: number[][] = []): JpegImage => ({
+  type: 'image/jpeg',
+  data: toBase64(jpeg([...taken, segment(0xe2, `ICC_PROFILE\0${name}`)])),
+});
+const PLACE = [segment(0xe1, 'Exif: a place')];
+const PAGES = ['one', 'two', 'three'];
+
+test.each([
+  ['one photo', { image: page('one', PLACE) }, ['one']],
+  ['several photos', { images: PAGES.map((name) => page(name, PLACE)) }, PAGES],
+])('%s reach the model in order, without where they were taken', async (_, sent, names) => {
   const model = scriptedModel(answerWith(soup));
-  await capture(model, { image: { type: 'image/jpeg', data: toBase64(photo) } });
-  expect(model.asked[0]?.image).toEqual({ type: 'image/jpeg', data: toBase64(jpeg()) });
+  const { draft } = await capture(model, sent);
+  const clean = names.map((name) => page(name));
+  expect(model.asked[0]?.images).toEqual(clean);
+  const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+  expect(kept.source).toEqual({ image: clean[0], images: clean });
+});
+
+test('photos go when their draft does, and no other draft loses any', async () => {
+  const first = await captured(answerWith(soup), { images: PAGES.map((name) => page(name)) });
+  const second = await captured(answerWith(soup), { images: [page('other')] });
+  await call('POST', `/drafts/${first.id}/reject`, { token });
+  const { results } = await env.DB.prepare('SELECT draft FROM draft_photos').all();
+  expect(results).toEqual([{ draft: second.id }]);
+});
+
+test('six photos of the largest size are read as one recipe', async () => {
+  const body = (images: JpegImage[]) => ({ job: 'capture', images });
+  const large = jpeg(Array.from({ length: 16 }, () => segment(0xdb, 'x'.repeat(62_000))));
+  const photo: JpegImage = { type: 'image/jpeg', data: toBase64(large) };
+  const most = Array.from({ length: MAX_RECIPE_PHOTOS }, () => photo);
+  const asked = await call('POST', '/assistant', { token, body: body(most) });
+  expect(asked.status).toBe(200);
+  const { draft } = await asked.json<{ draft: { id: string } }>();
+  const kept = await (await call('GET', `/drafts/${draft.id}`, { token })).json<Draft>();
+  expect(kept.source?.images).toEqual(most);
+});
+
+test.each([
+  ['more photos than the most', { images: Array(MAX_RECIPE_PHOTOS + 1).fill(page('one')) }],
+  ['no photo in the list', { images: [] }],
+  ['one photo and several', { image: page('one'), images: [page('two')] }],
+  ['one that is not a photo', { images: [page('one'), { type: 'image/jpeg', data: btoa('no') }] }],
+])('%s is refused', async (_, photos) => {
+  const body = { job: 'capture', ...photos };
+  expect((await call('POST', '/assistant', { token, body })).status).toBe(422);
 });
 
 test('nothing at all is refused before the model is asked', async () => {

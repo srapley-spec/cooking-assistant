@@ -1,3 +1,4 @@
+import type { JpegImage } from '@cooking-assistant/core';
 import type * as z from 'zod';
 import type { assistant } from '../api/assistant-shapes.ts';
 import type { Env } from '../env.ts';
@@ -12,6 +13,12 @@ import type { Model } from './model.ts';
 
 export type AskedJob = z.infer<typeof assistant>;
 
+// Where and when a photo was taken is nobody's business, the model's included.
+const cleaned = (image: JpegImage): JpegImage => ({
+  type: image.type,
+  data: toBase64(cleanPhoto(image)),
+});
+
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
   const given = { env, model, by, text: asked.text };
   switch (asked.job) {
@@ -20,12 +27,8 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
     case 'ask-step':
       return askStep({ ...given, context: asked.context });
     case 'capture': {
-      // Where and when the photo was taken is nobody's business, the model's included.
-      const image = asked.image && {
-        type: asked.image.type,
-        data: toBase64(cleanPhoto(asked.image)),
-      };
-      return capture({ ...given, context: asked.context, image });
+      const images = asked.images ?? (asked.image ? [asked.image] : []);
+      return capture({ ...given, context: asked.context, images: images.map(cleaned) });
     }
     case 'debrief':
       return debrief({ ...given, context: asked.context });
