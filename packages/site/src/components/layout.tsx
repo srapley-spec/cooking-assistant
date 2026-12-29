@@ -32,10 +32,17 @@ export function ListAndDetail({ list, detail, even }: ListAndDetailProps) {
   );
 }
 
+interface SideBySideProps {
+  first: ComponentChildren;
+  second: ComponentChildren;
+  /** Half the width each. */
+  even?: boolean;
+}
+
 /** Two halves of one screen, both always there: one after the other where there is no room. */
-export function SideBySide({ first, second }: Record<'first' | 'second', ComponentChildren>) {
+export function SideBySide({ first, second, even }: SideBySideProps) {
   return (
-    <div class="side-by-side">
+    <div class={classes('side-by-side', even && 'side-by-side--even')}>
       <div class="list-detail__list">{first}</div>
       <div class="list-detail__detail">{second}</div>
     </div>

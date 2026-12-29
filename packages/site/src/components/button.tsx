@@ -19,6 +19,8 @@ interface ButtonProps extends Look {
   disabled?: boolean | undefined;
   /** Set for a button that shows and hides something. */
   expanded?: boolean;
+  /** Set for a button that turns something on and off. */
+  pressed?: boolean;
 }
 
 export function Button(props: ButtonProps) {
@@ -29,6 +31,7 @@ export function Button(props: ButtonProps) {
       onClick={props.onPress}
       disabled={props.disabled}
       aria-expanded={props.expanded}
+      aria-pressed={props.pressed}
       aria-label={props.label}
     >
       {props.children}

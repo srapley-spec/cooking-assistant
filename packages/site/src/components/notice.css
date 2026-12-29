@@ -4,7 +4,8 @@
 }
 
 /* It answers a button that may be far down the page, so it stays in sight. */
-.page > .notice:not(:empty) {
+.page > .notice:not(:empty),
+.notice--in-sight:not(:empty) {
   position: sticky;
   top: calc(var(--space-2) + var(--sight-top));
   z-index: 1;

@@ -44,6 +44,7 @@ test('a plan answers as agreed', async () => {
   await send('kitchen-save');
   await expectKept(await send('plans-add'), 'plans-add', 'ok');
   await expectKept(await send('plans-list'), 'plans-list', 'ok');
+  await expectKept(await send('plans-list'), 'plans-list-with-cook', 'ok');
   await expectKept(await send('plans-save', { plan }), 'plans-save', 'ok');
   await expectKept(await send('plans-save', { plan }), 'plans-save', 'conflict');
   await addPeople();
