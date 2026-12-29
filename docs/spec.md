@@ -146,7 +146,7 @@ Camera use while cooking, an AI changing anything without confirmation, a built-
 | **Worker** | Everything live or private: the cook state, timers, notifications, the private store (kitchen, people), the in-app assistant, the MCP server, plans, and commits of confirmed data. | Cloudflare Worker, with a Durable Object per cook holding WebSocket connections (Proposed) and D1 for the private store (Proposed) |
 | **Data** | Recipes, menus and finished cook records as JSON files. Plans and live cooks are private, in the Worker's store (D47). | A separate public data repository, committed by the Worker (D61). This repo holds code, schemas and docs only |
 | **Home Assistant** | Pushes probe and oven readings out; speaks on the kitchen speaker when nudged. | Sam's house. Its automations live in the Home Assistant repos under their own rules, not here. |
-| **Model API** | Called only by the Worker, with a key only the Worker holds and a monthly spending cap. | Provider and cap not yet chosen (section 14) |
+| **Model API** | Called only by the Worker, with a key only the Worker holds and a monthly spending cap. | Claude Opus 5.6, at most $30 a month (D110) |
 
 Built so the Worker's job could move to a machine in the house later (D25): keep Cloudflare-specific code behind a thin adapter (Proposed).
 
@@ -294,7 +294,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 
 Needed from Sam before the part that uses them:
 
-- Model provider, API key and monthly cap for the in-app assistant. Until then it returns a fixed example reply behind the same interface.
+- An API key for the in-app assistant. The provider and cap are chosen (D110). Until there is a key it returns a fixed example reply behind the same interface.
 - Confirmation that preferences and needs are private (built that way meanwhile).
 - Sam's view on the proposed toolchain and on building device risks first.
 - Kitchen details the planner needs: shelf and tray capacity per oven, hob burner count, tin sizes.

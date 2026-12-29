@@ -65,6 +65,7 @@ test('a description becomes a draft, and nothing is saved', async () => {
 test('a link is read, and the recipe says where it is from whatever the model says', async () => {
   const model = scriptedModel(answerWith({ ...soup, source: { title: 'Mine', url: 'x' } }));
   const { draft } = await capture(model, { link: LINK });
+  expect(JSON.stringify(toldTo(model).facts['recipeFormat'])).toContain('activeMinutes');
   expect(toldTo(model).facts['page']).toEqual({
     title: 'Leek soup',
     content: 'Slice three leeks.',
