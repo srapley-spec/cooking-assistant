@@ -12,7 +12,7 @@ import { ASSISTANT_PROBLEMS } from '../assistant/words.ts';
 import { problemText } from '../loading/problem-text.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices } from '../services.ts';
-import { keepTalk, keptTalk, messagesLeft, NEW_TALK, type Talk, type Turn } from './kept-talk.ts';
+import { messagesLeft, NEW_TALK, type Talk, type Turn } from './kept-talk.ts';
 
 /** One request at a time. `writing` has no idea when the first message asked for the recipe. */
 export type Doing =
@@ -60,16 +60,16 @@ const withEater = (talk: Talk, id: string, on: boolean): Talk => {
 };
 
 /** Talks over what to cook. It ends by opening a draft, and only the draft's screen can save one. */
-export function useTalk(storage: Storage = sessionStorage): TalkPage {
-  const { api, address } = useServices();
-  const [talk, setTalk] = useState(() => keptTalk(storage));
+export function useTalk(): TalkPage {
+  const { api, address, talk: kept } = useServices();
+  const [talk, setTalk] = useState(() => kept.read() ?? NEW_TALK);
   const [text, setText] = useState('');
   const [doing, setDoing] = useState<Doing>({ state: 'idle' });
   const isBusy = doing.state === 'thinking' || doing.state === 'writing';
   const asked = text.trim();
 
   const keep = (next: Talk): void => {
-    keepTalk(storage, next);
+    kept.write(next);
     setTalk(next);
   };
   /** The words come back, unless something else was typed meanwhile. */
