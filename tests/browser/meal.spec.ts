@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { CONFLICT, inventStore, PLAN } from './invented-store.ts';
+import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -132,7 +132,7 @@ test('a meal with its day cleared cannot be planned, and says what is missing', 
   await page.getByLabel('Day', { exact: true }).fill('');
   await expect(page.getByText('Choose the day.')).toBeVisible();
   await expect(page.getByRole('button', { name: /build the plan/ })).toBeDisabled();
-  expect(home.changes.filter((change) => change.includes('/plans'))).toEqual([]);
+  expect(mealChanges(home)).toEqual([]);
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {
@@ -172,12 +172,12 @@ test('shopping can be skipped, and any step opened from any other', async ({ pag
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
-  await expect(steps.getByRole('link')).toHaveCount(5);
+  await expect(steps.getByRole('link')).toHaveCount(6);
   await steps.getByRole('link', { name: 'Shop' }).click();
   await expect(page).toHaveURL(`/shop/?id=${PLAN}`);
   await steps.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
-  await expect(page).toHaveURL('/cook/');
+  await expect(page).toHaveURL(`/cook/?id=${PLAN}`);
   expect(home.changes.at(-1)).toBe('POST /cooks');
 });
 

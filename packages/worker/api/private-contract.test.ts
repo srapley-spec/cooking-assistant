@@ -50,6 +50,7 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'ok');
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'conflict');
   await expectKept(await send('plans-read'), 'plans-read', 'ok');
+  await expectKept(await send('plans-meal'), 'plans-meal', 'ok');
   await expectKept(await send('plans-mark-step'), 'plans-mark-step', 'ok');
   await expectKept(await send('plans-start-prep'), 'plans-start-prep', 'ok');
   await expectKept(await send('plans-timeline'), 'plans-timeline', 'ok');
@@ -81,6 +82,7 @@ const aboutOnePlan = [
   'plans-save',
   'plans-remove',
   'plans-coming',
+  'plans-meal',
   'plans-timeline',
   'plans-mark-step',
   'plans-start-prep',

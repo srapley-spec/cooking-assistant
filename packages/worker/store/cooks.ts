@@ -36,6 +36,29 @@ export async function latestCook(env: Env): Promise<CookRow | null> {
   ).first<CookRow>();
 }
 
+export interface CookStatus {
+  id: string;
+  plan: string | null;
+  /** `prepared` is one that ended without ever being the meal. */
+  status: 'active' | 'finished' | 'prepared';
+}
+
+export async function cookStatus(env: Env, id: string): Promise<CookStatus | null> {
+  return env.DB.prepare('SELECT id, plan, status FROM cooks WHERE id = ?')
+    .bind(id)
+    .first<CookStatus>();
+}
+
+/** The cook in progress for a plan, or else the last time the meal was cooked. */
+export async function cookOfPlan(env: Env, plan: string): Promise<CookStatus | null> {
+  return env.DB.prepare(
+    `SELECT id, plan, status FROM cooks WHERE plan = ? AND status <> 'prepared'
+     ORDER BY status = 'active' DESC, created_at DESC, rowid DESC LIMIT 1`,
+  )
+    .bind(plan)
+    .first<CookStatus>();
+}
+
 export async function cookExists(env: Env, id: string): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ?').bind(id).first()) !== null;
 }

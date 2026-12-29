@@ -6,6 +6,9 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
+- Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
+- On a phone, finished steps of a cook can be shown again, read and taken back.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
 - The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there, or started with timers in one tap.
 - The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.

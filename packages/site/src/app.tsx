@@ -15,6 +15,8 @@ import { usePeoplePage } from './household/use-people-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { useQuery } from './query.ts';
+import { stageAhead } from './meal/stage-ahead.tsx';
+import { CookAhead } from './screens/cook/cook-ahead.tsx';
 import { Cook } from './screens/cook/cook.tsx';
 import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
@@ -30,6 +32,7 @@ import { SignIn } from './screens/sign-in/sign-in.tsx';
 import { useReminders } from './shop/use-reminders.ts';
 import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
+import { fromAddress } from './session/address.tsx';
 import { signedIn } from './session/signed-in.tsx';
 import { useSignIn } from './session/use-sign-in.ts';
 
@@ -43,7 +46,27 @@ function MenuRoute() {
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
-const CookScreen = signedIn(() => <Cook page={useCookPage()} wide={useWide()} />);
+/** A cook that has not been started, shown from its plan. */
+const CookToCome = ({ plan, busy }: { plan: string; busy: boolean }) => (
+  <CookAhead page={usePlanPage(plan, 'cook')} busy={busy} />
+);
+
+function CookRoute() {
+  const page = useCookPage(useQuery('id'));
+  const wide = useWide();
+  return page.toStart === null ? (
+    <Cook page={page} wide={wide} />
+  ) : (
+    <CookToCome plan={page.toStart} busy={page.view !== null} />
+  );
+}
+
+/** With only a menu, it is a meal nobody has planned yet. */
+const menuOnly = (valueOf: (name: string) => string | undefined) =>
+  valueOf('id') === undefined && valueOf('menu') !== undefined ? {} : undefined;
+const planId = (valueOf: (name: string) => string | undefined) => valueOf('id');
+
+const CookScreen = signedIn(fromAddress(menuOnly, stageAhead('cook'), CookRoute));
 const NowScreen = signedIn(() => <Now page={useNowPage()} />);
 
 /** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
@@ -66,10 +89,16 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   now: NowScreen,
   signIn: SignInRoute,
   menu: MenuRoute,
-  plan: signedIn(() => <PlanScreen page={usePlanPage(useQuery('id') ?? '')} />),
-  shop: signedIn(() => (
-    <ShopScreen page={useShopPage(useQuery('id') ?? '')} reminders={useReminders()} />
-  )),
+  plan: signedIn(
+    fromAddress(planId, ({ of }) => <PlanScreen page={usePlanPage(of)} />, stageAhead('plan')),
+  ),
+  shop: signedIn(
+    fromAddress(
+      planId,
+      ({ of }) => <ShopScreen page={useShopPage(of)} reminders={useReminders()} />,
+      stageAhead('shop'),
+    ),
+  ),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
   adjust: AdjustScreen,
