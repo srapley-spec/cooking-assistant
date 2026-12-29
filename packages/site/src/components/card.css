@@ -1,0 +1,55 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.card--rows {
+  gap: 0;
+  padding-block: var(--space-1);
+}
+
+.card--flush {
+  overflow: hidden;
+  padding: 0;
+}
+
+.card--accent {
+  border-left: var(--edge) solid var(--color-ember);
+}
+
+.card--now {
+  border-color: var(--color-ember-tint);
+  background: var(--color-ember-tint);
+}
+
+.card--planned {
+  border-color: var(--color-saffron-tint);
+  background: var(--color-saffron-tint);
+}
+
+.card--safety {
+  border-color: var(--color-safety-tint);
+  background: var(--color-safety-tint);
+}
+
+.card--sunken {
+  border-color: var(--color-surface-sunken);
+  background: var(--color-surface-sunken);
+}
+
+.card--dark {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.card--dark .label,
+.card--dark .caption {
+  color: inherit;
+}

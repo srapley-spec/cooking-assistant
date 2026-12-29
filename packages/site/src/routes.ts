@@ -1,0 +1,33 @@
+/** Every address in the site. The build writes a page for each, and navigation is drawn from it. */
+export const ROUTES = {
+  home: '/',
+  recipes: '/recipes/',
+  now: '/now/',
+  signIn: '/sign-in/',
+  menu: '/menu/',
+  adjust: '/adjust/',
+  plan: '/plan/',
+  shop: '/shop/',
+  cook: '/cook/',
+  people: '/people/',
+  kitchen: '/kitchen/',
+  add: '/add/',
+  drafts: '/drafts/',
+  proposals: '/proposals/',
+  debrief: '/debrief/',
+} as const;
+
+export type RouteName = keyof typeof ROUTES;
+
+export const recipePath = (id: string): string => `${ROUTES.recipes}${id}`;
+
+export const routeAt = (pathname: string): RouteName | undefined => {
+  const wanted = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  return (Object.keys(ROUTES) as RouteName[]).find((name) => ROUTES[name] === wanted);
+};
+
+/** The build writes one page per address, so what to show on it goes in the query. */
+export function withQuery(path: string, query: Record<string, string | undefined>): string {
+  const given = Object.entries(query).filter((entry): entry is [string, string] => !!entry[1]);
+  return given.length === 0 ? path : `${path}?${new URLSearchParams(given).toString()}`;
+}

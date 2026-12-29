@@ -1,0 +1,113 @@
+import type { CookState, CookStep, ProbeState } from '@cooking-assistant/core';
+import { expect, test } from 'vitest';
+import type { LiveCook } from '../live/cook-connection.ts';
+import { toNowView, type NowView } from './now-view.ts';
+
+const HEARD_AT = 1_000;
+const MINUTE = 60_000;
+
+const step = (over: Partial<CookStep>): CookStep => ({
+  id: 'one',
+  recipeId: null,
+  text: 'Do it',
+  start: '2027-01-03T14:00:00Z',
+  end: '2027-01-03T14:30:00Z',
+  kind: 'action',
+  estimated: false,
+  changed: false,
+  status: 'due',
+  ...over,
+});
+const probe = (over: Partial<ProbeState>): ProbeState => ({
+  number: 1,
+  label: 'Joint',
+  value: 40,
+  at: '2027-01-03T14:00:00Z',
+  target: 48,
+  forecast: null,
+  stepId: 'one',
+  behindMinutes: null,
+  holdSafety: null,
+  stale: false,
+  ...over,
+});
+const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCook => ({
+  link,
+  heardAt: HEARD_AT,
+  cook: {
+    v: 1,
+    id: 'c',
+    mode: 'home',
+    degraded: false,
+    finished: false,
+    prepOnly: false,
+    now: '2027-01-03T14:00:00Z',
+    courses: [],
+    shiftMinutes: 0,
+    behindMinutes: 0,
+    problems: [],
+    unconfirmed: [],
+    steps: [],
+    probes: [],
+    ovens: [],
+    alerts: [],
+    speaker: { on: true },
+    changes: [],
+    rules: { overdueAfterMinutes: 2, hotHolding: null },
+    ...cook,
+  },
+});
+const stepsOf = (state: LiveCook, deviceNow = HEARD_AT) => {
+  const view = toNowView(state, deviceNow);
+  if (view.kind !== 'steps') throw new Error(`expected steps, got "${view.text}"`);
+  return view satisfies NowView;
+};
+
+test('time counts on between messages, by this device’s clock but from the Worker’s time', () => {
+  const state = live({ steps: [step({ start: '2027-01-03T14:10:00Z', status: 'not-started' })] });
+  expect(stepsOf(state).next?.away).toBe('In 10 minutes');
+  expect(stepsOf(state, HEARD_AT + 4 * MINUTE).next?.away).toBe('In 6 minutes');
+  expect(stepsOf(state, HEARD_AT - 4 * MINUTE).next?.away).toBe('In 10 minutes');
+});
+
+test('a timer counts to its end, and a probe step’s end is marked as a guess', () => {
+  const timer = stepsOf(live({ steps: [step({ kind: 'fixed', status: 'under-way' })] })).current;
+  expect(timer).toMatchObject({ away: 'In 30 minutes' });
+  const roast = stepsOf(live({ steps: [step({ kind: 'probe', status: 'under-way' })] })).current;
+  expect(roast?.clock).toMatch(/^~/);
+});
+
+test('a timer that has not begun shows when to begin it, not when it ends', () => {
+  const coming = step({ kind: 'hold', status: 'not-started', start: '2027-01-03T14:10:00Z' });
+  expect(stepsOf(live({ steps: [coming] })).next?.away).toBe('In 10 minutes');
+});
+
+test('an old state is never shown as if it were live', () => {
+  expect(stepsOf(live({}, 'lost')).notice).toContain('Not connected since');
+  expect(stepsOf(live({}, 'connecting')).notice).toContain('may have changed');
+  expect(stepsOf(live({ degraded: true })).notice).toContain('by hand');
+  expect(stepsOf(live({})).notice).toBeNull();
+});
+
+test.each([
+  [
+    'a forecast',
+    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'low' as const } },
+    'About',
+  ],
+  ['no forecast', {}, 'Check by hand'],
+  ['target reached', { value: 48 }, 'Reached 48°C'],
+  ['an old reading', { stale: true }, 'No reading since'],
+  ['no reading', { value: null, at: null }, 'No reading yet'],
+])('a probe with %s says what it means', (_, over, meaning) => {
+  const [tile] = stepsOf(live({ probes: [probe(over)] })).probes;
+  expect(tile?.meaning).toContain(meaning);
+});
+
+test('every way of having no steps has its own words', () => {
+  const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 }, 0);
+  expect(none('idle')).toMatchObject({ text: 'Nothing is cooking.' });
+  expect(none('lost')).toMatchObject({ text: expect.stringContaining('Trying again') as string });
+  expect(toNowView(live({ finished: true }), 0)).toMatchObject({ kind: 'message' });
+  expect(stepsOf(live({ steps: [step({ status: 'done' })] })).quiet).toContain('finished');
+});
