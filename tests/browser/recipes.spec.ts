@@ -124,22 +124,29 @@ test('a recipe can be added from the list of recipes', async ({ page }) => {
   await expect(page).toHaveURL('/add/');
 });
 
-test('a choice that is made cannot be put out of sight', async ({ page }) => {
-  await page.goto('/recipes/?season=Winter');
+test('a choice that is made cannot be put out of sight, and making one moves nothing', async ({
+  page,
+}) => {
+  await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   const fewer = page.getByRole('button', { name: 'Fewer ways to choose' });
   const season = page.getByRole('group', { name: 'Time of year' });
-  await expect(season.getByRole('button', { name: 'Winter' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(fewer).toHaveCount(0);
+  const winter = season.getByRole('button', { name: 'Winter' });
+  const before = await winter.boundingBox();
+  await winter.click();
+  await expect(winter).toHaveAttribute('aria-pressed', 'true');
+  expect(await winter.boundingBox()).toEqual(before);
+  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+  await fewer.click({ force: true });
+  await expect(season).toBeVisible();
   await season.getByRole('button', { name: 'All' }).click();
   await fewer.click();
   await expect(season).toHaveCount(0);
 
   await page.goto('/recipes/?allergens=gluten-free');
   await expect(page.getByRole('group', { name: 'Allergens' })).toBeVisible();
-  await expect(fewer).toHaveCount(0);
+  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+  await expectSoundScreen(page);
 });
 
 test('a recipe saved since the site was built is listed, found and opened', async ({ page }) => {
