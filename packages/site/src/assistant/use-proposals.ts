@@ -1,6 +1,11 @@
 import type { Proposal, ProposalStatus } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
-import { decideProposal, getProposals, type ProposalsAbout } from '../api/assistant.ts';
+import {
+  acceptTogether,
+  decideProposal,
+  getProposals,
+  type ProposalsAbout,
+} from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
 import type { ProposalView } from '../components/proposal.tsx';
 import { readable } from '../format/words.ts';
@@ -17,6 +22,8 @@ export interface Proposals {
   problem: string | null;
   accept: (id: string) => void;
   reject: (id: string) => void;
+  /** Accepts everything still waiting in one save, for changes that belong together. */
+  acceptAll: () => void;
 }
 
 const PROBLEMS: ProblemWords = {
@@ -24,6 +31,12 @@ const PROBLEMS: ProblemWords = {
   conflict: 'This has changed since it was proposed, so nothing was changed. Ask again.',
   offline: 'No answer came back, so it may have been saved. Reload to check before trying again.',
   'not-found': 'That proposal is no longer there.',
+};
+const TOGETHER: ProblemWords = {
+  invalid:
+    'Nothing was saved. One of these is not safe, or needs a change that was rejected. Ask again.',
+  conflict:
+    'Nothing was saved. Either the recipe has changed since, or two of these change the same thing. Reject one, or ask again.',
 };
 const DECIDED: Record<Decision, ProposalStatus> = { accept: 'accepted', reject: 'rejected' };
 
@@ -33,29 +46,49 @@ interface Shown extends ProposalsAbout {
 }
 
 /** The proposals one screen shows. `onAccepted` runs after one is accepted, to show its effect. */
-export function useProposals({ plan, cook, kind }: Shown, onAccepted?: () => void): Proposals {
+export function useProposals(
+  { plan, cook, recipe, kind }: Shown,
+  onAccepted?: (accepted: Proposal[]) => void,
+): Proposals {
   const { api } = useServices();
   const load = useCallback(async () => {
-    const all = await getProposals(api, { plan, cook });
+    const all = await getProposals(api, { plan, cook, recipe });
     return kind === undefined ? all : all.filter((one) => one.kind === kind);
-  }, [api, plan, cook, kind]);
+  }, [api, plan, cook, recipe, kind]);
   const loading = useLoaded(load);
   const { saving, problem, run } = useSaving(undefined, PROBLEMS);
 
-  const mark = (id: string, status: ProposalStatus) =>
-    loading.change((all) => all.map((one) => (one.id === id ? { ...one, status } : one)));
+  const { state } = loading;
+  const shown = state.kind === 'ready' ? state.value : [];
+  const mark = (ids: string[], status: ProposalStatus) =>
+    loading.change((all) => all.map((one) => (ids.includes(one.id) ? { ...one, status } : one)));
 
   const decide = (id: string, decision: Decision) =>
     void run(async () => {
       try {
         await decideProposal(api, id, decision);
       } catch (error) {
-        if (error instanceof ApiFailure && error.code === 'conflict') mark(id, 'out-of-date');
+        if (error instanceof ApiFailure && error.code === 'conflict') mark([id], 'out-of-date');
         throw error;
       }
-      mark(id, DECIDED[decision]);
-      if (decision === 'accept') onAccepted?.();
+      mark([id], DECIDED[decision]);
+      if (decision === 'accept') onAccepted?.(shown.filter((one) => one.id === id));
     });
+
+  const acceptAll = () =>
+    void run(async () => {
+      const agreed = shown.filter(({ status }) => status === 'waiting');
+      const ids = agreed.map(({ id }) => id);
+      try {
+        await acceptTogether(api, ids);
+      } catch (error) {
+        // Which of them has gone out of date is worked out by the Worker.
+        if (error instanceof ApiFailure && error.code === 'conflict') loading.reload();
+        throw error;
+      }
+      mark(ids, 'accepted');
+      onAccepted?.(agreed);
+    }, TOGETHER);
 
   return {
     loading,
@@ -63,16 +96,18 @@ export function useProposals({ plan, cook, kind }: Shown, onAccepted?: () => voi
     problem,
     accept: (id) => decide(id, 'accept'),
     reject: (id) => decide(id, 'reject'),
+    acceptAll,
   };
 }
 
 /** The contract writes nothing as an empty string; the card needs to know there was nothing. */
 export const toProposalView = (proposal: Proposal): ProposalView => {
-  const { before, after, by, example = false } = proposal;
+  const { before, after, by, cautions = [], example = false } = proposal;
   return {
     ...proposal,
     before: before || null,
     after: after || null,
+    cautions,
     saidBy: by === undefined ? null : readable(by),
     example,
   };

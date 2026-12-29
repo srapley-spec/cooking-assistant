@@ -158,7 +158,7 @@ Starting a cook asks "Home" or "Somewhere else". Somewhere else: a generic kitch
 
 ### 4.10 The two assistants (D41, D24)
 
-- **In the app, for text.** Adjusting a meal, adding a recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
+- **In the app, for text.** Adjusting a meal, adding a recipe, changing a saved recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
 - **By voice, while cooking.** Sam's or Laura's own Claude or ChatGPT app in voice mode, connected to the Worker's MCP server (section 7). Reached through one hand-off card that always says: where you are going, what the assistant already has, what you come back to (D36). Anything it changed stays marked until confirmed.
 
 Every step can be completed without either assistant. With no assistant, the app builds a mechanical timeline and flags clashes.

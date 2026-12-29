@@ -73,7 +73,7 @@ test('the bar holds what is used every day, and an iPad’s sidebar the kitchen 
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link')
     .filter({ visible: true });
-  const everyDay = ['Home', 'Recipes', 'Add', 'Cook'];
+  const everyDay = ['Home', 'Recipes', 'Add', 'Ideas', 'Cook'];
   const all = [...everyDay, 'Kitchen', 'People'];
   await expect(shown).toHaveText(project.name.endsWith('ipad') ? all : everyDay);
 });

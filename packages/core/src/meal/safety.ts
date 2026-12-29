@@ -6,7 +6,7 @@ import { keepsSearing } from './searing.ts';
 const isGuarded = ({ safeMinimum, food }: Probe) => (safeMinimum ?? food) !== undefined;
 
 /** Whether the step checks that something is safe to eat. */
-const isCheck = ({ probes = [] }: Step) => probes.some(isGuarded);
+export const checksSafety = ({ probes = [] }: Step) => probes.some(isGuarded);
 
 const sameWhen = (one: Step, other: Step) =>
   JSON.stringify(one.when ?? {}) === JSON.stringify(other.when ?? {});
@@ -53,7 +53,7 @@ function isAsSafe(was: Step, before: Recipe, after: Recipe): boolean {
 /** What a change did to make a recipe less safe than it was written. */
 export const losesSafety = (before: Recipe, after: Recipe): Problem[] => [
   ...before.steps
-    .filter(isCheck)
+    .filter(checksSafety)
     .filter((was) => !isAsSafe(was, before, after))
     .map(({ id }) => ({
       path: `steps/${id}`,
@@ -81,7 +81,7 @@ export function waitingFor(steps: readonly Step[], id: string): Set<string> {
 
 /** Steps that waited for a check as written, and no longer do. */
 export function goAheadOfChecks(before: Recipe, after: Recipe): { step: Step; check: Step }[] {
-  return after.steps.filter(isCheck).flatMap((check) => {
+  return after.steps.filter(checksSafety).flatMap((check) => {
     const was = waitingFor(before.steps, check.id);
     const now = waitingFor(after.steps, check.id);
     return after.steps

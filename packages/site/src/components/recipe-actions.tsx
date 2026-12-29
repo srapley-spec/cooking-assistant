@@ -5,7 +5,8 @@ import type { RecipeCooked } from '../library/use-cooked.ts';
 import type { RecipeFiling } from '../library/use-filing.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices, useStore } from '../services.ts';
-import { Button } from './button.tsx';
+import { ROUTES, withQuery } from '../routes.ts';
+import { Button, LinkButton } from './button.tsx';
 import { Card } from './card.tsx';
 import { CookedLine } from './cooked-line.tsx';
 import { FilingChoices } from './filing-choices.tsx';
@@ -80,6 +81,7 @@ export function RecipeActions({ recipe: { id, name }, filing, cooked }: RecipeAc
       {cooked && <CookedLine id={id} cooked={cooked} />}
       <HeartsFor target={{ level: 'recipe', id }} name={name} />
       {filing && <FiledUnder id={id} filing={filing} />}
+      <LinkButton href={withQuery(ROUTES.change, { recipe: id })}>Change this recipe</LinkButton>
     </Card>
   );
 }

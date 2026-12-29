@@ -1,13 +1,23 @@
 import { lookup } from '../lookup.ts';
-import { withValueAt } from '../paths.ts';
+import { valueAt, withValueAt } from '../paths.ts';
 import type { Problem } from '../problem.ts';
-import type { Adaptation, RecipeMap } from '../types.ts';
+import type { Adaptation, Ingredient, Recipe, RecipeMap } from '../types.ts';
+import { withoutIngredient } from './without-ingredient.ts';
 
 const FIXED_FIELDS = new Set(['id', 'v', 'source', 'untested']);
 
 export interface Adapted {
   recipes: RecipeMap;
   errors: Problem[];
+}
+
+/** One value changed. An ingredient that is taken out leaves the steps that used it as well. */
+function changed(recipe: Recipe, path: string, value: unknown): Recipe | undefined {
+  const [list, item, ...inside] = path.split('/');
+  const isIngredient = list === 'ingredients' && item !== undefined && inside.length === 0;
+  if (value !== null || !isIngredient) return withValueAt(recipe, path, value);
+  const ingredient = valueAt(recipe, path) as Ingredient | undefined;
+  return ingredient && withoutIngredient(recipe, ingredient.id);
 }
 
 /** The recipes as they are for this meal. The ones passed in are not changed. */
@@ -19,7 +29,7 @@ export function adaptRecipes(recipes: RecipeMap, adaptations: readonly Adaptatio
     const before = lookup(adapted, id);
     const keys = path.split('/');
     const after =
-      before && !FIXED_FIELDS.has(keys[0] ?? '') ? withValueAt(before, path, value) : undefined;
+      before && !FIXED_FIELDS.has(keys[0] ?? '') ? changed(before, path, value) : undefined;
     if (!before || after === undefined) {
       errors.push({ path: where, message: `"${path}" in "${id}" cannot be changed` });
       return;

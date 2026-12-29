@@ -1,5 +1,5 @@
 /** Requests that change a saved recipe. */
-import type { Filing } from '@cooking-assistant/core';
+import type { Declaration, Filing } from '@cooking-assistant/core';
 import { COMMIT_LIMIT_MS } from './assistant.ts';
 import type { ApiClient } from './client.ts';
 
@@ -15,3 +15,14 @@ export const markCooked = (api: Pick<ApiClient, 'ask'>, id: string) =>
     undefined,
     COMMIT_LIMIT_MS,
   );
+
+/** Puts one entry on a list of what a saved recipe contains or suits, or takes it off. Answers the list. */
+export async function declareRecipe(
+  api: Pick<ApiClient, 'ask'>,
+  id: string,
+  declared: Declaration,
+): Promise<string[]> {
+  const path = `/recipes/${encodeURIComponent(id)}/declared`;
+  const saved = await api.ask<{ entries: string[] }>('PUT', path, declared, COMMIT_LIMIT_MS);
+  return saved.entries;
+}

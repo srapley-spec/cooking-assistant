@@ -74,6 +74,8 @@ export const rejectDraft = (api: Asker, id: string): Promise<void> =>
 export interface ProposalsAbout {
   plan?: string | undefined;
   cook?: string | undefined;
+  /** What is still waiting about one recipe. */
+  recipe?: string | undefined;
 }
 
 export async function getProposals(api: Asker, about: ProposalsAbout = {}): Promise<Proposal[]> {
@@ -87,6 +89,10 @@ export const decideProposal = (
   id: string,
   decision: 'accept' | 'reject',
 ): Promise<void> => api.ask('POST', at('proposals', id, decision), undefined, COMMIT_LIMIT_MS);
+
+/** Makes several changes to recipes in one save: all of them, or none. */
+export const acceptTogether = (api: Asker, ids: string[]): Promise<void> =>
+  api.ask('POST', '/proposals/accept', { ids }, COMMIT_LIMIT_MS);
 
 export async function getHearts(api: Asker): Promise<Heart[]> {
   const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');

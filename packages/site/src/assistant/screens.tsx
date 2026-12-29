@@ -3,6 +3,7 @@ import type { AssistantJobs } from '@cooking-assistant/core';
 import { useAddPage } from '../add/use-add-page.ts';
 import { useAdjustPage } from '../adjust/use-adjust-page.ts';
 import { useAskPage } from '../ask/use-ask-page.ts';
+import { useChangePage } from '../change/use-change-page.ts';
 import { useDebriefPage } from '../debrief/use-debrief-page.ts';
 import { useDraftPage } from '../draft/use-draft-page.ts';
 import { useDraftsPage } from '../draft/use-drafts-page.ts';
@@ -11,6 +12,7 @@ import { stageAhead } from '../meal/stage-ahead.tsx';
 import { Add } from '../screens/add/add.tsx';
 import { Adjust } from '../screens/adjust/adjust.tsx';
 import { Ask } from '../screens/ask/ask.tsx';
+import { Change } from '../screens/change/change.tsx';
 import { DebriefScreen } from '../screens/debrief/debrief.tsx';
 import { DraftScreen } from '../screens/drafts/draft.tsx';
 import { Drafts } from '../screens/drafts/drafts.tsx';
@@ -49,6 +51,12 @@ export const AdjustScreen = signedIn(
 );
 export const AskScreen = signedIn(
   fromAddress(aboutStep, ({ of }) => <Ask page={useAskPage(of)} />),
+);
+export const ChangeScreen = signedIn(
+  fromAddress(
+    (valueOf) => valueOf('recipe'),
+    ({ of }) => <Change page={useChangePage(of)} />,
+  ),
 );
 export const DebriefRoute = signedIn(
   fromAddress(

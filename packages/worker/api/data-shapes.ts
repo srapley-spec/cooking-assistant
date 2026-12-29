@@ -6,5 +6,12 @@ export const document = z.looseObject({ id: z.string().min(1) });
 
 const names = z.array(text).max(50);
 
+/** One entry, not the list: a screen's copy of the list may be old. */
+export const declaration = z.object({
+  list: z.enum(['contains', 'diet']),
+  entry: text,
+  on: z.boolean(),
+});
+
 /** Every name a recipe is to be filed under. What is left out is taken off. */
 export const filing = z.object({ typeOfMeal: names, timeOfYear: names });
