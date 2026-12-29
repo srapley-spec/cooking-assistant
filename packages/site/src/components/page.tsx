@@ -11,11 +11,20 @@ interface Place {
   spoken?: string;
 }
 
-const EVERY_DAY: Place[] = [
+/** Looking at recipes, adding them and getting ideas: the simple part of the app. */
+const RECIPES: Place[] = [
   { route: 'home', label: 'Home' },
   { route: 'recipes', label: 'Recipes' },
   { route: 'add', label: 'Add', spoken: 'Add a recipe' },
-  { route: 'cook', label: 'Cook' },
+];
+
+/** Buying the food and cooking it: everything else. */
+const COOKING: Place[] = [{ route: 'cook', label: 'Cook' }];
+
+/** The two parts of the one app, in the order the bar shows them (D202). */
+const PARTS = [
+  { name: 'Recipes', places: RECIPES },
+  { name: 'Cooking', places: COOKING },
 ];
 
 /** Set up once, so on a phone they are reached from the foot of Home instead. */
@@ -46,7 +55,18 @@ function Places({ places, current }: { places: Place[]; current: RouteName | und
 function Navigation({ current }: { current: RouteName | undefined }) {
   return (
     <nav class="navigation" aria-label="Main">
-      <Places places={EVERY_DAY} current={current} />
+      {PARTS.map(({ name, places }) => (
+        <div
+          key={name}
+          class="navigation__part"
+          role="group"
+          aria-label={name}
+          style={{ '--places': places.length }}
+        >
+          <Label>{name}</Label>
+          <Places places={places} current={current} />
+        </div>
+      ))}
       <div class="navigation__set-up">
         <Label>Set up</Label>
         <Places places={SET_UP} current={current} />
