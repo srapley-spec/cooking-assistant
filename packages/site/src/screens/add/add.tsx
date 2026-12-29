@@ -3,10 +3,11 @@ import { AssistantProblem, AssistantReply } from '../../components/assistant-rep
 import { Button, LinkButton, SubmitButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Form } from '../../components/form.tsx';
+import { Section } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
-import { Caption } from '../../components/text.tsx';
+import { Caption, Label } from '../../components/text.tsx';
 import { count } from '../../format/words.ts';
 import { ROUTES, withQuery } from '../../routes.ts';
 import { Source } from './source.tsx';
@@ -14,7 +15,7 @@ import { Source } from './source.tsx';
 const PREPARING = 'Getting the photos ready…';
 const READING = 'Reading the recipe. It can take a few minutes. Keep this screen open.';
 
-/** The two main ways are as plain as each other. Describing it is there, and quieter. */
+/** The two main ways are as plain as each other. The others are there, and quieter. */
 function Choice({ page: { photos, choose } }: { page: AddPage }) {
   return (
     <>
@@ -24,9 +25,13 @@ function Choice({ page: { photos, choose } }: { page: AddPage }) {
       <Button kind="primary" cook onPress={() => choose('link')} disabled={photos.preparing}>
         Paste a link
       </Button>
-      <Button onPress={() => choose('words')} disabled={photos.preparing}>
-        Describe it in words
-      </Button>
+      <Section>
+        <Label>No photo or link?</Label>
+        <LinkButton href={ROUTES.newRecipe}>Get ideas for what to cook</LinkButton>
+        <Button onPress={() => choose('words')} disabled={photos.preparing}>
+          Type it in
+        </Button>
+      </Section>
     </>
   );
 }

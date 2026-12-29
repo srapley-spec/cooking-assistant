@@ -16,6 +16,7 @@ export const ROUTES = {
   kitchen: '/kitchen/',
   devices: '/devices/',
   add: '/add/',
+  newRecipe: '/new-recipe/',
   drafts: '/drafts/',
   ask: '/ask/',
   proposals: '/proposals/',

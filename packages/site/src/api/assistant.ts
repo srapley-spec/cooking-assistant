@@ -94,6 +94,19 @@ export const decideProposal = (
 export const acceptTogether = (api: Asker, ids: string[]): Promise<void> =>
   api.ask('POST', '/proposals/accept', { ids }, COMMIT_LIMIT_MS);
 
+/** What a recipe saved from another one is called, and the recipe it starts from. */
+export interface NewRecipe {
+  recipe: string;
+  name: string;
+}
+
+/** Saves the changed recipe as a new one and leaves the one it came from alone. Answers its id. */
+export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe): Promise<string> {
+  const path = '/proposals/accept-as-new';
+  const added = await api.ask<{ id: string }>('POST', path, { ids, ...wanted }, COMMIT_LIMIT_MS);
+  return added.id;
+}
+
 export async function getHearts(api: Asker): Promise<Heart[]> {
   const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
   return hearts;

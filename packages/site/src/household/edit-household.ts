@@ -1,6 +1,5 @@
 /** Every change that can be made to the people, their groups, their tastes and their needs. */
-import type { Household, Need, Preference } from '@cooking-assistant/core';
-import { newId } from '../format/ids.ts';
+import { newId, type Household, type Need, type Preference } from '@cooking-assistant/core';
 
 const idsIn = ({ people, groups }: Household): string[] =>
   [...people, ...groups].map(({ id }) => id);
