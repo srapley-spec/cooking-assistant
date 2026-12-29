@@ -17,7 +17,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 7. Saying what you have or fancy brings up to three ideas. You can answer back, and each reply keeps to everything said before.
 8. Picking an idea has the recipe written, and opens the draft. Somebody who knows what they want can skip the ideas.
 9. An idea that is a recipe there is already opens it, and the conversation is still there on the way back.
-10. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
+10. A recipe there is already is offered only if it suits them. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
 
 ## Order of work
@@ -32,7 +32,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 - The sentence above the ideas is not checked against what somebody cannot have, because "I have left the celery out" is a fair thing to say. The ideas are, and so is any recipe written from them. An idea that says it is "without celery" is refused, which is the safe way round.
 - Names from People are hidden from the model however they are typed, capitals or not. If somebody's name is also a food, the model is not told that food. Hiding only names with a capital would send the others, so the food is what is lost.
 - Whether what it writes tastes good, or takes the time it says, is unknown until somebody cooks it. That is what the mark is for.
-- Allergies are checked by the words in the recipe. It cannot know what a packet contains, and the draft says so.
+- Allergies are checked by the words in the recipe. It cannot know what a packet contains, and the draft says so. For an allergen the app keeps track of (D350), the recipe has to claim to be free of it, and the draft then says "Not checked" until a person has read the packets.
 - A food missing from the food-safety table, such as fish, has no minimum to hold the recipe to, so a probe target in it is refused. The model is told to say in words how to tell that it is cooked, and any temperature in those words is flagged.
 - Which foods a recipe uses is the model's own word, and so is that it is vegetarian. Unless it says it is vegetarian or vegan, the draft says which foods were checked and asks the person to look for any other meat or fish.
 - Nobody has measured what a conversation costs or how long a reply takes. The most one message can cost is counted against the monthly cap before it is sent.

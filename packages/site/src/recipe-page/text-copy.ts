@@ -38,6 +38,7 @@ export function toText(view: RecipeViewModel): string {
     view.untested?.text,
     view.summary,
     view.facts.join('. '),
+    ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),
     view.contains,
     ...listed(
       'Choices',

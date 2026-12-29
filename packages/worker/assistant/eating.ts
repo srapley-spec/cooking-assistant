@@ -1,9 +1,13 @@
 /** Who something new is being made for, and whether a recipe suits them. */
 import {
+  allergenFor,
+  allergenInRecipe,
   eatersOf,
   flatten,
   needsBrokenBy,
   resolveRecipe,
+  type Allergen,
+  type AllergenFinding,
   type Coming,
   type Household,
   type NeedKind,
@@ -51,11 +55,31 @@ const WHY: Readonly<Record<NeedKind, (term: string) => string>> = {
   'not-recorded': (term) => `it has to list what it contains and the diets it suits, for: ${term}`,
 };
 
+/**
+ * Only a person can check for an allergen the app keeps track of, and nobody has checked this yet.
+ * So here it is enough that the recipe claims to be free of it. It is still shown as not checked.
+ */
+const isLeftToAPerson = (kind: NeedKind, found: AllergenFinding): boolean =>
+  kind === 'not-recorded' && found.isClaimed;
+
+function whyRefused(kind: NeedKind, allergen: Allergen, { foods }: AllergenFinding): string {
+  if (kind === 'contains') {
+    return `it contains ${allergen.name}, by these words: ${foods.join(', ')}. If one is ${allergen.free}, say so in the same words`;
+  }
+  return `it has to be ${allergen.free}, and to list that in diet. A recipe there was already that does not list it cannot be used`;
+}
+
 /** The words go back to the model, so they never say whose need it is. */
 export function brokenNeeds(recipes: Recipe[], { household, coming }: Eating): Problem[] {
   if (!household) return [];
-  return needsBrokenBy(recipes, { household, coming }).map(({ recipeId, kind, term }) => ({
-    path: `recipes/${recipeId}`,
-    message: WHY[kind](term),
-  }));
+  return needsBrokenBy(recipes, { household, coming }).flatMap(({ recipeId, kind, term }) => {
+    const path = `recipes/${recipeId}`;
+    const allergen = allergenFor(term);
+    const recipe = recipes.find(({ id }) => id === recipeId);
+    if (!allergen || !recipe) return [{ path, message: WHY[kind](term) }];
+    const found = allergenInRecipe(recipe, allergen);
+    return isLeftToAPerson(kind, found)
+      ? []
+      : [{ path, message: whyRefused(kind, allergen, found) }];
+  });
 }

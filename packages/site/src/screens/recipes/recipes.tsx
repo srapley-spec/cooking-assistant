@@ -11,6 +11,7 @@ import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { readAllergenFilter, writeAllergenFilter } from '../../recipe/allergen-view.ts';
 import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
@@ -19,6 +20,20 @@ const VIEWS = [
   { id: 'dishes', label: 'All dishes' },
   { id: 'parts', label: 'All parts' },
 ] as const;
+
+function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  return (
+    <>
+      <Choices
+        label="Allergens"
+        options={view.allergenOptions}
+        selected={writeAllergenFilter(page.filters.allergen) ?? ''}
+        onSelect={(chosen) => page.change({ allergen: readAllergenFilter(chosen) })}
+      />
+      {view.leftOut && <Caption>{view.leftOut}</Caption>}
+    </>
+  );
+}
 
 function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
   const { filters, change } = page;
@@ -50,6 +65,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
         selected={filters.timeOfYear ?? ''}
         onSelect={(timeOfYear) => change({ timeOfYear })}
       />
+      <AllergenChoices page={page} view={view} />
     </>
   );
 }

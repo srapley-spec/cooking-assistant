@@ -8,6 +8,7 @@ import {
   idFrom,
   removeIngredient,
   withoutFieldsOf,
+  isRead,
 } from './edit-draft.ts';
 
 const recipe: Recipe = {
@@ -148,4 +149,14 @@ test('an ingredient’s quantity is a number, and an amount in words is not', ()
     ingredientFields(ingredient, 'i').map(({ path, kind }) => `${path} ${kind}`);
   expect(kinds({ id: 'a', item: 'a', quantity: 1 })[0]).toBe('i/quantity number');
   expect(kinds({ id: 'a', item: 'a', amount: 'to taste' })[0]).toBe('i/amount words');
+});
+
+test('typing anywhere a person reads to check for an allergen undoes the check', () => {
+  const read = ['ingredients/leek/item', 'steps/fry/text', 'choices/size/label', 'summary'];
+  for (const path of read) {
+    expect(isRead(`recipe/${path}`)).toBe(true);
+    expect(isRead(`parts/0/${path}`)).toBe(true);
+  }
+  expect(isRead('recipe/name')).toBe(false);
+  expect(isRead('recipe/serves')).toBe(false);
 });

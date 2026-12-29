@@ -1,3 +1,10 @@
+import {
+  allergenFor,
+  allergenInRecipe,
+  isOnlyParts,
+  type Allergen,
+} from '../allergens/allergens.ts';
+import { checksStillTrueIn } from '../allergens/checks.ts';
 import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { eatersOf, isAbout } from './eaters.ts';
@@ -36,11 +43,22 @@ export interface NeedsInput extends Eating {
 
 type Finding = Pick<BrokenNeed, 'kind' | 'term' | 'message'>;
 
-/** A dish that only gathers its parts has nothing of its own to declare. */
-const isOnlyParts = ({ ingredients, parts = [] }: Recipe) =>
-  ingredients.length === 0 && parts.length > 0;
+/** Stricter than any other need: only a person having checked the recipe settles it. */
+function allergenFinding(recipe: Recipe, allergen: Allergen, term: string, who: string): Finding[] {
+  const { status, foods } = allergenInRecipe(recipe, allergen);
+  const { name } = recipe;
+  if (status === 'free') return [];
+  if (status === 'contains') {
+    const message = `${name} contains ${allergen.name}: ${foods.join(', ')}. ${who} can’t have it.`;
+    return [{ kind: 'contains', term, message }];
+  }
+  const message = `Nobody has checked ${name} for ${allergen.name}. ${who} can’t have it, so check.`;
+  return [{ kind: 'not-recorded', term, message }];
+}
 
 function avoidFinding(recipe: Recipe, term: string, who: string): Finding[] {
+  const allergen = allergenFor(term);
+  if (allergen) return allergenFinding(recipe, allergen, term, who);
   const { name, contains, ingredients } = recipe;
   const declared = contains?.find((entry) => mayBe(entry, term));
   if (declared !== undefined) {
@@ -58,6 +76,8 @@ function avoidFinding(recipe: Recipe, term: string, who: string): Finding[] {
 }
 
 function dietFinding(recipe: Recipe, term: string, who: string): Finding[] {
+  const allergen = allergenFor(term);
+  if (allergen) return allergenFinding(recipe, allergen, term, who);
   const { name, diet } = recipe;
   if (diet?.some((entry) => isSame(entry, term))) return [];
   if (diet) {
@@ -75,10 +95,12 @@ function dietFinding(recipe: Recipe, term: string, who: string): Finding[] {
 export const isNeedKnown = ({ avoid = [], diet = [] }: Need, recipes: RecipeMap): boolean => {
   const all = Object.values(recipes);
   const isFound = (term: string) =>
+    allergenFor(term) !== undefined ||
     all.some((recipe) =>
       avoidFinding(recipe, term, '').some(({ kind }) => kind !== 'not-recorded'),
     );
   const isListed = (term: string) =>
+    allergenFor(term) !== undefined ||
     all.some((recipe) => recipe.diet?.some((entry) => isSame(entry, term)));
   return avoid.every(isFound) && diet.every(isListed);
 };
@@ -110,5 +132,7 @@ export function needsBrokenBy(recipes: readonly Recipe[], eating: Eating): Broke
 }
 
 /** Every need this meal breaks, or might. */
-export const brokenNeeds = ({ plan, recipes, ...eating }: NeedsInput): BrokenNeed[] =>
-  needsBrokenBy(recipesIn(plan, adaptRecipes(recipes, plan.adaptations ?? []).recipes), eating);
+export function brokenNeeds({ plan, recipes, ...eating }: NeedsInput): BrokenNeed[] {
+  const adapted = adaptRecipes(recipes, plan.adaptations ?? []).recipes;
+  return needsBrokenBy(recipesIn(plan, checksStillTrueIn(recipes, adapted)), eating);
+}

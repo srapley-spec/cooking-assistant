@@ -94,6 +94,53 @@ test.each([
   for (const { name } of household.people) expect(said).not.toContain(name);
 });
 
+test.each([{ avoid: ['gluten'] }, { diet: ['gluten-free'] }])(
+  'for %j an idea has to claim it, and nothing in its words may say otherwise',
+  async (need) => {
+    await addPeople({ needs: [{ id: 'n', who: 'robin', label: 'Need', ...need }] });
+    const free = {
+      ...{ name: 'Leek risotto', about: 'Leeks in creamy rice.' },
+      ...{ uses: ['leeks', 'rice'], diet: ['gluten-free'] },
+    };
+    expect(await refusal(suggested({ ...free, diet: [] }))).toContain('list that in diet');
+    const floury = { ...free, about: 'Rice with a spoon of plain flour.' };
+    expect(await refusal(suggested(floury))).toContain('plain flour');
+    const { ideas } = await ask(scriptedModel(reply(suggested(free))));
+    expect(ideas).toHaveLength(1);
+  },
+);
+
+const noGluten = { needs: [{ id: 'n', who: 'robin', label: 'Need', avoid: ['gluten'] }] };
+const soupIdea = { recipe: 'example-soup', name: 'Soup', about: 'Good.', uses: ['leeks'] };
+
+test('a recipe nobody has checked has to claim to be free of an allergen in its own record', async () => {
+  await addPeople(noGluten);
+  const claim = suggested({ ...soupIdea, diet: ['gluten-free'] });
+  expect(await refusal(claim)).toContain('cannot be used');
+});
+
+test('a recipe a person has checked needs no claim', async () => {
+  await addPeople(noGluten);
+  const path = 'recipes/example-soup.json';
+  const checked = { ...client.github.json<Recipe>(path), checkedFree: ['gluten'] };
+  await client.github.commitElsewhere({ [path]: JSON.stringify(checked) });
+  const { ideas } = await ask(scriptedModel(reply(suggested({ ...soupIdea, diet: [] }))));
+  expect(ideas).toMatchObject([{ recipe: 'example-soup' }]);
+});
+
+test('only recipes that suit whoever is eating are offered to the model', async () => {
+  const offered = async () => {
+    const model = scriptedModel(reply());
+    await ask(model);
+    return JSON.stringify(toldTo(model).facts['existingRecipes']);
+  };
+  expect(await offered()).toContain('example-soup');
+  await addPeople({
+    needs: [{ id: 'robin-leeks', who: 'robin', label: 'No leeks', avoid: ['leeks'] }],
+  });
+  expect(await offered()).not.toContain('example-soup');
+});
+
 test('an idea can be a recipe there is already, by its own name, and no other id is accepted', async () => {
   const { ideas } = await ask(scriptedModel(reply(suggested({ recipe: 'example-soup' }))));
   expect(ideas?.[0]).toMatchObject({ recipe: 'example-soup' });

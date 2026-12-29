@@ -647,6 +647,25 @@ export interface Recipe {
    */
   contains?: string[];
   /**
+   * Ingredients whose names look as if they have an allergen, which a person says do not have it, having read the packets. Written beside checkedFree, and never by an assistant or an import.
+   */
+  checkedFoods?: {
+    /**
+     * Lower-case words joined by hyphens.
+     */
+    allergen: string;
+    /**
+     * The ingredient, as the recipe names it.
+     */
+    food: string;
+  }[];
+  /**
+   * Allergens a person says this recipe is free of, having read the packets, by id in packages/core/src/data/allergens.json. Never written by an assistant or an import: what a source claims goes in diet.
+   *
+   * Items: Lower-case words joined by hyphens.
+   */
+  checkedFree?: string[];
+  /**
    * Short generic names, for example main-oven, steamer. Never a make or model.
    */
   equipment?: string[];

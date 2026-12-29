@@ -62,6 +62,7 @@ function Ideas({ page, ideas, quiet = false }: PageProps & { ideas: MealIdea[]; 
         <IdeaCard
           key={idea.name}
           idea={idea}
+          allergens={page.allergensIn(idea)}
           onWrite={() => page.write(idea)}
           disabled={page.isBusy}
           quiet={quiet}

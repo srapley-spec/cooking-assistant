@@ -1,9 +1,17 @@
+import { allergenInDish, ALLERGENS, type AllergenStatus } from '../allergens/allergens.ts';
 import { lookup } from '../lookup.ts';
 import type { Course, Menu, Recipe, RecipeMap } from '../types.ts';
 import { sortRecipes, type Library } from './library.ts';
 import { mentions } from './text.ts';
 
+/** Recipes a person has checked are free of an allergen, or those nobody has checked for it. */
+export interface AllergenFilter {
+  id: string;
+  status: AllergenStatus;
+}
+
 export interface Filter {
+  allergen?: AllergenFilter | undefined;
   text?: string | undefined;
   typeOfMeal?: string | undefined;
   timeOfYear?: string | undefined;
@@ -77,15 +85,26 @@ const isIn = (tagged: readonly Tagged[], filter: Filter) =>
 const hasText = (texts: readonly string[], { text }: Filter) =>
   !text?.trim() || mentions(texts, text.trim());
 
+function isSuited(recipe: Recipe, recipes: RecipeMap, { allergen: wanted }: Filter): boolean {
+  if (!wanted) return true;
+  const allergen = ALLERGENS.find(({ id }) => id === wanted.id);
+  return !!allergen && allergenInDish(recipe, recipes, allergen).status === wanted.status;
+}
+
 function listMenu(menu: Menu, recipes: RecipeMap, filter: Filter): ListedMenu | undefined {
-  const isMatch = isIn([menu], filter) && hasText([menu.name, ...filedUnder(menu)], filter);
+  // A menu cannot be free of anything: only the dishes on it can.
+  const isMatch =
+    !filter.allergen && isIn([menu], filter) && hasText([menu.name, ...filedUnder(menu)], filter);
   const courses = menu.courses.map((course) => ({
     course,
     dishes: course.dishes
       .flatMap((id) => lookup(recipes, id) ?? [])
       .filter(
         (dish) =>
-          isMatch || (isIn([menu, dish], filter) && hasText(textsOf(dish, recipes), filter)),
+          isMatch ||
+          (isIn([menu, dish], filter) &&
+            hasText(textsOf(dish, recipes), filter) &&
+            isSuited(dish, recipes, filter)),
       ),
   }));
   if (isMatch) return { menu, isMatch, courses };
@@ -103,7 +122,12 @@ export function browse(library: Library, filter: Filter = {}): Listing {
   const { recipes, menus } = library;
   const matching = (list: Recipe[], order: (a: Recipe, b: Recipe) => number = byName) =>
     list
-      .filter((recipe) => isIn([recipe], filter) && hasText(textsOf(recipe, recipes), filter))
+      .filter(
+        (recipe) =>
+          isIn([recipe], filter) &&
+          hasText(textsOf(recipe, recipes), filter) &&
+          isSuited(recipe, recipes, filter),
+      )
       .sort(order);
   const { parts, dishes, looseDishes } = sortRecipes(library);
   return {

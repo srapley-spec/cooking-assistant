@@ -34,9 +34,15 @@ const answerShape = z.object({
   ideas: z.array(suggestion).max(config.maxIdeas),
 });
 
-/** An idea as the recipe it might become, so that needs are checked in one way everywhere. */
-const asRecipe = ({ name, about, uses, contains, diet }: Suggestion): Recipe => ({
-  ...{ v: 1, id: name, name, source: { title: name }, serves: 1, contains, diet },
+/**
+ * An idea as the recipe it might become, so that needs are checked in one way everywhere. What it
+ * contains and suits is what the recipe there is already says, if it is one.
+ */
+const asRecipe = (
+  { name, about, uses, contains, diet }: Suggestion,
+  saved: Recipe | undefined,
+): Recipe => ({
+  ...(saved ?? { v: 1, id: name, name, source: { title: name }, serves: 1, contains, diet }),
   ingredients: [name, about, ...uses].map((item, index) => ({ id: `${index}`, item })),
   steps: [],
 });
@@ -55,7 +61,7 @@ function problemsWithSaved(id: string, { recipes }: Library, eating: Eating): Pr
 }
 
 const problemsWith = (idea: Suggestion, books: Library, eating: Eating): Problem[] => [
-  ...brokenNeeds([asRecipe(idea)], eating),
+  ...brokenNeeds([asRecipe(idea, books.recipes[idea.recipe ?? ''])], eating),
   ...(idea.recipe === undefined ? [] : problemsWithSaved(idea.recipe, books, eating)),
 ];
 
@@ -67,6 +73,10 @@ const asIdea = (
   ...{ name: (recipe && recipes[recipe]?.name) ?? name, about, minutes, uses },
   ...(recipe !== undefined && { recipe }),
 });
+
+/** Only what suits them, so that no message is wasted on a recipe that would be refused. */
+const offered = (books: Library, eating: Eating) =>
+  recipeNames(books).filter(({ id }) => problemsWithSaved(id, books, eating).length === 0);
 
 const NO_TEMPERATURES = {
   path: '',
@@ -89,7 +99,7 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
     facts: {
       ...needsWithoutNames(eating.household, eating.coming),
       eating: howMany(eating),
-      existingRecipes: recipeNames(books),
+      existingRecipes: offered(books, eating),
     },
     shape: answerShape,
     judge(given) {

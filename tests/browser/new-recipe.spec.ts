@@ -29,6 +29,7 @@ async function withIdeas(page: Page): Promise<ContractWorker> {
   await page.goto('/new-recipe/');
   await say(page, HAVE, 'Suggest ideas');
   await expect(page.getByText('Is the oven free?')).toBeVisible();
+  await expect(page.getByText('Not checked for gluten')).toHaveCount(1);
   return worker;
 }
 

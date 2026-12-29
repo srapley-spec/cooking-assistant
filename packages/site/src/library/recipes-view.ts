@@ -13,6 +13,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
+import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { isFiltering, type Filters, type View } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
@@ -30,6 +31,9 @@ export interface RecipesView {
   counts: string;
   mealOptions: Option[];
   seasonOptions: Option[];
+  allergenOptions: Option[];
+  /** What an allergen filter leaves out, so that a short list is not taken for all there is. */
+  leftOut: string | undefined;
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
@@ -70,6 +74,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     detail: [
       untestedFlag(recipe)?.text,
       tagsText(recipe),
+      ...allergenTags(recipe, catalogue.recipes),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
       saysWhatItIsIn ? usedText(recipe) : '',
     ]
@@ -179,6 +184,8 @@ export function toRecipesView(
     counts: countsText(catalogue),
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
+    allergenOptions: ALLERGEN_OPTIONS,
+    leftOut: uncheckedText(filters.allergen, recipes),
     menus: menusInFull.map(menuCardsFor({ folds, fold, startOpen, toRow })),
     lists: [
       { title: 'Menus', rows: menusByName.map(menuRow) },
