@@ -250,9 +250,10 @@ test('a meal’s own Shop stage is the same list, only for that meal', async ({ 
 test('the freezer opens from both views, and says when something in it wants using', async ({
   page,
 }) => {
-  const { store } = await openWeek(page);
+  const { store } = await inventWeek(page);
   store.freezer = FROZEN;
-  await page.reload();
+  await page.goto('/week/');
+  await signIn(page);
   const link = page.getByRole('link', { name: /^In the freezer/ });
   await expect(link).toContainText('1 thing past its best, still safe');
   await page.goto('/week/?view=shopping');
