@@ -1,5 +1,6 @@
 import type { MealCook, MealPlace } from '@cooking-assistant/core';
 import { useCallback, useEffect } from 'preact/hooks';
+import type { ApiClient } from '../api/client.ts';
 import { mealOfCook, mealOfPlan } from '../api/meals.ts';
 import type { MealStep } from '../components/meal-steps.tsx';
 import { useLoaded } from '../loading/use-loaded.ts';
@@ -55,19 +56,27 @@ function together(known: KnownMeal, place: MealPlace | null) {
   };
 }
 
+async function placeOf(api: ApiClient, cook: string | undefined, plan: string | undefined) {
+  if (cook !== undefined) return mealOfCook(api, cook);
+  return plan === undefined ? null : mealOfPlan(api, plan);
+}
+
 /** Where a meal has got to, for the row of stages on each of its screens. */
 export function useMeal(current: MealStage, known: KnownMeal): Meal {
   const { api, drafts, platform } = useServices();
   const { cookId, plan: planId } = known;
-  const load = useCallback(async (): Promise<MealPlace | null> => {
-    if (cookId !== undefined) return mealOfCook(api, cookId);
-    return planId === undefined ? null : mealOfPlan(api, planId);
-  }, [api, cookId, planId]);
+  const about = cookId ?? planId;
+  const load = useCallback(async () => {
+    const place = await placeOf(api, cookId, planId);
+    return { about, place };
+  }, [api, about, cookId, planId]);
   const { state, reload } = useLoaded(load, { keep: true });
   // It may have been started, or finished, while this screen was out of sight.
   useEffect(() => platform.on('app.foreground', reload), [platform, reload]);
 
-  const place = state.kind === 'ready' ? state.value : null;
+  // The answer about the meal before this one says nothing of this one.
+  const answer = state.kind === 'ready' && state.value.about === about ? state.value : null;
+  const place = answer?.place ?? null;
   const { menu, plan, cook, name } = together(known, place);
   return {
     steps: mealSteps({ current, menu, plan, cook }),
@@ -76,7 +85,7 @@ export function useMeal(current: MealStage, known: KnownMeal): Meal {
     plan,
     cook,
     cookHref: withQuery(ROUTES.cook, { id: plan }),
-    settled: state.kind !== 'loading',
+    settled: state.kind === 'failed' || answer !== null,
     found: place !== null,
   };
 }

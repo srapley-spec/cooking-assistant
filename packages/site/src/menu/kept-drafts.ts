@@ -49,6 +49,12 @@ export class KeptDrafts {
     this.kept.write({ ...this.all(), [nameOf(key)]: { ...entered, at: Date.now() } });
   }
 
+  /** Part of it is saved: what is still kept now belongs to that plan, over that save. */
+  move(from: MealKey, to: MealKey, entered: Entered): void {
+    this.forget(from);
+    this.write(to, entered);
+  }
+
   forget(key: MealKey): void {
     const others = Object.entries(this.all()).filter(([name]) => name !== nameOf(key));
     this.kept.write(Object.fromEntries(others));

@@ -214,6 +214,53 @@ test('choices made over an older save are not put over a newer one', async ({ pa
   await expect(page.getByText('4 of 4 dishes chosen')).toBeVisible();
 });
 
+test('when who is coming is not saved, the choices stay with the meal that was', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  Object.assign(home, { refuseWith: { status: 500, json: null }, refusing: /\/coming$/ });
+  await page.goto(MENU);
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await signIn(page);
+  await page.getByRole('button', { name: 'Robin' }).click();
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
+  await expect(page).toHaveURL(`${MENU}&plan=${PLAN}`);
+
+  const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
+  await steps.getByRole('link', { name: 'Plan' }).click();
+  await expect(page.getByText(/changed under Choose is not saved/)).toBeVisible();
+  await steps.getByRole('link', { name: 'Choose' }).click();
+  await expect(page.getByText(/^These are your choices from before/)).toBeVisible();
+
+  home.refuseWith = null;
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await page.waitForURL(/\/plan\//);
+  expect(home.coming?.ids).toEqual(['robin']);
+  // One meal, saved again: never a second one.
+  expect(home.changes.filter((change) => change === 'POST /plans')).toHaveLength(1);
+  // Nothing is left over to be offered for the next meal made from this menu.
+  await page.goto(MENU);
+  await expect(page.getByText(/^These are your choices/)).toHaveCount(0);
+});
+
+test('while a meal is cooked its plan leads back to the cook, and cannot start or move it', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  home.cook = { id: 'example-cook', state: 'cooking' };
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByText(/does not change the cook that is running/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to the cook' })).toHaveAttribute(
+    'href',
+    `/cook/?id=${PLAN}`,
+  );
+  await expect(page.getByRole('button', { name: /start the cook/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /15 minutes later/ })).toHaveCount(0);
+  await expectSoundScreen(page);
+});
+
 test('Back after saving a new meal returns to that meal, not to a fresh one', async ({ page }) => {
   await inventStore(page);
   await page.goto(MENU);

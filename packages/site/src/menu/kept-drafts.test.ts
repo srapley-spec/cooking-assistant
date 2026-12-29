@@ -29,6 +29,16 @@ test('choices are kept for one meal, across a page load, until they are saved', 
   expect(later.has('example-1')).toBe(false);
 });
 
+test('once part of it is saved, what is kept belongs to the new plan and to no other', () => {
+  const drafts = new KeptDrafts(storage());
+  drafts.write(unplanned, entered);
+  drafts.move(unplanned, planned, { ...entered, revision: 3 });
+  expect(drafts.read(unplanned)).toBeNull();
+  expect(drafts.read(planned)).toMatchObject({ revision: 3 });
+  drafts.move(planned, planned, { ...entered, revision: 4 });
+  expect(drafts.read(planned)).toMatchObject({ revision: 4 });
+});
+
 test('choices nobody came back to are dropped, and signing out drops them all', () => {
   vi.useFakeTimers();
   const drafts = new KeptDrafts(storage());

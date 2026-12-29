@@ -131,3 +131,32 @@ test('a menu nobody has planned still opens every stage, to see what will be the
   await openStage(page, 'Choose');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Example lunch');
 });
+
+test('the cook of a meal that is over says so, whether or not another is being cooked', async ({
+  page,
+}) => {
+  await openPreview(page);
+  const openFinished = async () => {
+    await open(page, 'Home');
+    await page.getByRole('link', { name: /Meals with no record yet/ }).click();
+    await openStage(page, 'Cook');
+  };
+  await page.getByRole('link', { name: 'Open the cook' }).click();
+  await page.getByRole('button', { name: 'Finish the cook' }).click();
+  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('This cook has finished.')).toBeVisible();
+  await page.goBack();
+  await openFinished();
+  await expect(page.getByText('This cook has finished.')).toBeVisible();
+  await expect(page.getByText(/^Not started yet/)).toHaveCount(0);
+
+  await open(page, 'Home');
+  await page.getByRole('link', { name: 'Open the plan' }).last().click();
+  await page.getByRole('button', { name: /start the cook/ }).click();
+  await expect(page.getByRole('button', { name: 'Finish the cook' })).toBeVisible();
+  await page.goBack();
+  await openFinished();
+  await expect(page.getByText('This meal has been cooked.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Say how it went' })).toBeVisible();
+  await expect(page.getByText(/^Not started yet/)).toHaveCount(0);
+});

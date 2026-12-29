@@ -1,5 +1,5 @@
 import type { SavedPlan } from '@cooking-assistant/core';
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { useServices } from '../services.ts';
 import type { Entered } from './kept-drafts.ts';
 import type { MealDraft } from './meal-draft.ts';
@@ -10,7 +10,7 @@ export interface EnteredDraft {
   /** Something to know about what was entered here before. */
   notice: string | null;
   change: (draft: MealDraft) => void;
-  /** The meal was saved with what was entered so far. */
+  /** One part of the meal was saved. The rest may still fail, so what was entered is kept. */
   savedAs: (saved: SavedPlan) => void;
   forget: () => void;
 }
@@ -29,9 +29,9 @@ export function useEntered(
   { saved, isLoaded }: { saved: SavedPlan | undefined; isLoaded: boolean },
 ): EnteredDraft {
   const { drafts } = useServices();
-  // The meal this visit began with. Saving gives a new meal an id of its own.
-  const [key] = useState({ menu, plan });
-  const [before] = useState(() => drafts.read(key));
+  // Saving gives a new meal an id of its own, and a save in progress must see that at once.
+  const key = useRef({ menu, plan });
+  const [before] = useState(() => drafts.read(key.current));
   const [entered, setEntered] = useState<Entered | null>(before);
 
   const isOutOfDate = isLoaded && entered !== null && entered.revision !== revisionOf(saved);
@@ -42,12 +42,19 @@ export function useEntered(
     change: (draft) => {
       const now = { draft, revision: revisionOf(saved) };
       setEntered(now);
-      drafts.write(key, now);
+      drafts.write(key.current, now);
     },
-    savedAs: ({ revision }) => setEntered((was) => was && { ...was, revision }),
+    savedAs: ({ plan: { id }, revision }) => {
+      const from = key.current;
+      key.current = { menu, plan: id };
+      if (!entered) return;
+      const now = { ...entered, revision };
+      setEntered(now);
+      drafts.move(from, key.current, now);
+    },
     forget: useCallback(() => {
-      drafts.forget(key);
+      drafts.forget(key.current);
       setEntered(null);
-    }, [drafts, key]),
+    }, [drafts]),
   };
 }
