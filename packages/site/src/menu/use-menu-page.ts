@@ -1,4 +1,4 @@
-import type { Household, Menu, SavedPlan } from '@cooking-assistant/core';
+import type { Household, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { getPlan } from '../api/plans.ts';
@@ -8,12 +8,15 @@ import { useLoaded, type Loaded, type Loading } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices, useStore } from '../services.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { draftOf, missingFrom, newDraft, type MealDraft } from './meal-draft.ts';
+import { sourceOf, type MealSource } from './meal-source.ts';
 import { saveMeal } from './save-meal.ts';
+import { useEntered } from './use-entered.ts';
 import { countNamed, onlyListed, type Counted } from './who-is-coming.ts';
 
 export interface MenuData {
-  menu: Menu;
+  menu: MealSource;
   catalogue: Catalogue;
   /** Null when this device is signed out, or nobody has been added yet. */
   household: Household | null;
@@ -32,8 +35,9 @@ export interface MenuPage {
   state: Loaded<OpenMenu>;
   signedIn: boolean;
   change: (draft: MealDraft) => void;
-  /** Set once the meal has been saved, or when it was opened from a saved plan. */
-  plan: string | undefined;
+  meal: Meal;
+  /** Something to know about what was entered here before. */
+  notice: string | null;
   saving: boolean;
   problem: string | null;
   /** Saves the meal and goes on: to adjust it, or straight to the plan. */
@@ -54,7 +58,11 @@ const isWithoutPlan = (state: Loaded<Opened>): boolean =>
   state.kind === 'ready' && state.value.saved === undefined;
 
 /** The menu, and what this household has saved if the device may see it. */
-function useOpened(menuId: string, planId: string | undefined, signedIn: boolean): Loading<Opened> {
+function useOpened(
+  menuId: string | undefined,
+  planId: string | undefined,
+  signedIn: boolean,
+): Loading<Opened> {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Opened> => {
     const [catalogue, household, saved] = await Promise.all([
@@ -62,8 +70,10 @@ function useOpened(menuId: string, planId: string | undefined, signedIn: boolean
       signedIn ? peopleList.read(api) : null,
       signedIn && planId !== undefined ? getPlan(api, planId) : undefined,
     ]);
-    const menu = catalogue.menus[menuId];
-    if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId}"`);
+    // A dish planned on its own has no menu, so what there is to choose is in its plan.
+    const asPlanned = saved && sourceOf(saved.plan, catalogue);
+    const menu = menuId === undefined ? asPlanned : catalogue.menus[menuId];
+    if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId ?? ''}"`);
     return { menu, catalogue, household: household?.value ?? null, saved };
   }, [api, loadCatalogue, signedIn, menuId, planId]);
   const loading = useLoaded(load);
@@ -87,28 +97,39 @@ const AFTER = {
   plan: (id: string) => withQuery(ROUTES.plan, { id }),
 };
 
-export function useMenuPage(menuId: string, planId: string | undefined): MenuPage {
+export function useMenuPage(menuId: string | undefined, planId: string | undefined): MenuPage {
   const { address, api, session } = useServices();
   const signedIn = useStore(session.token) !== null;
   const { state, reload } = useOpened(menuId, planId, signedIn);
-  const [edited, setEdited] = useState<MealDraft | null>(null);
   const [latest, setLatest] = useState<SavedPlan | undefined>();
   const [wanted, setWanted] = useState(false);
+  const saved = latest ?? (state.kind === 'ready' ? state.value.saved : undefined);
+  // Just after signing in, what was read without the saved meal is still here for a moment.
+  const isLoaded = state.kind === 'ready' && (planId === undefined || saved !== undefined);
+  const { edited, notice, change, savedAs, forget } = useEntered(menuId ?? '', planId, {
+    saved,
+    isLoaded,
+  });
 
   // Someone else's change is shown in place of this one, as the message says.
   const startAgain = useCallback(() => {
-    setEdited(null);
+    forget();
     setLatest(undefined);
     reload();
-  }, [reload]);
+  }, [reload, forget]);
   const { saving, problem, run } = useSaving(startAgain);
 
-  const open = useMemo(
-    (): Loaded<OpenMenu> =>
-      state.kind === 'ready' ? { kind: 'ready', value: openMenu(state.value, edited) } : state,
-    [state, edited],
-  );
-  const saved = latest ?? (state.kind === 'ready' ? state.value.saved : undefined);
+  const open = useMemo((): Loaded<OpenMenu> => {
+    if (state.kind !== 'ready') return state;
+    if (!isLoaded) return { kind: 'loading' };
+    return { kind: 'ready', value: openMenu(state.value, edited) };
+  }, [state, isLoaded, edited]);
+  /** From here on this is a saved meal, so Back must return to it and not to a fresh one. */
+  const keepSaved = (now: SavedPlan): void => {
+    setLatest(now);
+    savedAs(now);
+    address.note(withQuery(ROUTES.menu, { id: menuId, plan: now.plan.id }));
+  };
 
   const next = (to: keyof typeof AFTER): void => {
     setWanted(true);
@@ -116,7 +137,8 @@ export function useMenuPage(menuId: string, planId: string | undefined): MenuPag
     const { menu, catalogue, draft } = open.value;
     void run(async () => {
       const meal = { menu, draft, recipes: catalogue.recipes, saved };
-      const { plan } = await saveMeal(api, meal, setLatest);
+      const { plan } = await saveMeal(api, meal, keepSaved);
+      forget();
       address.go(AFTER[to](plan.id));
     });
   };
@@ -124,8 +146,9 @@ export function useMenuPage(menuId: string, planId: string | undefined): MenuPag
   return {
     state: open,
     signedIn,
-    change: setEdited,
-    plan: saved?.plan.id,
+    change,
+    meal: useMeal('choose', { menu: menuId, plan: signedIn ? planId : undefined }),
+    notice,
     saving,
     problem,
     next,

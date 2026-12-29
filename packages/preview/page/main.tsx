@@ -32,6 +32,7 @@ const services = createServices({
   openSocket: openSocketTo(server),
   loadCatalogue: () => Promise.resolve(recent),
   storage: memoryStorage(),
+  tabStorage: memoryStorage(),
   caches: undefined,
   // This page is not at the app's address, and a passkey works nowhere else.
   platform: { ...createPlatform(window), passkeys: noPasskeys },

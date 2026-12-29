@@ -1,6 +1,7 @@
 /** The assistant and what comes after a meal, against the examples the screens are built from. */
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeEach, test, vi } from 'vitest';
+import { whatIsChecked, type HeartList } from '@cooking-assistant/core';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import config from '../config/assistant.json';
 import { propose } from '../proposals/propose.ts';
@@ -48,19 +49,27 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'capture-photos', 'debrief', 'invent', 'preference', 'ask-step'])(
-  'asking the assistant to %s answers as agreed',
-  async (job) => {
-    if (job === 'invent') {
-      await client.ask('PUT', '/private/people', { revision: 0, household });
-    }
-    if (job === 'capture') {
-      client.github.elsewhere = () =>
-        new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
-    }
-    await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
-  },
-);
+test.each([
+  'adjust',
+  'change-recipe',
+  'capture',
+  'capture-photos',
+  'debrief',
+  'ideas',
+  'invent',
+  'list-freezer',
+  'preference',
+  'ask-step',
+])('asking the assistant to %s answers as agreed', async (job) => {
+  if (job === 'invent' || job === 'ideas') {
+    await client.ask('PUT', '/private/people', { revision: 0, household });
+  }
+  if (job === 'capture') {
+    client.github.elsewhere = () =>
+      new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
+  }
+  await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
+});
 
 test('the assistant refuses as agreed', async () => {
   const { path, body } = contract('assistant-adjust').request;
@@ -94,6 +103,15 @@ test('proposals answer as agreed', async () => {
   await expectKept(await send('proposals-accept', first), 'proposals-accept', 'ok');
   await expectKept(await send('proposals-accept', second), 'proposals-accept', 'conflict');
   await expectKept(await send('proposals-reject', third), 'proposals-reject', 'ok');
+  const { path } = contract('proposals-accept-together').request;
+  const together = async (ids: string[]) => client.ask('POST', path, { ids });
+  await expectKept(await together([await newProposal(30)]), 'proposals-accept-together', 'ok');
+  await expectKept(await together([first]), 'proposals-accept-together', 'conflict');
+  const asNew = contract('proposals-accept-as-new').request;
+  const add = async (ids: string[]) =>
+    client.ask('POST', asNew.path, { ...(asNew.body as object), recipe: 'example-roast', ids });
+  await expectKept(await add([await newProposal(35)]), 'proposals-accept-as-new', 'ok');
+  await expectKept(await add([first]), 'proposals-accept-as-new', 'conflict');
 });
 
 test('hearts, feedback and notes answer as agreed', async () => {
@@ -101,6 +119,25 @@ test('hearts, feedback and notes answer as agreed', async () => {
     await expectKept(await send(name), name, 'ok');
   }
   await expectKept(await send('feedback-list'), 'feedback-list', 'ok');
+  const nobody = { ...(contract('hearts-set').request.body as object), by: 'nobody' };
+  await expectKept(await client.ask('POST', '/hearts', nobody), 'hearts-set', 'invalid');
+});
+
+test('somebody given a heart in the list of people is listed with it', async () => {
+  const save = contract('people-save-with-heart');
+  await expectKept(await client.ask('PUT', save.request.path, save.request.body), save.name, 'ok');
+  await client.ask('PUT', '/devices/me', { person: 'sam' });
+  await client.ask('PUT', '/devices/me/face', { face: 'hooded' });
+  for (const by of ['sam', 'kit']) {
+    const heart = { ...(contract('hearts-set').request.body as object), by };
+    await expectKept(await client.ask('POST', '/hearts', heart), 'hearts-set', 'ok');
+  }
+  const wanted = contract('hearts-list-with-people');
+  const answered = await client.ask('GET', wanted.request.path);
+  const body = await answered.json<HeartList>();
+  const example = wanted.responses['ok']?.body as HeartList;
+  expect(body.people).toEqual(example.people);
+  expect(body.hearts).toEqual(expect.arrayContaining(example.hearts));
 });
 
 test('photos, the debrief and the record answer as agreed', async () => {
@@ -132,6 +169,16 @@ test('saying a recipe has been cooked answers as agreed', async () => {
   await expectKept(await send('recipes-cooked', 'gone'), 'recipes-cooked', 'not-found');
 });
 
+test('saying a recipe has not been cooked after all answers as agreed', async () => {
+  await expectKept(await send('recipes-not-cooked', 'example-soup'), 'recipes-not-cooked', 'ok');
+  await expectKept(await send('recipes-not-cooked', 'gone'), 'recipes-not-cooked', 'not-found');
+});
+
+test('saving a draft of something cooked already answers as agreed', async () => {
+  const response = await send('drafts-confirm-cooked', await newDraft());
+  await expectKept(response, 'drafts-confirm-cooked', 'ok');
+});
+
 test('filing a recipe answers as agreed', async () => {
   await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
   await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
@@ -140,6 +187,8 @@ test('filing a recipe answers as agreed', async () => {
 test('the library as stored now answers as agreed', async () => {
   await expectKept(await send('library-read'), 'library-read', 'ok');
   await expectKept(await send('library-with-lists'), 'library-with-lists', 'ok');
+  await send('recipes-not-cooked', 'example-soup');
+  await expectKept(await send('library-with-cooked'), 'library-with-cooked', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {
@@ -169,3 +218,20 @@ test.each(['recipes-change', 'menus-change'])(
     await expectKept(response, name, 'not-found');
   },
 );
+
+test('saying a recipe was checked is answered as agreed', async () => {
+  const name = 'recipes-mark-checked';
+  const { method, path, body } = contract(name).request;
+  const say = (change: object) =>
+    client.ask(method, path.replace(':id', 'example-soup'), { ...(body as object), ...change });
+  const { 'example-soup': soup } = recipes;
+  if (!soup) throw new Error('There is no such example');
+  await expectKept(await say({}), name, 'conflict');
+  await expectKept(await say({ entry: 'moonlight' }), name, 'invalid');
+  await expectKept(await say({ seen: whatIsChecked(soup) }), name, 'ok');
+});
+
+test('what a recipe contains and suits is changed as agreed', async () => {
+  await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
+  await expectKept(await send('recipes-declare', 'gone'), 'recipes-declare', 'not-found');
+});

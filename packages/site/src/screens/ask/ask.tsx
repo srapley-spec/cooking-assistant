@@ -21,7 +21,7 @@ function Step({ step }: { step: AskedStep | null }) {
 /** One step, and two ways to ask about it: typed here, or aloud to your own assistant. */
 export function Ask({ page }: { page: AskPage }) {
   return (
-    <Page title="Ask about a step" wide>
+    <Page title="Ask about a step" wide meal={page.meal}>
       <SideBySide
         first={<LoadedView state={page.step.state}>{(step) => <Step step={step} />}</LoadedView>}
         second={

@@ -1,6 +1,11 @@
 /** Every change that can be made to the people, their groups, their tastes and their needs. */
-import type { Household, Need, Preference } from '@cooking-assistant/core';
-import { newId } from '../format/ids.ts';
+import {
+  newId,
+  type Face,
+  type Household,
+  type Need,
+  type Preference,
+} from '@cooking-assistant/core';
 
 const idsIn = ({ people, groups }: Household): string[] =>
   [...people, ...groups].map(({ id }) => id);
@@ -43,6 +48,25 @@ export function removeWho(household: Household, id: string): Household {
     needs: household.needs.filter(isAboutOther),
   };
 }
+
+/** Whether somebody has a heart of their own, and what stands for them on it. */
+export type HeartAs = 'none' | 'initial' | Face;
+
+export const heartAs = ({ heart }: Household['people'][number]): HeartAs =>
+  heart ? (heart.face ?? 'initial') : 'none';
+
+const withHeart = (
+  { id, name }: Household['people'][number],
+  as: HeartAs,
+): Household['people'][number] => {
+  if (as === 'none') return { id, name };
+  return { id, name, heart: as === 'initial' ? {} : { face: as } };
+};
+
+export const giveHeart = (household: Household, id: string, as: HeartAs): Household => ({
+  ...household,
+  people: household.people.map((one) => (one.id === id ? withHeart(one, as) : one)),
+});
 
 type Group = Household['groups'][number];
 

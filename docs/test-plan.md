@@ -22,7 +22,7 @@ Ground rules:
 
 ## 2. Functional tests, by feature
 
-Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.3). "Edge" lists the cases rule 5.4 asks for.
+Each row becomes a file in `tests/features/` with its proving tests (rule 11.3). "Edge" lists the cases rule 5.4 asks for.
 
 | Id | Feature | Must prove | Edge cases |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.
 | F10 | Alerts | Local notifications scheduled for known timers and replaced when the state changes, never more than 60 pending (iOS keeps at most 64); a pushed alert for anything unpredictable; one alert is never shown twice; the device speaks and reports it; with no report in 10 seconds the speaker route is used once; repeats at 2 and 5 minutes then stops | Speaker switch off; away mode never nudges the house; two devices both speak; an alert confirmed before the delay |
 | F11 | Away mode | Generic kitchen, typed readings, no oven checks, no nudge to the house, record marked away | A home cook with no readings for 2 minutes becomes degraded and says so; readings resume |
 | F12 | Offline | A loaded cook keeps its timers and steps with no signal and syncs when it returns | Marks made offline on two devices |
-| F13 | Shopping | One merged list from the plan; unticked items are left out; the items handed to the bridge are one per line | Same item in two dishes with the same unit; with different units; a plan with adaptations |
+| F13 | Shopping | One merged list from the plan; what is in the house is left out; the items handed to the bridge are one per line | Same item in two dishes with the same unit; with different units; a plan with adaptations |
 | F14 | Capture and confirm | A draft is not saved until confirmed; confirming validates and commits; uncertain values are flagged | Model returns invalid output; user edits then confirms; reject |
 | F15 | Proposals | Shown as before and after with a reason; accept changes the target; reject changes nothing | A proposal whose target has changed since; a proposal that would break a need |
 | F16 | Preferences and needs | Counts per option are computed from who is coming; quantities and timers split; a need is flagged on every plan and cannot be overridden by a proposal | A person with no preference; a person in two groups that disagree |
@@ -46,11 +46,13 @@ Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.
 | F18 | Cook record | Real step times, probe curves and gaps are written and committed; it pins recipe commits | Finish with unconfirmed steps; a cook abandoned part way |
 | F19 | Home | Carry-on shows the one thing in progress or nothing; Up next orders planned meals first, then seasonal ideas, favourites first | Nothing planned; nothing in season; two things in progress |
 | F20 | Same on every device | Every function reachable on a phone is reachable on an iPad, and the reverse | Checked by a route list compared across layouts |
-| F27 | Asking for a new recipe | A sentence becomes a draft marked untested; the mark survives confirming and goes when a cook that used it is published or somebody says it was cooked | A target below the table; a limit of the model's own; a need broken by an existing part; a name from People in the recipe; a screen or an assistant that leaves out the mark |
+| F27 | Asking for a new recipe | A sentence becomes a draft marked untested; the mark survives confirming and goes when a cook that used it ends or somebody says it was cooked. What you have becomes ideas, an answer back changes them, and one becomes a draft | A target below the table; a limit of the model's own; a need broken by an existing part; a name from People in the recipe; a screen or an assistant that leaves out the mark; an idea somebody cannot eat, that gives a temperature or that names a recipe there is not; a message past the last; a failure, which keeps the words |
+| F32 | Cooked or not cooked yet | Every recipe says one or the other in the list and on its card, to somebody signed in; the switch shows one kind, with counts; one tap marks a recipe and its parts, and undo puts back exactly what was marked; ending a cook marks what had a step ticked, commits nothing, and the debrief asks about the rest; no commit has the mark or a person's name in it; a recipe saved before the marks has been cooked only if a meal written up afterwards has it; a new recipe starts as not cooked yet unless its draft says otherwise | A part that was cooked before the dish; undo naming a recipe that is not a part; a cook that has not ended; prep on its own; signed out, or no answer from the server, when nothing may be said either way |
 | F21 | HomeView page | Shows the current and next step and updates | The last step; nothing cooking |
 | F22 | Recipe pages | Each recipe has an HTML page with valid schema.org Recipe markup and a text copy | A recipe with parts; a recipe with stages |
 | F23 | Meals across days | Meals on different days share one list, and each line says which meals it is for; what was sent is not sent again; a meal moved to another day keeps what was bought | A meal that grows or shrinks after sending; one in the house for one meal and not another; a meal whose recipe no longer works; a meal removed after sending |
 | F24 | The recipe box | A photo or a link becomes a draft and then a card drawn by the same component as every other; it saves with only a name, ingredients and a method; it is filed under both lists; it is found by name, ingredient, source and filing as soon as it is saved | A recipe with no timings; two photos of one recipe; a link shared from the browser; a new category added while filing; a search made seconds after saving |
+| F28 | Allergen tags | Unchecked, has it and free are told apart everywhere a recipe is shown; only a person can say free; a part, a new ingredient or a contrary ingredient takes it away; a need is met only by free | "Flour or gluten-free flour"; "gluten-free sausages wrapped in puff pastry"; "non-gluten-free"; a new method step; a check on a version nobody saw; cornflour; oats; a part that is missing |
 | F25 | Passkeys | A passkey signs a new device in as its person; the code still works | From another site; without a face, finger or passcode; used twice; too late; removed; a shared device; a browser that has none; an invite used twice, too late, guessed, or made by a device since signed out |
 
 ## 3. Interface tests

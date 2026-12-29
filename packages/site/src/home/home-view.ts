@@ -1,5 +1,4 @@
 /** What Home shows. It stays the same length however many recipes there are. */
-import { recipeLinks } from '../catalogue/stored-now.ts';
 import { upNext, type Idea, type Library, type Plan } from '@cooking-assistant/core';
 import type { Household } from '../api/household.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
@@ -8,8 +7,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import type { TileProps } from '../components/shelf.tsx';
 import settings from '../config/home.json';
 import { dateOf } from '../format/time.ts';
-import { count, readable } from '../format/words.ts';
-import { SHARED } from '../household/members.ts';
+import { count } from '../format/words.ts';
 import { recipesPath } from '../library/filters.ts';
 import {
   cookTile,
@@ -20,6 +18,7 @@ import {
   recipeTile,
 } from '../library/library-text.ts';
 import { ROUTES, withQuery } from '../routes.ts';
+import { toMe, type Me } from '../session/me.ts';
 
 interface Chip {
   href: string;
@@ -28,7 +27,7 @@ interface Chip {
 
 /** What only a signed-in device sees. */
 export interface PrivateHome {
-  signedInAs: string;
+  me: Me;
   notice: string | null;
   /** The one thing in progress. */
   carryOn: ActionCardProps | null;
@@ -138,11 +137,10 @@ function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
 
 function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] {
   const { recipes, menus } = catalogue;
-  const linkTo = recipeLinks(catalogue);
   const tiles = hearts.flatMap(({ target }) => {
     const recipe = target.level === 'recipe' ? recipes[target.id] : undefined;
     const menu = target.level === 'menu' ? menus[target.id] : undefined;
-    return [...(recipe ? [recipeTile(recipe, linkTo)] : []), ...(menu ? [menuTile(menu)] : [])];
+    return [...(recipe ? [recipeTile(catalogue, recipe)] : []), ...(menu ? [menuTile(menu)] : [])];
   });
   // Two people can love the same thing.
   return [...new Map(tiles.map((tile) => [tile.href, tile])).values()];
@@ -151,14 +149,9 @@ function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] 
 const ideaTile =
   (catalogue: Catalogue) =>
   (idea: Idea): TileProps =>
-    idea.kind === 'menu' ? menuTile(idea.menu) : recipeTile(idea.recipe, recipeLinks(catalogue));
+    idea.kind === 'menu' ? menuTile(idea.menu) : recipeTile(catalogue, idea.recipe);
 
 const aFew = <T>(items: T[]): T[] => items.slice(0, settings.shelfLength);
-
-function signedInAs(person: string | null): string {
-  if (person === null) return 'Signed in';
-  return person === SHARED ? 'Signed in, as a shared device' : `Signed in as ${readable(person)}`;
-}
 
 /** `household` is null on a device that is not signed in, which sees only what is public. */
 export function toHomeView(
@@ -177,7 +170,7 @@ export function toHomeView(
   });
   return {
     private: household && {
-      signedInAs: signedInAs(household.person),
+      me: toMe(household.person, household.face),
       notice: household.incomplete
         ? 'Some of this could not be fetched, so something may be missing.'
         : null,

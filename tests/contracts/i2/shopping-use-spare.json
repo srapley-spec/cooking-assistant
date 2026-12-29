@@ -1,0 +1,27 @@
+{
+  "name": "shopping-use-spare",
+  "request": {
+    "method": "PUT",
+    "path": "/shopping/:lineId",
+    "access": "device",
+    "body": {
+      "plans": ["example-lunch-plan", "example-supper-plan"],
+      "mark": "use-spare"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "That is not spare any more. Load the list again."
+        }
+      }
+    }
+  }
+}

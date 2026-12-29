@@ -1,7 +1,7 @@
 /** What the Worker answers with for the private store (docs/interfaces.md section 2). */
 import type { BrokenNeed } from '../people/needs.ts';
 import type { Undecided } from '../people/preferences.ts';
-import type { BuyingProgress, LineForMeals } from '../shopping/across-meals.ts';
+import type { BuyingProgress, LineForMeals, SpareFood } from '../shopping/across-meals.ts';
 import type { Problem } from '../problem.ts';
 import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
@@ -48,6 +48,29 @@ export interface PlanTimeline {
   started: Record<string, { cook: string; at: string }>;
 }
 
+/** The cook made from a plan. `prep` while only what is done beforehand is running. */
+export interface MealCook {
+  id: string;
+  state: 'prep' | 'cooking' | 'finished';
+}
+
+/** A plan as it is listed, with how far its meal has got. */
+export interface ListedPlan extends SavedPlan {
+  cook: MealCook | null;
+}
+
+/** Which meal something belongs to, so that every screen of it can lead to the others. */
+export interface MealPlace {
+  /** Null for a cook that never had a plan, or whose plan has been deleted. */
+  plan: string | null;
+  menu: string | null;
+  /** Empty when neither the plan nor its menu has a name. */
+  name: string;
+  /** The day it is eaten. Null with no plan to say. */
+  date: string | null;
+  cook: MealCook | null;
+}
+
 export interface PlannedShoppingLine extends ShoppingLine {
   /** Someone has said it is already in the house. It stays said when the plan is rebuilt. */
   have: boolean;
@@ -69,4 +92,6 @@ export interface MealShopped extends BuyingProgress {
 export interface MealsShopping {
   meals: MealShopped[];
   lines: LineForMeals[];
+  /** Whichever meals were asked for. */
+  spare: SpareFood[];
 }

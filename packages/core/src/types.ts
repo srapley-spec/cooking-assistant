@@ -33,5 +33,19 @@ export type Preference = Household['preferences'][number];
 export type Need = Household['needs'][number];
 export type Minutes = NonNullable<Step['minutes']>;
 
+/** The lists in which a recipe says who can eat it. */
+export type DeclaredList = 'contains' | 'diet' | 'checkedFree';
+
+/** One entry a person puts on one of those lists, or takes off it. */
+export interface Declaration {
+  list: DeclaredList;
+  entry: string;
+  on: boolean;
+  /** What was on the screen, from `whatIsChecked`. Needed to say a recipe was checked. */
+  seen?: string[] | undefined;
+  /** Ingredients whose names say they have it, and that the person says do not. */
+  foods?: string[] | undefined;
+}
+
 /** Recipes by id. */
 export type RecipeMap = Readonly<Record<string, Recipe>>;

@@ -1,0 +1,29 @@
+.opening-row {
+  width: 100%;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opening-row .row__text {
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.opening-row__title {
+  font: var(--type-body-strong);
+}
+
+.opening-row__inside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-4);
+}
+
+/* Room between the mark at the edge and the words. */
+.opening-row[aria-current] {
+  padding-left: var(--space-2);
+}

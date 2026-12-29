@@ -34,9 +34,27 @@ export interface FrozenThing {
 /** Why something is no longer there. `mistake`: it never was. */
 export type FreezerExit = 'used' | 'thrown-away' | 'mistake';
 
+/** Something the assistant read. The person checking it already said which drawer it is in. */
+export interface ReadFrozenThing extends Omit<FrozenThing, 'place'> {
+  /** What to look at again, or null when it was said or shown clearly. */
+  check: string | null;
+}
+
+/** A meal still to come that is keeping some of it, or all of it when `quantity` is null. */
+export interface FrozenFor {
+  /** The plan's id. */
+  plan: string;
+  /** Empty when neither the plan nor its menu has a name. */
+  name: string;
+  date: string;
+  quantity: number | null;
+  unit: string | null;
+}
+
 export interface StoredFrozenThing extends FrozenThing {
   id: string;
   revision: number;
+  keptFor?: FrozenFor[];
 }
 
 /** What the Worker answers with. */

@@ -20,9 +20,11 @@ test('a photo and a link are the two main ways to add a recipe', async ({ page }
   await page.goto('/add/');
   const photo = await page.locator('label', { hasText: PHOTOS }).boundingBox();
   const link = await page.getByRole('button', { name: 'Paste a link' }).boundingBox();
-  const words = await page.getByRole('button', { name: 'Describe it in words' }).boundingBox();
+  const words = await page.getByRole('button', { name: 'Type it in' }).boundingBox();
   expect(link).toMatchObject({ width: photo?.width, height: photo?.height });
   expect(words?.height).toBeLessThan(link?.height ?? 0);
+  const ideas = page.getByRole('main').getByRole('link', { name: 'Get ideas for what to cook' });
+  expect((await ideas.boundingBox())?.y).toBeGreaterThan(link?.y ?? 0);
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -103,7 +105,7 @@ test('when the allowance is spent it says so, and the words are kept', async ({ 
     body: agreed('assistant-adjust', 'cap-reached'),
   });
   await page.goto('/add/');
-  await page.getByRole('button', { name: 'Describe it in words' }).click();
+  await page.getByRole('button', { name: 'Type it in' }).click();
   await page.getByRole('textbox').fill('Leek soup');
   await page.getByRole('button', { name: MAKE }).click();
   await expect(page.getByText('used this month’s allowance')).toBeVisible();

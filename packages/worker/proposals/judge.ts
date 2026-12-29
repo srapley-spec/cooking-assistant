@@ -3,9 +3,11 @@ import {
   adaptRecipes,
   brokenNeeds,
   buildTimeline,
+  checksStillTrueIn,
   genericKitchen,
   goAheadOfChecks,
   losesSafety,
+  recipesIn,
   valueAt,
   type BrokenNeed,
   type Household,
@@ -116,8 +118,21 @@ function judge(
 export const judgeRecipeChange = (change: ValueChange, library: Library): Judgement =>
   judge(change, library.recipes, (recipe) => recipeProblems([{ at: '', recipe }], library));
 
+/**
+ * Judges changes to recipes that are to be made together, in order: each against the recipes as the
+ * ones before it leave them, so that a step can use an ingredient the change before it put in.
+ */
+export function inTurn(library: Library): (change: ValueChange) => Judgement {
+  let now = library;
+  return (change) => {
+    const judged = judgeRecipeChange(change, now);
+    if (judged.ok) now = { ...now, recipes: { ...now.recipes, [judged.after.id]: judged.after } };
+    return judged;
+  };
+}
+
 export const recipesForMeal = ({ adaptations = [] }: Plan, recipes: RecipeMap): RecipeMap =>
-  adaptRecipes(recipes, adaptations).recipes;
+  checksStillTrueIn(recipes, adaptRecipes(recipes, adaptations).recipes);
 
 export const withAdaptation = (plan: Plan, change: ValueChange, reason: string): Plan => ({
   ...plan,
@@ -130,15 +145,21 @@ export const withAdaptation = (plan: Plan, change: ValueChange, reason: string):
 const keyOf = ({ needId, recipeId, kind, term }: BrokenNeed) =>
   [needId, recipeId, kind, term].join('\n');
 
-/** Needs the change would break that were met before. The words never say whose they are. */
+/**
+ * Needs the change would break that were met before. The words never say whose they are. That a
+ * new ingredient has yet to be checked is not refused: the plan asks a person to check it.
+ */
 function newlyBroken(before: Plan, after: Plan, { recipes }: Library, table: Table): Problem[] {
   const { household } = table;
   if (!household) return [];
   const broken = (plan: Plan) =>
     brokenNeeds({ plan, recipes, household, coming: table.saved.coming });
   const already = new Set(broken(before).map(keyOf));
+  const eaten = new Set(recipesIn(before, recipesForMeal(before, recipes)).map(({ id }) => id));
+  const isToCheck = ({ kind, recipeId }: BrokenNeed) =>
+    kind === 'not-recorded' && eaten.has(recipeId);
   return broken(after)
-    .filter((need) => !already.has(keyOf(need)))
+    .filter((need) => !already.has(keyOf(need)) && !isToCheck(need))
     .map(({ recipeId, term }) => ({
       path: `recipes/${recipeId}`,
       message: `it would no longer suit somebody who is eating: ${term}`,

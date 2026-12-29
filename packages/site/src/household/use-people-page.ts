@@ -1,5 +1,6 @@
 import type { Household } from '@cooking-assistant/core';
 import { useCallback, useState } from 'preact/hooks';
+import { getDeviceOwner } from '../api/assistant.ts';
 import { peopleList } from '../api/private-lists.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
@@ -32,18 +33,30 @@ const ADD = { person: addPerson, group: addGroup };
 function toReady(
   household: Household,
   { recipes }: Catalogue,
+  signIn: readonly string[],
   picked: string | undefined,
 ): ReadyPeople {
   return {
     ...toPeopleLists(household),
-    who: picked === undefined ? undefined : toWhoView(household, picked, recipes),
+    who: picked === undefined ? undefined : toWhoView(household, picked, recipes, signIn),
   };
 }
 
 export function usePeoplePage(asked: string | undefined): PeoplePage {
-  const { loadCatalogue } = useServices();
+  const { api, loadCatalogue } = useServices();
   const list = usePrivateList(peopleList);
   const catalogue = useLoaded(loadCatalogue);
+  // Only decides whether a heart is offered, so the page does without it if it cannot be had.
+  const signIn = useLoaded(
+    useCallback(
+      () =>
+        getDeviceOwner(api).then(
+          ({ people }) => people,
+          (): string[] => [],
+        ),
+      [api],
+    ),
+  );
   const [picked, open] = useState(asked);
   const proposals = useProposals({ kind: 'preference' }, list.reload);
   const { reload } = proposals.loading;
@@ -55,10 +68,13 @@ export function usePeoplePage(asked: string | undefined): PeoplePage {
   });
 
   const { state, saving, problem, save } = list;
-  const loaded = both(state, catalogue.state);
+  const loaded = both(both(state, catalogue.state), signIn.state);
   const ready: Loaded<ReadyPeople> =
     loaded.kind === 'ready'
-      ? { kind: 'ready', value: toReady(loaded.value[0].value, loaded.value[1], picked) }
+      ? {
+          kind: 'ready',
+          value: toReady(loaded.value[0][0].value, loaded.value[0][1], loaded.value[1], picked),
+        }
       : loaded;
 
   const add: PeoplePage['add'] = async (what, name) => {

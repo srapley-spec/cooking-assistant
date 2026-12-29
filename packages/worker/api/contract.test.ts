@@ -3,6 +3,7 @@ import { TEST_BINDINGS } from '../test/bindings.ts';
 import { call, fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
 import { CONTRACTS, contract, expectKept } from '../test/contracts.ts';
+import { fakeGitHub } from '../test/github.ts';
 import { ROUTES } from './routes.ts';
 
 let client: Client;
@@ -45,6 +46,8 @@ test.each([
   ['cooks-active', {}],
   ['cooks-active-alerts', {}],
   ['cooks-state', {}],
+  ['cooks-meal', {}],
+  ['cooks-meal-dated', {}],
   ['cooks-curves', {}],
   ['cooks-ticket', {}],
   ['cooks-mark-step', step],
@@ -73,6 +76,13 @@ test('devices-sign-in answers as agreed', async () => {
   await expectKept(await signIn('wrong'), 'devices-sign-in', 'unauthorised');
   for (let n = 0; n < 5; n += 1) await signIn('wrong');
   await expectKept(await signIn('wrong'), 'devices-sign-in', 'rate-limited');
+});
+
+test('devices-me-face answers as agreed, and the face is then this device’s', async () => {
+  await expectKept(await send('devices-me-face'), 'devices-me-face', 'conflict');
+  await send('devices-me', {}, { person: 'laura' });
+  await expectKept(await send('devices-me-face'), 'devices-me-face', 'ok');
+  await expectKept(await send('devices-me-with-face'), 'devices-me-with-face', 'ok');
 });
 
 test('devices-remove answers as agreed', async () => {
@@ -131,6 +141,8 @@ test.each(examplesOf('invalid').filter(takesBody))(
 test.each(examplesOf('not-found').filter((name) => name.startsWith('cooks-')))(
   '%s on a cook or step that does not exist answers as agreed',
   async (name) => {
+    // A cook the app never ran is looked for among the public records.
+    await fakeGitHub();
     await expectKept(await send(name, { ':id': 'made-up' }), name, 'not-found');
   },
 );

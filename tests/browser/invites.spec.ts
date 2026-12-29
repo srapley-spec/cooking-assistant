@@ -57,7 +57,7 @@ test('a shared device is not offered inviting', async ({ page }) => {
   const me = { ...agreed<object>('devices-me-read'), person: 'shared' };
   worker.answer('devices-me-read', { status: 200, body: me });
   await page.goto('/devices/');
-  await expect(page.getByRole('heading', { name: 'Signed-in devices' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Let someone in' })).toHaveCount(0);
 });
 
@@ -139,7 +139,7 @@ test.describe('with a passkey', () => {
     await page.reload();
     await expect(page.getByText('This device is signed in already')).toBeVisible();
     await page.goto('/devices/');
-    await expect(page.getByRole('heading', { name: 'Signed-in devices' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
     expect(worker.sentTo('POST', '/invites/accept')).toHaveLength(1);
   });
 

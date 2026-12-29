@@ -4,12 +4,19 @@ import config from '../config/assistant.json';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeChange } from '../data/documents.ts';
 import { save } from '../data/save.ts';
-import { isMadeUp, stillUntested } from '../data/untested.ts';
-import { acceptProposal } from '../proposals/accept.ts';
+import { asSaved } from '../data/untested.ts';
+import { acceptAsNew, acceptProposal, acceptTogether } from '../proposals/accept.ts';
 import { showProposals } from '../proposals/show.ts';
 import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
 import { monthSoFar } from '../store/model-usage.ts';
-import { getProposal, listProposals, settleProposal } from '../store/proposals.ts';
+import {
+  getProposal,
+  listProposals,
+  settleProposals,
+  waitingFor,
+  type StoredProposal,
+} from '../store/proposals.ts';
+import type { Env } from '../env.ts';
 import { ApiError } from './api-error.ts';
 import * as shapes from './assistant-shapes.ts';
 import { json, noContent } from './respond.ts';
@@ -46,13 +53,12 @@ const draftRoutes = [
     path: '/drafts/:id/confirm',
     access: 'device',
     shape: shapes.draft,
-    async handle({ env, param, body, device }) {
+    async handle({ env, param, body }) {
       const draft = await getDraft(env, param('id'));
       if (!draft) throw noDraft();
       if (draft.example) throw onlyAnExample();
-      const checked = isMadeUp(draft) ? stillUntested(body) : body;
-      const commit = await save(env, device.person, (library) =>
-        recipeChange(library, inDraft(checked), 'new'),
+      const commit = await save(env, (library) =>
+        recipeChange(library, inDraft(asSaved(draft, body)), 'new'),
       );
       await removeDraft(env, param('id'));
       return json({ id: body.recipe.id, commit }, 201);
@@ -69,6 +75,16 @@ const draftRoutes = [
   }),
 ];
 
+/** Those of the waiting proposals that a person has said yes to, or a refusal if one is not there. */
+async function agreedTo(env: Env, ids: string[]): Promise<StoredProposal[]> {
+  const agreed = (await listProposals(env, {})).filter(({ id }) => ids.includes(id));
+  if (agreed.length < new Set(ids).size) {
+    throw new ApiError('conflict', 'One of these has already been answered.');
+  }
+  if (agreed.some(({ isExample }) => isExample)) throw onlyAnExample();
+  return agreed;
+}
+
 const proposalRoutes = [
   route({
     method: 'GET',
@@ -77,18 +93,40 @@ const proposalRoutes = [
     async handle({ env, request }) {
       const { searchParams } = new URL(request.url);
       const about = { plan: searchParams.get('plan'), cook: searchParams.get('cook') };
-      return json({ proposals: await showProposals(env, await listProposals(env, about)) });
+      const recipe = searchParams.get('recipe');
+      const found = recipe ? await waitingFor(env, recipe) : await listProposals(env, about);
+      return json({ proposals: await showProposals(env, found) });
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/proposals/accept',
+    access: 'device',
+    shape: shapes.together,
+    async handle({ env, body }) {
+      await acceptTogether(env, await agreedTo(env, body.ids));
+      return noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/proposals/accept-as-new',
+    access: 'device',
+    shape: shapes.asNew,
+    async handle({ env, body }) {
+      const agreed = await agreedTo(env, body.ids);
+      return json(await acceptAsNew(env, agreed, body), 201);
     },
   }),
   route({
     method: 'POST',
     path: '/proposals/:id/accept',
     access: 'device',
-    async handle({ env, param, device }) {
+    async handle({ env, param }) {
       const proposal = await getProposal(env, param('id'));
       if (!proposal) throw noProposal();
       if (proposal.isExample) throw onlyAnExample();
-      await acceptProposal(env, proposal, device.person);
+      await acceptProposal(env, proposal);
       return noContent();
     },
   }),
@@ -97,7 +135,7 @@ const proposalRoutes = [
     path: '/proposals/:id/reject',
     access: 'device',
     async handle({ env, param }) {
-      if (!(await settleProposal(env, param('id'), 'rejected'))) throw noProposal();
+      if ((await settleProposals(env, [param('id')], 'rejected')) === 0) throw noProposal();
       return noContent();
     },
   }),

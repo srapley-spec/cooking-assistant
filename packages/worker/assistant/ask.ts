@@ -1,5 +1,5 @@
 /** Asks the model one question and gives back only an answer that passed every check. */
-import type { AssistantJob, JpegImage, Problem } from '@cooking-assistant/core';
+import type { AssistantJob, JpegImage, Problem, Said } from '@cooking-assistant/core';
 import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import config from '../config/assistant.json';
@@ -16,6 +16,8 @@ export interface Question<Shape extends z.ZodType, T> {
   job: AssistantJob;
   /** What the person said. */
   text: string;
+  /** The conversation before that, oldest first. */
+  said?: readonly Said[] | undefined;
   /** Facts for the model, as data. Never a secret, a sign-in or a name. */
   facts: object;
   images?: JpegImage[] | undefined;
@@ -24,23 +26,39 @@ export interface Question<Shape extends z.ZodType, T> {
   judge: (answer: z.infer<Shape>) => Judged<T> | Promise<Judged<T>>;
 }
 
-const asInput = (text: string, facts: object, errors: Problem[]) =>
+type Asked = Pick<Question<z.ZodType, unknown>, 'text' | 'said' | 'facts'>;
+
+const asInput = ({ text, said = [], facts }: Asked, errors: Problem[]) =>
   JSON.stringify({
     facts,
+    ...(said.length > 0 && { saidBefore: said }),
     person: text,
     ...(errors.length > 0 && { lastAnswerWasRefusedBecause: errors }),
   });
 
 /** More than it can come to, so that the cap holds. */
-const mostTokens = ({ instructions, input, answerSchema, images }: ModelRequest) => ({
+const mostTokens = ({
+  instructions,
+  input,
+  answerSchema,
+  images,
+  maxOutputTokens,
+}: ModelRequest) => ({
   inputTokens:
     Math.ceil(
       (instructions.length + input.length + JSON.stringify(answerSchema).length) /
         config.charactersPerToken,
     ) +
     images.length * config.tokensPerImage,
-  outputTokens: config.maxOutputTokens,
+  outputTokens: maxOutputTokens,
 });
+
+/** A job can be given less room than the others, so that a cheap one stays cheap. */
+function roomFor(job: AssistantJob): Pick<ModelRequest, 'effort' | 'maxOutputTokens'> {
+  const { effort, maxOutputTokens } = config;
+  const own: Partial<Record<AssistantJob, object>> = config.jobs;
+  return { effort, maxOutputTokens, ...own[job] };
+}
 
 function fits<Shape extends z.ZodType>(shape: Shape, answer: unknown): Judged<z.infer<Shape>> {
   const result = shape.safeParse(answer);
@@ -71,7 +89,7 @@ async function send(env: Env, model: Model, request: ModelRequest): Promise<unkn
 export async function askModel<Shape extends z.ZodType, T>(
   env: Env,
   model: Model,
-  { job, text, facts, images = [], shape, judge }: Question<Shape, T>,
+  { job, images = [], shape, judge, ...asked }: Question<Shape, T>,
 ): Promise<T> {
   const answerSchema = z.toJSONSchema(shape, { unrepresentable: 'any' });
   let errors: Problem[] = [];
@@ -79,10 +97,10 @@ export async function askModel<Shape extends z.ZodType, T>(
     const answer = await send(env, model, {
       job,
       instructions: PROMPTS[job],
-      input: asInput(text, facts, errors),
+      input: asInput(asked, errors),
       images,
       answerSchema,
-      maxOutputTokens: config.maxOutputTokens,
+      ...roomFor(job),
     });
     const fitted = fits(shape, answer);
     const judged = fitted.ok ? await judge(fitted.value) : fitted;

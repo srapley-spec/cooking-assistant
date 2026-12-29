@@ -7,12 +7,20 @@
 .page {
   display: flex;
   flex: 1;
+  --page-gap: var(--space-5);
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--page-gap);
   width: 100%;
   max-width: var(--reading-width);
   margin-inline: auto;
   padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+.page__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .page__title {
@@ -89,6 +97,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.kitchen__links {
+  display: flex;
+  flex: none;
   gap: var(--space-4);
 }
 

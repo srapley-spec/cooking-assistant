@@ -1,0 +1,13 @@
+{
+  "things": [
+    {
+      "name": "Example peas",
+      "amount": { "quantity": 1, "unit": "big bag" },
+      "kind": "fruit-and-vegetables",
+      "frozen": null,
+      "bestBefore": null,
+      "unsure": false,
+      "check": "A fixed example. No assistant is connected yet."
+    }
+  ]
+}

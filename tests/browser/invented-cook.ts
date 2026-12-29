@@ -101,6 +101,11 @@ function applyMark(cook: CookState, path: string, mark: string): CookState {
   return { ...cook, steps };
 }
 
+const placeOf = ({ id, finished }: CookState) => ({
+  ...{ plan: 'example-plan', menu: 'example-lunch', name: 'Example lunch', date: '2031-01-05' },
+  cook: { id, state: finished ? 'finished' : 'cooking' },
+});
+
 export interface Asked {
   path: string;
   body: Record<string, string> | null;
@@ -133,6 +138,14 @@ function applyChange(worker: InventedWorker, path: string, body: unknown): Answe
   return { json: { v: 1, cook: worker.cook } };
 }
 
+/** What can be asked about a cook, by the last part of the address. */
+const aboutCook = (cook: CookState, curves: ProbeCurve[]): Record<string, object> => ({
+  active: { id: COOK },
+  ticket: { ticket: 'example' },
+  curves: { curves },
+  meal: placeOf(cook),
+});
+
 function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): Answer {
   if (!signedIn) return REFUSED;
   if (path.endsWith('/push/register')) {
@@ -140,9 +153,8 @@ function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): An
     return NOTHING;
   }
   if (!worker.cook) return NOTHING;
-  if (path.endsWith('/active')) return { json: { v: 1, id: COOK } };
-  if (path.endsWith('/ticket')) return { json: { v: 1, ticket: 'example' } };
-  if (path.endsWith('/curves')) return { json: { v: 1, curves: worker.curves } };
+  const known = aboutCook(worker.cook, worker.curves)[path.split('/').at(-1) ?? ''];
+  if (known) return { json: { v: 1, ...known } };
   if (!path.includes('/steps/')) return applyChange(worker, path, body);
   const mark = body?.['mark'] ?? '';
   worker.marks.push({ path, mark });

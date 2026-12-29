@@ -1,22 +1,27 @@
-import type { CookRecord } from '@cooking-assistant/core';
+import { type CookRecord, type Recipe, type Target } from '@cooking-assistant/core';
+import { useState } from 'preact/hooks';
+import type { Catalogue } from '../../catalogue/catalogue.ts';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
+import { CookedMark } from '../../components/cooked-mark.tsx';
 import { Field } from '../../components/field.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
+import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { Switch } from '../../components/switch.tsx';
 import { Caption, CardTitle, Label, SectionTitle } from '../../components/text.tsx';
+import { cookedHere } from '../../library/cooked-here.ts';
 import { lastTime } from '../../menu/last-time.ts';
 import { withDish, withServeAt } from '../../menu/meal-draft.ts';
+import { onlyDish, type MealSource } from '../../menu/meal-source.ts';
 import { toMenuView, type CourseView, type DishRow } from '../../menu/menu-view.ts';
 import type { MenuPage, OpenMenu } from '../../menu/use-menu-page.ts';
-import { mealSteps } from '../../meal/meal-steps.ts';
+import { toRecipeView } from '../../recipe/recipe-view-model.ts';
 import { MealChoices } from './meal-choices.tsx';
 import './menu.css';
 import { WhoIsComing } from './who-is-coming.tsx';
@@ -26,13 +31,43 @@ const KITCHENS = [
   { id: 'away', label: 'Somewhere else' },
 ] as const;
 
-function Dish({ dish, onChange }: { dish: DishRow; onChange: (included: boolean) => void }) {
+interface DishProps {
+  dish: DishRow;
+  catalogue: Catalogue;
+  onChange: (included: boolean) => void;
+}
+
+/** It opens where it is, so that reading it does not leave the meal. */
+function DishRecipe({ recipe, catalogue }: { recipe: Recipe; catalogue: Catalogue }) {
+  const [open, setOpen] = useState(false);
+  const cooked = cookedHere(catalogue, recipe);
+  const toggle = open ? 'Hide the recipe' : 'See the recipe';
+  return (
+    <>
+      <Button expanded={open} label={`${toggle}: ${recipe.name}`} onPress={() => setOpen(!open)}>
+        {toggle}
+      </Button>
+      {open && (
+        <>
+          {cooked !== undefined && (
+            <p>
+              <CookedMark cooked={cooked} />
+            </p>
+          )}
+          <RecipeDetails recipe={toRecipeView(recipe, catalogue.recipes)} />
+        </>
+      )}
+    </>
+  );
+}
+
+function Dish({ dish, catalogue, onChange }: DishProps) {
+  const recipe = catalogue.recipes[dish.id];
   return (
     <li class="menu__dish">
       <Switch label={dish.name} on={dish.included} onChange={onChange} />
-      <Caption>
-        {dish.detail} · <a href={dish.href}>See the recipe</a>
-      </Caption>
+      <Caption>{dish.detail}</Caption>
+      {recipe && <DishRecipe recipe={recipe} catalogue={catalogue} />}
     </li>
   );
 }
@@ -51,6 +86,7 @@ function Course({ course, open, change }: MealProps & { course: CourseView }) {
           <Dish
             key={dish.id}
             dish={dish}
+            catalogue={open.catalogue}
             onChange={(included) => change(withDish(open.draft, dish.id, included))}
           />
         ))}
@@ -144,14 +180,22 @@ function Meal({ open, page }: { open: OpenMenu; page: MenuPage }) {
   );
 }
 
+/** A menu, or the one dish. Several dishes on no menu are nothing with a name of their own. */
+function whatToHeart(menu: MealSource): Target | null {
+  if (menu.id !== undefined) return { level: 'menu', id: menu.id };
+  const dish = onlyDish(menu);
+  return dish === undefined ? null : { level: 'recipe', id: dish };
+}
+
 function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
   const { menu, draft, catalogue } = open;
   const view = toMenuView(menu, draft, catalogue.recipes);
+  const target = whatToHeart(menu);
   return (
-    <Page title={view.title} label={view.label} current="recipes" wide>
-      <MealSteps steps={mealSteps({ current: 'choose', menu: menu.id, plan: page.plan })} />
+    <Page title={view.title} label={view.label} current="recipes" wide meal={page.meal}>
+      <Notice>{page.notice}</Notice>
       {view.summary && <p>{view.summary}</p>}
-      {page.signedIn && <HeartsFor target={{ level: 'menu', id: menu.id }} name={menu.name} />}
+      {page.signedIn && target && <HeartsFor target={target} name={menu.name} />}
       <SideBySide
         first={
           <>
@@ -169,7 +213,7 @@ function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
 export function MenuScreen({ page }: { page: MenuPage }) {
   if (page.state.kind === 'ready') return <Ready open={page.state.value} page={page} />;
   return (
-    <Page title="Menu" current="recipes">
+    <Page title="Menu" current="recipes" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );

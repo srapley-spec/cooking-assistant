@@ -45,6 +45,7 @@ const proposal = (over: Partial<ProposalView>): ProposalView => ({
   status: 'waiting',
   example: false,
   from: 'app',
+  cautions: [],
   saidBy: null,
   ...over,
 });
@@ -104,10 +105,15 @@ test('the words to say are shown before and after leaving', () => {
 
 test('a heart says whose it is and whether it is on', () => {
   const hearts = [
-    { by: 'one', name: 'One', on: true },
-    { by: 'two', name: 'Two', on: false },
+    { by: 'one', name: 'One', face: 'hooded' as const, initial: 'O', on: true },
+    { by: 'two', name: 'Two', face: null, initial: 'T', on: false },
   ];
-  const drawn = render(<Hearts of="Example roast" hearts={hearts} toggle={nothing} />);
-  expect(drawn).toContain('One loves it');
+  const drawn = render(
+    <Hearts of="Example roast" hearts={hearts} toggle={nothing} disabled={false} />,
+  );
+  expect(drawn).toMatch(/aria-pressed="true" aria-label="One loves it"/);
+  expect(drawn).toMatch(/aria-pressed="false" aria-label="Two loves it"/);
+  expect(drawn.match(/<img/g)).toHaveLength(1);
+  expect(drawn).toContain('>T<');
   expect(drawn.match(/aria-pressed="true"/g)).toHaveLength(1);
 });

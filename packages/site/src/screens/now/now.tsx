@@ -6,7 +6,10 @@ import { ProbeTiles } from '../../components/probe-tile.tsx';
 import { StepCard } from '../../components/step-card.tsx';
 import type { NowView } from '../../cook/now-view.ts';
 import type { NowPage } from '../../cook/use-now-page.ts';
+import { ROUTES } from '../../routes.ts';
 import './now.css';
+
+const WHOLE_COOK = { href: ROUTES.cook, text: 'The whole cook' };
 
 type Steps = Extract<NowView, { kind: 'steps' }>;
 
@@ -47,13 +50,13 @@ export function Now({ page }: { page: NowPage }) {
   const { view } = page;
   if (view.kind === 'message') {
     return (
-      <KitchenPage title="Cook">
+      <KitchenPage title="Cook" onward={WHOLE_COOK}>
         <p class="now__quiet">{view.text}</p>
       </KitchenPage>
     );
   }
   return (
-    <KitchenPage title={`${view.clock} · ${view.serving}`}>
+    <KitchenPage title={`${view.clock} · ${view.serving}`} onward={WHOLE_COOK}>
       <Notice>{page.problem ?? view.notice}</Notice>
       <div class="now">
         <CurrentStep view={view} page={page} />

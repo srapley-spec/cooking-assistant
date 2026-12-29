@@ -1,0 +1,40 @@
+{
+  "name": "freezer-read-kept",
+  "request": {
+    "method": "GET",
+    "path": "/private/freezer",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "things": [
+          {
+            "name": "Leeks",
+            "amount": {
+              "quantity": 6
+            },
+            "place": "Top drawer",
+            "kind": null,
+            "frozen": null,
+            "bestBefore": null,
+            "unsure": false,
+            "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01",
+            "revision": 1,
+            "keptFor": [
+              {
+                "plan": "example-lunch-plan",
+                "name": "Example lunch",
+                "date": "2031-01-05",
+                "quantity": 4.5,
+                "unit": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

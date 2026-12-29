@@ -34,7 +34,7 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 3.4 After the pipeline merges, the pipeline itself starts every check and release that `main` needs.
 
-3.5 An agent never adds or edits a workflow that reads a signing or store secret, not even on a branch. A change that needs one is described in an issue for Sam. **In this repository** (Sam, 28 Dec 2026, asked whether an agent may write the deploy workflow: "Yes. It must."): an agent writes the workflow that deploys with the Cloudflare token. The token lives in an environment only `main` can use, and Sam merges the workflow (rule 3.3). Sam extended this on 29 Dec 2026, asked whether an agent may write the workflow that signs and uploads the iPhone app, for Sam to merge: "Yes" (D310). It covers that one workflow, uploading to TestFlight. The Apple key lives in the `app-release` environment, which only `main` can use, and Sam creates and pastes it.
+3.5 An agent never adds or edits a workflow that reads a signing or store secret, not even on a branch. A change that needs one is described in an issue for Sam. **In this repository** (Sam, 28 Dec 2026, asked whether an agent may write the deploy workflow: "Yes. It must."): an agent writes the workflow that deploys with the Cloudflare token. The token lives in an environment only `main` can use, and Sam merges the workflow (rule 3.3). Sam extended this on 29 Dec 2026, asked whether an agent may write the workflow that signs and uploads the iPhone app, for Sam to merge: "Yes" (D310). It covers that one workflow, uploading to TestFlight. The Apple key lives in the `app-release` environment, which only `main` can use, and Sam creates and pastes it. An agent may also start that workflow (Sam, 29 Dec 2026: "Yes, every build from now on", D314).
 
 3.6 The pipeline tests the combination with `main`. Don't keep rebasing to chase a moving `main`. Until this repository's pipeline does batched combination testing, it says so in `CLAUDE.md` and each pull request is brought up to date once before it is marked ready.
 
@@ -130,11 +130,11 @@ The canonical rules also define a Programme role, a Product role, status issues,
 
 ## 11. Regression contracts
 
-11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md` and proved by tests.
+11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md`, and proved by tests.
 
 11.2 No agent reverses one without Sam's say-so. Deferred or dropped scope is a decision, not unfinished work to pick up.
 
-11.3 **Agreed features are registered and the gate protects them.** `docs/features.md` lists what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
+11.3 **Agreed features are registered and the gate protects them.** The files in `tests/features/` list what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
 
 11.4 A pull request that builds an agreed feature adds its register entry and proving test. A feature without a proving test is listed as such and backfilled.
 
@@ -186,7 +186,7 @@ Applies only when the native shell is built. Code under `ios/`; test builds are 
 
 16.2 Brief, and about what changed. One line per fix or change, in the words of the person using the app, under **Fixes** and **Changes**, each linking its pull request. A release with nothing anyone would notice says so in one line.
 
-16.3 Written with the change. Every pull request that releases something adds its note to `docs/release-notes.md` in the same pull request. A pull request that releases nothing says `Release note: none — <reason>` in its description.
+16.3 Written with the change. Every pull request that releases something adds its note, as a file of its own in `docs/release-notes/`, in the same pull request. A pull request that releases nothing says `Release note: none — <reason>` in its description.
 
 16.5 A release without notes is unfinished. Notes here are public: nothing about the household's routines, network or people.
 
@@ -196,6 +196,6 @@ Applies only when the native shell is built. Code under `ios/`; test builds are 
 
 17.5 Every build pull request says what it builds: `Board: <prototype file>` in its description, and its release note. Its tests draw the real screen against the contract's fixtures, not a stand-in.
 
-17.6 A baselined screen changes only by a recorded decision, written into `docs/decisions.md` before it is drawn or built. A builder who thinks a screen is wrong asks; it doesn't build something else.
+17.6 A baselined screen changes only by a recorded decision, written into `docs/decisions/` before it is drawn or built. A builder who thinks a screen is wrong asks; it doesn't build something else.
 
 17.8 A question about what a screen means goes to Sam (there is no Product role here). Make the smallest call that can be undone, mark it "pending Sam" in the pull request, and move on. A question that is irreversible, or touches safety, money or privacy, waits for him.

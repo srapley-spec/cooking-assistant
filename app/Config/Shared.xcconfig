@@ -12,7 +12,9 @@ PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_IDENTIFIER)
 // The folder the share extension and the app can both reach.
 APP_GROUP = group.$(APP_BUNDLE_IDENTIFIER)
 
-APP_DISPLAY_NAME = Cartref Recipes
+// Shown under the icon, where about 12 letters fit (D90). A test keeps it
+// the same as the site's name, in packages/site/site.config.json.
+APP_DISPLAY_NAME = Sous Chef
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 

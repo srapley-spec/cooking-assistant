@@ -1,27 +1,32 @@
 import type { Categories, Draft } from '@cooking-assistant/core';
+import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { Choices } from '../../components/choices.tsx';
+import { CookedMark, cookedText } from '../../components/cooked-mark.tsx';
 import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
 
-function Source({ source: { link, text, notes } }: { source: DraftSource }) {
+function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
   return (
     <Card tone="accent">
-      <Label>Check it against</Label>
+      <Label>{title}</Label>
       {link && (
         <a class="text-link" href={link} target="_blank" rel="noreferrer">
           The page it came from
         </a>
       )}
       {text && <p>{text}</p>}
+      {images.length > 0 && <ReadablePhotos images={images} />}
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}
@@ -40,12 +45,34 @@ function Filing({ editor, categories }: { editor: DraftEditor; categories: Categ
   );
 }
 
-function Decide({ editor }: { editor: DraftEditor }) {
+const COOKED = [
+  { id: 'no', label: cookedText(false) },
+  { id: 'yes', label: 'We already cook this' },
+] as const;
+
+function CookedBefore({ editor: { cooked, setCooked } }: { editor: DraftEditor }) {
+  return (
+    <>
+      <Choices
+        label="Have you cooked this before?"
+        options={COOKED}
+        selected={cooked ? 'yes' : 'no'}
+        onSelect={(id) => setCooked(id === 'yes')}
+      />
+      <p>
+        It will be saved as <CookedMark cooked={cooked} />
+      </p>
+    </>
+  );
+}
+
+function Decide({ editor, source }: { editor: DraftEditor; source: DraftSource }) {
   return (
     <Section>
+      {source.maybeCooked && <CookedBefore editor={editor} />}
       <Notice>{editor.problem}</Notice>
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
-        I’ve checked it: save the recipe
+        {source.save}
       </Button>
       {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
       <SureButton
@@ -93,6 +120,10 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
           return true;
         }}
       />
+      <AllergenChecks
+        recipe={editor.recipeAt(where)}
+        onDeclare={(allergen, on, foods) => editor.declareFree(where, allergen, on, foods)}
+      />
       <Label>Method</Label>
       <Card rows>
         <Rows>
@@ -117,11 +148,12 @@ interface CheckDraftProps {
  */
 export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
+  const source = toDraftSource(draft);
   return (
     <SideBySide
       first={
         <>
-          <Source source={toDraftSource(draft)} />
+          <Source source={source} />
           <Caption>{editor.view.toCheck}</Caption>
           <Notice>{editor.view.general.join(' ')}</Notice>
         </>
@@ -132,7 +164,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
             <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
           ))}
           <Filing editor={editor} categories={categories} />
-          <Decide editor={editor} />
+          <Decide editor={editor} source={source} />
         </>
       }
     />

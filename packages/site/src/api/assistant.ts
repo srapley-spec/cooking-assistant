@@ -7,7 +7,9 @@ import type {
   Draft,
   DraftContent,
   DraftSummary,
+  Face,
   Heart,
+  HeartList,
   JpegImage,
   NewFeedback,
   Proposal,
@@ -32,6 +34,8 @@ export const COMMIT_LIMIT_MS = 60_000;
 export interface DeviceOwner {
   person: string;
   people: string[];
+  /** The picture they chose, if they have. */
+  face?: Face;
 }
 
 export interface NewPhoto {
@@ -57,7 +61,12 @@ export const getDraft = (api: Asker, id: string): Promise<Draft> =>
   api.ask('GET', at('drafts', id));
 
 /** Saves the recipe as checked. Answers with the recipe's id. */
-export async function confirmDraft(api: Asker, id: string, draft: DraftContent): Promise<string> {
+export async function confirmDraft(
+  api: Asker,
+  id: string,
+  /** `cooked` is the person's word that they cook it already. */
+  draft: DraftContent & { cooked: boolean },
+): Promise<string> {
   const saved = await api.ask<{ id: string }>(
     'POST',
     at('drafts', id, 'confirm'),
@@ -74,6 +83,8 @@ export const rejectDraft = (api: Asker, id: string): Promise<void> =>
 export interface ProposalsAbout {
   plan?: string | undefined;
   cook?: string | undefined;
+  /** What is still waiting about one recipe. */
+  recipe?: string | undefined;
 }
 
 export async function getProposals(api: Asker, about: ProposalsAbout = {}): Promise<Proposal[]> {
@@ -88,10 +99,27 @@ export const decideProposal = (
   decision: 'accept' | 'reject',
 ): Promise<void> => api.ask('POST', at('proposals', id, decision), undefined, COMMIT_LIMIT_MS);
 
-export async function getHearts(api: Asker): Promise<Heart[]> {
-  const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
-  return hearts;
+/** Makes several changes to recipes in one save: all of them, or none. */
+export const acceptTogether = (api: Asker, ids: string[]): Promise<void> =>
+  api.ask('POST', '/proposals/accept', { ids }, COMMIT_LIMIT_MS);
+
+/** What a recipe saved from another one is called, and the recipe it starts from. */
+export interface NewRecipe {
+  recipe: string;
+  name: string;
 }
+
+/** Saves the changed recipe as a new one and leaves the one it came from alone. Answers its id. */
+export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe): Promise<string> {
+  const path = '/proposals/accept-as-new';
+  const added = await api.ask<{ id: string }>('POST', path, { ids, ...wanted }, COMMIT_LIMIT_MS);
+  return added.id;
+}
+
+/** Every heart, and everyone who has one to give. */
+export const getHeartList = (api: Asker): Promise<HeartList> => api.ask('GET', '/hearts');
+
+export const getHearts = async (api: Asker): Promise<Heart[]> => (await getHeartList(api)).hearts;
 
 export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
   const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');

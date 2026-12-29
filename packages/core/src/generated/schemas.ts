@@ -297,6 +297,15 @@ export interface Household {
      */
     id: string;
     name: string;
+    /**
+     * Given to somebody who does not sign in but has a heart of their own on recipes and menus.
+     */
+    heart?: {
+      /**
+       * Their picture. Their initial stands in for it until one is chosen.
+       */
+      face?: "tousled" | "wavy" | "hooded";
+    };
   }[];
   groups: {
     /**
@@ -626,7 +635,7 @@ export interface Recipe {
     note?: string;
   };
   /**
-   * Made up by the assistant, and nobody has cooked it yet. The app sets it on a new recipe and takes it away once the recipe has been cooked. An assistant can do neither.
+   * Nobody here has cooked it yet. The app keeps this privately and never saves it in a public file, though a file saved before that can still have it. The app sets it on every new recipe, unless the person saving it says they cook it already, and takes it away once it has been cooked. An assistant can do neither.
    */
   untested?: true;
   /**
@@ -646,6 +655,25 @@ export interface Recipe {
    * Allergens and anything a need could rule out.
    */
   contains?: string[];
+  /**
+   * Ingredients whose names look as if they have an allergen, which a person says do not have it, having read the packets. Written beside checkedFree, and never by an assistant or an import.
+   */
+  checkedFoods?: {
+    /**
+     * Lower-case words joined by hyphens.
+     */
+    allergen: string;
+    /**
+     * The ingredient, as the recipe names it.
+     */
+    food: string;
+  }[];
+  /**
+   * Allergens a person says this recipe is free of, having read the packets, by id in packages/core/src/data/allergens.json. Never written by an assistant or an import: what a source claims goes in diet.
+   *
+   * Items: Lower-case words joined by hyphens.
+   */
+  checkedFree?: string[];
   /**
    * Short generic names, for example main-oven, steamer. Never a make or model.
    */

@@ -6,13 +6,20 @@ import { recipes } from '../../../tests/fixtures/index.ts';
 import { library } from '../data/library.ts';
 import { judgeRecipeChange } from '../proposals/judge.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import { household, privateClient, type PrivateClient } from '../test/private.ts';
+import {
+  allCooked,
+  household,
+  notCooked,
+  privateClient,
+  type PrivateClient,
+} from '../test/private.ts';
 import { runJob } from './run.ts';
 
 let client: PrivateClient;
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   client = await privateClient();
+  await allCooked();
 });
 
 const { 'example-soup': written = {} as Recipe, 'example-butter': butter = {} as Recipe } = recipes;
@@ -72,7 +79,8 @@ test('it is saved as untested whatever the screen sends, its new parts too', asy
   const dish = { ...bake, parts: [{ recipe: 'new-butter' }] };
   const draft = await invented(answerWith(dish, { parts: [part] }));
   expect((await confirm(draft, dish, [part])).status).toBe(201);
-  expect([saved('new-bake').untested, saved('new-butter').untested]).toEqual([true, true]);
+  expect(await notCooked(client)).toEqual(['new-bake', 'new-butter']);
+  expect([saved('new-bake'), saved('new-butter')]).toEqual([dish, part]);
 });
 
 test('a recipe read from somewhere is never untested, even if the model says so', async () => {
@@ -82,15 +90,37 @@ test('a recipe read from somewhere is never untested, even if the model says so'
   expect(recipe).not.toHaveProperty('untested');
 });
 
-test('saying it has been cooked takes the mark off it and its parts, once', async () => {
+test('one that was only just made up cannot be saved as cooked already', async () => {
+  const draft = await invented(answerWith(bake));
+  await client.ask('POST', `/drafts/${draft.id}/confirm`, { recipe: bake, cooked: true });
+  expect(await notCooked(client)).toEqual(['new-bake']);
+});
+
+test('a recipe read from somewhere is saved as not cooked yet, unless they cook it already', async () => {
+  const save = async (id: string, cooked?: boolean) => {
+    const model = scriptedModel(answerWith({ ...bake, id }));
+    const { draft } = await runJob(
+      env,
+      model,
+      { job: 'capture', text: 'Bake.', context: {} },
+      'sam',
+    );
+    const recipe = { ...bake, id, name: id };
+    await client.ask('POST', `/drafts/${draft?.id}/confirm`, { recipe, cooked });
+  };
+  await save('found-bake');
+  await save('old-bake', true);
+  expect(await notCooked(client)).toEqual(['found-bake']);
+});
+
+test('saying it has been cooked takes the mark off it and its parts, and is not public', async () => {
   const part = { ...butter, id: 'new-butter' };
   const dish = { ...bake, parts: [{ recipe: 'new-butter' }] };
   await confirm(await invented(answerWith(dish, { parts: [part] })), dish, [part]);
-  expect((await client.ask('POST', '/recipes/new-bake/cooked')).status).toBe(204);
-  expect(saved('new-bake')).toEqual({ ...dish });
-  expect(saved('new-butter')).toEqual(part);
+  expect(await notCooked(client)).toEqual(['new-bake', 'new-butter']);
   const { head } = client.github;
   expect((await client.ask('POST', '/recipes/new-bake/cooked')).status).toBe(204);
+  expect(await notCooked(client)).toEqual([]);
   expect(client.github.head).toBe(head);
 });
 
@@ -135,6 +165,21 @@ test('a part there was already is checked for what somebody cannot have', async 
   await addPeople({ needs: [{ id: 'n', who: 'ash', label: 'No butter', avoid: ['butter'] }] });
   expect(await refusal({ ...bake, parts: [{ recipe: 'example-butter' }] })).toContain('butter');
 });
+
+test.each([{ avoid: ['gluten'] }, { diet: ['gluten-free'] }])(
+  'for %j a new recipe has to claim it, and is still not checked',
+  async (need) => {
+    await addPeople({ needs: [{ id: 'n', who: 'ash', label: 'Need', ...need }] });
+    expect(await refusal(bake)).toContain('list that in diet');
+    const claimed = { ...bake, diet: ['gluten-free'] };
+    const flour = { id: 'flour', item: 'plain flour', quantity: 2 };
+    const floury = { ...claimed, ingredients: [...bake.ingredients, flour] };
+    expect(await refusal(floury)).toContain('it contains');
+    const { recipe } = await invented(answerWith({ ...claimed, checkedFree: ['gluten'] }));
+    expect(recipe.diet).toEqual(['gluten-free']);
+    expect(recipe).not.toHaveProperty('checkedFree');
+  },
+);
 
 test('somebody nobody has listed is refused before the model is asked', async () => {
   await addPeople();

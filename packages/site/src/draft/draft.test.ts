@@ -7,7 +7,8 @@ import {
   applyTyped,
   idFrom,
   removeIngredient,
-  withoutIngredient,
+  withoutFieldsOf,
+  isRead,
 } from './edit-draft.ts';
 
 const recipe: Recipe = {
@@ -122,10 +123,18 @@ test('a line marked only by its own flag counts as something to check', () => {
 });
 
 test('only a web address is offered as a link, and an example says it is one', () => {
-  const draft = { source: { link: 'javascript:alert(1)' }, example: true } as Draft;
+  const draft = { recipe, source: { link: 'javascript:alert(1)' }, example: true } as Draft;
   const source = toDraftSource(draft);
   expect(source.link).toBeUndefined();
   expect(source.notes[0]).toContain('This is an example');
+});
+
+test('a made-up recipe is shown against what was asked for, not a source', () => {
+  const draft = { recipe: { ...recipe, untested: true }, source: { text: 'A soup.' } } as Draft;
+  const { title, notes, maybeCooked } = toDraftSource(draft);
+  expect(maybeCooked).toBe(false);
+  expect(title).toBe('You asked for');
+  expect(notes).toEqual([expect.stringContaining('nobody has cooked it')]);
 });
 
 test('what was typed about an ingredient goes when it does, and nothing else', () => {
@@ -137,7 +146,7 @@ test('what was typed about an ingredient goes when it does, and nothing else', (
     ...kept,
     'recipe/ingredients/leeks/quantity': { kind: 'number' as const, text: 'lots' },
   };
-  expect(withoutIngredient(typed, 'recipe', 'leeks')).toEqual(kept);
+  expect(withoutFieldsOf(typed, 'recipe', 'leeks')).toEqual(kept);
 });
 
 test('a range of minutes, and both probe temperatures, can be corrected', () => {
@@ -165,4 +174,14 @@ test('an ingredient’s quantity is a number, and an amount in words is not', ()
     ingredientFields(ingredient, 'i').map(({ path, kind }) => `${path} ${kind}`);
   expect(kinds({ id: 'a', item: 'a', quantity: 1 })[0]).toBe('i/quantity number');
   expect(kinds({ id: 'a', item: 'a', amount: 'to taste' })[0]).toBe('i/amount words');
+});
+
+test('typing anywhere a person reads to check for an allergen undoes the check', () => {
+  const read = ['ingredients/leek/item', 'steps/fry/text', 'choices/size/label', 'summary'];
+  for (const path of read) {
+    expect(isRead(`recipe/${path}`)).toBe(true);
+    expect(isRead(`parts/0/${path}`)).toBe(true);
+  }
+  expect(isRead('recipe/name')).toBe(false);
+  expect(isRead('recipe/serves')).toBe(false);
 });

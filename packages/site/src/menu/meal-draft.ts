@@ -1,13 +1,5 @@
 /** What has been chosen for one meal, while it is being chosen. It becomes a plan when saved. */
-import type {
-  Choice,
-  Choices,
-  Coming,
-  Menu,
-  Plan,
-  RecipeMap,
-  SavedPlan,
-} from '@cooking-assistant/core';
+import type { Choice, Choices, Coming, Plan, RecipeMap, SavedPlan } from '@cooking-assistant/core';
 import meal from '../config/meal.json';
 import {
   addDays,
@@ -17,6 +9,7 @@ import {
   timeOf,
   zonedTime,
 } from '../format/time.ts';
+import type { MealSource } from './meal-source.ts';
 
 export interface MealDraft {
   kitchen: Plan['kitchen'];
@@ -43,7 +36,7 @@ function timesOf(date: string, courses: readonly { id: string; serveAt: string }
   return { serveAt: by(timeOf), daysLater: by((at) => daysBetween(date, dateOf(at))) };
 }
 
-export function newDraft(menu: Menu, now: number): MealDraft {
+export function newDraft(menu: MealSource, now: number): MealDraft {
   const date = dateOf(now);
   const first = zonedTime(date, meal.firstCourseAt);
   return {
@@ -64,7 +57,7 @@ export function newDraft(menu: Menu, now: number): MealDraft {
 }
 
 /** Opens a saved plan again. A course left out of it entirely keeps its usual time. */
-export function draftOf({ plan, coming }: SavedPlan, menu: Menu, now: number): MealDraft {
+export function draftOf({ plan, coming }: SavedPlan, menu: MealSource, now: number): MealDraft {
   const cooked = plan.courses.flatMap(({ dishes }) => dishes);
   const usual = newDraft(menu, now);
   const saved = timesOf(plan.date, plan.courses);
@@ -109,7 +102,7 @@ export function withChoice(
 }
 
 /** The device's own picker can clear a day or a time, and a meal needs both. */
-export function missingFrom(menu: Menu, draft: MealDraft): string | null {
+export function missingFrom(menu: MealSource, draft: MealDraft): string | null {
   const cooked = menu.courses.filter(({ dishes }) =>
     dishes.some((dish) => !draft.leftOut.includes(dish)),
   );
@@ -180,7 +173,7 @@ export function withCount(
 }
 
 /** Every choice in the dishes being made and their parts, each recipe once. */
-export function choicesIn(menu: Menu, draft: MealDraft, recipes: RecipeMap): RecipeChoice[] {
+export function choicesIn(menu: MealSource, draft: MealDraft, recipes: RecipeMap): RecipeChoice[] {
   const found = new Set<string>();
   const visit = (id: string): void => {
     if (found.has(id)) return;
@@ -202,7 +195,7 @@ export function choicesIn(menu: Menu, draft: MealDraft, recipes: RecipeMap): Rec
 }
 
 /** What the screen shows for every choice this meal still uses, whether or not it was touched. */
-function choicesToSave(menu: Menu, draft: MealDraft, recipes: RecipeMap): Choices {
+function choicesToSave(menu: MealSource, draft: MealDraft, recipes: RecipeMap): Choices {
   const saved: Choices = {};
   for (const found of choicesIn(menu, draft, recipes)) {
     const { recipe, choice } = found;
@@ -212,7 +205,7 @@ function choicesToSave(menu: Menu, draft: MealDraft, recipes: RecipeMap): Choice
   return saved;
 }
 
-export const dishesChosen = (menu: Menu, { leftOut }: MealDraft): number =>
+export const dishesChosen = (menu: MealSource, { leftOut }: MealDraft): number =>
   menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !leftOut.includes(id)).length;
 
 /**
@@ -220,7 +213,7 @@ export const dishesChosen = (menu: Menu, { leftOut }: MealDraft): number =>
  * time must not undo it.
  */
 export function toPlan(
-  menu: Menu,
+  menu: MealSource,
   draft: MealDraft,
   recipes: RecipeMap,
   saved?: Plan,
@@ -242,7 +235,7 @@ export function toPlan(
   return {
     v: 1,
     name: saved?.name ?? menu.name,
-    menu: menu.id,
+    ...(menu.id !== undefined && { menu: menu.id }),
     date: draft.date,
     kitchen: draft.kitchen,
     headCount: draft.headCount,

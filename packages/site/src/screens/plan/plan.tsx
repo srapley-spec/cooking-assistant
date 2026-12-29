@@ -1,33 +1,29 @@
-import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { CookNext } from '../../components/cook-next.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { MarkButtons } from '../../components/mark-buttons.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { RunningLate } from '../../components/running-late.tsx';
 import { StepDetails } from '../../components/step-details.tsx';
-import { StepRow, StepRows } from '../../components/step-row.tsx';
-import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
+import { StepRow } from '../../components/step-row.tsx';
+import { Caption, CardTitle } from '../../components/text.tsx';
 import { useDetailFits } from '../../components/use-detail-fits.ts';
+import { cookedAs } from '../../meal/meal-steps.ts';
 import type { PlanRow } from '../../plan/plan-rows.ts';
 import type { PlanView } from '../../plan/plan-view.ts';
 import type { PlanBlock } from '../../plan/prep-view.ts';
 import type { PlanPage, ReadyPlan } from '../../plan/use-plan-page.ts';
 import { ROUTES, withQuery } from '../../routes.ts';
-import './plan.css';
+import { First, Groups, StepsInPlace } from './plan-steps.tsx';
 
 interface PlanProps {
   ready: ReadyPlan;
   page: PlanPage;
-}
-
-interface GroupsProps extends PlanProps {
-  draw: (row: PlanRow) => preact.JSX.Element;
 }
 
 function Timers({ block, page }: { block: PlanBlock; page: PlanPage }) {
@@ -39,34 +35,6 @@ function Timers({ block, page }: { block: PlanBlock; page: PlanPage }) {
     <Button disabled={page.saving} onPress={() => page.startPrep(block.id)}>
       {`Start with timers: ${block.timers.dish}`}
     </Button>
-  );
-}
-
-function Groups({ ready, page, draw }: GroupsProps) {
-  return (
-    <>
-      {ready.view.groups.map(({ label, blocks }) => (
-        <section key={label} class="plan__group">
-          <SectionTitle>{label}</SectionTitle>
-          {blocks.map((block) => (
-            <Fragment key={block.id}>
-              <Timers block={block} page={page} />
-              <StepRows label={label}>{block.rows.map(draw)}</StepRows>
-            </Fragment>
-          ))}
-        </section>
-      ))}
-    </>
-  );
-}
-
-/** What could hurt someone, and what will not work. Before everything else on every screen. */
-function First({ view }: { view: PlanView }) {
-  return (
-    <>
-      <Messages title="Check before serving" tone="safety" lines={view.needs} />
-      <Messages title="This plan does not work yet" tone="planned" lines={view.clashes} />
-    </>
   );
 }
 
@@ -89,39 +57,37 @@ const earlyMark = ({ row, marked }: PlanRow, page: PlanPage) =>
     />
   );
 
+/** The cook then has its own times, its own warnings and its own buttons for running late. */
+const isCooked = ({ meal }: PlanPage): boolean => cookedAs(meal) !== undefined;
+
 function Actions({ ready, page }: PlanProps) {
   return (
     <>
-      <RunningLate shifted={page.moved} disabled={page.saving} onShift={page.move} />
+      {isCooked(page) || (
+        <RunningLate shifted={page.moved} disabled={page.saving} onShift={page.move} />
+      )}
       <LinkButton kind="primary" href={withQuery(ROUTES.shop, { id: ready.id })}>
         Next: the shopping list
       </LinkButton>
-      <Button disabled={page.saving} onPress={page.start}>
-        Skip shopping: start the cook
-      </Button>
+      <CookNext
+        meal={page.meal}
+        start="Skip shopping: start the cook"
+        disabled={page.saving}
+        onStart={page.start}
+      />
     </>
   );
 }
 
 /** A phone: each step opens where it is. */
 function OneColumn({ ready, page }: PlanProps) {
-  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       <Notes view={ready.view} />
-      <Groups
-        ready={ready}
-        page={page}
-        draw={(step) => (
-          <StepRow
-            key={step.row.id}
-            row={step.row}
-            open={open === step.row.id}
-            onPress={() => setOpen(open === step.row.id ? null : step.row.id)}
-          >
-            <StepDetails {...step.details}>{earlyMark(step, page)}</StepDetails>
-          </StepRow>
-        )}
+      <StepsInPlace
+        view={ready.view}
+        above={(block) => <Timers block={block} page={page} />}
+        below={(step) => earlyMark(step, page)}
       />
       <Actions ready={ready} page={page} />
     </>
@@ -149,8 +115,8 @@ function TwoColumns({ ready, page }: PlanProps) {
       even
       list={
         <Groups
-          ready={ready}
-          page={page}
+          view={ready.view}
+          above={(block) => <Timers block={block} page={page} />}
           draw={({ row }) => (
             <StepRow
               key={row.id}
@@ -175,11 +141,10 @@ function TwoColumns({ ready, page }: PlanProps) {
 function Ready({ ready, page }: PlanProps) {
   const Layout = useDetailFits() ? TwoColumns : OneColumn;
   return (
-    <Page title={ready.view.title} label={ready.view.label} wide>
-      <MealSteps steps={ready.steps} />
+    <Page title={ready.view.title} label={ready.view.label} wide meal={page.meal}>
       <Notice>{page.problem}</Notice>
       {ready.view.courses && <Caption>{ready.view.courses}</Caption>}
-      <First view={ready.view} />
+      <First view={ready.view} works={isCooked(page)} />
       <Layout ready={ready} page={page} />
     </Page>
   );
@@ -189,7 +154,7 @@ function Ready({ ready, page }: PlanProps) {
 export function PlanScreen({ page }: { page: PlanPage }) {
   if (page.state.kind === 'ready') return <Ready ready={page.state.value} page={page} />;
   return (
-    <Page title="The plan">
+    <Page title="The plan" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );

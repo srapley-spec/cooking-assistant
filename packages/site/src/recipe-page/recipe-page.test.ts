@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { Recipe } from '@cooking-assistant/core';
+import { MADE_UP, type Recipe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { recipeDocument } from '../../build/recipe-document.ts';
 import { readSiteData } from '../../build/site-data.ts';
@@ -49,6 +49,22 @@ test('anything planned or not recorded is flagged, in the page and in the text',
     text: 'Planned',
   });
   expect(renderRecipe(roast, recipes).text).toContain('[planned]');
+});
+
+test('the page everybody can open does not say whether a recipe has been cooked', () => {
+  const says = (recipe: Recipe) => {
+    const { text, body } = renderRecipe(recipe, recipes);
+    return [text, body].map((copy) => /cooked yet/i.test(copy));
+  };
+  // As a recipe saved before this was kept private still can be.
+  expect(says({ ...roast, untested: true })).toEqual([false, false]);
+  expect(says(roast)).toEqual([false, false]);
+});
+
+test('a recipe the assistant wrote says so, cooked or not', () => {
+  const written = { ...roast, source: { title: MADE_UP }, untested: true } as const;
+  expect(renderRecipe(written, recipes).body).toContain('Claude made this up');
+  expect(renderRecipe({ ...roast, untested: true }, recipes).body).not.toContain('made this up');
 });
 
 test('steps are grouped by stage in method order, and a stage can come back', () => {

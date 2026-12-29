@@ -84,6 +84,102 @@ test('every way in is listed, and each takes a second press to remove', async ({
   expect(worker.sentTo('DELETE', '/devices/device-1')).toHaveLength(1);
 });
 
+test('a person’s page has their picture, their options and signing out', async ({ page }) => {
+  const worker = await ownDevice(page);
+  await page.goto('/devices/');
+  const me = page.getByRole('region', { name: 'Signed in', exact: true });
+  await expect(me.getByRole('heading', { name: 'Sam' })).toBeVisible();
+  await expect(me.getByRole('button', { name: 'Sign out here' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /How you like things/ })).toHaveAttribute(
+    'href',
+    '/people/?id=sam',
+  );
+  worker.answer('devices-me-read', {
+    status: 200,
+    body: { ...agreed<object>('devices-me-with-face'), person: 'sam' },
+  });
+  await me.getByRole('button', { name: 'Hood' }).click();
+  await expect(me.getByRole('button', { name: 'Hood' })).toHaveAttribute('aria-pressed', 'true');
+  expect(worker.sentTo('PUT', '/devices/me/face')).toEqual([{ face: 'hooded' }]);
+  await expectSoundScreen(page);
+});
+
+test('while a picture is being saved no other can be tapped and lost', async ({ page }) => {
+  const worker = await ownDevice(page);
+  let save = (): void => undefined;
+  const held = new Promise<void>((resolve) => (save = resolve));
+  await page.route('**/devices/me/face', async (route) => {
+    await held;
+    await worker.handle(route);
+  });
+  await page.goto('/devices/');
+  const picture = (name: string) => page.getByRole('button', { name, exact: true });
+  await picture('Hood').click();
+  await expect(picture('Glasses')).toBeDisabled();
+  save();
+  await picture('Glasses').click();
+  await expect
+    .poll(() => worker.sentTo('PUT', '/devices/me/face'))
+    .toEqual([{ face: 'hooded' }, { face: 'tousled' }]);
+});
+
+test('list or cards is one choice, on a person’s page and in Recipes', async ({ page }) => {
+  await signedInWith(page);
+  const on = (name: string) => page.getByRole('button', { name, exact: true, pressed: true });
+  const choose = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await page.goto('/devices/');
+  await expect(on('List')).toBeVisible();
+  await choose('Cards');
+  await expect(on('Cards')).toBeVisible();
+  await page.goto('/recipes/');
+  await expect(on('Cards')).toBeVisible();
+  await choose('List');
+  await choose('Cards');
+  // Changed on the other page, then Back to Recipes, whose address must not hold the old choice.
+  await page.goto('/devices/');
+  await expect(on('Cards')).toBeVisible();
+  await choose('List');
+  await page.goBack();
+  await expect(page).toHaveURL('/recipes/');
+  await expect(on('List')).toBeVisible();
+});
+
+test('a page brought back as it was left shows list or cards as chosen since', async ({ page }) => {
+  await signedInWith(page);
+  for (const path of ['/recipes/', '/devices/']) {
+    await page.goto(path);
+    const on = (name: string) => page.getByRole('button', { name, exact: true, pressed: true });
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.evaluate(`
+      localStorage.setItem('recipes-layout', '"cards"');
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    `);
+    await expect(on('Cards')).toBeVisible();
+  }
+});
+
+test('another tab shows list or cards as soon as it is chosen in this one', async ({ page }) => {
+  await signedInWith(page);
+  const other = await page.context().newPage();
+  await signedInWith(other);
+  await other.goto('/recipes/');
+  await expect(
+    other.getByRole('button', { name: 'List', exact: true, pressed: true }),
+  ).toBeVisible();
+  await page.goto('/devices/');
+  await page.getByRole('button', { name: 'Cards', exact: true }).click();
+  await expect(
+    other.getByRole('button', { name: 'Cards', exact: true, pressed: true }),
+  ).toBeVisible();
+});
+
+test('a shared device has no picture to choose, and can sign out', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/devices/');
+  await expect(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Your picture' })).toHaveCount(0);
+});
+
 test.describe('on a device with passkeys', () => {
   needsPretendPhone();
 

@@ -4,7 +4,7 @@ import type { Ingredient } from '@cooking-assistant/core';
 const CLOSE_UNITS = new Set(['g', 'kg', 'ml', 'l']);
 
 /** Spoons and counts are measured in fractions, not decimals. */
-const FRACTIONS: [number, string][] = [
+export const FRACTIONS: readonly [number, string][] = [
   [0.25, '¼'],
   [1 / 3, '⅓'],
   [0.5, '½'],
@@ -22,7 +22,11 @@ function asFraction(n: number): string {
   return whole === 0 ? fraction[1] : `${whole}${fraction[1]}`;
 }
 
-type Amount = Pick<Ingredient, 'quantity' | 'unit' | 'amount'>;
+interface Amount {
+  quantity?: number | undefined;
+  unit?: string | undefined;
+  amount?: string | undefined;
+}
 
 /** The whole ingredient on one line: "175g strawberry jam", or "salt, to taste". */
 export function formatIngredient(ingredient: Amount & Pick<Ingredient, 'item'>): string {

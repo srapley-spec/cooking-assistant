@@ -1,0 +1,38 @@
+.cooked-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.cooked-box--yes {
+  background: var(--color-herb-tint);
+}
+
+.cooked-box--no {
+  border: var(--hairline) dashed var(--color-line-strong);
+}
+
+.cooked-box__text {
+  flex: 1 1 var(--quantity-width);
+  min-width: 0;
+}
+
+.cooked-box__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-strong);
+}
+
+.cooked-box--yes .cooked-box__state {
+  color: var(--color-herb);
+}
+
+.cooked-box--yes .caption {
+  color: var(--color-ink);
+}

@@ -24,9 +24,20 @@ function TryIt({ page }: { page: CookPage }) {
   );
 }
 
+function NothingOn({ page }: { page: CookPage }) {
+  return (
+    <>
+      <LinkButton cook href={ROUTES.home}>
+        Find a planned meal on Home
+      </LinkButton>
+      <TryIt page={page} />
+    </>
+  );
+}
+
 export function NoCook({ page }: { page: CookPage }) {
   return (
-    <Page title="The cook" current="cook">
+    <Page title="The cook" current="cook" meal={page.isAboutMeal ? page.meal : undefined}>
       <Notice>{page.problem}</Notice>
       <p>{page.message}</p>
       {page.finished && (
@@ -34,7 +45,7 @@ export function NoCook({ page }: { page: CookPage }) {
           Say how it went
         </LinkButton>
       )}
-      {page.idle && <TryIt page={page} />}
+      {page.idle && <NothingOn page={page} />}
     </Page>
   );
 }

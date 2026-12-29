@@ -1,0 +1,31 @@
+{
+  "name": "devices-me-with-face",
+  "request": {
+    "method": "GET",
+    "path": "/devices/me",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "device-1",
+        "name": "Phone",
+        "person": "laura",
+        "people": ["sam", "laura", "shared"],
+        "face": "hooded"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

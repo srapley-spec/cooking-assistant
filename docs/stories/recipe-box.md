@@ -9,7 +9,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.
 
 1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
-2. The Add screen offers a photo and a link as two plain actions, and describing in words as a quieter third.
+2. The Add screen offers a photo and a link as two plain actions, with two smaller ones below: talking over what to cook (`new-recipes.md`) and typing a recipe in.
 3. A recipe that runs over several photos is sent as one recipe.
 4. A link can be shared to the app from the browser's share sheet, without copying and pasting.
 5. A draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
@@ -26,10 +26,10 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
 | 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words, and it is the marked entry in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
-| 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Describe it in words" smaller below. | `screens/add/add.tsx` |
+| 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Type it in" smaller below. | `screens/add/add.tsx` |
 | 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Built, not yet tried on a phone. A link, some text or one photo shared from another app fills in Add a recipe. The person opens the app after sharing (D89), and the share sheet takes one photo at a time, so more pages of the same recipe are added on the Add screen. It needs the next TestFlight build. | `app/`, `tests/browser/share.spec.ts` |
-| 5 | Partly. The draft now reads in the card's order (the recipe, then its filing, then saving), says at the top how many things are marked, and Change is a quiet link on each line. It is still the editor's rows and not the card's own layout. Saving is one button. | `screens/drafts/draft-editor.tsx` |
+| 5 | Partly. The draft now reads in the card's order (the recipe, then its filing, then saving), says at the top how many things are marked, and Change is a quiet link on each line. The photos it was read from are beside it and open full size. It is still the editor's rows and not the card's own layout. Saving is one button. | `screens/drafts/draft-editor.tsx` |
 | 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe. The capture instructions now say to keep a simple recipe simple: timings and equipment only where the source states them, and parts only where the source sets one apart. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
 | 7 | Met in code, not yet with a real model. The model is given the two lists and may suggest only names on them; the draft arrives with them ticked. "Something else" under either list adds a name, on a draft or on a saved card. | `components/filing-choices.tsx`, `packages/worker/assistant/jobs/capture.ts` |
 | 8 | Met. The card has everyone's heart and where it is filed, with Change, on its own page and beside the list. Only on a signed-in device. | `components/recipe-actions.tsx`, `PUT /recipes/:id/filing` in `docs/interfaces.md` |
@@ -50,11 +50,11 @@ The built preview was walked at phone size with invented recipes once every poin
 
 ## Order of work
 
-Each is one small pull request with its own tests, and fills in F24's row in `docs/features.md`.
+Each is one small pull request with its own tests, and adds its tests to F24, in `tests/features/F24.md`.
 
 1. Home and Recipes offer it first (point 1). Done with this story.
 2. The Add screen (point 2). Done.
-3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done, but for Week, which joins with its screen.
+3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done.
 4. Recipes opens on every recipe (point 11). Done.
 5. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
 6. Several photos (point 3). Done, with the Add screen.
@@ -67,7 +67,7 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 
 Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
 
-1. Ideas joins the first group and Week the second, each with its screen (their own stories).
+1. Ideas and Week, each with its screen. Done.
 2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
 3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
 4. A cook that is running shows on every screen but its own, one tap away. Proposed.

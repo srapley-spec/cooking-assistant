@@ -1,0 +1,58 @@
+{
+  "name": "hearts-list-with-people",
+  "request": {
+    "method": "GET",
+    "path": "/hearts",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "people": [
+          {
+            "id": "sam",
+            "name": "Sam",
+            "face": "hooded"
+          },
+          {
+            "id": "laura",
+            "name": "Laura"
+          },
+          {
+            "id": "kit",
+            "name": "Kit",
+            "face": "tousled"
+          }
+        ],
+        "hearts": [
+          {
+            "by": "sam",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            }
+          },
+          {
+            "by": "kit",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            }
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

@@ -4,22 +4,30 @@ import {
   AddScreen,
   AdjustScreen,
   AskScreen,
+  ChangeScreen,
   DebriefRoute,
   DraftsRoute,
+  NewRecipeScreen,
 } from './assistant/screens.tsx';
 import { useNowPage } from './cook/use-now-page.ts';
 import { useWide } from './cook/use-wide.ts';
 import { ROUTES, type RouteName } from './routes.ts';
 import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
 import { usePeoplePage } from './household/use-people-page.ts';
+import { useFreezerPage } from './freezer/use-freezer-page.ts';
+import { useInventoryPage } from './freezer/use-inventory-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { useQuery } from './query.ts';
+import { stageAhead } from './meal/stage-ahead.tsx';
+import { CookAhead } from './screens/cook/cook-ahead.tsx';
 import { Cook } from './screens/cook/cook.tsx';
 import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
 import { DevicesScreen } from './screens/devices/devices.tsx';
+import { FreezerScreen } from './screens/freezer/freezer.tsx';
+import { InventoryScreen } from './screens/freezer/inventory.tsx';
 import { JoinScreen } from './screens/join/join.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
@@ -29,12 +37,13 @@ import { PlanScreen } from './screens/plan/plan.tsx';
 import { ShopScreen } from './screens/shop/shop.tsx';
 import { Recipes } from './screens/recipes/recipes.tsx';
 import { SignIn } from './screens/sign-in/sign-in.tsx';
-import { useReminders } from './shop/use-reminders.ts';
 import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
+import { fromAddress } from './session/address.tsx';
 import { signedIn } from './session/signed-in.tsx';
 import { useDevicesPage } from './session/use-devices-page.ts';
 import { useJoinPage } from './session/use-join-page.ts';
+import { WeekRoute } from './week/week-route.tsx';
 import { useSignIn } from './session/use-sign-in.ts';
 
 function SignInScreen() {
@@ -43,11 +52,31 @@ function SignInScreen() {
 
 /** Anyone can read a menu. Signing in is asked for once a meal is being planned, and loses nothing. */
 function MenuRoute() {
-  const page = useMenuPage(useQuery('id') ?? '', useQuery('plan'));
+  const page = useMenuPage(useQuery('id'), useQuery('plan'));
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
-const CookScreen = signedIn(() => <Cook page={useCookPage()} wide={useWide()} />);
+/** A cook that has not been started, shown from its plan. */
+const CookToCome = ({ plan, busy }: { plan: string; busy: boolean }) => (
+  <CookAhead page={usePlanPage(plan, 'cook')} busy={busy} />
+);
+
+function CookRoute() {
+  const page = useCookPage(useQuery('id'));
+  const wide = useWide();
+  return page.toStart === null ? (
+    <Cook page={page} wide={wide} />
+  ) : (
+    <CookToCome plan={page.toStart} busy={page.view !== null} />
+  );
+}
+
+/** With only a menu, it is a meal nobody has planned yet. */
+const menuOnly = (valueOf: (name: string) => string | undefined) =>
+  valueOf('id') === undefined && valueOf('menu') !== undefined ? {} : undefined;
+const planId = (valueOf: (name: string) => string | undefined) => valueOf('id');
+
+const CookScreen = signedIn(fromAddress(menuOnly, stageAhead('cook'), CookRoute));
 const NowScreen = signedIn(() => <Now page={useNowPage()} />);
 
 function useHomeOnceSignedIn(isLeaving = true): void {
@@ -89,15 +118,22 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   signIn: SignInRoute,
   join: JoinRoute,
   menu: MenuRoute,
-  plan: signedIn(() => <PlanScreen page={usePlanPage(useQuery('id') ?? '')} />),
-  shop: signedIn(() => (
-    <ShopScreen page={useShopPage(useQuery('id') ?? '')} reminders={useReminders()} />
-  )),
+  plan: signedIn(
+    fromAddress(planId, ({ of }) => <PlanScreen page={usePlanPage(of)} />, stageAhead('plan')),
+  ),
+  shop: signedIn(
+    fromAddress(planId, ({ of }) => <ShopScreen page={useShopPage(of)} />, stageAhead('shop')),
+  ),
+  week: signedIn(WeekRoute),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
+  freezer: signedIn(() => <FreezerScreen page={useFreezerPage(useQuery('id'))} />),
+  addToFreezer: signedIn(() => <InventoryScreen page={useInventoryPage()} />),
   devices: signedIn(() => <DevicesScreen page={useDevicesPage()} />),
   adjust: AdjustScreen,
+  change: ChangeScreen,
   add: AddScreen,
+  newRecipe: NewRecipeScreen,
   drafts: DraftsRoute,
   proposals: DraftsRoute,
   ask: AskScreen,

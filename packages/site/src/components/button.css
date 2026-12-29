@@ -20,11 +20,21 @@
   color: var(--color-on-ember);
 }
 
+/* For what is seldom wanted, such as taking something back later. */
+.button--quiet {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  font: var(--type-caption);
+  text-decoration: underline;
+}
+
 .button--cook {
   min-height: var(--touch-cook);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   background: var(--color-surface-sunken);
   border-color: var(--color-line-strong);
   color: var(--color-ink-muted);

@@ -66,11 +66,14 @@ export const isJpeg = ({ type, data }: { type: string; data: string }): boolean 
 interface Asked {
   job?: string;
   images?: unknown[];
+  cooked?: boolean;
 }
 
-/** The same job is agreed once with photos and once without. */
+/** The same job is agreed with photos and without, and the same draft as cooked already and not. */
 const isAlike = (agreedBody: Asked | null | undefined, body: Asked | null) =>
-  agreedBody?.job === body?.job && Boolean(agreedBody?.images) === Boolean(body?.images);
+  agreedBody?.job === body?.job &&
+  Boolean(agreedBody?.images) === Boolean(body?.images) &&
+  Boolean(agreedBody?.cooked) === Boolean(body?.cooked);
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);
@@ -132,6 +135,17 @@ export async function signedOutWith(page: Page): Promise<ContractWorker> {
   await page.route(`**${BASE}/**`, (route) => worker.handle(route));
   return worker;
 }
+
+/** What the Worker keeps to itself, which only a device that is signed in is told. */
+export const nobodyHasCooked = (
+  worker: ContractWorker,
+  notCooked: string[],
+  recipes: Record<string, object> = {},
+): void =>
+  worker.answer('library-read', {
+    status: 200,
+    body: { v: 1, recipes, menus: {}, notCooked },
+  });
 
 /** Opens the site as a device that has already signed in. */
 export async function signedInWith(page: Page): Promise<ContractWorker> {

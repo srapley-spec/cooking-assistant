@@ -1,14 +1,16 @@
 import { useState } from 'preact/hooks';
 import { AddForm } from '../../components/add-form.tsx';
 import { Card } from '../../components/card.tsx';
-import { Choices, ManyChoices } from '../../components/choices.tsx';
+import { Choices, ManyChoices, type Option } from '../../components/choices.tsx';
 import { ConfirmButton } from '../../components/confirm-button.tsx';
+import { FACE_OPTIONS } from '../../components/face-options.tsx';
 import { SaidList } from '../../components/said-list.tsx';
 import { Stepper } from '../../components/stepper.tsx';
 import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
 import meal from '../../config/meal.json';
 import {
   addNeeds,
+  giveHeart,
   removeNeed,
   removePreference,
   removeWho,
@@ -16,6 +18,7 @@ import {
   setMember,
   setOthers,
   setPreference,
+  type HeartAs,
   type NeedIs,
 } from '../../household/edit-household.ts';
 import type { WhoView } from '../../household/people-view.ts';
@@ -81,6 +84,33 @@ function Preferences({ who, page }: WhoProps) {
   );
 }
 
+const HEARTS: Option<HeartAs>[] = [
+  { id: 'none', label: 'No heart' },
+  { id: 'initial', label: 'Their initial' },
+  ...FACE_OPTIONS,
+];
+
+/** For somebody with no phone of their own, whose heart is given by whoever is holding one. */
+function HeartOfTheirOwn({ who, page }: WhoProps) {
+  if (who.heart === null) return null;
+  return (
+    <Card label="Their heart">
+      <CardTitle>Their heart</CardTitle>
+      <Caption>
+        With one, their picture is beside yours on every recipe and menu. Anyone signed in can tap
+        it for them.
+      </Caption>
+      <Choices
+        label="Shown as"
+        options={HEARTS}
+        selected={who.heart}
+        onSelect={(as) => void page.save((household) => giveHeart(household, who.id, as))}
+        disabled={page.saving}
+      />
+    </Card>
+  );
+}
+
 function Members({ who, page }: WhoProps) {
   if (!who.group) return null;
   const { members, others, from } = who.group;
@@ -137,6 +167,7 @@ export function Who(props: WhoProps) {
       <Members {...props} />
       <Needs {...props} />
       <Preferences {...props} />
+      <HeartOfTheirOwn {...props} />
       <Name {...props} />
     </>
   );

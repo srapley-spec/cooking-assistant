@@ -1,5 +1,7 @@
 import { seedFor } from '../live/seeds.ts';
+import { placeOfCook } from '../meals/place.ts';
 import { startOrJoin } from '../meals/start.ts';
+import { tryToMarkWhatWasCooked } from '../cooks/first-time.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
 import { activeCook, cookExists, cookObject } from '../store/cooks.ts';
@@ -54,6 +56,12 @@ export const cookRoutes = [
   }),
   route({
     method: 'GET',
+    path: '/cooks/:id/meal',
+    access: 'device',
+    handle: async ({ env, param }) => json(await placeOfCook(env, param('id'))),
+  }),
+  route({
+    method: 'GET',
     path: '/cooks/:id/curves',
     access: 'device',
     handle: async ({ env, param }) =>
@@ -84,11 +92,12 @@ export const cookRoutes = [
     path: '/cooks/:id/finish',
     access: 'device',
     shape: shapes.finish,
-    async handle({ env, param, body, device }) {
+    async handle({ env, param, body }) {
       const id = param('id');
       const cook = unwrap(await (await knownCook(env, id)).finish());
-      // The cook is over whatever happens next, and can be published again if this fails.
-      if (body.publish) await publishCook(env, id, body.publish, device.person);
+      // The cook is over whatever happens next, and can be published again if that fails.
+      if (!cook.prepOnly) await tryToMarkWhatWasCooked(env, id);
+      if (body.publish) await publishCook(env, id, body.publish);
       return json({ cook });
     },
   }),

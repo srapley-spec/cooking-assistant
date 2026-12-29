@@ -6,7 +6,9 @@ import { useHandOff, type HandOff } from '../assistant/use-hand-off.ts';
 import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeProposals } from '../assistant/words.ts';
 import { membersOf } from '../household/members.ts';
+import type { ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
 import { toDebriefView, type DebriefView } from './debrief-view.ts';
 
@@ -20,6 +22,7 @@ export interface DebriefKnown {
 }
 
 export interface DebriefPage {
+  meal: Meal;
   debrief: Loading<DebriefKnown>;
   /** Asks for the debrief again after something was saved. */
   refresh: () => void;
@@ -34,6 +37,10 @@ function publishingOf({ finished, published }: Debrief['cook']): DebriefKnown['p
   if (published) return 'published';
   return finished ? 'ready' : 'not-ended';
 }
+
+const PROBLEMS: ProblemWords = {
+  'not-found': 'The app has no record of this meal, so there is nothing to talk over.',
+};
 
 const BY_VOICE =
   'Let’s talk over the meal we just cooked. Save what we thought, and propose any changes to the recipes.';
@@ -55,7 +62,7 @@ export function useDebriefPage(cook: string): DebriefPage {
       people,
     };
   }, [api, loadCatalogue, cook]);
-  const debrief = useLoaded(load, { keep: true });
+  const debrief = useLoaded(load, { keep: true, words: PROBLEMS });
   const [saves, setSaves] = useState(0);
   const { reload } = debrief;
   const refresh = useCallback(() => {
@@ -65,6 +72,7 @@ export function useDebriefPage(cook: string): DebriefPage {
   const proposals = useProposals({ cook }, refresh);
 
   return {
+    meal: useMeal('after', { cookId: cook }),
     debrief,
     refresh,
     saves,

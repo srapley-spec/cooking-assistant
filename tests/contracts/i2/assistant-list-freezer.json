@@ -1,0 +1,62 @@
+{
+  "name": "assistant-list-freezer",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "list-freezer",
+      "text": "A big bag of peas, and mince from October."
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "frozen": [
+          {
+            "name": "Example peas",
+            "amount": {
+              "quantity": 1,
+              "unit": "big bag"
+            },
+            "kind": "fruit-and-vegetables",
+            "frozen": null,
+            "bestBefore": null,
+            "unsure": false,
+            "check": "A fixed example. No assistant is connected yet."
+          },
+          {
+            "name": "Example mince",
+            "amount": null,
+            "kind": "meat",
+            "frozen": {
+              "from": "2030-10-01",
+              "to": "2030-10-31"
+            },
+            "bestBefore": null,
+            "unsure": false,
+            "check": null
+          }
+        ],
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

@@ -21,7 +21,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - **Never register or use a self-hosted runner.** GitHub's hosted runners only.
 - **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).
 - **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service.
-- A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions.md`. A statement marked **Decided** is Sam's and is changed only by him.
+- A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions/`. A statement marked **Decided** is Sam's and is changed only by him.
 
 ## Working here
 
@@ -30,14 +30,15 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - **Checks:** Node as in `.nvmrc`, `npm ci`, then `npm run check:changed` before every push. `tools/README.md` explains them. Set `BROWSERS=chromium` where WebKit is not installed, and say so in the pull request.
 - **Every change to code needs an independent review** recorded as `9.1 PASS <full head commit>`. A new commit needs a new one.
 - **The pipeline merges and deploys.** Aim a pull request at `main` once everything beneath it is there. It merges by itself when its checks pass and it has its `9.1 PASS`. Never merge by hand. What is proven is under "Done means" in `docs/stories/pipeline.md`. If `main` is red, mend that first, with `Mends main: <what>` in the description.
+- **The iPhone app reaches phones only through a TestFlight build**, which an agent may start (D314; "Releasing the app" in `docs/stories/pipeline.md`).
 - What merging to `main` deploys: the Worker, which also serves the site. Recipes and other data live in a separate data repository, not here.
-- Every pull request that changes behaviour updates the docs it affects, adds a line to `docs/release-notes.md` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
+- Every pull request that changes behaviour updates the docs it affects, adds its own file to `docs/release-notes/` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
 - What is exempt from review: `docs/review-paths.json`. Everything else is not.
 - Secrets are entered by Sam. Record every secret by name in `docs/secrets-and-keys.md` in the same pull request that starts using it.
 
 ## Things only Sam can do
 
-Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; start a TestFlight build of the app (the `release-app` workflow); install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
+Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md` or `docs/decisions/`.
 
 ## Questions already answered
 

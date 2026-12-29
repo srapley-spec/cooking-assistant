@@ -1,20 +1,15 @@
-import type { Heart, Target } from '@cooking-assistant/core';
+import type { Heart, HeartList, Target } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
-import { getDeviceOwner, getHearts, setHeart } from '../api/assistant.ts';
+import { getHeartList, setHeart } from '../api/assistant.ts';
 import type { HeartView } from '../components/hearts.tsx';
-import { readable } from '../format/words.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';
-import { membersOf } from './members.ts';
-
-interface Known {
-  people: string[];
-  hearts: Heart[];
-}
 
 export interface HeartsFor {
-  loading: Loading<Known>;
+  loading: Loading<HeartList>;
+  /** While one is being saved, so that a tap on another is not lost. */
+  busy: boolean;
   problem: string | null;
   toggle: (by: string, on: boolean) => void;
 }
@@ -24,17 +19,20 @@ const isFor =
   (heart: Heart): boolean =>
     heart.by === by && heart.target.level === target.level && heart.target.id === target.id;
 
-export const toHeartViews = ({ people, hearts }: Known, target: Target): HeartView[] =>
-  people.map((by) => ({ by, name: readable(by), on: hearts.some(isFor(by, target)) }));
+export const toHeartViews = ({ people, hearts }: HeartList, target: Target): HeartView[] =>
+  people.map(({ id: by, name, face = null }) => ({
+    by,
+    name,
+    face,
+    initial: name.charAt(0).toUpperCase(),
+    on: hearts.some(isFor(by, target)),
+  }));
 
 /** Everyone's heart on one menu or recipe. */
 export function useHearts(target: Target): HeartsFor {
   const { api } = useServices();
-  const { problem, run } = useSaving();
-  const load = useCallback(async () => {
-    const [{ people }, hearts] = await Promise.all([getDeviceOwner(api), getHearts(api)]);
-    return { people: membersOf(people), hearts };
-  }, [api]);
+  const { saving: busy, problem, run } = useSaving();
+  const load = useCallback(() => getHeartList(api), [api]);
   const loading = useLoaded(load);
 
   const toggle = (by: string, on: boolean) =>
@@ -47,5 +45,5 @@ export function useHearts(target: Target): HeartsFor {
       });
     });
 
-  return { loading, problem, toggle };
+  return { loading, busy, problem, toggle };
 }

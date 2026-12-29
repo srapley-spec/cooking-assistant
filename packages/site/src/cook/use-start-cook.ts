@@ -2,7 +2,7 @@ import type { Plan } from '@cooking-assistant/core';
 import { startPrep } from '../api/plans.ts';
 import { asSaid } from '../loading/problem-text.ts';
 import type { Saving } from '../loading/use-saving.ts';
-import { ROUTES } from '../routes.ts';
+import { ROUTES, withQuery } from '../routes.ts';
 import { useServices } from '../services.ts';
 
 const ALREADY_COOKING = { conflict: 'Something is already being cooked. Open Cook to see it.' };
@@ -14,7 +14,7 @@ export function useStartCook(run: Saving['run']): (plan: Plan) => void {
   return ({ id, kitchen }) =>
     void run(async () => {
       await api.startCook(id, kitchen);
-      address.go(ROUTES.cook);
+      address.go(withQuery(ROUTES.cook, { id }));
     }, ALREADY_COOKING);
 }
 
@@ -24,6 +24,6 @@ export function useStartPrep(run: Saving['run']): (plan: Plan, block: string) =>
   return (plan, block) =>
     void run(async () => {
       await startPrep(api, plan, block);
-      address.go(ROUTES.cook);
+      address.go(withQuery(ROUTES.cook, { id: plan.id }));
     }, WHY_NOT);
 }

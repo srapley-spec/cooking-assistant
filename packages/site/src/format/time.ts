@@ -65,6 +65,29 @@ const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', 
 /** "Sunday 5 January". */
 export const formatDay = (at: string | number): string => DAY.format(new Date(at));
 
+const SHORT_DAY = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+/** "Sun 5 Jan", for a calendar day. */
+export const formatShortDay = (date: string): string => SHORT_DAY.format(midday(date));
+
 /** "00:15 on Monday 6 January" when that is not the meal's own day, and otherwise only the time. */
 export const formatServing = (at: string, date: string): string =>
   dateOf(at) === date ? formatClock(at) : `${formatClock(at)} on ${formatDay(at)}`;
+
+const shortly = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options);
+const WEEKDAY = shortly({ weekday: 'short' });
+const WEEKDAY_IN_FULL = shortly({ weekday: 'long' });
+const DAY_AND_MONTH = shortly({ day: 'numeric', month: 'short' });
+
+/** These take a calendar day, `2031-01-05`. "Sun". */
+export const formatWeekday = (date: string): string => WEEKDAY.format(midday(date));
+
+/** "Sunday". */
+export const formatWeekdayInFull = (date: string): string => WEEKDAY_IN_FULL.format(midday(date));
+
+/** "5 Jan". */
+export const formatDayAndMonth = (date: string): string => DAY_AND_MONTH.format(midday(date));

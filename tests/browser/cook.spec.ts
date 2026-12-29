@@ -216,3 +216,30 @@ test('it stays quick with 40 steps, 4 probes and 3 hours of readings', async ({ 
   await expect(page.getByRole('button', { name: 'Mark as done' })).toBeVisible();
   expect(waited).toBeLessThan(QUICK_MS);
 });
+
+test('on a phone, a finished step can be found again, read and taken back', async ({ page }) => {
+  test.skip(!isPhone(), 'An iPad lists every step already.');
+  const worker = await open(page);
+  await openStep(page, 'Take the rare joint out of the small oven');
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await page.getByRole('button', { name: /^Show \d+ finished steps?$/ }).click();
+  const finished = page.getByRole('list', { name: 'Finished steps' });
+  await expect(finished).toContainText('Roast the example joint until rare');
+  await expect(finished.getByText('Cover it loosely with foil.')).toBeVisible();
+  await expectSoundScreen(page);
+  await finished.getByRole('button', { name: 'Not done after all' }).click();
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done', 'undo']);
+});
+
+test('the cook says which meal it is and leads to every stage of it', async ({ page }) => {
+  await open(page);
+  const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
+  await expect(steps.getByRole('link', { name: 'Cook under way' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(steps.getByRole('link', { name: 'Plan done' })).toHaveAttribute(
+    'href',
+    '/plan/?id=example-plan',
+  );
+});

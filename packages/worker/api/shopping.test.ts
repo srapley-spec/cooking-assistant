@@ -1,55 +1,21 @@
 /** One shopping list for several meals, against the invented recipes. */
-import type { MealsShopping, SavedPlan } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
+import type { ListedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { newPlan, privateClient, type PrivateClient } from '../test/private.ts';
+import { FIRST_DAY, NEXT_DAY, soupAlone, twoMeals, type TwoMeals } from '../test/meals.ts';
+import { newPlan } from '../test/private.ts';
 
-const FIRST_DAY = '2031-01-05';
-const NEXT_DAY = '2031-01-06';
-const SOUP = 'example-soup';
-let client: PrivateClient;
+let client: TwoMeals['client'];
 let lunch: string;
 let soup: string;
-
-/** The whole invented menu on one day, and one dish of it on its own the day after. */
-const mealOn = (date: string, dishes?: string[]) => ({
-  ...newPlan,
-  date,
-  courses: newPlan.courses.slice(0, dishes ? 1 : undefined).map((course) => ({
-    ...course,
-    serveAt: course.serveAt.replace(newPlan.date, date),
-    ...(dishes && { dishes }),
-  })),
-});
-function soupAlone(date = NEXT_DAY) {
-  const { v, kitchen, headCount, courses } = mealOn(date, [SOUP]);
-  return { v, date, kitchen, headCount, courses };
-}
-const add = async (plan: object) =>
-  (await client.get<SavedPlan>('POST', '/plans', { plan })).plan.id;
-
+let list: TwoMeals['list'];
+let line: TwoMeals['line'];
+let say: TwoMeals['say'];
+let send: TwoMeals['send'];
 beforeEach(async () => {
-  client = await privateClient();
-  lunch = await add(mealOn(FIRST_DAY));
-  soup = await add(soupAlone());
+  ({ client, lunch, soup, list, line, say, send } = await twoMeals());
 });
 afterEach(() => vi.useRealTimers());
-
-const list = (query = `from=${FIRST_DAY}`) =>
-  client.get<MealsShopping>('GET', `/shopping?${query}`);
-const line = async (id: string, query?: string) => {
-  const found = (await list(query)).lines.find((one) => one.id === id);
-  if (!found) throw new Error(`${id} is not on the list`);
-  return found;
-};
-const say = (id: string, mark: string, plans = [lunch, soup]) =>
-  client.ask('PUT', `/shopping/${id}`, { plans, mark });
-/** As a screen does it: everything still to send, at the amount each meal needs now. */
-async function send(id: string) {
-  const { meals } = await line(id);
-  const lines = meals.map(({ plan, quantity }) => ({ plan, line: id, quantity }));
-  expect((await client.ask('POST', '/shopping/sent', { lines })).status).toBe(204);
-}
 
 test('meals on different days share one list, which says what each needs', async () => {
   const { meals } = await list();
@@ -112,6 +78,19 @@ test('what was sent is not sent again, unless it is taken back or more is needed
   expect((await line('leeks-count')).toSend).toBe('9 leeks');
 });
 
+test('back from the shop, everything named is in the house at once', async () => {
+  const lines = [
+    { plan: lunch, line: 'leeks-count' },
+    { plan: soup, line: 'leeks-count' },
+    { plan: lunch, line: 'eggs-count' },
+    { plan: 'gone', line: 'eggs-count' },
+  ];
+  expect((await client.ask('POST', '/shopping/bought', { lines })).status).toBe(204);
+  expect((await line('leeks-count')).state).toBe('have');
+  expect((await line('eggs-count')).state).toBe('have');
+  expect((await line('stock-ml')).state).toBe('to-buy');
+});
+
 test('undoing "in the house" goes back to being on the list that was sent', async () => {
   await send('leeks-count');
   await say('leeks-count', 'have');
@@ -151,4 +130,23 @@ test('a meal that no longer works says why, and the others are still listed', as
   expect(meals[1]).toMatchObject({ plan: soup, problems: [] });
   expect(lines.flatMap((one) => one.meals.map(({ plan }) => plan))).not.toContain(lunch);
   expect(lines.length).toBeGreaterThan(0);
+});
+
+test('a meal says how far it has got, and once it is cooked there is nothing to buy for it', async () => {
+  const cookOf = async (id: string) => {
+    const { plans } = await client.get<{ plans: ListedPlan[] }>('GET', '/plans');
+    return plans.find(({ plan }) => plan.id === id)?.cook;
+  };
+  expect(await cookOf(lunch)).toBeNull();
+  const { id: cook } = await client.get<{ id: string }>('POST', '/cooks', {
+    plan: lunch,
+    mode: 'home',
+  });
+  expect(await cookOf(lunch)).toEqual({ id: cook, state: 'cooking' });
+  expect((await list()).meals).toHaveLength(2);
+  await client.ask('POST', `/cooks/${cook}/finish`);
+  expect(await cookOf(lunch)).toEqual({ id: cook, state: 'finished' });
+  expect(await cookOf(soup)).toBeNull();
+  expect((await list()).meals.map(({ plan }) => plan)).toEqual([soup]);
+  expect((await list(`plan=${lunch}`)).meals).toHaveLength(1);
 });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
-import { CONFLICT, inventStore, PLAN } from './invented-store.ts';
+import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
+import { inventWeek } from './invented-week.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -151,7 +152,7 @@ test('a meal with its day cleared cannot be planned, and says what is missing', 
   await page.getByLabel('Day', { exact: true }).fill('');
   await expect(page.getByText('Choose the day.')).toBeVisible();
   await expect(page.getByRole('button', { name: /build the plan/ })).toBeDisabled();
-  expect(home.changes.filter((change) => change.includes('/plans'))).toEqual([]);
+  expect(mealChanges(home)).toEqual([]);
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {
@@ -163,27 +164,21 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
 });
 
+// Registered as proof of F13 under this name. Since D192 a tick means "in the house", so unticking
+// is how something that is not there after all goes back to what is to be bought.
 test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
-  const home = await inventStore(page);
+  const week = await inventWeek(page);
+  week.have = new Set([`${PLAN}/leeks-count`, `${PLAN}/butter-g`]);
   await page.goto(`/shop/?id=${PLAN}`);
   await signIn(page);
-  await page.getByRole('checkbox', { name: '4.5 leeks' }).uncheck();
-  await expect(page.getByText('Add 10 of 11 to Reminders')).toBeVisible();
-  await expect.poll(() => [...home.have]).toEqual(['leeks-count']);
-  await page.getByRole('button', { name: 'Add 10 of 11 to Reminders' }).click();
-  await expect(page.getByLabel('The list, to copy')).toHaveValue(/^1700 ml stock\n/);
+  await expect(page.getByRole('button', { name: 'Add 9 new to Reminders' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^4\.5 leeks/ }).uncheck();
+  await expect.poll(() => [...week.have]).toEqual([`${PLAN}/butter-g`]);
+  await page.getByRole('button', { name: 'Add 10 new to Reminders' }).click();
+  const copy = page.getByLabel('The list, to copy');
+  await expect(copy).toHaveValue(/^4\.5 leeks\n1700 ml stock\n/);
+  await expect(copy).not.toHaveValue(/butter/);
   await expectSoundScreen(page);
-});
-
-test('a tick that was not saved goes back, and says so', async ({ page }) => {
-  const home = await inventStore(page);
-  await page.goto(`/shop/?id=${PLAN}`);
-  await signIn(page);
-  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
-  home.refuseWith = { status: 503, json: null };
-  await page.getByRole('checkbox', { name: '4.5 leeks' }).click();
-  await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
 });
 
 test('shopping can be skipped, and any step opened from any other', async ({ page }) => {
@@ -191,12 +186,12 @@ test('shopping can be skipped, and any step opened from any other', async ({ pag
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   const steps = page.getByRole('navigation', { name: 'Steps for this meal' });
-  await expect(steps.getByRole('link')).toHaveCount(5);
+  await expect(steps.getByRole('link')).toHaveCount(6);
   await steps.getByRole('link', { name: 'Shop' }).click();
   await expect(page).toHaveURL(`/shop/?id=${PLAN}`);
   await steps.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
-  await expect(page).toHaveURL('/cook/');
+  await expect(page).toHaveURL(`/cook/?id=${PLAN}`);
   expect(home.changes.at(-1)).toBe('POST /cooks');
 });
 

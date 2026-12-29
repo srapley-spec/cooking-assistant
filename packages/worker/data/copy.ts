@@ -1,4 +1,5 @@
 /** The Worker's own copy of the data repository's text files, and how it is kept up to date. */
+import type { CookRecord } from '@cooking-assistant/core';
 import {
   listFiles,
   readHead,
@@ -11,18 +12,51 @@ import { ApiError } from '../api/api-error.ts';
 import config from '../config/data-repository.json';
 import type { Env } from '../env.ts';
 
+type RecordedStep = Pick<CookRecord['steps'][number], 'id' | 'status'>;
+
 export interface CopiedFile extends StoredFile {
   /** A commit at which the file had this content. */
   commit: string;
   content: string;
 }
 
-const isCopied = (path: string) => /^(recipes|menus|config)\/[a-z0-9-]+\.json$/.test(path);
+const isCopied = (path: string) => /^(recipes|menus|config|cooks)\/[a-z0-9-]+\.json$/.test(path);
 
+const COLUMNS = 'path, blob, commit_id AS "commit", content';
+
+/** All but the cook records, which are long, only ever grow in number, and are read one at a time. */
 export async function copiedFiles(env: Env): Promise<CopiedFile[]> {
   const { results } = await env.DB.prepare(
-    'SELECT path, blob, commit_id AS "commit", content FROM data_files ORDER BY path',
+    `SELECT ${COLUMNS} FROM data_files WHERE path NOT LIKE 'cooks/%' ORDER BY path`,
   ).all<CopiedFile>();
+  return results;
+}
+
+export async function copiedFile(env: Env, path: string): Promise<CopiedFile | null> {
+  return env.DB.prepare(`SELECT ${COLUMNS} FROM data_files WHERE path = ?`)
+    .bind(path)
+    .first<CopiedFile>();
+}
+
+/**
+ * The steps in the records of meals the app did not run, picked out by the database because records
+ * are long. The app marks what was cooked in its own cooks as each one ends. A record can be written
+ * by hand, so whatever in it is not a step is left out.
+ */
+export async function stepsWrittenUp(env: Env): Promise<RecordedStep[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT json_extract(file.content, step.fullkey || '.id') AS id,
+       json_extract(file.content, step.fullkey || '.status') AS status
+     FROM data_files AS file,
+       json_each(CASE WHEN json_valid(file.content) THEN file.content ELSE '{}' END, '$.steps') AS step
+     WHERE file.path LIKE 'cooks/%'
+       AND file.path NOT IN (SELECT 'cooks/' || id || '.json' FROM cooks)`,
+  ).all<{ id: unknown; status: unknown }>();
+  return results.filter((step): step is RecordedStep => typeof step.id === 'string');
+}
+
+async function copiedNames(env: Env): Promise<StoredFile[]> {
+  const { results } = await env.DB.prepare('SELECT path, blob FROM data_files').all<StoredFile>();
   return results;
 }
 
@@ -44,7 +78,7 @@ const copiedHead = (env: Env) =>
 
 /** Brings in every file that differs. A first read too big for one request finishes on the next. */
 async function bringIn(env: Env, head: Head, now: number) {
-  const known = new Map((await copiedFiles(env)).map(({ path, blob }) => [path, blob]));
+  const known = new Map((await copiedNames(env)).map(({ path, blob }) => [path, blob]));
   const wanted = (await listFiles(env, head)).filter(({ path }) => isCopied(path));
   const present = new Set(wanted.map(({ path }) => path));
   const changed = wanted.filter(({ path, blob }) => known.get(path) !== blob);

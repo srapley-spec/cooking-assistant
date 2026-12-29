@@ -18,10 +18,17 @@ test('it opens on every recipe, on a menu or not', async ({ page }) => {
   await page.goto('/recipes/');
   const all = page.getByRole('region', { name: 'All recipes, newest first' });
   await expect(all.getByRole('link')).toHaveCount(Object.keys(recipes).length);
+  // The choices fewer people make are out of the way until asked for.
+  const more = page.getByRole('button', { name: 'More ways to choose' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('group', { name: 'Time of year' })).toHaveCount(0);
+  await more.click();
   await expect(page.getByRole('button', { name: 'All recipes' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await page.getByRole('button', { name: 'Fewer ways to choose' }).click();
+  await expect(page.getByRole('group', { name: 'Show', exact: true })).toHaveCount(0);
   await expectSoundScreen(page);
 });
 
@@ -40,6 +47,7 @@ test('a search finds a recipe by where it is from and how it is filed, and a men
 
 test('a menu holds its courses, and they hold their dishes', async ({ page }) => {
   await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await page.getByRole('button', { name: 'By menu' }).click();
   await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
   const starter = page.getByRole('button', { name: /^Starter/ });
@@ -68,6 +76,7 @@ test('a search finds a dish by an ingredient, says so when nothing matches, and 
 
 test('parts have a list of their own, which says where each is used', async ({ page }) => {
   await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await page.getByRole('button', { name: 'All parts' }).click();
   await expect(row(page, butter)).toContainText(`Part of ${roast}`);
   await expect(page.getByRole('heading', { name: menu.name })).toHaveCount(0);
@@ -113,6 +122,35 @@ test('a recipe can be added from the list of recipes', async ({ page }) => {
   await page.goto('/recipes/');
   await page.getByRole('link', { name: 'Add a recipe from a photo or a link' }).click();
   await expect(page).toHaveURL('/add/');
+});
+
+test('a choice that is made cannot be put out of sight, and making one moves nothing', async ({
+  page,
+}) => {
+  await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
+  const fewer = page.getByRole('button', { name: 'Fewer ways to choose' });
+  const season = page.getByRole('group', { name: 'Time of year' });
+  const winter = season.getByRole('button', { name: 'Winter' });
+  /** Measured from the search above them, which stays whatever the page under it does. */
+  const search = page.getByRole('searchbox');
+  const below = async () =>
+    ((await winter.boundingBox())?.y ?? NaN) - ((await search.boundingBox())?.y ?? NaN);
+  const before = await below();
+  await winter.click();
+  await expect(winter).toHaveAttribute('aria-pressed', 'true');
+  expect(await below()).toBe(before);
+  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+  await fewer.click({ force: true });
+  await expect(season).toBeVisible();
+  await season.getByRole('button', { name: 'All' }).click();
+  await fewer.click();
+  await expect(season).toHaveCount(0);
+
+  await page.goto('/recipes/?allergens=gluten-free');
+  await expect(page.getByRole('group', { name: 'Allergens' })).toBeVisible();
+  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+  await expectSoundScreen(page);
 });
 
 test('a recipe saved since the site was built is listed, found and opened', async ({ page }) => {

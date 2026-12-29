@@ -4,7 +4,10 @@ import type { Address } from './address.ts';
 import type { ApiClient } from './api/client.ts';
 import type { LocalCook } from './live/local-cook.ts';
 import type { Catalogue } from './catalogue/catalogue.ts';
+import type { Kept } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
+import type { KeptDrafts } from './menu/kept-drafts.ts';
+import type { Talk } from './new-recipe/kept-talk.ts';
 import type { Offline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
 import type { Session } from './session/session.ts';
@@ -16,8 +19,14 @@ export interface Services {
   /** The recipes and menus. Safe to call from every screen: it is fetched once. */
   loadCatalogue: () => Promise<Catalogue>;
   address: Address;
+  /** Something this device remembers between visits, such as how a list was last shown. */
+  keep: <T>(key: string) => Kept<T>;
   session: Session;
   local: LocalCook;
+  /** What was chosen for a meal and not saved yet. */
+  drafts: KeptDrafts;
+  /** The talk about what to cook, until the tab is closed. */
+  talk: Kept<Talk>;
   offline: Offline;
   platform: Platform;
   openSocket: (path: string) => LiveSocket;

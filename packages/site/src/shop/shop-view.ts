@@ -1,71 +1,207 @@
-/** The shopping list in words, under the dish each thing is for. */
-import type { Plan, PlannedShoppingLine, RecipeMap } from '@cooking-assistant/core';
+/** A shopping list in words: what to buy, what is on the list that was sent, what is in the house. */
+import {
+  writeQuantity,
+  type FrozenOffer,
+  type LineForMeals,
+  type MealsShopping,
+  type MealShare,
+  type SpareFood,
+} from '@cooking-assistant/core';
+import type { PlanLine, SentLine } from '../api/shopping.ts';
+import type { LinkRowProps } from '../components/rows.tsx';
 import { count } from '../format/words.ts';
+import { ROUTES } from '../routes.ts';
 
-export interface ShopRow {
+export interface ShoppingRow {
   id: string;
   text: string;
-  detail: string | undefined;
-  /** Ticked: still to buy. */
-  toBuy: boolean;
+  /** What it is for, and how it is sold. */
+  detail: string;
+  inHouse: boolean;
+  /** What is on the list and what is still to add, when what was sent is not enough. */
+  grown: string | null;
+  /** Spare food that would do for some of it, in words. */
+  spare: string | null;
+  /** What came from spare food. */
+  fromSpare: string | null;
+  /** What is in the freezer that would do for some of it. */
+  frozen: FrozenOffer | null;
+  /** What meals are keeping in the freezer. */
+  fromFreezer: LinkRowProps | null;
   /** No recipe says how much. */
   noAmount: boolean;
+  /** The meals that need it. */
+  plans: string[];
 }
 
-export interface ShopGroup {
+export interface ShoppingGroup {
+  id: 'to-buy' | 'on-list' | 'in-house';
+  title: string;
+  hint: string;
+  rows: ShoppingRow[];
+}
+
+export interface ToSend {
+  /** One reminder each. */
+  texts: string[];
+  /** What to say was sent, once it has been. */
+  lines: SentLine[];
   label: string;
-  rows: ShopRow[];
 }
 
-export interface ShopView {
-  summary: string;
-  groups: ShopGroup[];
-  /** What to send to the reminders list, one each. */
-  toBuy: string[];
-  total: number;
+export interface ShoppingView {
+  groups: ShoppingGroup[];
+  toSend: ToSend;
+  /** What a shop would bring home. Null when nothing is waiting to be bought. */
+  bought: { lines: PlanLine[]; label: string } | null;
+  spare: SpareFood[];
+  isEmpty: boolean;
 }
 
-const SHARED = 'For more than one dish';
+/** Says what a line is for: which meals, or which dishes of the one meal. */
+export type SayFor = (line: LineForMeals) => string;
 
-function toRow({
-  id,
-  text,
-  pack,
-  optional,
-  have,
-  amounts,
-  quantity,
-}: PlannedShoppingLine): ShopRow {
-  const detail = [pack && `Sold as: ${pack}`, optional && 'Optional'].filter(Boolean).join(' · ');
+const joined = (words: (string | false | undefined)[]): string => words.filter(Boolean).join(' · ');
+
+/** "For Sat lunch", or each meal with how much of it. `nameOf` says which meal. */
+export const forMeals =
+  (nameOf: (plan: string) => string): SayFor =>
+  ({ meals, unit, state }) => {
+    const [only, another] = meals;
+    if (only && !another) return `For ${nameOf(only.plan)}`;
+    const amount = ({ quantity }: MealShare) =>
+      quantity === null
+        ? ''
+        : ` ${joined([writeQuantity(quantity, unit)])}${unit ? ` ${unit}` : ''}`;
+    const isApart = (share: MealShare) => share.state === 'have' && state !== 'have';
+    return meals
+      .map((share) => nameOf(share.plan) + amount(share) + (isApart(share) ? ', in the house' : ''))
+      .join(' · ');
+  };
+
+/** "For the soup and the roast", when there is only one meal. */
+export const forDishes =
+  (nameOf: (dish: string) => string): SayFor =>
+  ({ meals }) =>
+    `For ${[...new Set(meals.flatMap(({ dishIds }) => dishIds))].map(nameOf).join(', ')}`;
+
+const isGrown = ({ onList, toSend }: LineForMeals): boolean => onList !== null && toSend !== null;
+
+/** "From spare: 2 leeks." */
+function cameFrom(where: string, taken: (string | null | undefined)[]): string | null {
+  const some = taken.filter(Boolean);
+  return some.length === 0 ? null : `From ${where}: ${some.join(', ')}.`;
+}
+
+function toFreezer(meals: readonly MealShare[]): LinkRowProps | null {
+  const title = cameFrom(
+    'the freezer',
+    meals.map(({ fromFreezer }) => fromFreezer),
+  );
+  return title === null
+    ? null
+    : {
+        href: ROUTES.freezer,
+        title,
+        detail: 'Kept there. Defrost it in the fridge the day before.',
+      };
+}
+
+function toRow(line: LineForMeals, sayFor: SayFor): ShoppingRow {
+  const { id, text, pack, optional, state, onList, toSend, spare, meals, quantity, amounts } = line;
   return {
     id,
     text,
-    detail: detail || undefined,
-    toBuy: !have,
+    detail: joined([sayFor(line), pack && `Sold as: ${pack}`, optional && 'Optional']),
+    inHouse: state === 'have',
+    grown: isGrown(line) ? `On the list: ${onList ?? ''}. Still to add: ${toSend ?? ''}` : null,
+    spare,
+    fromSpare: cameFrom(
+      'spare',
+      meals.map(({ fromSpare }) => fromSpare),
+    ),
+    frozen: line.frozen ?? null,
+    fromFreezer: toFreezer(meals),
     noAmount: quantity === undefined && amounts.length === 0,
+    plans: meals.map(({ plan }) => plan),
   };
 }
 
-/** What several dishes share comes first, because it is on nobody's own list. */
-export function toShopView(
-  lines: readonly PlannedShoppingLine[],
-  plan: Plan,
-  recipes: RecipeMap,
-): ShopView {
-  const groups = new Map<string, ShopRow[]>([[SHARED, []]]);
-  for (const line of lines) {
-    const [dish = '', another] = line.dishIds;
-    const label = another === undefined ? (recipes[dish]?.name ?? dish) : SHARED;
-    groups.set(label, [...(groups.get(label) ?? []), toRow(line)]);
-  }
-  const changes = plan.adaptations?.length ?? 0;
-  const people = `For ${count(plan.headCount, 'person', 'people')}`;
+function groupOf({ state, onList }: LineForMeals): ShoppingGroup['id'] {
+  if (state === 'have') return 'in-house';
+  return onList === null ? 'to-buy' : 'on-list';
+}
+
+/** The same thing in different units is two lines, which belong together. */
+function byItem(lines: readonly LineForMeals[]): LineForMeals[] {
+  const first = new Map<string, number>();
+  lines.forEach(({ item }, index) => first.set(item, first.get(item) ?? index));
+  return [...lines].sort((a, b) => (first.get(a.item) ?? 0) - (first.get(b.item) ?? 0));
+}
+
+function whatToSend(lines: readonly LineForMeals[]): ToSend {
+  const missing = lines.filter(({ toSend }) => toSend !== null);
+  const topUps = missing.filter(isGrown).length;
+  const fresh = missing.length - topUps;
+  const what = [fresh > 0 && `${fresh} new`, topUps > 0 && count(topUps, 'top-up')]
+    .filter(Boolean)
+    .join(' and ');
   return {
-    summary: changes === 0 ? `${people}.` : `${people}, with ${count(changes, 'change')} made.`,
-    groups: [...groups]
-      .map(([label, rows]) => ({ label, rows }))
-      .filter(({ rows }) => rows.length > 0),
-    toBuy: lines.filter(({ have }) => !have).map(({ text }) => text),
-    total: lines.length,
+    texts: missing.flatMap(({ toSend }) => toSend ?? []),
+    lines: missing.flatMap(({ id, meals }) =>
+      meals
+        .filter(({ state }) => state === 'to-buy')
+        .map(({ plan, needed }) => ({ plan, line: id, quantity: needed })),
+    ),
+    label: what ? `Add ${what} to Reminders` : 'Nothing new to add to Reminders',
   };
 }
+
+/** Only what was all on the list. Something that still needs a top-up is not all bought. */
+function whatWasBought(lines: readonly LineForMeals[]): ShoppingView['bought'] {
+  const waiting = lines.flatMap(({ id, meals }) =>
+    meals.filter(({ state }) => state === 'sent').map(({ plan }) => ({ plan, line: id })),
+  );
+  const things = new Set(waiting.map(({ line }) => line)).size;
+  if (things === 0) return null;
+  const all = things === 1 ? 'the 1 thing on the list is' : `all ${things} on the list are`;
+  return { lines: waiting, label: `Back from the shop: ${all} in the house` };
+}
+
+export function toShoppingView({ lines, spare }: MealsShopping, sayFor: SayFor): ShoppingView {
+  const inOrder = byItem(lines);
+  const rowsIn = (group: ShoppingGroup['id']) =>
+    inOrder.filter((line) => groupOf(line) === group).map((line) => toRow(line, sayFor));
+  const grown = lines.filter(isGrown).length;
+  return {
+    groups: [
+      {
+        id: 'to-buy',
+        title: 'To buy',
+        hint: 'Not on the Reminders list yet',
+        rows: rowsIn('to-buy'),
+      },
+      {
+        id: 'on-list',
+        title: 'On the Reminders list',
+        hint:
+          grown > 0 ? `${grown} ${grown === 1 ? 'needs' : 'need'} more` : 'Waiting to be bought',
+        rows: rowsIn('on-list'),
+      },
+      {
+        id: 'in-house',
+        title: 'In the house',
+        hint: 'Untick if it is not',
+        rows: rowsIn('in-house'),
+      },
+    ],
+    toSend: whatToSend(lines),
+    bought: whatWasBought(lines),
+    spare,
+    isEmpty: lines.length === 0,
+  };
+}
+
+/** How many things still have to go on the list, for a button or a tab. */
+export const toBuyCount = ({ lines }: Pick<MealsShopping, 'lines'>): number =>
+  lines.filter(({ toSend }) => toSend !== null).length;

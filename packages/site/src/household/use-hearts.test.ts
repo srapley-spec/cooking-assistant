@@ -8,6 +8,12 @@ test('each person’s heart is their own, and only on what they gave it to', () 
     { by: 'two', target: { ...soup, id: 'stew' } },
     { by: 'two', target: { level: 'menu' as const, id: 'soup' } },
   ];
-  const on = toHeartViews({ people: ['one', 'two'], hearts }, soup).map((heart) => heart.on);
-  expect(on).toEqual([true, false]);
+  const people = [
+    { id: 'one', name: 'One', face: 'hooded' as const },
+    { id: 'two', name: 'two' },
+  ];
+  expect(toHeartViews({ people, hearts }, soup)).toEqual([
+    { by: 'one', name: 'One', face: 'hooded', initial: 'O', on: true },
+    { by: 'two', name: 'two', face: null, initial: 'T', on: false },
+  ]);
 });

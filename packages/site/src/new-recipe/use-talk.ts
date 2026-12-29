@@ -1,0 +1,141 @@
+import {
+  answerInWords,
+  askToWrite,
+  type AssistantJobs,
+  type AssistantReply,
+  type MealIdea,
+  type Said,
+} from '@cooking-assistant/core';
+import { useCallback, useState } from 'preact/hooks';
+import { askAssistant } from '../api/assistant.ts';
+import { ASSISTANT_PROBLEMS } from '../assistant/words.ts';
+import { problemText } from '../loading/problem-text.ts';
+import { ROUTES, withQuery } from '../routes.ts';
+import { useServices, type Services } from '../services.ts';
+import { messagesLeft, NEW_TALK, type Talk, type Turn } from './kept-talk.ts';
+
+/** One request at a time. `writing` has no idea when the first message asked for the recipe. */
+export type Doing =
+  | { state: 'idle' }
+  | { state: 'thinking'; asked: string }
+  | { state: 'writing'; asked: string | null; idea: MealIdea | null }
+  | { state: 'failed'; problem: string };
+
+export interface TalkPage {
+  talk: Talk;
+  doing: Doing;
+  isBusy: boolean;
+  /** How many more messages this conversation has room for. */
+  left: number;
+  text: string;
+  setText: (text: string) => void;
+  /** Puts words in an empty box, unless this conversation has asked that already. */
+  offer: (words: string) => void;
+  setEating: (id: string, on: boolean) => void;
+  suggest: () => void;
+  /** Has a recipe written for an idea, or without one for what is in the box. */
+  write: (idea?: MealIdea) => void;
+  startAgain: () => void;
+}
+
+const NO_DRAFT = 'No recipe came back. Try again, or say it another way.';
+
+const asSaid = ({ asked, answer, ideas }: Turn): Said[] => [
+  { by: 'person', text: asked },
+  { by: 'assistant', text: answerInWords(answer, ideas) },
+];
+
+function contextOf({ eating, turns }: Talk): AssistantJobs['ideas'] {
+  return {
+    ...(eating.length > 0 && { coming: { ids: eating, others: 0 } }),
+    ...(turns.length > 0 && { said: turns.flatMap(asSaid) }),
+  };
+}
+
+const asTurn = (asked: string, { answer = '', ideas = [], example = false }: AssistantReply) => ({
+  ...{ asked, answer, ideas, example },
+});
+
+const withEater = (talk: Talk, id: string, on: boolean): Talk => {
+  const others = talk.eating.filter((one) => one !== id);
+  return { ...talk, eating: on ? [...others, id] : others };
+};
+
+/** What is being typed. */
+function useBox(kept: Services['talk']) {
+  const [text, setText] = useState('');
+  const offer = useCallback(
+    (words: string) => {
+      const isAsked = kept.read()?.turns.some((turn) => turn.asked === words);
+      if (!isAsked) setText((now) => now || words);
+    },
+    [kept],
+  );
+  return { text, setText, offer };
+}
+
+/** Talks over what to cook. It ends by opening a draft, and only the draft's screen can save one. */
+export function useTalk(): TalkPage {
+  const { api, address, talk: kept } = useServices();
+  const [talk, setTalk] = useState(() => kept.read() ?? NEW_TALK);
+  const { text, setText, offer } = useBox(kept);
+  const [doing, setDoing] = useState<Doing>({ state: 'idle' });
+  const isBusy = doing.state === 'thinking' || doing.state === 'writing';
+  const asked = text.trim();
+
+  const keep = (next: Talk): void => {
+    kept.write(next);
+    setTalk(next);
+  };
+  /** The words come back, unless something else was typed meanwhile. */
+  const fail = (problem: string): void => {
+    setText((now) => now || asked);
+    setDoing({ state: 'failed', problem });
+  };
+  async function run(now: Doing, request: () => Promise<void>): Promise<void> {
+    if (isBusy) return;
+    setDoing(now);
+    setText('');
+    try {
+      await request();
+    } catch (error) {
+      fail(problemText(error, ASSISTANT_PROBLEMS));
+    }
+  }
+
+  const suggest = () =>
+    run({ state: 'thinking', asked }, async () => {
+      const context = contextOf(talk);
+      const reply = await askAssistant(api, { job: 'ideas', text: asked, context });
+      keep({ ...talk, turns: [...talk.turns, asTurn(asked, reply)] });
+      setDoing({ state: 'idle' });
+    });
+
+  const write = (idea?: MealIdea) =>
+    run({ state: 'writing', asked: idea ? null : asked, idea: idea ?? null }, async () => {
+      const wanted = idea ? askToWrite(idea) : asked;
+      const context = contextOf(talk);
+      const { draft } = await askAssistant(api, { job: 'invent', text: wanted, context });
+      if (!draft) {
+        fail(NO_DRAFT);
+        return;
+      }
+      address.go(withQuery(ROUTES.drafts, { id: draft.id }));
+    });
+
+  return {
+    ...{ talk, doing, isBusy, left: messagesLeft(talk), text, setText, offer },
+    setEating: (id, on) => setTalk(withEater(talk, id, on)),
+    suggest: () => {
+      if (asked !== '') void suggest();
+    },
+    write: (idea) => {
+      if (idea || asked !== '') void write(idea);
+    },
+    startAgain: () => {
+      keep(NEW_TALK);
+      setText('');
+      setDoing({ state: 'idle' });
+    },
+  };
+}

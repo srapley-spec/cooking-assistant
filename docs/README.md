@@ -5,7 +5,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | You want | Read |
 |---|---|
 | What to build: requirements, behaviour, architecture, data, build order, open items | `spec.md` |
-| Why each decision was made, and what it replaced | `decisions.md` |
+| Why each decision was made, and what it replaced | `decisions.md`, and a file for each subject since in [`decisions/`](decisions/README.md) |
 | What changed on the way to the spec, and what was learned about the platforms (background; do not build from it) | `design-history.md` |
 | The pipeline, the toolchain, and the settings only Sam can make | `stories/pipeline.md` |
 | The build, in order | `stories/slice-1.md` |
@@ -25,21 +25,24 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | Meals across days, and one shopping list for them | `stories/meals-across-days.md` |
 | The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
+| Allergen tags: free of it, has it, or not checked | `stories/allergens.md` |
+| Changing a saved recipe with the assistant | `stories/change-recipe.md` |
 | What is in the freezer, and using it up | `stories/freezer.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | Asking for a new recipe | `stories/new-recipes.md` |
+| Cooked, or not cooked yet | `stories/cooked-or-not.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |
-| Features Sam or Laura asked for and the tests that prove them | `features.md` |
+| Features Sam or Laura asked for and the tests that prove them | [`../tests/features/`](../tests/features/README.md), a file each. What must not be reversed: `features.md` |
 | Every secret, by name | `secrets-and-keys.md` |
 | What is exempt from independent review | `review-paths.json` |
 | The checks, and how to run them | [`../tools/README.md`](../tools/README.md) |
 | Tests only a person can run | `physical-tests.md` |
-| What each release changed | `release-notes.md` |
+| What each release changed | `release-notes.md`, and `release-notes/` for what has come since |
 
 Also: `../schemas/` (data schemas), `../recipes/` (recipes in the format).
 

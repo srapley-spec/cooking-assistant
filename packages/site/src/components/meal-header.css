@@ -1,0 +1,35 @@
+.meal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* Closer to the row than one part of a page is to the next. */
+  margin-bottom: calc(var(--space-1) - var(--page-gap));
+}
+
+.meal-header__back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+}
+
+.meal-header .label {
+  min-width: 0;
+  text-align: end;
+}
+
+.meal-header__where {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: calc(var(--space-1) - var(--page-gap));
+}
+
+/* Room for two lines on a phone or an upright iPad, so that the page does not move when the server answers. */
+@media (max-width: 900px) {
+  .meal-header__where .caption:first-child {
+    min-height: 2lh;
+  }
+}
