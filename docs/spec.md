@@ -99,13 +99,15 @@ A meal's own Shop stage is the same list narrowed to that meal, with the same ti
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
-**Recipes** is the full list: menus with courses and dishes nested, or all dishes, or all parts; search by name or ingredient; filter by type of meal and time of year.
+**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
 
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 
 Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+
+A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
 
 ### 4.5 People and how they like things (D40)
 

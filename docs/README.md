@@ -28,6 +28,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
+| Asking for a new recipe | `stories/new-recipes.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |

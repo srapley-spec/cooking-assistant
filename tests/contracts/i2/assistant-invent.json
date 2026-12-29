@@ -1,0 +1,45 @@
+{
+  "name": "assistant-invent",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "invent",
+      "text": "A vegetable traybake for four, in under an hour.",
+      "context": {
+        "coming": {
+          "ids": ["robin"],
+          "others": 3
+        }
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "draft": {
+          "id": "draft-1"
+        },
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
