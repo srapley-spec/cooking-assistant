@@ -155,9 +155,11 @@ function loadedBy(path: string, seen = new Set<string>()): Set<string> {
 
 test('the pipeline never merges a change to the files that decide what it merges', () => {
   const real = toolConfig<MergeRules>('merge');
-  const scripts = ['tools/merge/run.ts', 'tools/deploy/ready.ts'].flatMap((path) => [
-    ...loadedBy(path),
-  ]);
+  const scripts = [
+    'tools/merge/run.ts',
+    'tools/deploy/ready.ts',
+    'tools/deploy/data-changed.ts',
+  ].flatMap((path) => [...loadedBy(path)]);
   const data = [
     'tools/config/merge.json',
     'docs/review-paths.json',
