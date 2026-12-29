@@ -32,7 +32,7 @@ The lists put those sources into the words recipes use, and add everyday foods m
 
 - The app cannot know the brand somebody buys, what a packet says today, or whether crumbs from other food got in. The card says so.
 - It looks for gluten in ingredients and the notes on them, not in the words of the method. If flour is not an ingredient, "Dust with flour" in a step leaves the recipe "Not checked", not "Contains gluten". The person checking has to read the method too.
-- A note that also offers a choice, such as "gluten-free, white or brown", is taken for a remark, so it is not asked about. Only the foods in `packages/core/src/data/absences.json` are asked about, so "without seeds" is left alone.
+- A note that also offers a choice, such as "gluten-free, white or brown", is taken for a remark, so it is not asked about. Only the foods in `packages/core/src/data/absences.json` are asked about: the 14 allergens that [have to be declared in the UK](https://www.food.gov.uk/business-guidance/allergen-guidance-for-food-businesses), their common kinds, and some other foods people avoid. "Without seeds" is left alone. So is any food not on that list, and "no salt", which is usually about the cooking.
 - A person who says a recipe is gluten-free is believed, except where an ingredient plainly says otherwise.
 - A whole recipe saved through `PUT /recipes/:id` keeps the check it is sent with. No screen sends one.
 - Rewording a step means checking again, even if the new words are harmless.

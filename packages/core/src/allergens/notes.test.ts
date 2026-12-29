@@ -25,6 +25,17 @@ test.each([
   ['bread', 'use gluten-free bread, not ordinary', 'gluten-free'],
   ['bread', 'must not contain gluten', 'gluten-free'],
   ['pesto', 'no nuts', 'nut-free'],
+  ['bread', 'without rye', 'rye-free'],
+  ['bread', 'barley-free', 'barley-free'],
+  ['bread', 'oat-free', 'oat-free'],
+  ['bread', 'gf', 'gluten-free'],
+  ['stock', 'prawn-free', 'prawn-free'],
+  ['muesli', 'macadamia-free', 'macadamia-free'],
+  ['dried apricots', 'sulphur dioxide free', 'sulphur dioxide-free'],
+  ['bread', 'without sesame seeds', 'sesame seed-free'],
+  ['stock cubes', 'onion-free', 'onion-free'],
+  ['baked beans', 'no added sugar', 'no added sugar'],
+  ['baked beans in no added sugar sauce', 'sugar-free', 'sugar-free'],
   ['milk chocolate', 'milk-free', 'milk-free'],
   ['wheat flour', 'wheat-free', 'wheat-free'],
 ])('%s with the note "%s" is asked for "%s" in its name', (item, note, said) => {
@@ -41,6 +52,8 @@ test.each([
   ['nut-free pesto', 'without nuts'],
   ['gluten\u2011free bread', 'gluten-free'],
   ['pesto without nuts', 'nut-free'],
+  ['no added sugar baked beans', 'no added sugar'],
+  ['sugar-free baked beans', 'no added sugar'],
   ['bread', undefined],
   ['apples', 'peeled, without cores'],
   ['peppers', 'without seeds'],
@@ -58,7 +71,20 @@ test.each([
   ['bread', 'or a gluten-free one'],
   ['bread', 'gluten-free works too'],
   ['bread', 'not gluten-free'],
+  ['bread', 'does not have to be gluten-free'],
+  ['bread', 'doesn’t need to be gluten-free'],
+  ['bread', 'no need for it to be gluten-free'],
+  ['a box', 'eggs free range'],
   ['bread', 'this isn’t gluten-free'],
 ])('%s with the note "%s" is left alone', (item, note) => {
   expect(asked(item, note)).toEqual([]);
+});
+
+test('every kind of allergen that has to be declared in the UK is asked about', () => {
+  const declared =
+    'celery, gluten, crustacean, egg, fish, lupin, milk, mollusc, mustard, peanut, sesame, soya, sulphite, nut';
+  for (const one of declared.split(', ')) {
+    expect(asked('a packet', `${one}-free`), one).toHaveLength(1);
+    expect(asked('a packet', `without ${one}s`), one).toHaveLength(1);
+  }
 });
