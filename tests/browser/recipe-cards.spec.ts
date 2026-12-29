@@ -57,6 +57,12 @@ const fit = (page: Page): Promise<Fit> =>
       };
     })()`,
   );
+/** At the top of the screen, give or take the little it keeps clear of the edge. */
+const TOP_WITHIN = 16;
+const atTop = async (page: Page): Promise<boolean> => {
+  const { top } = await fit(page);
+  return top >= 0 && top <= TOP_WITHIN;
+};
 const cardFor = (page: Page, name: string) =>
   cards(page).getByRole('group', { name: new RegExp(`: ${name}$`) });
 
@@ -147,7 +153,7 @@ test('part of the way down a card, the next one starts at its top', async ({ pag
   await expect(place(page)).not.toBeInViewport();
   await swipe(page, 0.8);
   await expect(place(page)).toHaveText(`2 of ${total}`);
-  await expect.poll(async () => Math.abs((await fit(page)).top)).toBeLessThanOrEqual(1);
+  await expect.poll(() => atTop(page)).toBe(true);
 });
 
 test('holding still in the middle of a swipe is not the end of it', async ({ page }) => {
@@ -189,6 +195,7 @@ test('a swipe keeps what was chosen, and another choice starts at the first card
   page,
 }) => {
   await page.goto('/recipes/?as=cards');
+  await page.getByRole('button', { name: 'More ways to choose' }).click();
   await page.getByRole('button', { name: 'All dishes' }).click();
   await expect(place(page)).toHaveText(/^1 of /);
   await swipe(page, 0.8);
@@ -212,4 +219,18 @@ test('Next at the last card keeps the keyboard where it is', async ({ page }) =>
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(place(page)).toHaveText(`${total} of ${total}`);
+});
+
+test('choosing Cards brings them to the top of the screen, and opening on them does not', async ({
+  page,
+}) => {
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: 320 });
+  await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'Cards' }).click();
+  await expect(cards(page).getByText('Swipe a card sideways for the next one.')).toBeVisible();
+  await expect.poll(() => atTop(page)).toBe(true);
+  await page.goto('/recipes/');
+  await expect(cards(page)).toBeAttached();
+  expect(await page.evaluate('window.scrollY')).toBe(0);
 });

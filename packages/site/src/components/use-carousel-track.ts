@@ -30,6 +30,7 @@ interface Following {
   /** The slides' ids in order, as one string, so that a change of slides is noticed. */
   order: string;
   onMove: (to: number) => void;
+  arrives?: (() => boolean) | undefined;
 }
 
 type Track = RefObject<HTMLDivElement | null>;
@@ -57,6 +58,14 @@ function useHeightOfCurrent(track: Track, { current, order }: Following): void {
     watcher.observe(slide);
     return () => watcher.disconnect();
   }, [track, current, order]);
+}
+
+/** Just asked for, it comes to the top of the screen, wherever on the page it was drawn. */
+function useArrival(whole: RefObject<HTMLElement | null>, arrives: Following['arrives']): void {
+  const asked = useRef(arrives);
+  useLayoutEffect(() => {
+    if (asked.current?.()) whole.current?.scrollIntoView();
+  }, [whole]);
 }
 
 /** Somebody part of the way down one slide starts the next at its top. */
@@ -113,5 +122,6 @@ export function useCarouselTrack(following: Following) {
   useShown(track, following);
   useHeightOfCurrent(track, following);
   useTopOnMove(whole, following.current);
+  useArrival(whole, following.arrives);
   return { whole, track, handlers: useRest(track, following) };
 }

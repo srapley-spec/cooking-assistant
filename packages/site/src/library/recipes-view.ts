@@ -14,7 +14,7 @@ import settings from '../config/recipes.json';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { recipePath } from '../routes.ts';
-import { isFiltering, type Filters, type View } from './filters.ts';
+import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
@@ -30,6 +30,8 @@ export interface RecipesView {
   counts: string;
   mealOptions: Option[];
   seasonOptions: Option[];
+  /** One of the choices kept out of the way is made, so they are shown from the start. */
+  rarerChosen: boolean;
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
@@ -211,6 +213,7 @@ export function toRecipesView(
     counts: countsText(catalogue),
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
+    rarerChosen: isRarerChosen(filters),
     menus: rows.menus.map(menuCardsFor({ folds, fold, startOpen, toRow })),
     lists: [
       { title: 'Menus', rows: menusByName.map(menuRow) },

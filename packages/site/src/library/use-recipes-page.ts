@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
@@ -10,6 +10,8 @@ export interface RecipesPage {
   filters: Filters;
   change: (over: Partial<Filters>) => void;
   view: Loaded<RecipesView>;
+  /** True once, straight after Cards is chosen here: the cards are to come to the top. */
+  cardsArrive: () => boolean;
 }
 
 export function useRecipesPage(): RecipesPage {
@@ -23,6 +25,12 @@ export function useRecipesPage(): RecipesPage {
     (): Filters => ({ ...asked, layout: layoutShown(asked.layout, lastLayout.read()) }),
     [asked, lastLayout],
   );
+  const justChoseCards = useRef(false);
+  const cardsArrive = () => {
+    const arrives = justChoseCards.current;
+    justChoseCards.current = false;
+    return arrives;
+  };
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const detailFits = useDetailFits();
 
@@ -30,6 +38,7 @@ export function useRecipesPage(): RecipesPage {
   const change = (over: Partial<Filters>) => {
     const next = { ...asked, ...startAgain(filters, over), ...over };
     if (over.layout) lastLayout.write(over.layout);
+    justChoseCards.current = over.layout === 'cards';
     address.note(recipesPath(next));
     setAsked(next);
   };
@@ -44,5 +53,5 @@ export function useRecipesPage(): RecipesPage {
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 
-  return { filters, change, view };
+  return { filters, change, view, cardsArrive };
 }

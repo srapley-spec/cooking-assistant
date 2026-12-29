@@ -1,5 +1,7 @@
+import { useState } from 'preact/hooks';
 import { Card } from '../../components/card.tsx';
 import { Carousel } from '../../components/carousel.tsx';
+import { Button } from '../../components/button.tsx';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
@@ -26,6 +28,35 @@ const LAYOUTS = [
   { id: 'cards', label: 'Cards' },
 ] as const;
 
+/** The choices fewer people make. Shown from the start when one of them is already made. */
+function RarerChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const { filters, change } = page;
+  const [open, setOpen] = useState(view.rarerChosen);
+  return (
+    <>
+      <Button expanded={open} onPress={() => setOpen(!open)}>
+        {open ? 'Fewer ways to choose' : 'More ways to choose'}
+      </Button>
+      {open && (
+        <>
+          <Choices
+            label="Time of year"
+            options={view.seasonOptions}
+            selected={filters.timeOfYear ?? ''}
+            onSelect={(timeOfYear) => change({ timeOfYear })}
+          />
+          <Choices
+            label="Show"
+            options={VIEWS}
+            selected={filters.view}
+            onSelect={(chosen) => change({ view: chosen })}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
 function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
   const { filters, change } = page;
   return (
@@ -39,23 +70,12 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
         onInput={(text) => change({ text })}
       />
       <Choices
-        label="Show"
-        options={VIEWS}
-        selected={filters.view}
-        onSelect={(chosen) => change({ view: chosen })}
-      />
-      <Choices
         label="Type of meal"
         options={view.mealOptions}
         selected={filters.typeOfMeal ?? ''}
         onSelect={(typeOfMeal) => change({ typeOfMeal })}
       />
-      <Choices
-        label="Time of year"
-        options={view.seasonOptions}
-        selected={filters.timeOfYear ?? ''}
-        onSelect={(timeOfYear) => change({ timeOfYear })}
-      />
+      <RarerChoices page={page} view={view} />
     </>
   );
 }
@@ -111,6 +131,8 @@ function Cards({ cards: { slides, current }, page }: CardsProps) {
   return (
     <Carousel
       label="Recipes as cards"
+      hint="Swipe a card sideways for the next one."
+      arrives={page.cardsArrive}
       current={current}
       onMove={(to) => page.change({ open: slides[to]?.id })}
       slides={slides.map((slide) => ({

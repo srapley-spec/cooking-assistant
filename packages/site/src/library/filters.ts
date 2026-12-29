@@ -77,3 +77,7 @@ export const recipesPath = ({
 
 export const isFiltering = ({ text, typeOfMeal, timeOfYear }: Filter): boolean =>
   Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear);
+
+/** Whether one of the choices kept behind "More ways to choose" has been made. */
+export const isRarerChosen = ({ view, timeOfYear }: Filters): boolean =>
+  view !== FIRST_VIEW || Boolean(timeOfYear);

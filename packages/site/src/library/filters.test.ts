@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest';
-import { isFiltering, layoutShown, readFilters, recipesPath, startAgain } from './filters.ts';
+import {
+  isFiltering,
+  isRarerChosen,
+  layoutShown,
+  readFilters,
+  recipesPath,
+  startAgain,
+} from './filters.ts';
 
 test('what the address says is what is shown, and back again', () => {
   const path = recipesPath({ view: 'parts', text: 'a & b', typeOfMeal: 'Lunch', open: 'x' });
@@ -46,4 +53,10 @@ test('as cards, another search starts at the first card, and a list keeps what i
   expect(startAgain(cards, { open: 'y' })).toEqual({});
   expect(startAgain(cards, { layout: 'list' })).toEqual({});
   expect(startAgain({ ...cards, layout: 'list' }, { text: 'leeks' })).toEqual({});
+});
+
+test('a time of year or another view is one of the rarer choices, and a type of meal is not', () => {
+  expect(isRarerChosen({ view: 'recipes', typeOfMeal: 'Lunch', text: 'x' })).toBe(false);
+  expect(isRarerChosen({ view: 'recipes', timeOfYear: 'Winter' })).toBe(true);
+  expect(isRarerChosen({ view: 'parts' })).toBe(true);
 });

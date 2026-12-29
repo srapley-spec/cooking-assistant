@@ -5,6 +5,8 @@
 
   display: flex;
   flex-direction: column;
+  /* Brought to the top of the screen, it keeps a little clear of the edge. */
+  scroll-margin-top: var(--space-3);
   gap: var(--space-3);
   min-width: 0;
 }

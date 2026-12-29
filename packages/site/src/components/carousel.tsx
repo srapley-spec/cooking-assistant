@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { Button } from './button.tsx';
 import './carousel.css';
+import { Caption } from './text.tsx';
 import { useCarouselTrack } from './use-carousel-track.ts';
 
 export interface Slide {
@@ -18,15 +19,22 @@ interface CarouselProps {
   current: number;
   /** A swipe has come to rest on another slide, or a button asked for one. */
   onMove: (to: number) => void;
+  /** One line on how to use it, for somebody who has not met one. */
+  hint?: string;
+  /**
+   * Asked once, as the carousel is first drawn: whether to bring it to the top of the screen,
+   * for when somebody has just asked for it and it would otherwise be drawn out of sight.
+   */
+  arrives?: () => boolean;
 }
 
 /**
  * Things to go through one at a time, by swiping or with the buttons. The track is as tall as the
  * slide being looked at, so the page scrolls down it as it would any page.
  */
-export function Carousel({ label, slides, current, onMove }: CarouselProps) {
+export function Carousel({ label, slides, current, onMove, hint, arrives }: CarouselProps) {
   const order = slides.map(({ id }) => id).join('\n');
-  const { whole, track, handlers } = useCarouselTrack({ current, order, onMove });
+  const { whole, track, handlers } = useCarouselTrack({ current, order, onMove, arrives });
   const last = slides.length - 1;
   const step = (by: number) => {
     const to = current + by;
@@ -41,6 +49,7 @@ export function Carousel({ label, slides, current, onMove }: CarouselProps) {
   };
   return (
     <section class="carousel" ref={whole} aria-roledescription="carousel" aria-label={label}>
+      {hint && <Caption>{hint}</Caption>}
       <div class="carousel__pager">
         <Button onPress={() => step(-1)} unavailable={current <= 0}>
           Previous
