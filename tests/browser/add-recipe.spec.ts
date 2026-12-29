@@ -138,6 +138,31 @@ test('photos are kept when the assistant does not answer', async ({ page }) => {
   await expect(page.getByText('The assistant is not available.')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
   await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Remove photo 2' }).click();
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  await page.getByRole('button', { name: 'Paste a link' }).click();
+  await expect(page.getByRole('textbox')).toBeVisible();
+  await expect(page.getByText('The assistant is not available.')).toHaveCount(0);
+});
+
+test('nothing can be sent until every chosen photo is ready', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
+  const make = page.getByRole('button', { name: MAKE });
+  await expect(make).toBeEnabled();
+  await page.evaluate(`{
+    const open = window.createImageBitmap;
+    const held = new Promise((resolve) => (window.finishPhotos = resolve));
+    window.createImageBitmap = (photo) => held.then(() => open(photo));
+  }`);
+  await page.getByLabel('Add another page').setInputFiles(OTHER_PHOTO);
+  await expect(page.getByText('Getting the photos ready…')).toBeVisible();
+  await expect(make).toBeDisabled();
+  await page.evaluate('window.finishPhotos()');
+  await expect(page.getByRole('img', { name: 'Photo 2' })).toBeVisible();
+  await expect(make).toBeEnabled();
 });
 
 test('drafts and proposed changes wait in one place', async ({ page }) => {

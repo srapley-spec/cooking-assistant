@@ -44,16 +44,22 @@ export function useAddPage(): AddPage {
     onReply: (reply) => setDraft(reply.draft?.id ?? null),
   });
 
+  const startAgain = () => {
+    photos.clear();
+    setTyped(null);
+    setDraft(null);
+    conversation.again();
+  };
+
   return {
     way,
     choose: setTyped,
-    startAgain: () => {
-      photos.clear();
-      setTyped(null);
-      setDraft(null);
-      conversation.again();
+    startAgain,
+    photos: {
+      ...photos,
+      // Taking away the last one goes back to the choice, where an earlier failure means nothing.
+      remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : startAgain()),
     },
-    photos,
     conversation,
     ready:
       conversation.canSend &&
