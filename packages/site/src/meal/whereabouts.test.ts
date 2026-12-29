@@ -20,6 +20,10 @@ test('says which stage this is, and separately how far the meal has got', () => 
   expect(where({ cook: { id: 'c1', state: 'finished' } })).toBe(
     'You are looking at Plan. This meal has been cooked.',
   );
+  // Prep, which can be the day before, is not the meal being cooked.
+  expect(where({ cook: { id: 'c1', state: 'prep' }, current: 'cook' })).toBe(
+    'You are on Cook. Some of this meal’s prep has been started.',
+  );
   const bought = { total: 3, sent: 0, have: 1 };
   expect(where({ shopping: bought })).toContain('has got as far as Shop.');
   expect(where({ shopping: { ...bought, have: 0 } })).toBe(

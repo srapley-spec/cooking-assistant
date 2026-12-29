@@ -30,6 +30,9 @@ function progressOf(reached: MealStage): string {
 export function whereabouts(meal: MealInView, isKnown: boolean): string {
   const here = nameOf(meal.current);
   if (!isKnown) return `You are on ${here}. ${ANY_STAGE}`;
+  if (meal.cook?.state === 'prep') {
+    return `You are on ${here}. Some of this meal’s prep has been started. ${ANY_STAGE}`;
+  }
   const reached = reachedBy(meal);
   if (reached !== meal.current) {
     return `You are looking at ${here}. ${progressOf(reached)} ${ANY_STAGE}`;
