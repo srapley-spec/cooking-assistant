@@ -17,4 +17,4 @@ export interface JobInput<Context> {
 /** A job answers with a draft, proposals, ideas or words. It never changes anything itself. */
 export type Job<Context> = (
   input: JobInput<Context>,
-) => Promise<Pick<AssistantReply, 'proposals' | 'draft' | 'answer' | 'ideas'>>;
+) => Promise<Pick<AssistantReply, 'proposals' | 'draft' | 'answer' | 'ideas' | 'frozen'>>;

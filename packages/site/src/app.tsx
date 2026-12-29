@@ -14,6 +14,8 @@ import { useWide } from './cook/use-wide.ts';
 import { ROUTES, type RouteName } from './routes.ts';
 import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
 import { usePeoplePage } from './household/use-people-page.ts';
+import { useFreezerPage } from './freezer/use-freezer-page.ts';
+import { useInventoryPage } from './freezer/use-inventory-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { useQuery } from './query.ts';
@@ -24,6 +26,8 @@ import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
 import { Home } from './screens/home/home.tsx';
 import { DevicesScreen } from './screens/devices/devices.tsx';
+import { FreezerScreen } from './screens/freezer/freezer.tsx';
+import { InventoryScreen } from './screens/freezer/inventory.tsx';
 import { JoinScreen } from './screens/join/join.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
@@ -123,6 +127,8 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   week: signedIn(WeekRoute),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
+  freezer: signedIn(() => <FreezerScreen page={useFreezerPage(useQuery('id'))} />),
+  addToFreezer: signedIn(() => <InventoryScreen page={useInventoryPage()} />),
   devices: signedIn(() => <DevicesScreen page={useDevicesPage()} />),
   adjust: AdjustScreen,
   change: ChangeScreen,

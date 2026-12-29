@@ -7,6 +7,8 @@ interface FreezerKind {
   label: string;
   /** How long it stays at its best, in months. */
   months: number;
+  /** Only needs heating, so no recipe is looked for. */
+  isMeal?: boolean;
   source: string;
 }
 

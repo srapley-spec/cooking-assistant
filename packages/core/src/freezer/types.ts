@@ -34,6 +34,12 @@ export interface FrozenThing {
 /** Why something is no longer there. `mistake`: it never was. */
 export type FreezerExit = 'used' | 'thrown-away' | 'mistake';
 
+/** Something the assistant read. The person checking it already said which drawer it is in. */
+export interface ReadFrozenThing extends Omit<FrozenThing, 'place'> {
+  /** What to look at again, or null when it was said or shown clearly. */
+  check: string | null;
+}
+
 export interface StoredFrozenThing extends FrozenThing {
   id: string;
   revision: number;

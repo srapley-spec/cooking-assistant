@@ -57,6 +57,7 @@ test.each([
   'debrief',
   'ideas',
   'invent',
+  'list-freezer',
   'preference',
   'ask-step',
 ])('asking the assistant to %s answers as agreed', async (job) => {
