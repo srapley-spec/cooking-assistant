@@ -33,7 +33,7 @@ function NewName({ disabled, onSave }: { disabled: boolean; onSave: (name: strin
 export function SaveChangesCard({ to, disabled }: { to: SaveChanges; disabled: boolean }) {
   const [isNaming, setNaming] = useState(false);
   return (
-    <section aria-label="Save">
+    <section class="proposal__save" aria-label="Save">
       <Label>Where should this go?</Label>
       <div class="proposal__decide">
         <Button disabled={disabled} onPress={to.toThis}>
