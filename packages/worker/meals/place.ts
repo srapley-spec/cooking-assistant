@@ -1,11 +1,17 @@
 /** Which meal a plan or a cook belongs to, so that any screen of a meal can lead to the others. */
-import type { MealCook, MealPlace } from '@cooking-assistant/core';
+import type { ListedPlan, MealCook, MealPlace } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nameOf } from '../cooks/meal.ts';
 import { copiedLibrary } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { cookObject, cookOfPlan, cookStatus, type CookStatus } from '../store/cooks.ts';
-import { getPlan } from '../store/plans.ts';
+import {
+  cookObject,
+  cookOfPlan,
+  cooksOfPlans,
+  cookStatus,
+  type CookStatus,
+} from '../store/cooks.ts';
+import { getPlan, listPlans } from '../store/plans.ts';
 import { requirePlan } from './plans.ts';
 
 async function toMealCook(env: Env, cook: CookStatus | null): Promise<MealCook | null> {
@@ -15,6 +21,17 @@ async function toMealCook(env: Env, cook: CookStatus | null): Promise<MealCook |
   // Not there in the moment between a cook being listed and being started.
   if (!state.ok) return null;
   return { id: cook.id, state: state.value.prepOnly ? 'prep' : 'cooking' };
+}
+
+/** Every plan, with how far its meal has got. */
+export async function plansWithCooks(env: Env): Promise<ListedPlan[]> {
+  const [plans, cooks] = await Promise.all([listPlans(env), cooksOfPlans(env)]);
+  return Promise.all(
+    plans.map(async (saved) => ({
+      ...saved,
+      cook: await toMealCook(env, cooks.get(saved.plan.id) ?? null),
+    })),
+  );
 }
 
 export async function placeOfPlan(env: Env, id: string): Promise<MealPlace> {

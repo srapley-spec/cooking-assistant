@@ -1,4 +1,4 @@
-import type { MealCook, MealPlace } from '@cooking-assistant/core';
+import type { BuyingProgress, MealCook, MealPlace } from '@cooking-assistant/core';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { ApiClient } from '../api/client.ts';
 import { mealOfCook, mealOfPlan } from '../api/meals.ts';
@@ -16,6 +16,8 @@ export interface KnownMeal {
   cookId?: string | undefined;
   /** For a screen that follows the cook live, so knows better than the last answer. */
   cook?: MealCook | undefined;
+  /** For the screen that has its shopping list. */
+  shopping?: BuyingProgress | undefined;
 }
 
 export interface Meal {
@@ -79,7 +81,7 @@ export function useMeal(current: MealStage, known: KnownMeal): Meal {
   const place = answer?.place ?? null;
   const { menu, plan, cook, name } = together(known, place);
   return {
-    steps: mealSteps({ current, menu, plan, cook }),
+    steps: mealSteps({ current, menu, plan, cook, shopping: known.shopping }),
     note: noteFor(current, cook, plan !== undefined && drafts.has(plan)),
     name,
     plan,

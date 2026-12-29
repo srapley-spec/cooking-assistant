@@ -29,7 +29,7 @@ const STAGES: Record<StageToCome, { title: string; holds: string[] }> = {
     title: 'To buy',
     holds: [
       'One list for the whole meal, worked out from the plan.',
-      'Untick what you have, and send the rest to Reminders. You can leave this out.',
+      'Tick what is in the house, and send the rest to Reminders. You can leave this out.',
     ],
   },
   cook: {

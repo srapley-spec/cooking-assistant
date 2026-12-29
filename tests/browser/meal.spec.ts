@@ -144,29 +144,6 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
 });
 
-test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
-  const home = await inventStore(page);
-  await page.goto(`/shop/?id=${PLAN}`);
-  await signIn(page);
-  await page.getByRole('checkbox', { name: '4.5 leeks' }).uncheck();
-  await expect(page.getByText('Add 10 of 11 to Reminders')).toBeVisible();
-  await expect.poll(() => [...home.have]).toEqual(['leeks-count']);
-  await page.getByRole('button', { name: 'Add 10 of 11 to Reminders' }).click();
-  await expect(page.getByLabel('The list, to copy')).toHaveValue(/^1700 ml stock\n/);
-  await expectSoundScreen(page);
-});
-
-test('a tick that was not saved goes back, and says so', async ({ page }) => {
-  const home = await inventStore(page);
-  await page.goto(`/shop/?id=${PLAN}`);
-  await signIn(page);
-  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
-  home.refuseWith = { status: 503, json: null };
-  await page.getByRole('checkbox', { name: '4.5 leeks' }).click();
-  await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: '4.5 leeks' })).toBeChecked();
-});
-
 test('shopping can be skipped, and any step opened from any other', async ({ page }) => {
   const home = await inventStore(page);
   await page.goto(`/plan/?id=${PLAN}`);

@@ -49,3 +49,24 @@ test('looking ahead never makes a stage look finished', () => {
   expect(progress({ current: 'after' })).toEqual(['done', null, null, null, null, null]);
   expect(progress({ plan: undefined, current: 'after' })).toEqual(Array(6).fill(null));
 });
+
+test('a dish on no menu is chosen again from its plan', () => {
+  expect(hrefs({ menu: undefined })['Choose']).toBe('/menu/?plan=example-1');
+});
+
+test('shopping is done only once everything is in the house', () => {
+  const shop = (sent: number, have: number) => progress({ shopping: { total: 3, sent, have } })[3];
+  expect([shop(0, 0), shop(1, 0), shop(1, 2), shop(0, 3)]).toEqual([
+    null,
+    'under-way',
+    'under-way',
+    'done',
+  ]);
+  expect(progress({ shopping: { total: 0, sent: 0, have: 0 } })[3]).toBeNull();
+});
+
+test('a plan that no longer works needs a look, wherever the meal is listed', () => {
+  const steps = mealSteps({ ...meal, current: null, isBroken: true });
+  expect(steps[2]?.progress).toBe('needs-a-look');
+  expect(steps.some(({ current }) => current)).toBe(false);
+});

@@ -9,6 +9,11 @@
   background: var(--color-paper);
 }
 
+.meal-steps--in-card {
+  position: static;
+  background: none;
+}
+
 .meal-steps__step {
   display: flex;
   flex: 1 1 0;
@@ -27,6 +32,10 @@
 .meal-steps__step--done,
 .meal-steps__step--under-way {
   background: var(--color-herb-tint);
+}
+
+.meal-steps__step--needs-a-look {
+  background: var(--color-saffron-tint);
 }
 
 .meal-steps__step--current {

@@ -5,6 +5,7 @@ export const ROUTES = {
   cook: '/cook/',
   now: '/now/',
   signIn: '/sign-in/',
+  week: '/week/',
   menu: '/menu/',
   adjust: '/adjust/',
   plan: '/plan/',

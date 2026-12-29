@@ -44,6 +44,8 @@ export interface MealShare {
 export interface LineForMeals extends Merged {
   id: string;
   state: BuyingState;
+  /** What was sent for the meals that still wait for it, or null when nothing was. */
+  onList: string | null;
   /** What to add to the list that was sent, or null when nothing is missing from it. */
   toSend: string | null;
   /** Spare food in the house that would do for some of what is still to buy, or null. */
@@ -103,6 +105,13 @@ function grownFrom(line: MealLine): string | null {
   return writePortion(line, sent);
 }
 
+/** What was sent of a line, as a line of its own. */
+const sentPart = (line: MealLine): MealLine[] => {
+  const { sent } = line;
+  if (!sent) return [];
+  return [sent.quantity === null ? line : { ...line, quantity: sent.quantity }];
+};
+
 const toShare = ({ plan, line }: Claim): MealShare => ({
   plan,
   text: line.text,
@@ -113,6 +122,8 @@ const toShare = ({ plan, line }: Claim): MealShare => ({
   grownFrom: grownFrom(line),
   dishIds: line.dishIds,
 });
+
+const textOf = (lines: readonly MealLine[]): string | null => mergeAll(lines)?.text ?? null;
 
 function mergeAll(lines: readonly MealLine[]): Merged | null {
   const [first, ...others] = lines;
@@ -132,7 +143,8 @@ function toLine(
     id,
     ...(mergeAll(missing.map((line) => without(line, line.held))) ?? merge([first, ...others])),
     state,
-    toSend: mergeAll(toBuy.map((line) => without(line, line.held, line.sent)))?.text ?? null,
+    onList: textOf(missing.flatMap(sentPart)),
+    toSend: textOf(toBuy.map((line) => without(line, line.held, line.sent))),
     spare: state === 'to-buy' ? (spare?.text ?? null) : null,
     meals: claims.map(toShare),
   };

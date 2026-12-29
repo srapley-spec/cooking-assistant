@@ -59,6 +59,16 @@ export async function cookOfPlan(env: Env, plan: string): Promise<CookStatus | n
     .first<CookStatus>();
 }
 
+/** The same for every plan that has one, by plan. */
+export async function cooksOfPlans(env: Env): Promise<Map<string, CookStatus>> {
+  const { results } = await env.DB.prepare(
+    `SELECT id, plan, status FROM cooks WHERE plan IS NOT NULL AND status <> 'prepared'
+     ORDER BY status = 'active', created_at, rowid`,
+  ).all<CookStatus & { plan: string }>();
+  // The last one written for a plan is the one that counts.
+  return new Map(results.map((cook) => [cook.plan, cook]));
+}
+
 export async function cookExists(env: Env, id: string): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ?').bind(id).first()) !== null;
 }

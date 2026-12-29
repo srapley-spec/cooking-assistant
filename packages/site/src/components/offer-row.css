@@ -1,0 +1,17 @@
+.offer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding-block: var(--space-2);
+}
+
+.offer-row > span {
+  min-width: 0;
+}
+
+.offer-row > .button {
+  flex: none;
+  width: auto;
+}

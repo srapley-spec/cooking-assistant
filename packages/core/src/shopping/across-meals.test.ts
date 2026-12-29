@@ -147,3 +147,18 @@ test('a meal not cooked leaves what was in the house for it, and nothing else', 
   ];
   expect(leftBy(lines).map(({ quantity }) => quantity)).toEqual([100, 20]);
 });
+
+test('what is on the list that was sent is said, whether or not it is enough', () => {
+  const sent = line(100, { sent: some(100) });
+  expect(only(saturday(line(100)))).toMatchObject({ onList: null });
+  expect(only(saturday(sent), sunday(line(50)))).toMatchObject({
+    onList: '100 g butter',
+    toSend: '50 g butter',
+  });
+  expect(only(saturday(line(100, { sent: some(40) })))).toMatchObject({
+    onList: '40 g butter',
+    toSend: '60 g butter',
+  });
+  // Nobody is waiting for what is already in the house.
+  expect(only(saturday({ ...sent, have: true }))).toMatchObject({ onList: null, toSend: null });
+});

@@ -1,0 +1,152 @@
+/** A shopping list with everything that can be said about it. Each thing said is saved at once. */
+import type { MealsShopping } from '@cooking-assistant/core';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import {
+  clearSpare,
+  getShoppingFor,
+  markLine,
+  recordBought,
+  recordSent,
+  type SentLine,
+  type WhichMeals,
+} from '../api/shopping.ts';
+import { problemText } from '../loading/problem-text.ts';
+import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import { useServices } from '../services.ts';
+import type { ShoppingRow, ToSend } from './shopping-view.ts';
+import { useReminders, type Reminders } from './use-reminders.ts';
+
+/** What was put on a list, and has not been noted here as sent. */
+interface Unnoted {
+  lines: SentLine[];
+  /** They did go to Reminders, so sending again would add them twice. */
+  added: boolean;
+}
+
+export interface Buying {
+  state: Loaded<MealsShopping>;
+  problem: string | null;
+  reminders: Pick<Reminders, 'list' | 'sending' | 'said' | 'asText'>;
+  /** Whether a line is ticked, counting a tick that is still being saved. */
+  isTicked: (row: ShoppingRow) => boolean;
+  tick: (row: ShoppingRow, inHouse: boolean) => void;
+  useSpare: (row: ShoppingRow) => void;
+  clearSpare: (line: string) => void;
+  /** Says that all of it is in the house. */
+  bring: (lines: { plan: string; line: string }[]) => void;
+  canSend: boolean;
+  send: (what: ToSend) => void;
+  /** Says that what could not be sent, or not noted, is on a list. Null when there is nothing. */
+  noteSent: (() => void) | null;
+}
+
+interface Said {
+  problem: string | null;
+  /** Ticks being saved, by line. */
+  ticks: Record<string, boolean>;
+  say: (work: () => Promise<unknown>, done?: () => void) => void;
+  tick: (line: string, inHouse: boolean) => void;
+}
+
+/** Saves one thing after another, so that ticking and unticking a line ends as it was left. */
+function useSaying(refresh: () => Promise<void>): Said {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  const queue = useRef(Promise.resolve());
+  const waiting = useRef(0);
+
+  const attempt = async (work: () => Promise<unknown>): Promise<void> => {
+    try {
+      await work();
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+  };
+
+  function say(work: () => Promise<unknown>, done?: () => void): void {
+    setProblem(null);
+    waiting.current += 1;
+    queue.current = queue.current.then(async () => {
+      await attempt(async () => {
+        await work();
+        done?.();
+      });
+      waiting.current -= 1;
+      if (waiting.current > 0) return;
+      // Nothing more is waiting, so what the Worker has now is how it was left.
+      await attempt(refresh);
+      setTicks({});
+    });
+  }
+
+  const tick = (line: string, inHouse: boolean): void =>
+    setTicks((before) => ({ ...before, [line]: inHouse }));
+  return { problem, ticks, say, tick };
+}
+
+/** The list, asked for again when the app is opened again: somebody else may have been to the shop. */
+function useList(which: WhichMeals, onChanged: (() => void) | undefined) {
+  const { api, platform } = useServices();
+  const key = JSON.stringify(which);
+  const load = useCallback(() => getShoppingFor(api, JSON.parse(key) as WhichMeals), [api, key]);
+  const { state, set, reload, problem } = useLoaded(load, { keep: true });
+  useEffect(() => platform.on('app.foreground', reload), [platform, reload]);
+
+  const latest = useRef(load);
+  latest.current = load;
+  const refresh = async (): Promise<void> => {
+    const asked = latest.current;
+    onChanged?.();
+    const fresh = await asked();
+    if (latest.current === asked) set(fresh);
+  };
+  return { state, problem, refresh };
+}
+
+/** Sending what is new, and noting here that it was sent. */
+function useSending(say: Said['say']) {
+  const { api } = useServices();
+  const reminders = useReminders();
+  const [unnoted, setUnnoted] = useState<Unnoted | null>(null);
+  const note = (lines: SentLine[]): void =>
+    say(
+      () => recordSent(api, lines),
+      () => setUnnoted(null),
+    );
+
+  async function send({ texts, lines }: ToSend): Promise<void> {
+    const added = await reminders.send(texts);
+    setUnnoted({ lines, added });
+    if (added) note(lines);
+  }
+  function noteSent(): void {
+    reminders.clear();
+    if (unnoted) note(unnoted.lines);
+  }
+  return {
+    reminders,
+    canSend: !reminders.sending && !unnoted?.added,
+    send: (what: ToSend) => void send(what),
+    noteSent: unnoted && noteSent,
+  };
+}
+
+/** `onChanged` is called when what is in the house, or sent, may have changed. */
+export function useBuying(which: WhichMeals, onChanged?: () => void): Buying {
+  const { api } = useServices();
+  const { state, problem: notFresh, refresh } = useList(which, onChanged);
+  const { problem, ticks, say, tick } = useSaying(refresh);
+  return {
+    ...useSending(say),
+    state,
+    problem: problem ?? notFresh,
+    isTicked: ({ id, inHouse }) => ticks[id] ?? inHouse,
+    tick: ({ id, plans }, inHouse) => {
+      tick(id, inHouse);
+      say(() => markLine(api, id, plans, inHouse ? 'have' : 'undo-have'));
+    },
+    useSpare: ({ id, plans }) => say(() => markLine(api, id, plans, 'use-spare')),
+    clearSpare: (line) => say(() => clearSpare(api, line)),
+    bring: (lines) => say(() => recordBought(api, lines)),
+  };
+}

@@ -70,7 +70,7 @@ test('a recipe opens, and Back returns to it from another screen', async ({ page
     .first()
     .click();
   await expect(page.getByText('Slice the leeks').first()).toBeVisible();
-  await open(page, 'Kitchen');
+  await open(page, 'Cook');
   await expect(page.getByText('Slice the leeks')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByText('Slice the leeks').first()).toBeVisible();
@@ -159,4 +159,29 @@ test('the cook of a meal that is over says so, whether or not another is being c
   await expect(page.getByText('This meal has been cooked.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Say how it went' })).toBeVisible();
   await expect(page.getByText(/^Not started yet/)).toHaveCount(0);
+});
+
+test('a dish put on a day shares one shopping list, and its food is spare once it is taken off', async ({
+  page,
+}) => {
+  await openPreview(page);
+  await open(page, 'Week');
+  await page.getByRole('button', { name: 'Add a meal for today' }).click();
+  await page.getByLabel('Search your recipes').fill('soup');
+  await page.getByRole('button', { name: 'Add Example soup' }).click();
+  const soup = page.getByRole('region', { name: 'Example soup', exact: true });
+  await expect(soup).toContainText('0 of');
+  await soup.getByRole('link', { name: /^Shop/ }).click();
+  const leeks = page.getByRole('checkbox', { name: /leeks/ });
+  await leeks.check();
+  await expect(
+    page.getByRole('region', { name: 'In the house' }).getByRole('checkbox'),
+  ).toHaveCount(1);
+  await page.getByRole('link', { name: 'The list for every meal' }).click();
+  await expect(page.getByRole('checkbox', { name: /leeks/ })).toHaveCount(1);
+
+  await open(page, 'Week');
+  await soup.getByRole('button', { name: 'Remove: Example soup' }).click();
+  await soup.getByRole('button', { name: 'Remove Example soup' }).click();
+  await expect(page.getByText('Example soup taken off today.')).toBeVisible();
 });

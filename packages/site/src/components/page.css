@@ -43,9 +43,19 @@
   text-decoration: none;
 }
 
+.navigation a.navigation__main-action {
+  background: var(--color-ember);
+  color: var(--color-on-ember);
+}
+
 .navigation a[aria-current] {
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+/* There is no room for these in the bar. Home has them at its foot. */
+.navigation__set-up {
+  display: none;
 }
 
 .kitchen {
@@ -97,6 +107,17 @@
     justify-content: flex-start;
     padding-inline: var(--space-3);
     font: var(--type-body-strong);
+  }
+
+  .navigation__set-up {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+  }
+
+  .navigation__set-up .label {
+    padding-inline: var(--space-3);
   }
 
   .page {

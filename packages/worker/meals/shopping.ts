@@ -12,6 +12,7 @@ import {
 import { refuseProblems } from '../api/refuse.ts';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
+import { cooksOfPlans } from '../store/cooks.ts';
 import { plansBetween, type DayRange } from '../store/plans.ts';
 import { saidOfShopping } from '../store/shopping.ts';
 import { listSpare } from '../store/spare-food.ts';
@@ -56,10 +57,16 @@ export async function shoppingFor(env: Env, planId: string): Promise<PlanShoppin
 /** One list for one meal, or for every meal on some days. */
 export type WhichMeals = { plan: string } | DayRange;
 
+/** A meal already cooked has nothing left to buy, though its day may not be over. */
+async function plansToShopFor(env: Env, days: DayRange) {
+  const [saved, cooks] = await Promise.all([plansBetween(env, days), cooksOfPlans(env)]);
+  return saved.filter(({ plan }) => cooks.get(plan.id)?.status !== 'finished');
+}
+
 /** One list for them all. A meal that no longer works says so, and the others are still listed. */
 export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<MealsShopping> {
   const saved =
-    'plan' in which ? [await requirePlan(env, which.plan)] : await plansBetween(env, which);
+    'plan' in which ? [await requirePlan(env, which.plan)] : await plansToShopFor(env, which);
   const plans = saved.map(({ plan }) => plan);
   const [lists, spare] = await Promise.all([listsFor(env, plans), listSpare(env)]);
   return {

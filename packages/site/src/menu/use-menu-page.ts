@@ -1,4 +1,4 @@
-import type { Household, Menu, SavedPlan } from '@cooking-assistant/core';
+import type { Household, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { getPlan } from '../api/plans.ts';
@@ -10,12 +10,13 @@ import { ROUTES, withQuery } from '../routes.ts';
 import { useServices, useStore } from '../services.ts';
 import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { draftOf, missingFrom, newDraft, type MealDraft } from './meal-draft.ts';
+import { sourceOf, type MealSource } from './meal-source.ts';
 import { saveMeal } from './save-meal.ts';
 import { useEntered } from './use-entered.ts';
 import { countNamed, onlyListed, type Counted } from './who-is-coming.ts';
 
 export interface MenuData {
-  menu: Menu;
+  menu: MealSource;
   catalogue: Catalogue;
   /** Null when this device is signed out, or nobody has been added yet. */
   household: Household | null;
@@ -50,7 +51,11 @@ interface Opened extends MenuData {
 }
 
 /** The menu, and what this household has saved if the device may see it. */
-function useOpened(menuId: string, planId: string | undefined, signedIn: boolean): Loading<Opened> {
+function useOpened(
+  menuId: string | undefined,
+  planId: string | undefined,
+  signedIn: boolean,
+): Loading<Opened> {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Opened> => {
     const [catalogue, household, saved] = await Promise.all([
@@ -58,8 +63,10 @@ function useOpened(menuId: string, planId: string | undefined, signedIn: boolean
       signedIn ? peopleList.read(api) : null,
       signedIn && planId !== undefined ? getPlan(api, planId) : undefined,
     ]);
-    const menu = catalogue.menus[menuId];
-    if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId}"`);
+    // A dish planned on its own has no menu, so what there is to choose is in its plan.
+    const asPlanned = saved && sourceOf(saved.plan, catalogue);
+    const menu = menuId === undefined ? asPlanned : catalogue.menus[menuId];
+    if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId ?? ''}"`);
     return { menu, catalogue, household: household?.value ?? null, saved };
   }, [api, loadCatalogue, signedIn, menuId, planId]);
   return useLoaded(load);
@@ -80,7 +87,7 @@ const AFTER = {
   plan: (id: string) => withQuery(ROUTES.plan, { id }),
 };
 
-export function useMenuPage(menuId: string, planId: string | undefined): MenuPage {
+export function useMenuPage(menuId: string | undefined, planId: string | undefined): MenuPage {
   const { address, api, session } = useServices();
   const signedIn = useStore(session.token) !== null;
   const { state, reload } = useOpened(menuId, planId, signedIn);
@@ -89,7 +96,7 @@ export function useMenuPage(menuId: string, planId: string | undefined): MenuPag
   const saved = latest ?? (state.kind === 'ready' ? state.value.saved : undefined);
   // Just after signing in, what was read without the saved meal is still here for a moment.
   const isLoaded = state.kind === 'ready' && (planId === undefined || saved !== undefined);
-  const { edited, notice, change, savedAs, forget } = useEntered(menuId, planId, {
+  const { edited, notice, change, savedAs, forget } = useEntered(menuId ?? '', planId, {
     saved,
     isLoaded,
   });
