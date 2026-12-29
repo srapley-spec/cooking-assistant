@@ -12,8 +12,12 @@
   gap: var(--space-3);
 }
 
+/* Quiet, so the line reads as the recipe will and not as a form. */
 .draft-line__head > .button {
   flex: none;
+  border-color: transparent;
+  background: none;
+  color: var(--color-ember);
 }
 
 .draft-line__said {

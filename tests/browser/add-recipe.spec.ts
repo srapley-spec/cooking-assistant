@@ -131,6 +131,14 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
   worker.answer('drafts-read', { status: 200, body: realDraft() });
   await page.goto(DRAFT);
   await expect(page.getByText('Check: The page did not say how long.')).toBeVisible();
+  await expect(page.getByText('1 thing to check, marked below.')).toBeVisible();
+  // It reads in the order of the finished card: the recipe, then where it is filed, then saving.
+  const top = async (name: string | RegExp, role: 'button' | 'heading' = 'button') =>
+    (await page.getByRole(role, { name }).first().boundingBox())?.y ?? 0;
+  const method = await top('Change: Ladle into bowls.');
+  const filing = await top('Lunch');
+  expect(method).toBeLessThan(filing);
+  expect(filing).toBeLessThan(await top(SAVE));
   await expect(page.getByRole('link', { name: 'The page it came from' })).toHaveAttribute(
     'href',
     'https://example.test/soup',
