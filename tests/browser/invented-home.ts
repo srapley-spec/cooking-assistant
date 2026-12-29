@@ -20,7 +20,7 @@ const ANSWERS: Record<string, object> = {
   '/plans': { v: 1, plans: [{ revision: 1, plan, coming: { ids: [], others: 6 } }] },
   '/drafts': recorded('drafts-list'),
   '/proposals': recorded('proposals-list'),
-  '/hearts': recorded('hearts-list'),
+  '/hearts': recorded('hearts-list-with-people'),
   // Nothing saved since the site was built.
   '/library': { v: 1, recipes: {}, menus: {} },
   '/cooks/unpublished': recorded('cooks-unpublished'),

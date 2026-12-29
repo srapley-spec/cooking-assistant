@@ -226,7 +226,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /devices/me/face` | `{ face }`, one of core's `FACES` | 204. The picture of the device's person, on every device of theirs. `409` on a shared device |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
-| `GET /hearts`, `POST /hearts` | `{ target, by, on }` | `{ hearts: [{ by, target }] }`; 204 |
+| `GET /hearts`, `POST /hearts` | `{ target, by, on }` | `{ people: [{ id, name, face? }], hearts: [{ by, target }] }`; 204. `people` is everyone with a heart to give: those who sign in, then anyone in `/private/people` with a `heart`. `422` when `by` is nobody like that |
 | `POST /photos` | `{ image: { type: "image/jpeg", data }, target, cook?, caption? }`, already resized | 201 `{ id, url }`; `422` for anything over the size limit or not a JPEG. `url` needs the sign-in header |
 | `GET`, `DELETE /photos/:id` | | the picture; 204. Removing one does not take back a photo already published |
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |

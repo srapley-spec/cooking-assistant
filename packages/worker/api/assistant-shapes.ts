@@ -95,7 +95,8 @@ export const draft = z.object({
   /** The person's word that they cook it already. Without it, it is saved as not cooked yet. */
   cooked: z.boolean().default(false),
 });
-export const heart = z.object({ by: person, target, on: z.boolean() });
+/** Who may give one is in the private store, so the route checks `by`. */
+export const heart = z.object({ by: id, target, on: z.boolean() });
 export const feedback = z.object({
   by: person.optional(),
   target: target.optional(),

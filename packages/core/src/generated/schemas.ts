@@ -297,6 +297,15 @@ export interface Household {
      */
     id: string;
     name: string;
+    /**
+     * Given to somebody who does not sign in but has a heart of their own on recipes and menus.
+     */
+    heart?: {
+      /**
+       * Their picture. Their initial stands in for it until one is chosen.
+       */
+      face?: "tousled" | "wavy" | "hooded";
+    };
   }[];
   groups: {
     /**

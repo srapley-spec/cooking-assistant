@@ -9,6 +9,15 @@ export async function faceOf(env: Env, person: string): Promise<Face | null> {
   return row?.face ?? null;
 }
 
+/** Everyone's picture, by person. */
+export async function allFaces(env: Env): Promise<Map<string, Face>> {
+  const { results } = await env.DB.prepare('SELECT person, face FROM faces').all<{
+    person: string;
+    face: Face;
+  }>();
+  return new Map(results.map(({ person, face }) => [person, face]));
+}
+
 export async function setFace(env: Env, person: string, face: Face): Promise<void> {
   await env.DB.prepare(
     'INSERT INTO faces (person, face) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET face = excluded.face',

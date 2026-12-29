@@ -1,7 +1,7 @@
 /** The assistant and what comes after a meal, against the examples the screens are built from. */
 import { env } from 'cloudflare:workers';
-import { whatIsChecked } from '@cooking-assistant/core';
-import { afterEach, beforeEach, test, vi } from 'vitest';
+import { whatIsChecked, type HeartList } from '@cooking-assistant/core';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import config from '../config/assistant.json';
 import { propose } from '../proposals/propose.ts';
@@ -119,6 +119,25 @@ test('hearts, feedback and notes answer as agreed', async () => {
     await expectKept(await send(name), name, 'ok');
   }
   await expectKept(await send('feedback-list'), 'feedback-list', 'ok');
+  const nobody = { ...(contract('hearts-set').request.body as object), by: 'nobody' };
+  await expectKept(await client.ask('POST', '/hearts', nobody), 'hearts-set', 'invalid');
+});
+
+test('somebody given a heart in the list of people is listed with it', async () => {
+  const save = contract('people-save-with-heart');
+  await expectKept(await client.ask('PUT', save.request.path, save.request.body), save.name, 'ok');
+  await client.ask('PUT', '/devices/me', { person: 'sam' });
+  await client.ask('PUT', '/devices/me/face', { face: 'hooded' });
+  for (const by of ['sam', 'kit']) {
+    const heart = { ...(contract('hearts-set').request.body as object), by };
+    await expectKept(await client.ask('POST', '/hearts', heart), 'hearts-set', 'ok');
+  }
+  const wanted = contract('hearts-list-with-people');
+  const answered = await client.ask('GET', wanted.request.path);
+  const body = await answered.json<HeartList>();
+  const example = wanted.responses['ok']?.body as HeartList;
+  expect(body.people).toEqual(example.people);
+  expect(body.hearts).toEqual(expect.arrayContaining(example.hearts));
 });
 
 test('photos, the debrief and the record answer as agreed', async () => {
