@@ -1,0 +1,51 @@
+/** A household with something of everything, answered from the recorded contracts. */
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { categories, cook, plan } from '../fixtures/index.ts';
+
+/** The day before the example plan, and a winter one. */
+export const TODAY = new Date('2031-01-04T10:00:00Z');
+
+interface Recorded {
+  responses: { ok: { body: object } };
+}
+
+const recorded = (name: string): object => {
+  const file = new URL(`../contracts/i2/${name}.json`, import.meta.url);
+  return (JSON.parse(readFileSync(file, 'utf8')) as Recorded).responses.ok.body;
+};
+
+const ANSWERS: Record<string, object> = {
+  '/plans': { v: 1, plans: [{ revision: 1, plan, coming: { ids: [], others: 6 } }] },
+  '/drafts': recorded('drafts-list'),
+  '/proposals': recorded('proposals-list'),
+  '/hearts': recorded('hearts-list'),
+};
+
+export interface InventedHousehold {
+  cooking: boolean;
+  /** Paths that answer with a failure. */
+  broken: string[];
+}
+
+export async function inventHousehold(page: Page, signedIn = true): Promise<InventedHousehold> {
+  const household: InventedHousehold = { cooking: false, broken: [] };
+  await page.clock.setFixedTime(TODAY);
+  if (signedIn) {
+    await page.addInitScript(() => localStorage.setItem('device-token', 'example-token'));
+  }
+  await page.route('**/data/catalogue.json', async (route) => {
+    const response = await route.fetch();
+    const catalogue = (await response.json()) as object;
+    await route.fulfill({ json: { ...catalogue, categories } });
+  });
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (household.broken.includes(path)) return route.abort();
+    if (path === '/cooks/active') {
+      return route.fulfill(household.cooking ? { json: { v: 1, id: cook.id } } : { status: 204 });
+    }
+    return route.fulfill({ json: ANSWERS[path] });
+  });
+  return household;
+}

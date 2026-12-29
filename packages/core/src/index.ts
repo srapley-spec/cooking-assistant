@@ -5,7 +5,7 @@ export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
-export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
+export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
 export { comingProblems } from './people/eaters.ts';

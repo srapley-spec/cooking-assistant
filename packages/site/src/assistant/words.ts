@@ -1,0 +1,23 @@
+import type { Proposal } from '@cooking-assistant/core';
+import { count, inWords } from '../format/words.ts';
+import type { ProblemWords } from '../loading/problem-text.ts';
+
+export const ASSISTANT_PROBLEMS: ProblemWords = {
+  invalid: 'The assistant could not make sense of that. Try saying it another way.',
+  unavailable: 'The assistant is not available. Everything else still works.',
+  offline: 'No answer came back. Check the connection and send it again.',
+};
+
+const NO_PROPOSALS = 'It suggested no changes. Try saying it another way.';
+
+/** "2 changes to check on this screen", and what it heard you say when there is some of that. */
+export function describeProposals(proposals: Proposal[] = []): string {
+  if (proposals.length === 0) return NO_PROPOSALS;
+  const said = proposals.filter(({ kind }) => kind === 'feedback').length;
+  const changes = proposals.length - said;
+  const parts = [
+    said > 0 && `${count(said, 'thing')} you said`,
+    changes > 0 && count(changes, 'change'),
+  ].filter((part) => part !== false);
+  return `${inWords(parts)} to check on this screen. Accept or reject each one.`;
+}

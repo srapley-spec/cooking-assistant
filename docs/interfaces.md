@@ -323,7 +323,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1).
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 
@@ -346,7 +346,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
 | `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |
 | `speak` | `{ id, text }` | `{ spoke: true }` when finished, `{ spoke: false }` if it could not be said to the end |
-| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts. `failed` means the audio session did not start; alerts still sound as notifications |
+| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts, so the site sends it only once the Worker has said that nothing is cooking. `failed` means the audio session did not start; alerts still sound as notifications |
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
 | `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
 | `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |

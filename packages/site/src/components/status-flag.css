@@ -1,0 +1,38 @@
+.flag {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
+}
+
+.flag--neutral {
+  background: var(--color-surface-sunken);
+  color: var(--color-ink);
+}
+
+.flag--done {
+  background: var(--color-herb-tint);
+  color: var(--color-herb);
+}
+
+.flag--planned,
+.flag--unconfirmed {
+  background: var(--color-saffron-tint);
+  color: var(--color-saffron);
+}
+
+.flag--now {
+  background: var(--color-ember);
+  color: var(--color-on-ember);
+}
+
+.flag--safety {
+  background: var(--color-safety-tint);
+  color: var(--color-safety);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
