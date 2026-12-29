@@ -125,7 +125,30 @@ final class AlertCoordinatorTests: XCTestCase {
         await bench.time.advance(by: 60)
         XCTAssertEqual(bench.notifications.shownNow.map(\.sound), [.standard])
         XCTAssertEqual(bench.http.spokenReports.count, 0)
-        XCTAssertTrue(bench.alerts.shouldShow("a"))
+    }
+
+    func testAnOpenAppShowsTheSoundingNotificationAfterTheSilentOne() async throws {
+        let bench = Bench()
+        bench.speech.works = false
+        bench.speech.holdNext = true
+        try bench.alerts.setCookActive(true)
+        bench.alerts.replace(with: bench.list([bench.alert("a", in: 60)]))
+        await bench.time.advance(by: 60)
+        XCTAssertTrue(bench.alerts.shouldShow("a"), "the silent one, while the app tries to speak")
+        bench.speech.hold?.resume()
+        await settle()
+        XCTAssertEqual(bench.notifications.shownNow.count, 1)
+        XCTAssertTrue(bench.alerts.shouldShow("a"), "the one that sounds instead")
+    }
+
+    func testDoesNotScheduleWhatAPushAlreadySaid() async throws {
+        let bench = Bench()
+        bench.http.status = 500
+        try bench.alerts.setCookActive(true)
+        await bench.alerts.received(PushPayload(cook: "cook-1", alertId: "a", speak: "Take it out"))
+        let count = bench.alerts.replace(with: bench.list([bench.alert("a", in: 60), bench.alert("b", in: 90)]))
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(bench.notifications.pending.map(\.alert.alertId), ["b"])
     }
 
     func testOneSentenceAtATime() async throws {
