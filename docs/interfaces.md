@@ -295,7 +295,12 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
-Provider, model and cap are not chosen (spec section 14). Until they are, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`. No provider's adapter is written.
+The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (D110). `packages/worker/adapters/claude.ts` is the only file that knows this. Until `MODEL_API_KEY` exists, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`.
+
+- The schema is given to the model in words and every answer is checked here. The API cannot enforce it, because a change may set a field of any type.
+- A failed request is not tried again by itself, because the cap has not counted a second one. An answer that was cut short or refused counts what it cost, and is asked for once more like any other wrong answer.
+- A request turned away with an HTTP status, such as for a wrong key or a busy spell, never started, so it counts nothing. One that stalls or breaks off keeps counting at its most.
+- Each attempt is stopped after `timeoutSeconds`, even in the middle of an answer. The screens wait long enough for two.
 
 ## 7. I7: GitHub
 

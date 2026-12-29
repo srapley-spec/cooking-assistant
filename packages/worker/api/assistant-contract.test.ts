@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
+import config from '../config/assistant.json';
 import { propose } from '../proposals/propose.ts';
 import { addDraft } from '../store/drafts.ts';
 import { contract, expectKept } from '../test/contracts.ts';
@@ -58,9 +59,9 @@ test('the assistant refuses as agreed', async () => {
   const { path, body } = contract('assistant-adjust').request;
   const gone = { ...(body as object), context: { plan: 'gone' } };
   await expectKept(await client.ask('POST', path, gone), 'assistant-adjust', 'not-found');
-  await env.DB.prepare(
-    "INSERT INTO model_usage VALUES ('x', '2031-01', 'adjust', 'x', 1, 1, 1, 1)",
-  ).run();
+  await env.DB.prepare("INSERT INTO model_usage VALUES ('x', '2031-01', 'adjust', 'x', 1, 1, ?, 1)")
+    .bind(config.monthlyCap * 1_000_000)
+    .run();
   await expectKept(await send('assistant-adjust'), 'assistant-adjust', 'cap-reached');
   client.github.isDown = true;
   await env.DB.prepare('DELETE FROM data_head').run();
