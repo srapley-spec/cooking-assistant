@@ -53,6 +53,25 @@
   color: var(--color-paper);
 }
 
+/* A part takes room for as many places as it holds, so every place is the same width. */
+.navigation__part {
+  display: flex;
+  flex: var(--places) 1 0;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The line between the recipes and the cooking. */
+.navigation__part + .navigation__part {
+  padding-left: var(--space-1);
+  border-left: var(--hairline) solid var(--color-line-strong);
+}
+
+/* The bar has no room for the name of a part. The line says it. */
+.navigation__part .label {
+  display: none;
+}
+
 /* There is no room for these in the bar. Home has them at its foot. */
 .navigation__set-up {
   display: none;
@@ -101,6 +120,22 @@
     justify-content: flex-start;
     padding-inline: var(--space-3);
     font: var(--type-body-strong);
+  }
+
+  .navigation__part {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .navigation__part + .navigation__part {
+    margin-top: var(--space-4);
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .navigation__part .label {
+    display: block;
+    padding-inline: var(--space-3);
   }
 
   .navigation__set-up {
