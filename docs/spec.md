@@ -58,7 +58,7 @@ Checking the draft stays (rule 5), but it must be quick for a simple recipe: the
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
-Navigation (Sam chose it as drawn on the same card): on a phone the bar is Home, Recipes, Add, Week, Cook, with Add in the middle and marked as the main action. Kitchen, People and settings are links at the foot of Home. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
+Navigation: Add is in the middle of the phone's bar and marked as the main action, Week and Cook stay in the bar beside it, and Kitchen and People move to the foot of Home (all on the card Sam chose). Proposed: the order is Home, Recipes, Add, Week, Cook, and settings go to the foot of Home too. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
 
 What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
