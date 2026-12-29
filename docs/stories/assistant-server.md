@@ -31,4 +31,4 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 ## Needs Sam
 
 - A model provider, its key and a monthly cap. Until then every answer is a marked example that cannot be saved.
-- The public data repository and a token for its contents only (`GITHUB_DATA_TOKEN`), and its name in `DATA_REPOSITORY`. Until then recipes, menus and records cannot be saved.
+- A token for the contents of the data repository only (`GITHUB_DATA_TOKEN`). The repository exists and `DATA_REPOSITORY` names it. Until there is a token, recipes, menus and records cannot be saved.
