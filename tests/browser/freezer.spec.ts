@@ -98,6 +98,7 @@ test('a drawer is said, checked and then saved in one go', async ({ page }) => {
   await page.goto('/freezer/');
   await expectSoundScreen(page);
   await page.getByRole('link', { name: 'List the first drawer' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which part are you doing?');
   await expectSoundScreen(page);
   await button(page, 'Top drawer').click();
   await expect(button(page, 'Make the list')).toBeDisabled();
