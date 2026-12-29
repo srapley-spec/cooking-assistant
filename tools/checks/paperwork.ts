@@ -8,7 +8,9 @@ const RELEASED = ['packages/**', 'app/**'];
 const SCREENS = ['packages/site/src/screens/**'];
 const TESTS = ['**/*.test.ts', '**/*.test.tsx'];
 const DOCS = ['docs/**'];
-const RELEASE_NOTES = ['docs/release-notes.md'];
+const RELEASE_NOTES = ['docs/release-notes.md', 'docs/release-notes/*.md'];
+/** Says how to write one, and is not one. */
+const ABOUT_NOTES = ['docs/release-notes/README.md'];
 const BOARDS = 'docs/prototype';
 
 const changed = ({ changes }: Repository, globs: string[], except: string[] = []): boolean =>
@@ -26,13 +28,13 @@ export const docsCheck: Check = (repository) =>
 
 export const releaseNoteCheck: Check = (repository) =>
   !changed(repository, RELEASED, TESTS) ||
-  changed(repository, RELEASE_NOTES) ||
+  changed(repository, RELEASE_NOTES, ABOUT_NOTES) ||
   isWaived(repository.messages, 'Release note')
     ? []
     : [
         {
           message:
-            'This releases something. Add a line to docs/release-notes.md, or say "Release note: none — <reason>".',
+            'This releases something. Add docs/release-notes/<what changed>.md, or say "Release note: none — <reason>".',
         },
       ];
 

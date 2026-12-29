@@ -41,7 +41,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | What is exempt from independent review | `review-paths.json` |
 | The checks, and how to run them | [`../tools/README.md`](../tools/README.md) |
 | Tests only a person can run | `physical-tests.md` |
-| What each release changed | `release-notes.md` |
+| What each release changed | `release-notes.md`, and `release-notes/` for what has come since |
 
 Also: `../schemas/` (data schemas), `../recipes/` (recipes in the format).
 
