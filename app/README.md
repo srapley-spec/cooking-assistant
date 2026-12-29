@@ -29,4 +29,6 @@ No test here can prove either: both need a real device and the real host.
 
 ## Building a release
 
-Three settings in `Config/Shared.xcconfig` are placeholders. The release passes the real ones to `xcodebuild`: `SITE_HOST` (the host the Worker serves the site from, no `https://`), `PRODUCT_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM`. Also raise `CURRENT_PROJECT_VERSION` each time. Signing and upload are Sam's workflow (rule 3.5).
+Three settings in `Config/Shared.xcconfig` are placeholders. The release passes the real ones to `xcodebuild`: `SITE_HOST` (the host the Worker serves the site from, no `https://`), `APP_BUNDLE_IDENTIFIER` and `DEVELOPMENT_TEAM`. Not `PRODUCT_BUNDLE_IDENTIFIER`: that would give every target the same identifier. The `release-app` workflow does this and raises `CURRENT_PROJECT_VERSION` each time (`docs/stories/pipeline.md`, "Releasing the app").
+
+`bash app/archive.sh <where>` on a Mac makes the same build with the placeholders, and needs no account.
