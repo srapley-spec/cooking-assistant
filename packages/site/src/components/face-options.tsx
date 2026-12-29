@@ -1,12 +1,10 @@
-import { FACES, type Face } from '@cooking-assistant/core';
+import { FACE_NAMES, FACES, type Face } from '@cooking-assistant/core';
 import { FacePicture } from './avatar.tsx';
 import type { Option } from './choices.tsx';
 
-const NAMES: Record<Face, string> = { tousled: 'Glasses', wavy: 'Long hair', hooded: 'Hood' };
-
-/** The pictures to choose from, each called what it shows and never who. */
+/** The pictures to choose from. */
 export const FACE_OPTIONS = FACES.map((id): Option<Face> => ({
   id,
-  label: NAMES[id],
+  label: FACE_NAMES[id],
   picture: <FacePicture face={id} />,
 }));

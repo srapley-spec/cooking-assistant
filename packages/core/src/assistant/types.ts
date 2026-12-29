@@ -51,8 +51,11 @@ export type ProposalStatus = 'waiting' | 'accepted' | 'rejected' | 'out-of-date'
 export interface Proposal {
   id: string;
   status: ProposalStatus;
-  /** What accepting it changes: this meal, a recipe, how someone likes things, or the cook's feedback. */
-  kind: 'meal' | 'recipe' | 'preference' | 'feedback';
+  /**
+   * What accepting it changes: this meal, a recipe, how someone likes things, the cook's feedback,
+   * or whose picture is whose.
+   */
+  kind: 'meal' | 'recipe' | 'preference' | 'feedback' | 'faces';
   title: string;
   /** Null when it is about a person. */
   target: Target | null;

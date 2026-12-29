@@ -2,3 +2,10 @@
 export const FACES = ['tousled', 'wavy', 'hooded'] as const;
 
 export type Face = (typeof FACES)[number];
+
+/** Each is called what it shows, and never who. */
+export const FACE_NAMES: Record<Face, string> = {
+  tousled: 'Glasses',
+  wavy: 'Long hair',
+  hooded: 'Hood',
+};

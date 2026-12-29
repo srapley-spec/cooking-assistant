@@ -1,4 +1,4 @@
-import type { Feedback, Preference, Proposal, Target } from '@cooking-assistant/core';
+import type { Face, Feedback, Preference, Proposal, Target } from '@cooking-assistant/core';
 
 /** A new value at one place in one recipe. */
 export interface ValueChange {
@@ -30,8 +30,20 @@ export interface FeedbackChange extends Pick<Feedback, 'cook' | 'by' | 'text' | 
   target: Target | null;
 }
 
+export interface FaceOf {
+  /** As the person calls them. */
+  name: string;
+  face: Face;
+}
+
+/** Pictures for people who have not chosen one. */
+export interface FacesChange {
+  kind: 'faces';
+  faces: FaceOf[];
+}
+
 /** Everything an assistant can ask for. Each needs a person's yes. */
-export type Change = MealChange | RecipeChange | PreferenceChange | FeedbackChange;
+export type Change = MealChange | RecipeChange | PreferenceChange | FeedbackChange | FacesChange;
 
 /** How a change reads on a screen, worked out here and never by the assistant. */
 export type Shown = Pick<Proposal, 'title' | 'target' | 'before' | 'after'>;

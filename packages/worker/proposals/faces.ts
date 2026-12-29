@@ -1,0 +1,70 @@
+/** Saying whose picture is whose, all at once. It fills gaps, and never changes one already chosen. */
+import { FACE_NAMES, newId, type Household } from '@cooking-assistant/core';
+import { ApiError } from '../api/api-error.ts';
+import { PEOPLE, SHARED } from '../api/shapes.ts';
+import { isSame } from '../data/documents.ts';
+import type { Env } from '../env.ts';
+import { fillFaces } from '../store/faces.ts';
+import { heartPeople } from '../store/heart-people.ts';
+import { getHousehold, saveHousehold } from '../store/household.ts';
+import type { FaceOf, FacesChange, Shown } from './types.ts';
+
+const signsIn = (id: string) => id !== SHARED && PEOPLE.includes(id);
+const listedAs = (household: Household | null, name: string) =>
+  household?.people.find((one) => isSame(one.name, name));
+
+/** Their sign-in, by its own name or by what they are called in the list of people. */
+const signInOf = (household: Household | null, name: string): string | undefined =>
+  [name.toLowerCase(), listedAs(household, name)?.id].find((id) => id !== undefined && signsIn(id));
+
+/** Those of them who have no picture yet. */
+async function without(env: Env, faces: FaceOf[], household: Household | null) {
+  const pictured = (await heartPeople(env)).filter(({ face }) => face !== undefined);
+  return faces.filter(({ name }) => {
+    const id = signInOf(household, name);
+    return !pictured.some((one) => (id === undefined ? isSame(one.name, name) : one.id === id));
+  });
+}
+
+/** Leaves out whoever has a picture, so that what is accepted is what would happen. */
+export async function toFill(env: Env, change: FacesChange): Promise<FacesChange> {
+  const faces = await without(env, change.faces, (await getHousehold(env)).household);
+  if (faces.length === 0) throw new ApiError('conflict', 'Everyone named has a picture already.');
+  return { ...change, faces };
+}
+
+export const describeFaces = ({ faces }: FacesChange): Shown => ({
+  title: 'Whose picture is whose',
+  target: null,
+  before: '',
+  after: faces.map(({ name, face }) => `${name}: ${FACE_NAMES[face].toLowerCase()}`).join(', '),
+});
+
+const NOBODY: Household = { v: 1, people: [], groups: [], preferences: [], needs: [] };
+
+/** A picture comes with a heart. Somebody not listed yet is added. */
+function withFace(household: Household, { name, face }: FaceOf): Household {
+  const { people, groups } = household;
+  const listed = listedAs(household, name);
+  const taken = [...PEOPLE, ...[...people, ...groups].map((one) => one.id)];
+  const id = listed?.id ?? newId(name, taken);
+  const pictured = { id, name: listed?.name ?? name, heart: { face } };
+  return {
+    ...household,
+    people: listed ? people.map((one) => (one.id === id ? pictured : one)) : [...people, pictured],
+  };
+}
+
+export async function giveFaces(env: Env, { faces }: FacesChange): Promise<void> {
+  const { household, revision } = await getHousehold(env);
+  const wanted = await without(env, faces, household);
+  const others = wanted.filter(({ name }) => signInOf(household, name) === undefined);
+  if (others.length > 0) {
+    await saveHousehold(env, others.reduce(withFace, household ?? NOBODY), revision);
+  }
+  const signingIn = wanted.flatMap(({ name, face }) => {
+    const id = signInOf(household, name);
+    return id === undefined ? [] : [[id, face] as const];
+  });
+  await fillFaces(env, signingIn);
+}

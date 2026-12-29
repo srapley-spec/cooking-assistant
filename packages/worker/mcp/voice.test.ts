@@ -80,6 +80,7 @@ test('it offers only the tools it should', async () => {
     'save_note',
     'shift_schedule',
     'start_timer',
+    'suggest_faces',
   ]);
 });
 

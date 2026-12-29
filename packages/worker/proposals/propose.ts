@@ -5,9 +5,10 @@ import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { addProposals, type StoredProposal } from '../store/proposals.ts';
 import { describeFeedback } from './describe-people.ts';
+import { describeFaces, toFill } from './faces.ts';
 import { judgeMealChange, judgeRecipeChange } from './judge.ts';
 import { tableFor } from './table.ts';
-import type { FeedbackChange, MealChange, Origin, RecipeChange } from './types.ts';
+import type { FacesChange, FeedbackChange, MealChange, Origin, RecipeChange } from './types.ts';
 
 type Proposable = MealChange | RecipeChange | FeedbackChange;
 
@@ -35,4 +36,14 @@ export async function propose(
     throw new ApiError('invalid', 'This change is not safe or does not fit.', judged.errors);
   }
   return addProposals(env, [{ ...origin, change, was: judged.was, shown: judged.shown }]);
+}
+
+/** Nothing in a recipe is judged here: it is about people, and only fills what is empty. */
+export async function proposeFaces(
+  env: Env,
+  asked: FacesChange,
+  origin: Origin,
+): Promise<StoredProposal[]> {
+  const change = await toFill(env, asked);
+  return addProposals(env, [{ ...origin, change, was: null, shown: describeFaces(change) }]);
 }

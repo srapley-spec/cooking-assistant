@@ -18,6 +18,7 @@ import { addFeedback } from '../store/feedback.ts';
 import { addPreference } from '../store/household.ts';
 import { savePlan } from '../meals/plans.ts';
 import { settleProposals, type StoredProposal } from '../store/proposals.ts';
+import { giveFaces } from './faces.ts';
 import { inTurn, judgeMealChange, withAdaptation, type Judgement } from './judge.ts';
 import { tableFor } from './table.ts';
 import type { MealChange, RecipeChange } from './types.ts';
@@ -168,6 +169,9 @@ export async function acceptProposal(env: Env, proposal: StoredProposal): Promis
       break;
     case 'preference':
       await addPreference(env, change.preference);
+      break;
+    case 'faces':
+      await giveFaces(env, change);
       break;
     case 'feedback':
       await addFeedback(env, { ...change, id });
