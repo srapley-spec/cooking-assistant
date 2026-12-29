@@ -10,6 +10,9 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
+- Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
+- On a phone, finished steps of a cook can be shown again, read and taken back.
 - Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
 - On Recipes, the time of year and the other less used choices are behind "More ways to choose", so the recipes start higher up the screen.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
@@ -38,6 +41,7 @@ Nothing has been released. Waiting for the first release:
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- In the iPhone and iPad app, you can share a web page, some text or a photo to it. The next time you open the app, Add a recipe has it filled in.
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
 - The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.

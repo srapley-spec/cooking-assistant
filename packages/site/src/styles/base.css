@@ -5,7 +5,7 @@
 }
 
 html {
-  scroll-padding-top: var(--covered-top);
+  scroll-padding-top: var(--sight-top);
 }
 
 body {

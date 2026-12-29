@@ -183,6 +183,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
 | `DELETE /plans/:id` | | 204 |
 | `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
+| `GET /plans/:id/meal`, `GET /cooks/:id/meal` | | `{ plan, menu, name, cook }`: which meal this is, so that any of its screens can lead to the others. `cook` is `{ id, state }`, with `state` `prep`, `cooking` or `finished`, or `null` when the meal has not been started. Asked by cook, `plan` and `menu` are `null` when it never had a plan or the plan has been deleted. Asking changes nothing |
 | `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks, started }`. `started` is by prep block id, `{ cook, at }`: the blocks with timers in a cook running now. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
 | `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan. If the step's timers are running, the mark goes to that cook too |
 | `POST /plans/:id/prep/:blockId` | `{ mode }` | `{ cook }`, the id of the cook its timers are in. `:blockId` is a block's id from `prepBlocks`, encoded. It joins this plan's cook if one is running (`mode` is then ignored), and otherwise starts a cook of its own, with `prepOnly: true`. Steps already marked are left out. Starting a block again changes nothing. `409` if another meal is being cooked, or if the whole block is marked |
@@ -399,6 +400,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
 | `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
 | `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |
+| `share.take` | | `{ text, photo: { type: "image/jpeg", data }, left: n }`, where `data` is base64 and whatever is absent is `null`. The oldest thing shared with the app, which the frame then forgets; `left` is how many more wait. `text` is a link or words |
 | `ready` | | `{}`. Sent once per page load: the page can now receive events |
 
 | Event | Data |
@@ -406,6 +408,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notification.opened` | `{ alertId, cook }`, so the screens go to that step |
 | `push.received` | `{ cook }`, so the screens refresh |
 | `app.foreground` | |
+| `share.received` | None. Something shared waits for `share.take`. Sent when the app comes to the front and after each `ready`, until nothing is left |
 
 Rules:
 
@@ -415,6 +418,7 @@ Rules:
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
 - **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
 - **A notification can say its sentence itself** (D86). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
+- **Sharing into the app.** A share extension accepts one web link, some text or one photo, and leaves it in a folder it shares with the app (an App Group). It shows only whether that worked, holds no sign-in and calls no server. On `share.received` the site opens Add a recipe from Home or Recipes. From any other page it waits, because something there may be half done. Add fills itself in with `share.take`. Nothing is sent to the assistant until the person presses the button that makes the recipe. The extension does not open the app (D89).
 - **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
 - **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.

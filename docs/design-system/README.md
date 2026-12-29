@@ -85,7 +85,7 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
 | Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
 | Appliance tag | Short equipment name on a sunken ground | | `Timeline.dc.html` |
-| Step row (meal) | Choose, Adjust, Plan, Shop, Cook as tappable steps | current, done, optional | `Main.dc.html` |
+| Step row (meal) | Choose, Adjust, Plan, Shop, Cook, After as tappable steps, on the phone and the iPad, staying in reach while the page scrolls | the one being looked at; and for each, done, under way or its number | `Main.dc.html` |
 | Segmented choice, toggle, chip | Standard controls, pill shaped | | `Main.dc.html`, `Library.dc.html` |
 | Carousel | Things to go through one at a time: Previous, where you are ("2 of 6"), Next, then a track that is swiped, with the next slide's edge showing. As tall as the slide looked at | first, middle, last | Not drawn in the prototype; built in `packages/site/src/components/carousel.tsx` |
 | Heart | One per person | on, off | `After.dc.html` |

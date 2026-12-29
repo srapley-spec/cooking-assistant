@@ -9,7 +9,7 @@ import { noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenLine } from './oven-view.ts';
 import { toProbeTile } from './probe-view.ts';
-import { toTimerViews, type TimerView } from './timer-view.ts';
+import { toFinishedViews, toTimerViews, type TimerView } from './timer-view.ts';
 import { toWarnings, type WarningsView } from './warnings-view.ts';
 
 export interface CookView {
@@ -18,6 +18,8 @@ export interface CookView {
   notice: string | null;
   warnings: WarningsView;
   timers: TimerView[];
+  /** Steps already dealt with, when they are asked for. */
+  finished: TimerView[];
   /** The next instruction as a sentence to say aloud. */
   nextAloud: string | null;
   meal: MealView;
@@ -55,6 +57,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     notice: noticeFor(live, cook, waiting),
     warnings: toWarnings(cook),
     timers,
+    finished: wishes.showEarlier ? toFinishedViews(cook) : [],
     nextAloud: toNextAloud(timers),
     meal: toMealView(cook, wishes),
     measured: cook.probes.length + cook.ovens.length > 0,
