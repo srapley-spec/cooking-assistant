@@ -14,8 +14,33 @@ const isWide = () => !test.info().project.name.endsWith('phone');
 
 test.beforeEach(({ page }) => inventHousehold(page, false));
 
+test('it opens on every recipe, on a menu or not', async ({ page }) => {
+  await page.goto('/recipes/');
+  const all = page.getByRole('region', { name: 'All recipes, newest first' });
+  await expect(all.getByRole('link')).toHaveCount(Object.keys(recipes).length);
+  await expect(page.getByRole('button', { name: 'All recipes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expectSoundScreen(page);
+});
+
+test('a search finds a recipe by where it is from and how it is filed, and a menu by its name', async ({
+  page,
+}) => {
+  await page.goto('/recipes/');
+  const search = page.getByLabel('Search by name, ingredient or source');
+  await search.fill('invented lunch');
+  await expect(row(page, soup)).toBeVisible();
+  await expect(row(page, roast)).toHaveCount(0);
+  await search.fill(menu.name);
+  await page.getByRole('region', { name: 'Menus' }).getByRole('link').click();
+  await expect(page).toHaveURL(`/menu/?id=${menu.id}`);
+});
+
 test('a menu holds its courses, and they hold their dishes', async ({ page }) => {
   await page.goto('/recipes/');
+  await page.getByRole('button', { name: 'By menu' }).click();
   await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
   const starter = page.getByRole('button', { name: /^Starter/ });
   await expect(starter).toContainText('1 dish');
@@ -30,7 +55,7 @@ test('a search finds a dish by an ingredient, says so when nothing matches, and 
   page,
 }) => {
   await page.goto('/recipes/');
-  const search = page.getByLabel('Search by name or ingredient');
+  const search = page.getByLabel('Search by name, ingredient or source');
   await search.fill('leeks');
   await expect(row(page, soup)).toBeVisible();
   await expect(row(page, roast)).toHaveCount(0);
@@ -81,7 +106,7 @@ test('if the recipes cannot be fetched it says so, and trying again works', asyn
   await expect(page.getByRole('status')).toContainText('Something went wrong');
   online = true;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'All recipes' })).toBeVisible();
 });
 
 test('a recipe can be added from the list of recipes', async ({ page }) => {

@@ -8,9 +8,10 @@ import {
 } from '../data/documents.ts';
 import { copiedLibrary, library, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
+import { markCooked } from '../data/untested.ts';
 import { ApiError } from './api-error.ts';
 import { declaration, document, filing } from './data-shapes.ts';
-import { json } from './respond.ts';
+import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
 type Prepare = (library: Library, sent: { id: string }, saving: Saving) => Change;
@@ -96,4 +97,13 @@ export const dataRoutes = [
     recipeChange(library, [{ at: '', recipe }], saving),
   ),
   ...savingRoutes('menus', menuChange),
+  route({
+    method: 'POST',
+    path: '/recipes/:id/cooked',
+    access: 'device',
+    async handle({ env, param, device }) {
+      await markCooked(env, param('id'), device.person);
+      return noContent();
+    },
+  }),
 ];

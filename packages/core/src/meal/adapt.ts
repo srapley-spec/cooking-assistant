@@ -4,7 +4,7 @@ import type { Problem } from '../problem.ts';
 import type { Adaptation, Ingredient, Recipe, RecipeMap } from '../types.ts';
 import { withoutIngredient } from './without-ingredient.ts';
 
-const FIXED_FIELDS = new Set(['id', 'v', 'source']);
+const FIXED_FIELDS = new Set(['id', 'v', 'source', 'untested']);
 
 export interface Adapted {
   recipes: RecipeMap;

@@ -1,4 +1,5 @@
 /** What the assistant, drafts, proposals, hearts, feedback and photos may be sent. */
+import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
 import * as z from 'zod';
 import config from '../config/assistant.json';
 import { document } from './data-shapes.ts';
@@ -7,7 +8,10 @@ import { person, text } from './shapes.ts';
 const id = z.string().min(1).max(200);
 const words = z.string().trim().max(config.maxTextLength);
 
-const image = z.object({ type: z.literal('image/jpeg'), data: z.base64().min(1) });
+const image = z.object({
+  type: z.literal('image/jpeg'),
+  data: z.base64().min(1).max(config.maxImageCharacters),
+});
 
 /** `level` and `id`: the menu, course, recipe or planned step something is about. */
 export const target = z.object({ level: z.enum(['menu', 'course', 'recipe', 'step']), id });
@@ -24,13 +28,28 @@ export const assistant = z.discriminatedUnion('job', [
     text: words.min(1),
     context: z.union([z.object({ plan: id, step: id }), z.object({ cook: id, step: id })]),
   }),
-  z.object({
-    job: z.literal('capture'),
-    text: words.default(''),
-    context: z.object({ link: z.string().trim().max(2000).optional() }).default({}),
-    image: image.optional(),
-  }),
+  z
+    .object({
+      job: z.literal('capture'),
+      text: words.default(''),
+      context: z.object({ link: z.string().trim().max(2000).optional() }).default({}),
+      image: image.optional(),
+      images: z.array(image).min(1).max(MAX_RECIPE_PHOTOS).optional(),
+    })
+    .refine((sent) => !(sent.image && sent.images), {
+      path: ['images'],
+      error: 'send image or images, not both',
+    }),
   z.object({ job: z.literal('debrief'), text: words.min(1), context: z.object({ cook: id }) }),
+  z.object({
+    job: z.literal('invent'),
+    text: words.min(1),
+    context: z
+      .object({
+        coming: z.object({ ids: z.array(id), others: z.number().int().nonnegative() }).optional(),
+      })
+      .default({}),
+  }),
   z.object({ job: z.literal('preference'), text: words.min(1) }),
 ]);
 
