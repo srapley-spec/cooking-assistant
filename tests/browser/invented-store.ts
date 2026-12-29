@@ -20,7 +20,7 @@ import kitchenRead from '../contracts/i2/kitchen-read.json' with { type: 'json' 
 import shopping from '../contracts/i2/plans-shopping.json' with { type: 'json' };
 import timeline from '../contracts/i2/plans-timeline.json' with { type: 'json' };
 import proposals from '../contracts/i2/proposals-list.json' with { type: 'json' };
-import hearts from '../contracts/i2/hearts-list.json' with { type: 'json' };
+import hearts from '../contracts/i2/hearts-list-with-people.json' with { type: 'json' };
 import running from '../contracts/i2/states/running.json' with { type: 'json' };
 import { plan, recipes } from '../fixtures/index.ts';
 import { answerDevice, REFUSED, TOKEN, type Answer, type Asked } from './invented-cook.ts';

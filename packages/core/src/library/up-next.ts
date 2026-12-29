@@ -1,3 +1,4 @@
+import type { Face } from '../people/faces.ts';
 import type { Categories, Menu, Plan, Recipe, Target } from '../types.ts';
 import { sortRecipes, type Library } from './library.ts';
 
@@ -6,6 +7,20 @@ export type Idea = { kind: 'menu'; menu: Menu } | { kind: 'recipe'; recipe: Reci
 export interface Heart {
   by: string;
   target: Target;
+}
+
+/** Somebody with a heart of their own to give. */
+export interface HeartPerson {
+  id: string;
+  name: string;
+  /** Their picture, once one is chosen. */
+  face?: Face;
+}
+
+export interface HeartList {
+  /** Whoever signs in first, then the others who were given a heart. */
+  people: HeartPerson[];
+  hearts: Heart[];
 }
 
 export interface UpNextInput {

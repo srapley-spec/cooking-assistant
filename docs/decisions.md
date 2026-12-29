@@ -255,3 +255,10 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 |---|---|---|---|
 | D370 | The top right of Home shows the face of whoever is signed in, from the app's icon, in place of the words. It opens one page with that person's picture, options, Face ID and signing out. | Sam, 29 Dec 2026: "Why don't you replace signed in as with a picture of the persons face from the app logo", "In the top right", and "Things like Face ID/ login / logout could go there. And person specific options". | Decided by Sam |
 | D371 | Each person picks their face once, and the private store keeps it for all their devices. Until then it is their initial. | The repository is public and must not say whose face is whose. | Proposed by Claude |
+
+## Added 29 Dec 2026: faces on the hearts
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D420 | Each heart is shown on its person's face from the icon, in place of their name. Off is a grey face and an empty heart, on is the face in colour with a ring and a filled heart. The name is kept for a screen reader, and the initial stands in until a face is chosen. | Sam, 29 Dec 2026: "let's have our faces rather than names". | Decided by Sam; how on and off look is proposed by Claude |
+| D421 | Somebody who does not sign in can have a heart. It is given on their page under People, with the picture to show, and anyone signed in can tap it for them. Taking it away hides what they loved and does not delete it; taking them off the list of people does. | Sam, 29 Dec 2026, asked for another person's heart. Who that is, and their picture, stay in the private store because the repository is public. | A third heart: decided by Sam. The rest: proposed by Claude |

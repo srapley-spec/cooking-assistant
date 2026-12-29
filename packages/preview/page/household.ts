@@ -1,7 +1,7 @@
 /** Fills an empty server with an invented household, through the same requests the screens send. */
 import type { CookRecord, CookState, RecordPreview, SavedPlan } from '@cooking-assistant/core';
 import kitchen from '../../../tests/contracts/i2/kitchen-read.json' with { type: 'json' };
-import people from '../../../tests/contracts/i2/people-read.json' with { type: 'json' };
+import people from '../../../tests/contracts/i2/people-save-with-heart.json' with { type: 'json' };
 import heart from '../../../tests/contracts/i2/hearts-set.json' with { type: 'json' };
 import capture from '../../../tests/contracts/i2/assistant-capture.json' with { type: 'json' };
 import coming from '../../../tests/contracts/i2/plans-coming.json' with { type: 'json' };
@@ -54,7 +54,7 @@ async function cookNow(ask: Ask): Promise<void> {
 
 /** Answers with the record of the last meal, for the list of finished cooks. */
 export async function moveIn(ask: Ask): Promise<CookRecord> {
-  const { household } = people.responses.ok.body;
+  const { household } = people.request.body;
   await ask('PUT', '/private/people', { revision: 0, household });
   await ask('PUT', '/private/kitchen', { revision: 0, kitchen: kitchen.responses.ok.body.kitchen });
   const lastCook = await cookLastMeal(ask);

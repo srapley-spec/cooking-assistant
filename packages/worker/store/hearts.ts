@@ -11,6 +11,13 @@ export async function listHearts(env: Env): Promise<Heart[]> {
   }));
 }
 
+/** Forgets what anyone else loved, such as somebody taken off the list of people. */
+export async function keepHeartsOf(env: Env, people: readonly string[]): Promise<void> {
+  await env.DB.prepare('DELETE FROM hearts WHERE person NOT IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(people))
+    .run();
+}
+
 export async function setHeart(env: Env, { by, target }: Heart, on: boolean): Promise<void> {
   const sql = on
     ? 'INSERT OR IGNORE INTO hearts (person, level, target) VALUES (?, ?, ?)'

@@ -6,6 +6,7 @@ import {
   addGroup,
   addNeeds,
   addPerson,
+  giveHeart,
   removeWho,
   rename,
   setMember,
@@ -108,4 +109,20 @@ test('each person shows what is known, and says when nothing is', () => {
     { id: 'walkers-soft', text: 'Vegetable doneness: Soft', detail: 'Invented for tests' },
   ]);
   expect(toWhoView(household, 'gone', recipes)).toBeUndefined();
+});
+
+test('a heart is given, shown another way and taken back, and nothing else changes', () => {
+  const heartOf = (changed: Household) => toWhoView(changed, 'kit', recipes)?.heart;
+  expect(heartOf(household)).toBe('none');
+  const initial = giveHeart(household, 'kit', 'initial');
+  expect(heartOf(initial)).toBe('initial');
+  const pictured = giveHeart(initial, 'kit', 'tousled');
+  expect(heartOf(pictured)).toBe('tousled');
+  expect(rename(pictured, 'kit', 'Kitty').people[2]).toMatchObject({ heart: { face: 'tousled' } });
+  expect(giveHeart(pictured, 'kit', 'none')).toEqual(household);
+});
+
+test('a heart is offered to nobody who signs in, and to no group', () => {
+  expect(toWhoView(household, 'kit', recipes, ['kit'])?.heart).toBeNull();
+  expect(toWhoView(household, 'book-club', recipes)?.heart).toBeNull();
 });

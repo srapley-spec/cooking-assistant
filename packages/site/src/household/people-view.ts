@@ -5,7 +5,7 @@ import type { OpenRow } from '../components/open-rows.tsx';
 import type { Said } from '../components/said-list.tsx';
 import { count, inWords, readable } from '../format/words.ts';
 import { ROUTES, withQuery } from '../routes.ts';
-import { isSameAbout, type About } from './edit-household.ts';
+import { heartAs, isSameAbout, type About, type HeartAs } from './edit-household.ts';
 
 /** Something people like different ways. */
 export interface Taste {
@@ -80,6 +80,8 @@ export interface WhoView {
   needs: Said[];
   preferences: Said[];
   tastes: AskedTaste[];
+  /** Null for a group, and for anyone who signs in: they always have one, and choose their own picture. */
+  heart: HeartAs | null;
   /** Null for a person. */
   group: { members: string[]; others: number; from: Option[] } | null;
   /** The groups a person is in, in words. */
@@ -104,10 +106,12 @@ export function toWhoView(
   household: Household,
   id: string,
   recipes: RecipeMap,
+  signIn: readonly string[] = [],
 ): WhoView | undefined {
   const { people, groups, needs } = household;
   const group = groups.find((one) => one.id === id);
-  const who = group ?? people.find((one) => one.id === id);
+  const person = people.find((one) => one.id === id);
+  const who = group ?? person;
   if (!who) return undefined;
   const tastes = tastesIn(recipes);
   const likes = household.preferences.filter((one) => one.who === id);
@@ -127,6 +131,7 @@ export function toWhoView(
       ...taste,
       liked: likes.find((like) => isSameAbout(taste.about, like))?.option ?? '',
     })),
+    heart: person && !signIn.includes(id) ? heartAs(person) : null,
     group: group
       ? {
           members: group.members,
