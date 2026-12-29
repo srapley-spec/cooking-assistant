@@ -1,7 +1,7 @@
 /** What one change did to the times of a cook, and how to take it off again. Pure. */
 import type { LiveStep } from '@cooking-assistant/core';
 import { distance, moveStep, stepMoves } from './distances.ts';
-import type { LiveRecord, Moved, StepMoves } from './record.ts';
+import type { LiveRecord, Moved, StepMove, StepMoves } from './record.ts';
 import type { RunningCook } from './running.ts';
 import { isAfter, later } from './time.ts';
 import { retime, without } from './without.ts';
@@ -29,6 +29,12 @@ interface Since {
   now: string;
 }
 
+interface Begun {
+  /** When the step really starts, or did. */
+  start: string;
+  since: Since;
+}
+
 /**
  * Whether something made later has begun since, so that it really began then. Something made
  * earlier goes back even if its new time has come, because that time was the mistake.
@@ -36,23 +42,35 @@ interface Since {
 const hasBegun = (time: string, by: number, { at, now }: Since) =>
   by > 0 && isAfter(time, at) && !isAfter(time, now);
 
+const latest = (...times: string[]) => times.reduce((a, b) => (isAfter(b, a) ? b : a));
+
 /**
- * Takes a move off the plan again, whatever else has moved things since. A step stays where it is
- * if it has been marked, given a time by someone, or really begun since at its later time.
+ * Takes a move off one step. One that began because its later time came keeps that start. A hold
+ * still gives back what is left of its extra time, but never ends in the past.
  */
+function stepBack(step: LiveStep, by: StepMove, { start, since }: Begun): LiveStep {
+  const { now } = since;
+  // Begun at any other time, it was let go or held up by another step, not by this move.
+  const isKept = hasBegun(start, by.start, since) && distance(start, step.start) === 0;
+  if (isKept && step.kind !== 'hold') return moveStep(step, { ...by, start: 0, end: 0 }, -1);
+  const back = moveStep(step, isKept ? { ...by, start: 0 } : by, -1);
+  const isHeld = step.kind === 'hold' && !isAfter(start, now);
+  const soonest = isAfter(step.end, now) ? now : step.end;
+  return { ...back, end: latest(back.end, back.start, ...(isHeld ? [soonest] : [])) };
+}
+
+/** Takes a move off the plan again, whatever else has moved things since. */
 function stepsBack(
   { record, steps: real }: RunningCook,
   moves: StepMoves,
   since: Since,
 ): LiveStep[] {
-  const times = new Map(real.map((step) => [step.id, step]));
+  const starts = new Map(real.map(({ id, start }) => [id, start]));
   return record.steps.map((step) => {
     const by = moves[step.id];
     // A set time never moves, so one on a step that did was set afterwards.
-    if (!by || step.timeSet || record.marks[step.id]) return step;
-    const { start, end } = times.get(step.id) ?? step;
-    const begun = hasBegun(start, by.start, since) || hasBegun(end, by.end, since);
-    return begun ? step : moveStep(step, by, -1);
+    if (!by || step.timeSet) return step;
+    return stepBack(step, by, { start: starts.get(step.id) ?? step.start, since });
   });
 }
 

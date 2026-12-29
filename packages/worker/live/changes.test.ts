@@ -163,8 +163,53 @@ test('a confirmed mark still holds back what it did once the move after it is un
 });
 
 test('undoing a move leaves alone what a person has marked since', () => {
-  const marked = mark(move(meal, 10), { stepId: 'soon', mark: 'done', actor: 'person' });
-  expect(starts(undo(marked))).toEqual([at(-5), at(14), at(10)]);
+  const act = (from: LiveRecord) => mark(from, { stepId: 'soon', mark: 'done', actor: 'person' });
+  expect(undo(act(move(meal, 10)))).toEqual(act(meal));
+});
+
+const dinner = {
+  ...{
+    ...record,
+    courses,
+    steps: [
+      { ...steam, id: 'fry', end: at(6) },
+      {
+        ...rest,
+        start: at(6),
+        end: at(20),
+        kind: 'hold',
+        after: ['fry'],
+        minutes: { min: 5, max: 14 },
+      },
+      { ...carve, start: at(20), end: at(25), kind: 'action' },
+    ] satisfies LiveStep[],
+  },
+};
+const doneAt = (from: LiveRecord, stepId: string, minutes: number) =>
+  mark(from, { stepId, mark: 'done', actor: 'person' }, at(minutes));
+
+test.each([5, 20])('a hold begun since a move of %i minutes gives them back when undone', (by) => {
+  const begun = doneAt(move(dinner, by), 'fry', 1);
+  expect(live(begun, at(2)).steps).toMatchObject([{}, { start: at(1), end: at(20 + by) }, {}]);
+  const never = live(doneAt(dinner, 'fry', 1), at(2)).steps;
+  expect(live(undo(begun, at(2)), at(2)).steps).toEqual(never);
+  expect(never).toMatchObject([{}, { start: at(1), end: at(20) }, { start: at(20) }]);
+});
+
+test('a hold that began because its moved time came keeps its start, not its end', () => {
+  const undone = undo(move(dinner, 5), at(12));
+  expect(undone.steps).toMatchObject([{}, { start: at(11), end: at(20) }, { start: at(20) }]);
+});
+
+test('a hold never gives back time that has already passed', () => {
+  expect(undo(move(dinner, 10), at(24)).steps[1]).toMatchObject({ start: at(16), end: at(24) });
+  expect(undo(move(dinner, 10), at(40)).steps[1]).toMatchObject({ start: at(16), end: at(30) });
+});
+
+test('steps marked done since a move do not keep the rest of the meal late', () => {
+  const act = (from: LiveRecord) => doneAt(doneAt(from, 'fry', 1), 'rest', 2);
+  const undone = live(undo(act(move(dinner, 5)), at(3)), at(3));
+  expect(undone.steps).toEqual(live(act(dinner), at(3)).steps);
 });
 
 test('undoing a later move leaves only the earlier one a person made straight after', () => {
