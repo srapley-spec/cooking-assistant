@@ -17,11 +17,10 @@ export interface JoinPage {
   offer: Offer | null;
 }
 
-export function useJoinPage(): JoinPage {
-  const { address, session } = useServices();
+export function useJoinPage(secret: string): JoinPage {
+  const { session } = useServices();
   const { saving: busy, problem, run } = useSaving();
   const { as, called, letIn, offer } = useLettingIn(run);
-  const [secret] = useState(address.fragment);
   const [already] = useState(session.token.value !== null);
   const join = async () => letIn(await acceptInvite(as(null), secret, await called()));
   return {

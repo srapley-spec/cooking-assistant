@@ -1,6 +1,6 @@
 # Story: signing in with Face ID or Touch ID
 
-Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status: the server's part and the screens are built. So are one-time invites. The app's setting follows in its own pull request. Nothing has been tried on a real device.
+Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status: the server's part and the screens are built. So are one-time invites. So is the app's setting. Nothing has been tried on a real device.
 
 ## Acceptance criteria
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useCookPage } from './cook/use-cook-page.ts';
 import {
   AddScreen,
@@ -64,8 +64,16 @@ function SignInRoute() {
   return <SignInScreen />;
 }
 
+/** A second invite can be opened on top of the first, which changes only what follows the `#`. */
 function JoinRoute() {
-  const page = useJoinPage();
+  const { address } = useServices();
+  const [secret, setSecret] = useState(address.fragment);
+  useEffect(() => address.onFragment(setSecret), [address]);
+  return <Join key={secret} secret={secret} />;
+}
+
+function Join({ secret }: { secret: string }) {
+  const page = useJoinPage(secret);
   useHomeOnceSignedIn(page.stage !== 'already');
   return <JoinScreen page={page} />;
 }

@@ -81,14 +81,24 @@ test('a link asks before it is used, then signs in and goes Home', async ({ page
   expect(worker.sentTo('POST', '/invites/accept')).toMatchObject([{ secret: 'example-secret' }]);
 });
 
-test('a link that was used says so, and one cut short is not tried', async ({ page }) => {
+test('a used link says so, a newer one can follow it, and one cut short is not tried', async ({
+  page,
+}) => {
   const worker = await newDevice(page);
   worker.answer('invites-accept', 'unauthorised');
   await page.goto('/join/#example-secret');
   await page.getByRole('button', { name: 'Join' }).click();
   await expect(page.getByRole('status')).toContainText('has been used or is too old');
+  worker.answer('invites-accept', { status: 201, body: agreed('invites-accept') });
+  await page.goto('/join/#another-secret');
+  await expect(page.getByRole('status')).toBeEmpty();
+  await page.getByRole('button', { name: 'Join' }).click();
+  await expect(page).toHaveURL('/');
+  expect(worker.sentTo('POST', '/invites/accept')).toMatchObject([
+    { secret: 'example-secret' },
+    { secret: 'another-secret' },
+  ]);
   await page.goto('/join/');
-  await page.reload();
   await expect(page.getByText('This link is not complete')).toBeVisible();
 });
 

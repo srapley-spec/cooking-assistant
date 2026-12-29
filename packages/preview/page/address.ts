@@ -32,6 +32,8 @@ export function pageAddress(host: Window, start: string): PageAddress {
     get fragment() {
       return at.hash.slice(1);
     },
+    // Every move here opens a screen afresh.
+    onFragment: () => () => undefined,
     full: (to) => parse(to).href,
     go(to) {
       host.history.pushState(to, '');
