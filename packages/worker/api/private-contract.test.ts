@@ -50,6 +50,7 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'ok');
   await expectKept(await send('plans-coming', { revision: 2 }), 'plans-coming', 'conflict');
   await expectKept(await send('plans-read'), 'plans-read', 'ok');
+  await expectKept(await send('plans-meal'), 'plans-meal', 'ok');
   await expectKept(await send('plans-mark-step'), 'plans-mark-step', 'ok');
   await expectKept(await send('plans-start-prep'), 'plans-start-prep', 'ok');
   await expectKept(await send('plans-timeline'), 'plans-timeline', 'ok');
@@ -64,7 +65,16 @@ test('one list for several meals answers as agreed', async () => {
   await expectKept(await send('shopping-sent', { lines: [] }), 'shopping-sent', 'invalid');
   await expectKept(await send('shopping-mark'), 'shopping-mark', 'ok');
   await expectKept(await send('shopping-mark', { mark: 'gone' }), 'shopping-mark', 'invalid');
+  await expectKept(
+    await send('shopping-use-spare', { plans: [id] }),
+    'shopping-use-spare',
+    'conflict',
+  );
+  await expectKept(await send('shopping-bought'), 'shopping-bought', 'ok');
+  await expectKept(await send('shopping-bought', { lines: [] }), 'shopping-bought', 'invalid');
+  await expectKept(await send('shopping-clear-spare'), 'shopping-clear-spare', 'ok');
   await expectKept(await list('?from=2031-01-05'), 'shopping-list', 'ok');
+  await expectKept(await list('?from=2031-01-05'), 'shopping-list-with-spare', 'ok');
   await expectKept(await list(''), 'shopping-list', 'invalid');
   await expectKept(await list('?plan=gone'), 'shopping-list', 'not-found');
   await loseRecipes();
@@ -76,6 +86,7 @@ const aboutOnePlan = [
   'plans-save',
   'plans-remove',
   'plans-coming',
+  'plans-meal',
   'plans-timeline',
   'plans-mark-step',
   'plans-start-prep',

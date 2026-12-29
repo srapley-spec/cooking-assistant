@@ -36,6 +36,15 @@ export const assistant = z.discriminatedUnion('job', [
       error: 'send image or images, not both',
     }),
   z.object({ job: z.literal('debrief'), text: words.min(1), context: z.object({ cook: id }) }),
+  z.object({
+    job: z.literal('invent'),
+    text: words.min(1),
+    context: z
+      .object({
+        coming: z.object({ ids: z.array(id), others: z.number().int().nonnegative() }).optional(),
+      })
+      .default({}),
+  }),
   z.object({ job: z.literal('preference'), text: words.min(1) }),
 ]);
 

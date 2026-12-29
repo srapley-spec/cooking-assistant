@@ -1,22 +1,21 @@
-import type { CookMode, CookState, Mark } from '@cooking-assistant/core';
-import { useEffect, useState } from 'preact/hooks';
+import type { CookMode, Mark } from '@cooking-assistant/core';
+import { useState } from 'preact/hooks';
 import cookConfig from '../config/cook.json';
 import { useServices } from '../services.ts';
-import { insteadOfSteps, isMeal } from './cook-notice.ts';
+import { FINISHED, insteadOfSteps } from './cook-notice.ts';
 import { toCookView, type CookView } from './cook-view.ts';
 import type { StepChoices } from './timer-view.ts';
+import { useCookMeal, type CookMeal } from './use-cook-meal.ts';
 import { useCurves } from './use-curves.ts';
 import { useLiveCook, type LiveCookControl } from './use-live-cook.ts';
 import { useNotifications, type Notifications } from './use-notifications.ts';
 
 type Step = Pick<StepChoices, 'id' | 'text'>;
 
-export interface CookPage {
+export interface CookPage extends CookMeal {
   /** Null when there is no cook to show; `message` then says why. */
   view: CookView | null;
   message: string;
-  /** The meal that ended while this page was open, so that it can be talked over. */
-  finished: string | null;
   /** True when a cook could be started. */
   idle: boolean;
   problem: string | null;
@@ -58,16 +57,8 @@ function useChanges({ change }: LiveCookControl) {
   };
 }
 
-/** The finished meal. The Worker stops sending it after a moment, so its id is held here. */
-function useFinished(cook: CookState | null): string | null {
-  const [finished, setFinished] = useState<string | null>(null);
-  useEffect(() => {
-    if (cook) setFinished(cook.finished && isMeal(cook) ? cook.id : null);
-  }, [cook]);
-  return finished;
-}
-
-export function useCookPage(): CookPage {
+/** `asked` is the plan the person came from, if they came from one. */
+export function useCookPage(asked?: string): CookPage {
   const { platform } = useServices();
   const control = useLiveCook();
   const { live, waiting, saving, problem, mark, lastDone } = control;
@@ -82,10 +73,12 @@ export function useCookPage(): CookPage {
       ? toCookView(live, { cook: live.cook, waiting, curves, wishes })
       : null;
 
+  const cookMeal = useCookMeal(live, asked);
+
   return {
+    ...cookMeal,
     view,
-    message: message ?? '',
-    finished: useFinished(live.cook),
+    message: cookMeal.finished === null ? (message ?? '') : FINISHED,
     idle: live.link === 'idle' || live.cook?.finished === true,
     problem,
     saving,

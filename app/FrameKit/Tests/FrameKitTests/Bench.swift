@@ -13,6 +13,7 @@ final class Bench {
     let push = FakePushRegistration()
     let reminders = FakeReminders()
     let links = FakeLinks()
+    let shares = FakeShares()
     let http = FakeHTTP()
     let events = EventQueue()
     let alerts: AlertCoordinator
@@ -23,7 +24,7 @@ final class Bench {
         let device = DevicePorts(
             appVersion: "1.0 (12)", kind: .phone, notifications: notifications,
             pushRegistration: push, reminders: reminders, links: links, session: session,
-            speech: speech, presence: presence)
+            speech: speech, presence: presence, shares: shares)
         let service = AlertsService(
             site: URL(string: "https://site.example/")!, http: http, session: session, device: .phone)
         alerts = AlertCoordinator(device: device, service: service, time: time, rules: rules)

@@ -1,4 +1,5 @@
 import { seedFor } from '../live/seeds.ts';
+import { placeOfCook } from '../meals/place.ts';
 import { startOrJoin } from '../meals/start.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
@@ -51,6 +52,12 @@ export const cookRoutes = [
     access: 'device',
     handle: async ({ env, param }) =>
       json(unwrap(await (await knownCook(env, param('id'))).state())),
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/:id/meal',
+    access: 'device',
+    handle: async ({ env, param }) => json(await placeOfCook(env, param('id'))),
   }),
   route({
     method: 'GET',

@@ -1,12 +1,15 @@
 import { useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
+import { toFile } from '../photos/to-jpeg.ts';
 import { linkIn } from './link-in.ts';
 import { useRecipePhotos, type RecipePhotos } from './use-recipe-photos.ts';
+import { useShared } from './use-shared.ts';
 
 const DRAFT_READY =
   'Draft ready. Check it against where it came from. Nothing is saved until then.';
 const NO_DRAFT = 'No recipe came back. Try again, or add it another way.';
 const READ_PHOTOS = 'Read the recipe in what I have photographed.';
+const SHARED_PHOTO = 'The photo you shared';
 
 /** Where the recipe comes from. Null until the person has said. */
 export type Way = 'photos' | 'link' | 'words' | null;
@@ -16,12 +19,16 @@ export interface AddPage {
   choose: (way: 'link' | 'words') => void;
   /** Back to the choice, with nothing kept. */
   startAgain: () => void;
+  /** On to the next recipe: whatever was shared with the app next, or else the choice. */
+  another: () => void;
   photos: RecipePhotos;
   conversation: Conversation;
   /** Whether there is enough to make a recipe from. */
   ready: boolean;
   /** The id of the draft that came back. */
   draft: string | null;
+  /** How many more recipes were shared with the app and wait their turn. */
+  waiting: number;
 }
 
 export function useAddPage(): AddPage {
@@ -51,10 +58,26 @@ export function useAddPage(): AddPage {
     conversation.again();
   };
 
+  // The way stays chosen under an answer, so this covers an answer on the screen too.
+  const inUse = way !== null || photos.preparing;
+
+  const { waiting, next } = useShared(inUse, ({ text, photo }) => {
+    if (text !== null) {
+      // Words can hold a link and more besides, and the box for a link has only one line.
+      setTyped(linkIn(text) === text.trim() ? 'link' : 'words');
+      conversation.setText(text);
+    }
+    if (photo) photos.add([toFile(photo, SHARED_PHOTO)]);
+  });
+
   return {
     way,
     choose: setTyped,
     startAgain,
+    another: () => {
+      startAgain();
+      void next();
+    },
     photos: {
       ...photos,
       // Taking away the last one goes back to the choice, where an earlier failure means nothing.
@@ -66,5 +89,6 @@ export function useAddPage(): AddPage {
       !photos.preparing &&
       (way !== 'link' || linkIn(conversation.text) !== undefined),
     draft,
+    waiting,
   };
 }

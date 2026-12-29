@@ -55,6 +55,15 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
 10. Sharing a link from the browser (point 4). A share extension in the Swift frame.
 
+## The two parts (D202)
+
+Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
+
+1. Ideas joins the first group and Week the second, each with its screen (their own stories).
+2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
+3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
+4. A cook that is running shows on every screen but its own, one tap away. Proposed.
+
 ## Not in this story
 
 - A photo of the finished dish on the card.

@@ -58,7 +58,7 @@ Checking the draft stays (rule 5), but it must be quick for a simple recipe. Pro
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
-Navigation: Add is in the middle of the phone's bar and marked as the main action, Week and Cook stay in the bar beside it, and Kitchen and People move to the foot of Home (all on the card Sam chose). Proposed (D194): the order is Home, Recipes, Add, Week, Cook, and devices go to the foot of Home too. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
+Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Recipes, Add and Ideas: looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping and the freezer reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. Proposed: the bar has no Home, so the app opens on Recipes, which leads with search and then the photo and link actions; Kitchen, People and devices are links at its foot; every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away. Until Recipes has taken over what Home shows, Home stays as the first entry of the first group; Ideas and Week join the bar with their screens.
 
 What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
@@ -70,7 +70,7 @@ The interface always shows a menu as the parent of its courses and dishes, never
 
 ### 4.2 The flow for a meal (D37, D42)
 
-Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tapped in any order. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
+Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
 
 | Step | What happens |
 |---|---|
@@ -95,6 +95,18 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 
+### 4.2b The freezer (D400 to D405)
+
+Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away." Sam agreed the drawings (`Freezer.dc.html`, `FreezerAdd.dc.html`, `PadFreezer.dc.html`) and the keeping times on 29 Dec 2026.
+
+- **Making the list.** One drawer at a time: say or type what is in it, or take a photo, then check the list and save it. Speaking comes first (D405).
+- **What is kept.** For each thing: its name, how much, the drawer or shelf it is in, what kind of food it is, when it was frozen and any date on the packet. Everything but the name and the place can be unknown, and is shown as unknown.
+- **What to use first.** Things are ordered by when they stop being at their best, counted from the earliest day they can have been frozen. What cannot be judged is in a group of its own.
+- **Quality, not safety.** Food kept frozen at -18 C stays safe. The app says "past its best, still safe" and never tells anyone to throw something away because of its age.
+- **Private.** The list is in the private store and never in a public repository.
+
+What is built, and what is still to come, is in `docs/stories/freezer.md`.
+
 ### 4.3 Home and Recipes (D38, D44)
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
@@ -106,6 +118,8 @@ Organising (D32): a heart per person on a menu or recipe. No ratings. Two catego
 ### 4.4 Adding a recipe (D31, D41)
 
 Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+
+A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
 
 ### 4.5 People and how they like things (D40)
 
@@ -211,7 +225,9 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `kitchen`: equipment list (`schemas/kitchen.schema.json`).
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, and what each took of spare food.
+- `spare_food`: food in the house that no meal needs, by item and amount.
+- `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 
@@ -245,7 +261,7 @@ The prototype is the reference for layout and wording: `docs/prototype/` (source
 | Week, days | `Week.dc.html`, iPad `PadWeek.dc.html` | On iPad, days and shopping are one screen. |
 | Week, shopping | `Buy.dc.html`, iPad `PadWeek.dc.html` | |
 | Where you are in a meal | `MealNav.dc.html` | On every screen of a meal. |
-| The bar on a phone | `TabBar.dc.html` | Home, Recipes, Add, Week, Cook, with Add marked as the main action (D194). Kitchen, People and devices are links at the foot of Home. |
+| The bar on a phone | `TabBar.dc.html` | Two groups with a line between: Recipes, Add, Ideas, then Week, Cook, with Add marked as the main action (D202). |
 | Recipes | `Library.dc.html`, iPad `PadHome.dc.html` (Recipes tab) | |
 | Menu, choose | `Main.dc.html` | |
 | Adjust | `Adjust.dc.html` | |

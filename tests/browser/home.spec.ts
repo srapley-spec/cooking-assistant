@@ -63,6 +63,21 @@ test('a search goes to Recipes with what was typed', async ({ page }) => {
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
 });
 
+test('the bar holds what is used every day, and an iPad’s sidebar the kitchen and people too', async ({
+  page,
+}, { project }) => {
+  test.skip(project.name.endsWith('homeview'), 'The kitchen wall shows only the cook.');
+  await inventHousehold(page);
+  await page.goto('/');
+  const shown = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link')
+    .filter({ visible: true });
+  const everyDay = ['Home', 'Recipes', 'Add', 'Cook'];
+  const all = [...everyDay, 'Kitchen', 'People'];
+  await expect(shown).toHaveText(project.name.endsWith('ipad') ? all : everyDay);
+});
+
 test('adding a recipe comes straight after the search, before anything about a meal', async ({
   page,
 }) => {
@@ -90,6 +105,10 @@ test('adding a recipe is in the bar, and the kitchen and people are at the foot 
   await page.goto('/');
   const bar = page.getByRole('navigation', { name: 'Main' });
   await expect(bar.getByRole('link').first()).toHaveText('Home');
+  const recipes = bar.getByRole('group', { name: 'Recipes' });
+  await expect(recipes.getByRole('link', { name: 'Add a recipe' })).toBeVisible();
+  await expect(recipes.getByRole('link', { name: 'Cook' })).toHaveCount(0);
+  await expect(bar.getByRole('group', { name: 'Cooking' }).getByRole('link')).toHaveText(['Cook']);
   const setUp = page.getByRole('region', { name: 'Set up' });
   await expect(setUp.getByRole('link', { name: /^Kitchen/ })).toHaveAttribute('href', '/kitchen/');
   await expect(setUp.getByRole('link', { name: /^People/ })).toHaveAttribute('href', '/people/');

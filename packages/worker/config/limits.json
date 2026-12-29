@@ -16,7 +16,11 @@
   "maxTimerMinutes": 1440,
   "maxAddedTimers": 20,
   "maxMealsShopped": 100,
-  "maxLinesSent": 500,
+  "maxShoppingLines": 500,
+  "freezer": {
+    "maxThings": 100,
+    "maxNameLength": 80
+  },
   "temperature": {
     "min": -50,
     "max": 600

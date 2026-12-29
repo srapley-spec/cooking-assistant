@@ -18,6 +18,8 @@ export interface MealView {
   rows: StepRowView[];
   /** Finished steps left out of the rows, so that what is next is in sight. */
   earlier: number;
+  /** How many steps have been dealt with. */
+  finished: number;
   progress: string;
   selected: { heading: string; step: StepView; choices: StepChoices } | null;
 }
@@ -74,6 +76,7 @@ export function toMealView(cook: CookState, { selected, showEarlier }: MealWishe
   return {
     rows: shown.map((step) => toRow(step, current)),
     earlier,
+    finished: finished.length,
     progress: `${finished.length} of ${steps.length} done`,
     selected: selectedStep(cook, selected),
   };

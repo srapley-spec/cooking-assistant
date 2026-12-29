@@ -2,18 +2,23 @@ export * from './api-error.ts';
 export type * from './api/private.ts';
 export * from './assistant/limits.ts';
 export type * from './assistant/types.ts';
+export * from './freezer/index.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
+export { omit } from './lookup.ts';
 export * from './minutes.ts';
-export { comingProblems } from './people/eaters.ts';
+export { comingProblems, eatersOf } from './people/eaters.ts';
 export {
   brokenNeeds,
   isNeedKnown,
+  needsBrokenBy,
+  needsThatCount,
   type BrokenNeed,
+  type Eating,
   type NeedKind,
   type NeedsInput,
 } from './people/needs.ts';

@@ -2,14 +2,12 @@
 import type { Menu, Recipe, RecipeMap } from '@cooking-assistant/core';
 import { count, inWords } from '../format/words.ts';
 import { addDays, formatDay, zonedTime } from '../format/time.ts';
-import { recipePath } from '../routes.ts';
 import { dishesChosen, type MealDraft } from './meal-draft.ts';
 
 export interface DishRow {
   id: string;
   name: string;
   detail: string;
-  href: string;
   included: boolean;
 }
 
@@ -61,7 +59,6 @@ export function toMenuView(menu: Menu, draft: MealDraft, recipes: RecipeMap): Me
           id: dish,
           name: recipe?.name ?? dish,
           detail: recipe ? detailOf(recipe) : 'This recipe is missing.',
-          href: recipePath(dish),
           included: !draft.leftOut.includes(dish),
         };
       }),
