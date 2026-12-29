@@ -65,11 +65,13 @@ Rules for every workflow:
 
 ## Releasing the app
 
-`release-app.yml` builds, signs and uploads the app to TestFlight. An agent wrote it with Sam's agreement (D310); Sam merges changes to it. It is started by hand, from `main` only: Actions, `release-app`, Run workflow. It has not run yet.
+`release-app.yml` builds, signs and uploads the app to TestFlight. An agent wrote it with Sam's agreement (D310); Sam merges changes to it. It is started by hand, from `main` only: Actions, `release-app`, Run workflow. Its first run, on 29 Dec 2026, signed and uploaded build 1 on the first try; Apple finished processing it two minutes later.
 
 1. **find**: picks the newest commit of `main` that has passed `checks`, as a deploy does.
 2. **archive**: `app/archive.sh` builds that commit for a real device with the real settings. It runs the project's own build, so it is never given the key. `app/check.sh` runs the same script with placeholders, so a pull request that would break a release fails first.
 3. **upload**: `tools/deploy/upload-app.sh` has Apple sign the archive (D311) and uploads it, for internal testers only (D312). The build number is the run's number.
+
+**By April 2027:** Apple will refuse uploads not built with the iOS 27 SDK (Xcode 27) or later. Build 1 used the iOS 26.5 SDK, from the `macos-26-intel` runner. Move `release-app.yml` and `app-checks.yml` to a runner that has Xcode 27 before then.
 
 A new build is needed only when `app/**` changes, and at least every 90 days because TestFlight builds expire. Put the expiry date in `docs/secrets-and-keys.md` beside the signing entries so it is not a surprise.
 
