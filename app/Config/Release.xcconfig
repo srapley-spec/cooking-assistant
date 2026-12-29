@@ -1,0 +1,6 @@
+#include "Shared.xcconfig"
+
+APS_ENVIRONMENT = production
+PUSH_ENVIRONMENT = production
+SWIFT_COMPILATION_MODE = wholemodule
+VALIDATE_PRODUCT = YES

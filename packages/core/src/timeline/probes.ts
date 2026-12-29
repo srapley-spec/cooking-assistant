@@ -1,20 +1,46 @@
-import { toMs } from '../time.ts';
 import type { Kitchen } from '../types.ts';
+import { toMs } from '../time.ts';
 import type { TimelineStep } from './types.ts';
+
+/** A step whose probes are already numbered. */
+export interface Probed {
+  start: string;
+  end: string;
+  probes?: readonly { number: number | null }[];
+}
+
+interface Taken {
+  number: number;
+  start: number;
+  end: number;
+}
+
+const takenBy = ({ start, end, probes = [] }: Probed): Taken[] =>
+  probes.flatMap(({ number }) =>
+    number === null ? [] : [{ number, start: toMs(start), end: toMs(end) }],
+  );
 
 /**
  * Gives each place that needs a probe a physical one, in the order the steps start, using a probe
- * again once its step is done. When none is free the number is `null`, which is a clash.
+ * again once its step is done. When none is free the number is `null`, which is a clash. The
+ * probes of `others` stay as they are.
  */
-export function assignProbes(steps: readonly TimelineStep[], kitchen: Kitchen): TimelineStep[] {
-  const freeFrom = new Array<number>(kitchen.probes).fill(-Infinity);
-  return steps.map((step) => ({
-    ...step,
-    probes: step.probes.map((probe) => {
-      const index = freeFrom.findIndex((from) => from <= toMs(step.start));
-      if (index < 0) return { ...probe, number: null };
-      freeFrom[index] = toMs(step.end);
-      return { ...probe, number: index + 1 };
-    }),
-  }));
+export function assignProbes(
+  steps: readonly TimelineStep[],
+  kitchen: Kitchen,
+  others: readonly Probed[] = [],
+): TimelineStep[] {
+  const all = Array.from({ length: kitchen.probes }, (_, index) => index + 1);
+  const taken = others.flatMap(takenBy);
+  return steps.map((step) => {
+    const [start, end] = [toMs(step.start), toMs(step.end)];
+    const probes = step.probes.map((probe) => {
+      const isFree = (number: number) =>
+        !taken.some((use) => use.number === number && use.start < end && start < use.end);
+      const number = all.find(isFree) ?? null;
+      if (number !== null) taken.push({ number, start, end });
+      return { ...probe, number };
+    });
+    return { ...step, probes };
+  });
 }

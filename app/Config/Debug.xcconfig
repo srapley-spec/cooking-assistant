@@ -1,0 +1,8 @@
+#include "Shared.xcconfig"
+
+// Apple's name for its test push service, and the bridge's name for the same thing.
+APS_ENVIRONMENT = development
+PUSH_ENVIRONMENT = sandbox
+ONLY_ACTIVE_ARCH = YES
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+ENABLE_TESTABILITY = YES
