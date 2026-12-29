@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week: what is cooked on which day</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 2440px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">TUESDAY 29 DECEMBER</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">This week</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">What you are cooking on which day, and what it means for the shopping. The meals here are invented examples.</div>
+</div>
+
+<div style="display: flex; gap: 4px; background: #F1EBE0; border-radius: 14px; padding: 4px">
+<div aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; background: #1F1A14; color: #FFFFFF; font-size: 15px; font-weight: 600">Days</div>
+<a href="Buy.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">{{shopTab}}</a>
+</div>
+
+<sc-if value="{{hasUndo}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F6E9C8; border-radius: 12px; padding: 4px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="font-size: 15px; line-height: 22px">{{undoText}}</div>
+<button onClick="{{undo}}" style="flex: none; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Undo</button>
+</div>
+</sc-if>
+
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E3DACB">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: {{d.ink}}">{{d.label}}</h2>
+<button onClick="{{d.toggleAdd}}" aria-expanded="{{d.addOpen}}" aria-label="{{d.addAria}}" style="flex: none; height: 44px; padding: 0 4px; border: none; background: transparent; color: #B4411C; font-size: 15px; font-weight: 600">{{d.addLabel}}</button>
+</div>
+
+<sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; padding: 2px 0 6px">Nothing planned.</div>
+</sc-if>
+
+<sc-for list="{{d.meals}}" as="m" hint-placeholder-count="1">
+<article style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{m.meta}}</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 600">{{m.name}}</div>
+</div>
+<sc-if value="{{m.flagged}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F6E9C8; border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 22px"><strong style="font-weight: 600; color: #8A5A00">Needs a look.</strong> {{m.flag}}</div>
+</sc-if>
+<nav aria-label="{{m.stagesAria}}" style="display: flex; gap: 6px">
+<sc-for list="{{m.stages}}" as="s" hint-placeholder-count="6">
+<a href="{{s.href}}" style="flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid {{s.ring}}; background: {{s.bg}}; color: #1F1A14; text-decoration: none; font-size: 11px; line-height: 16px; font-weight: 600"><span style="font-variant-numeric: tabular-nums">{{s.mark}}</span><span>{{s.label}}</span></a>
+</sc-for>
+</nav>
+<a href="Buy.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid #E3DACB; padding-top: 6px; text-decoration: none; color: #1F1A14">
+<span style="display: flex; flex-direction: column"><span style="font-size: 15px; line-height: 22px; font-weight: 600">{{m.house}}</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">{{m.list}}</span></span>
+<span style="flex: none; font-size: 15px; line-height: 22px; font-weight: 600; color: #B4411C">Its shopping</span>
+</a>
+<div style="display: flex; gap: 8px">
+<button onClick="{{m.toggleMove}}" aria-expanded="{{m.moving}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{m.moveLabel}}</button>
+<button onClick="{{m.toggleRemove}}" aria-expanded="{{m.removing}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{m.removeLabel}}</button>
+</div>
+<sc-if value="{{m.isMoving}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Move to which day? Its plan and what you have bought for it move with it.</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{m.moveDays}}" as="o" hint-placeholder-count="6">
+<button onClick="{{o.pick}}" style="height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{m.isRemoving}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F1EBE0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 15px; line-height: 22px">Take {{m.name}} off the week? Its plan goes. Food ticked as in the house for it is kept on the shopping list as spare. {{m.sentNote}}</div>
+<button onClick="{{m.remove}}" style="height: 48px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 15px; font-weight: 600">Remove {{m.name}}</button>
+</div>
+</sc-if>
+</article>
+</sc-for>
+
+<sc-if value="{{d.adding}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #8A7F70; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">{{d.addTitle}}</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{d.kinds}}" as="k" hint-placeholder-count="2">
+<button aria-pressed="{{k.pressed}}" onClick="{{k.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{k.bg}}; color: {{k.ink}}; font-size: 15px; font-weight: 600">{{k.label}}</button>
+</sc-for>
+</div>
+<input type="search" aria-label="Search recipes to add" placeholder="Search your recipes" style="height: 48px; box-sizing: border-box; border: 1px solid #8A7F70; border-radius: 12px; padding: 0 14px; font-size: 17px; background: #FFFFFF; color: #1F1A14; width: 100%">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">FAVOURITES AND IDEAS FOR NOW</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{d.picks}}" as="p" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid #E3DACB">
+<span style="font-size: 17px; line-height: 24px">{{p.label}}</span>
+<button onClick="{{p.add}}" aria-label="{{p.aria}}" style="flex: none; height: 44px; padding: 0 16px; border-radius: 12px; border: none; background: #B4411C; color: #FFFFFF; font-size: 15px; font-weight: 600">Add</button>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Adding puts it on the day and nothing more. Who is coming and when you eat are set in Choose.</div>
+</div>
+</sc-if>
+</section>
+</sc-for>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid #E3DACB">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">LATER · MONDAY 25 JANUARY</h2>
+</div>
+<article style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">MENU · 3 COURSES · PEOPLE AND TIME NOT SET</div>
+<div style="font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 22px; line-height: 28px; font-weight: 600">Burns supper</div>
+</div>
+<nav aria-label="Stages of Burns supper" style="display: flex; gap: 6px">
+<sc-for list="{{laterStages}}" as="s" hint-placeholder-count="6">
+<a href="{{s.href}}" style="flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid {{s.ring}}; background: {{s.bg}}; color: #1F1A14; text-decoration: none; font-size: 11px; line-height: 16px; font-weight: 600"><span style="font-variant-numeric: tabular-nums">{{s.mark}}</span><span>{{s.label}}</span></a>
+</sc-for>
+</nav>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; border-top: 1px solid #E3DACB; padding-top: 10px">Still being chosen. There is nothing to buy until its plan is built.</div>
+</article>
+<button style="height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600">Show the week after</button>
+</section>
+
+<div style="background: #F1EBE0; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">HOW TO READ A MEAL</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; line-height: 18px">
+<span><strong style="font-weight: 600">✓</strong> done</span><span><strong style="font-weight: 600">●</strong> where it has got to</span><span><strong style="font-weight: 600">–</strong> skipped</span><span><strong style="font-weight: 600">!</strong> needs a look</span><span><strong style="font-weight: 600">4</strong> not reached</span>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Every stage opens from here, reached or not. Looking ahead starts nothing. In this prototype they all open the Christmas dinner screens.</div>
+</div>
+
+<div style="position: sticky; bottom: 12px"><dc-import name="TabBar" current="week" hint-size="100%,62px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2440}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = {
+meals: [
+{ id: 'fish', sent: 10, day: 4, name: 'Fish pie', kind: 'DISH', at: '19:00', n: 4, marks: ['✓', '–', '✓', '●', '5', '6'], house: '4 of 14 in the house', list: 'The other 10 are on the Reminders list.', flag: '' },
+{ id: 'roast', sent: 4, day: 5, name: 'Sunday roast', kind: 'MENU · 2 COURSES', at: '14:00', n: 6, marks: ['✓', '✓', '✓', '●', '5', '6'], house: '4 of 19 in the house', list: '11 not sent yet. 4 on the list need more.', flag: '' },
+{ id: 'stew', day: 6, name: 'Sausage and bean stew', kind: 'DISH', at: '18:30', n: 4, marks: ['✓', '–', '!', '4', '5', '6'], house: '1 of 9 in the house', list: '8 not sent yet.', flag: 'The recipe was changed after this was planned, so its plan has to be built again. Its shopping still shows.' }
+],
+adding: -1, kind: 'A dish', moving: '', removing: '', undo: null, next: 1
+};
+}
+renderVals() {
+const s = this.state;
+const set = (o) => this.setState(o);
+const dayNames = ['TODAY · TUESDAY 29 DECEMBER', 'WEDNESDAY 30 DECEMBER', 'THURSDAY 31 DECEMBER', 'FRIDAY 1 JANUARY', 'SATURDAY 2 JANUARY', 'SUNDAY 3 JANUARY', 'MONDAY 4 JANUARY'];
+const short = ['Today', 'Wed 30', 'Thu 31', 'Fri 1', 'Sat 2', 'Sun 3', 'Mon 4'];
+const plain = ['today', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday'];
+const labels = ['Choose', 'Adjust', 'Plan', 'Shop', 'Cook', 'After'];
+const hrefs = ['Main.dc.html', 'Adjust.dc.html', 'Timeline.dc.html', 'Shop.dc.html', 'Live.dc.html', 'After.dc.html'];
+const stageRow = (marks) => marks.map((mk, i) => ({
+mark: mk, label: labels[i], href: hrefs[i],
+bg: mk === '✓' ? '#DDEDE3' : (mk === '●' ? '#FBEDE5' : (mk === '!' ? '#F6E9C8' : '#F1EBE0')),
+ring: mk === '●' ? '#B4411C' : (mk === '!' ? '#8A5A00' : 'transparent')
+}));
+const picks = { 'A menu': ['Sunday roast', 'Christmas dinner', 'Burns supper'], 'A dish': ['Fish pie', 'Roast cockerel', 'Trifle'] };
+const days = dayNames.map((label, di) => {
+const meals = s.meals.filter((m) => m.day === di).map((m) => {
+const moving = s.moving === m.id, removing = s.removing === m.id;
+return {
+name: m.name, meta: m.at ? m.kind + ' · EAT AT ' + m.at + ' · FOR ' + m.n : m.kind + ' · PEOPLE AND TIME NOT SET',
+flagged: !!m.flag, flag: m.flag, stages: stageRow(m.marks), stagesAria: 'Stages of ' + m.name,
+house: m.house, list: m.list, sentNote: m.sent ? m.sent + ' things for it are already on the Reminders list. They stay there until you take them off yourself.' : 'Nothing for it has gone to Reminders.',
+isMoving: moving, moving: moving ? 'true' : 'false', moveLabel: moving ? 'Leave it here' : 'Move',
+isRemoving: removing, removing: removing ? 'true' : 'false', removeLabel: removing ? 'Keep it' : 'Remove',
+toggleMove: () => set({ moving: moving ? '' : m.id, removing: '' }),
+toggleRemove: () => set({ removing: removing ? '' : m.id, moving: '' }),
+moveDays: short.map((l, oi) => ({ label: l, oi: oi })).filter((o) => o.oi !== di).map((o) => ({ label: o.label, pick: () => set({
+meals: s.meals.map((x) => x.id === m.id ? Object.assign({}, x, { day: o.oi }) : x), moving: '',
+undo: { text: m.name + ' moved to ' + plain[o.oi] + '.', meals: s.meals } }) })),
+remove: () => set({ meals: s.meals.filter((x) => x.id !== m.id), removing: '', undo: { text: m.name + ' removed from ' + plain[di] + '.', meals: s.meals } })
+};
+});
+const adding = s.adding === di;
+return {
+label: label, ink: di === 0 ? '#B4411C' : '#5C5346', empty: meals.length === 0 && !adding, meals: meals,
+adding: adding, addOpen: adding ? 'true' : 'false', addLabel: adding ? 'Close' : 'Add a meal',
+addAria: (adding ? 'Close adding a meal for ' : 'Add a meal for ') + plain[di],
+addTitle: 'What are you cooking ' + (di === 0 ? 'today' : 'on ' + plain[di]) + '?',
+toggleAdd: () => set({ adding: adding ? -1 : di, moving: '', removing: '' }),
+kinds: ['A dish', 'A menu'].map((k) => { const on = s.kind === k; return { label: k, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => set({ kind: k }) }; }),
+picks: picks[s.kind].map((name) => ({ label: name, aria: 'Add ' + name, add: () => set({
+meals: s.meals.concat([{ id: 'new' + s.next, day: di, name: name, kind: s.kind === 'A menu' ? 'MENU' : 'DISH', at: '', n: 0, marks: ['●', '2', '3', '4', '5', '6'], house: 'Nothing to buy yet', list: 'Its shopping appears once its plan is built.', flag: '' }]),
+next: s.next + 1, adding: -1, undo: { text: name + ' added to ' + plain[di] + '.', meals: s.meals } }) }))
+};
+});
+return {
+days: days,
+shopTab: 'Shopping · 19 to buy',
+laterStages: stageRow(['●', '2', '3', '4', '5', '6']),
+hasUndo: !!s.undo, undoText: s.undo ? s.undo.text : '',
+undo: () => set({ meals: s.undo.meals, undo: null })
+};
+}
+}
+</script>
+</body>
+</html>
