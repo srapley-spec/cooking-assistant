@@ -1,7 +1,12 @@
+/* The row is pinned, so what is in sight begins below it. */
+:root:has(.meal-steps) {
+  --sight-top: calc(var(--covered-top) + var(--touch-min) + 2 * var(--space-1));
+}
+
 /* It stays in reach however far down a long plan or cook has been scrolled. */
 .meal-steps {
   position: sticky;
-  top: 0;
+  top: var(--covered-top);
   z-index: 1;
   display: flex;
   gap: var(--space-1);

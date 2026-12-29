@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { MealDraft } from './menu/meal-draft.ts';
-import { createServices, type Surroundings } from './start.tsx';
+import { createServices, type Surroundings } from './create-services.ts';
 
 test('signing out forgets what was chosen here, which can name who is coming', () => {
   const held = new Map<string, string>();

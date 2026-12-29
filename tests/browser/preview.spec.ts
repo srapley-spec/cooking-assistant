@@ -70,7 +70,7 @@ test('a recipe opens, and Back returns to it from another screen', async ({ page
     .first()
     .click();
   await expect(page.getByText('Slice the leeks').first()).toBeVisible();
-  await open(page, 'Cook');
+  await open(page, 'Home');
   await expect(page.getByText('Slice the leeks')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByText('Slice the leeks').first()).toBeVisible();
