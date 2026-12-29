@@ -3,7 +3,7 @@ import type { Address } from './address.ts';
 import { ApiClient } from './api/client.ts';
 import type { Catalogue } from './catalogue/catalogue.ts';
 import { withSavedSince } from './catalogue/load-catalogue.ts';
-import type { KeyValueStorage } from './live/kept.ts';
+import { Kept, type KeyValueStorage } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import { LocalCook } from './live/local-cook.ts';
 import { KeptDrafts } from './menu/kept-drafts.ts';
@@ -51,5 +51,6 @@ export function createServices(around: Surroundings): Services {
     drafts,
     talk,
     offline: createOffline(caches),
+    keep: (key) => new Kept(storage, key),
   };
 }

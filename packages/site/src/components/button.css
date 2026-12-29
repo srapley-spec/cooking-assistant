@@ -33,7 +33,8 @@
   min-height: var(--touch-cook);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   background: var(--color-surface-sunken);
   border-color: var(--color-line-strong);
   color: var(--color-ink-muted);

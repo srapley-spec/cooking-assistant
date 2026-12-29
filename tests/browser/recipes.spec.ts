@@ -18,11 +18,17 @@ test('it opens on every recipe, on a menu or not', async ({ page }) => {
   await page.goto('/recipes/');
   const all = page.getByRole('region', { name: 'All recipes, newest first' });
   await expect(all.getByRole('link')).toHaveCount(Object.keys(recipes).length);
-  await page.getByRole('button', { name: 'More ways to choose' }).click();
+  // The choices fewer people make are out of the way until asked for.
+  const more = page.getByRole('button', { name: 'More ways to choose' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('group', { name: 'Time of year' })).toHaveCount(0);
+  await more.click();
   await expect(page.getByRole('button', { name: 'All recipes' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await page.getByRole('button', { name: 'Fewer ways to choose' }).click();
+  await expect(page.getByRole('group', { name: 'Show', exact: true })).toHaveCount(0);
   await expectSoundScreen(page);
 });
 

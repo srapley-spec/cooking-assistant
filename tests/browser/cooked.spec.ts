@@ -2,6 +2,7 @@
 import type { Draft } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
+import { cards, place } from './cards.ts';
 import { agreed, nobodyHasCooked, signedInWith } from './contract-worker.ts';
 import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -49,6 +50,27 @@ test('marked from among those not cooked yet, it stays open with Undo', async ({
   await cookedIt(page).click();
   await expect(button(page, 'Undo')).toBeVisible();
   await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
+});
+
+test('a card says it too, and one just marked stays where it was, with Undo', async ({ page }) => {
+  const worker = await signedInWith(page);
+  nobodyHasCooked(worker, Object.keys(recipes));
+  await page.goto(`/recipes/?as=cards&cooked=no&open=${ID}`);
+  const card = cards(page).getByRole('group', { name: new RegExp(`: ${NAME}$`) });
+  await expect(card.getByText('Not cooked yet')).toBeVisible();
+  // The first status of all: each card has its own further down.
+  const where = place(page).first();
+  const before = await where.textContent();
+  await card.getByRole('button', { name: 'We’ve cooked it' }).click();
+  await expect(card.getByRole('button', { name: 'Undo' })).toBeFocused();
+  await expect(card).not.toHaveAttribute('inert');
+  await expect(where).toHaveText(before ?? '');
+  await expectSoundScreen(page);
+  // Once they move on it is no longer among those still to cook.
+  const left = Object.keys(recipes).length - 1;
+  await expect(kinds(page).getByRole('button', { name: 'Not cooked yet' })).toContainText(
+    String(left),
+  );
 });
 
 test('if it cannot be saved it says so, and the mark stays', async ({ page }) => {

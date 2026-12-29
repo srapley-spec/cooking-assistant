@@ -15,8 +15,9 @@ import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
-import { FIRST_VIEW, isFiltering, type Filters, type View } from './filters.ts';
+import { cardsOf, type CardsView } from './cards-view.ts';
 import { cookedHere } from './cooked-here.ts';
+import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
 import { dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
@@ -26,6 +27,11 @@ export interface ListActions {
   /** Courses the person has opened or closed, by menu and course. */
   folds: Readonly<Record<string, boolean>>;
   fold: (course: string, open: boolean) => void;
+  /**
+   * The cards as they were last drawn, by id. A card being looked at stays where it was when a
+   * change to it, such as filing it elsewhere, takes it out of what is being shown.
+   */
+  cardsBefore?: readonly string[];
 }
 
 export interface RecipesView {
@@ -36,18 +42,20 @@ export interface RecipesView {
   cookedCounts: { all: number; cooked: number; notYet: number } | null;
   mealOptions: Option[];
   seasonOptions: Option[];
+  /** One of the choices kept out of the way is made, so they are shown from the start. */
+  rarerChosen: boolean;
   allergenOptions: Option[];
   /** What an allergen filter leaves out, so that a short list is not taken for all there is. */
   leftOut: string | undefined;
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
-  /** One of the choices folded away is already made, so they are not folded. */
-  rarerChosen: boolean;
   /** Said when there is nothing to list. */
   empty: string;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
+  /** What the list holds as cards to go through, or null while it is shown as a list. */
+  cards: CardsView | null;
   /** The open recipe has the screen to itself, because it has no page of its own yet. */
   alone: boolean;
 }
@@ -106,9 +114,6 @@ interface Shown {
 
 const kindOf = ({ cooked }: Filters): string =>
   cooked === undefined ? 'All recipes' : cookedText(cooked);
-
-const isRarer = ({ timeOfYear, allergen, view }: Filters): boolean =>
-  Boolean(timeOfYear) || Boolean(allergen) || view !== FIRST_VIEW;
 
 function emptyText({ cooked }: Filters): string {
   if (cooked === undefined) return 'Nothing matches. Clear a filter or change the search.';
@@ -170,6 +175,19 @@ const menuCardsFor =
     }),
   });
 
+interface Rows {
+  menus: ListedMenu[];
+  recipes: Recipe[];
+}
+
+/** As cards, the recipes are the cards and nothing is listed but a menu that was looked for. */
+const laidOut = (
+  asCards: boolean,
+  rows: Rows,
+  cards: () => CardsView,
+): Rows & Pick<RecipesView, 'cards'> =>
+  asCards ? { cards: cards(), menus: [], recipes: [] } : { cards: null, ...rows };
+
 /**
  * Where there is room, the recipe asked for or else the first listed is open beside the list. Where
  * there is not, only one with no page of its own is shown here, and it has the screen to itself.
@@ -192,12 +210,28 @@ function recipesIn(catalogue: Catalogue, filters: Filters): number {
   return new Set([...menusInFull.flatMap(recipesOn), ...recipes].map(({ id }) => id)).size;
 }
 
+function countEach(catalogue: Catalogue, filters: Filters) {
+  const howMany = (cooked: Filters['cooked']) => recipesIn(catalogue, { ...filters, cooked });
+  return { all: howMany(undefined), cooked: howMany(true), notYet: howMany(false) };
+}
+
+/** Where it is not known which are cooked, an address that asks for them is taken to ask for all. */
+const answerable = ({ knowsCooked }: Catalogue, asked: Filters): Filters =>
+  knowsCooked ? asked : { ...asked, cooked: undefined };
+
+/** A few menus are shown in full. With many, or none being looked for, courses start folded. */
+const startsOpen = (filters: Filters, { menus }: Listing): boolean =>
+  isFiltering(filters) || filters.cooked !== undefined || menus.length === 1;
+
+const nothingIn = (...lists: (readonly unknown[] | undefined)[]): boolean =>
+  lists.every((list) => !list?.length);
+
 export function toRecipesView(
   catalogue: Catalogue,
   asked: Filters,
-  { openRecipe, folds, fold }: ListActions,
+  { openRecipe, folds, fold, cardsBefore }: ListActions,
 ): RecipesView {
-  const filters = catalogue.knowsCooked ? asked : { ...asked, cooked: undefined };
+  const filters = answerable(catalogue, asked);
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
   const shown = shownIn(filters, found);
@@ -205,29 +239,31 @@ export function toRecipesView(
 
   const inOrder = [...menusInFull.flatMap(recipesOn), ...shown.recipes];
   const { open, alone } = whatIsOpen(catalogue, filters.open, openRecipe !== undefined, inOrder[0]);
+  const rows = laidOut(
+    filters.layout === 'cards',
+    { menus: menusInFull, recipes: shown.recipes },
+    () => cardsOf(inOrder, { openId: filters.open, before: cardsBefore }, catalogue),
+  );
   const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
-  /** A few menus are shown in full. With many, or none being looked for, courses start folded. */
-  const startOpen =
-    isFiltering(filters) || filters.cooked !== undefined || found.menus.length === 1;
-  const howMany = (cooked: Filters['cooked']) => recipesIn(catalogue, { ...filters, cooked });
+  const startOpen = startsOpen(filters, found);
   return {
-    cookedCounts: catalogue.knowsCooked
-      ? { all: howMany(undefined), cooked: howMany(true), notYet: howMany(false) }
-      : null,
+    cookedCounts: catalogue.knowsCooked ? countEach(catalogue, filters) : null,
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
+    rarerChosen: isRarerChosen(filters),
     allergenOptions: ALLERGEN_OPTIONS,
     leftOut: uncheckedText(filters.allergen, recipes),
-    menus: menusInFull.map(menuCardsFor({ folds, fold, startOpen, toRow })),
+    menus: rows.menus.map(menuCardsFor({ folds, fold, startOpen, toRow })),
     lists: [
       { title: 'Menus', rows: menusByName.map(menuRow) },
-      { title: shown.title, rows: shown.recipes.map(toRow) },
+      { title: shown.title, rows: rows.recipes.map(toRow) },
     ],
-    isEmpty: [menusInFull, menusByName, shown.recipes].every(({ length }) => length === 0),
-    rarerChosen: isRarer(filters),
+    cards: rows.cards,
+    isEmpty: nothingIn(menusInFull, menusByName, shown.recipes, rows.cards?.slides),
     empty: emptyText(filters),
     open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
-    alone,
+    /** As cards, the recipe the address names is one of them, never a screen to itself. */
+    alone: alone && rows.cards === null,
   };
 }
