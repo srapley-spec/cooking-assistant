@@ -16,10 +16,14 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 | The sign-in token is kept in the Keychain, readable when locked, on this device only | `KeychainSessionTests` for keeping it; the locked case is T2 |
 | A list is added to Reminders whole or not at all | T4. The code that writes has no automated test, because tests do not write to Reminders |
 
+## The icon
+
+Two recipe cards with a heart, chosen by Sam on 29 Dec 2026 (D300). `packages/site/build/app-icon.ts` draws it from the design tokens in three appearances: light, dark and tinted. `npm run generate:icon` writes the pictures the app keeps, listed in `tools/config/icon.json`; `tools/icon/pictures.test.ts` checks their size, that none is see-through, and that the app lists each one. Not seen on a device: how the system cuts and shades it, and whether the dark and tinted pictures are used as drawn.
+
 ## What only a device can show
 
 T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network.
 
 ## Not included
 
-Signing and TestFlight: Sam's workflow, raised as an issue. An icon design: the present one is a stand-in drawn from the design tokens. The server's side of pushes and alerts is in the Worker's stories.
+Signing and TestFlight: Sam's workflow, raised as an issue. The server's side of pushes and alerts is in the Worker's stories.

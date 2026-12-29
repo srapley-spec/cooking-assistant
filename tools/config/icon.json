@@ -1,0 +1,22 @@
+{
+  "note": "Every picture of the icon that is kept in the repository. `npm run generate:icon` draws them all from the design tokens.",
+  "tokens": "docs/design-system/tokens.json",
+  "pictures": [
+    {
+      "file": "app/CookingAssistant/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "appearance": "light",
+      "size": 1024
+    },
+    {
+      "file": "app/CookingAssistant/Assets.xcassets/AppIcon.appiconset/icon-dark.png",
+      "appearance": "dark",
+      "size": 1024
+    },
+    {
+      "file": "app/CookingAssistant/Assets.xcassets/AppIcon.appiconset/icon-tinted.png",
+      "appearance": "tinted",
+      "size": 1024
+    },
+    { "file": "packages/site/icons/apple-touch-icon.png", "appearance": "light", "size": 180 }
+  ]
+}

@@ -61,6 +61,10 @@ Spacing steps: 4, 8, 12, 16, 24, 32, 48. Screen edge is 16 on a phone and 24 on 
 - **HomeView** (size assumed 1024 by 640): two cards, the current step and the next step.
 - One set of components. Layout changes with width; function does not.
 
+## Icon
+
+Two recipe cards, the front one with a title, three lines and a heart (Sam, 29 Dec 2026, D300). One drawing, `packages/site/build/app-icon.ts`, coloured from the tokens: `paper` cards on `ember` in light; cards in the dark theme's `ink` on its `paper` in dark; the dark one in greys for tinted, which the system colours. The site's tab icon is drawn on every build. The pictures that must be files (the app's three, and the site's home-screen picture) are drawn by `npm run generate:icon`; run it after changing a colour the icon uses.
+
 ## Components
 
 Each is built once in `packages/site/src/components/` and used everywhere. "See" names the prototype file that shows it.
