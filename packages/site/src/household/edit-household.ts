@@ -64,7 +64,7 @@ export const setOthers = (household: Household, group: string, others: number) =
 /** What a need can be about: something to keep out, or something the food has to be. */
 export type NeedIs = 'avoid' | 'diet';
 
-const BETWEEN = /[,;/&+\n]|\b(?:and|or)\b/i;
+const BETWEEN = /[,;/&+()[\]\n]|\b(?:and|or)\b/i;
 const LEADING_NO = /^(?:no|not|any|without)\s+/i;
 
 /**
@@ -79,7 +79,13 @@ export function termsIn(text: string, is: NeedIs): string[] {
   return [...new Set(terms)].filter((term) => /\p{L}/u.test(term));
 }
 
+const hasNeed = ({ needs }: Household, who: string, is: NeedIs, term: string): boolean =>
+  needs.some(
+    (need) => need.who === who && need[is]?.some((one) => one.toLowerCase() === term.toLowerCase()),
+  );
+
 function addTerm(household: Household, who: string, is: NeedIs, term: string): Household {
+  if (hasNeed(household, who, is, term)) return household;
   const label = is === 'avoid' ? `No ${term}` : term;
   const need: Need = {
     ...(is === 'avoid' ? { avoid: [term] } : { diet: [term] }),

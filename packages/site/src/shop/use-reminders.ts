@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import shopping from '../config/shopping.json';
 import { count } from '../format/words.ts';
+import type { Outcome } from '../platform/types.ts';
 import { useServices } from '../services.ts';
 
 export interface Reminders {
@@ -12,6 +13,11 @@ export interface Reminders {
   asText: string | null;
   send: (items: string[]) => void;
 }
+
+export const whatCameOfIt = (outcome: Outcome<{ added: number }>, list: string): string =>
+  outcome.ok
+    ? `${count(outcome.value.added, 'item')} added to ${list}.`
+    : `${outcome.message} Copy the list instead.`;
 
 /** Sends the list to the device's reminders, one each. */
 export function useReminders(): Reminders {
@@ -26,11 +32,7 @@ export function useReminders(): Reminders {
     const outcome = await platform.addReminders(list, items);
     setSending(false);
     setAsText(outcome.ok ? null : items.join('\n'));
-    setSaid(
-      outcome.ok
-        ? `${count(outcome.value.added, 'item')} added to ${list}.`
-        : `${outcome.message} Copy the list instead.`,
-    );
+    setSaid(whatCameOfIt(outcome, list));
   }
 
   return { list, sending, said, asText, send: (items) => void send(items) };

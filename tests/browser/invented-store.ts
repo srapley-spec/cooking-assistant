@@ -38,6 +38,8 @@ export interface InventedStore {
   have: Set<string>;
   /** Early steps said to be done or skipped. */
   marks: Marks;
+  /** Where the last cook was started. */
+  cookedIn: unknown;
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
   /** While set, every change is refused this way. */
@@ -97,6 +99,11 @@ function saveKitchen(home: InventedStore, body: StoreAsked['body']): Answer {
   return { json: { v: 1, revision: 1, kitchen: home.kitchen } };
 }
 
+function startCook(home: InventedStore, { body }: StoreAsked): Answer {
+  home.cookedIn = body?.['mode'];
+  return { json: { v: 1, id: 'example-cook' } };
+}
+
 const shoppingOf = ({ have }: InventedStore) => ({
   v: 1,
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
@@ -120,7 +127,7 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['POST', /\/plans$/, (home, { body }) => savePlan(home, body)],
   ['PUT', /\/plans\/[^/]+$/, (home, { body }) => savePlan(home, body)],
   ['GET', /\/plans\/[^/]+$/, (home) => ({ json: saved(home) })],
-  ['POST', /\/cooks$/, () => ({ json: { v: 1, id: 'example-cook' } })],
+  ['POST', /\/cooks$/, startCook],
 ];
 
 function answer(home: InventedStore, asked: StoreAsked): Answer {
@@ -140,6 +147,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     revision: 1,
     have: new Set(),
     marks: {},
+    cookedIn: null,
     changes: [],
     refuseWith: null,
   };

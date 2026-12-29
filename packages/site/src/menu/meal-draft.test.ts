@@ -4,6 +4,7 @@ import { menu, plan, recipes } from '../../../../tests/fixtures/index.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import {
   choicesIn,
+  chosenOption,
   countsFor,
   dishesChosen,
   missingFrom,
@@ -46,7 +47,8 @@ test('a course with nothing left in it is dropped, with the rows tied to it', ()
 });
 
 test('opening a saved meal and saving it unchanged loses nothing', () => {
-  const made = asSaved(toPlan(menu, draftOf(saved, menu, NOW), recipes, plan));
+  const made = asSaved(toPlan(menu, draftOf(saved, menu, NOW), recipes, { ...plan, cooks: 3 }));
+  expect(made.cooks).toBe(3);
   expect(made.adaptations).toEqual(plan.adaptations);
   expect(made.extraRows).toEqual(plan.extraRows);
   expect(made.choices).toEqual(plan.choices);
@@ -64,6 +66,15 @@ test('fewer people never leaves more counted than are eating', () => {
 test('whoever is not counted elsewhere has the first option', () => {
   const draft = withChoice({ ...fresh, headCount: 6 }, CARROTS, 'doneness', { soft: 2 });
   expect(countsFor(draft, CARROTS, doneness())).toEqual({ crunchy: 4, soft: 2 });
+});
+
+test('one choice for everyone is shown and saved as it was made', () => {
+  const draft = withChoice(fresh, CARROTS, 'glaze', 'honey');
+  const glaze = choicesIn(menu, draft, recipes).find(({ choice }) => choice.id === 'glaze');
+  if (!glaze) throw new Error('the invented carrots have no glaze');
+  expect(chosenOption(draft, glaze)).toBe('honey');
+  expect(chosenOption(fresh, glaze)).toBe('plain');
+  expect(toPlan(menu, draft, recipes).choices?.[CARROTS]).toMatchObject({ glaze: 'honey' });
 });
 
 test('choices in a dish left out are neither asked nor saved', () => {
