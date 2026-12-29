@@ -1,0 +1,94 @@
+name: release-app
+
+on:
+  # Started by hand: Actions, release-app, Run workflow.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-app
+  cancel-in-progress: false
+
+env:
+  ARCHIVE: CookingAssistant.xcarchive
+
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+    outputs:
+      commit: ${{ steps.ready.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Find the newest commit that has passed
+        id: ready
+        run: node tools/deploy/ready.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stop if there is none
+        if: steps.ready.outputs.commit == ''
+        run: exit 1
+
+  # Runs the project's own build, so it is never given the key.
+  archive:
+    needs: find
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    # For its variables only.
+    environment: app-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find.outputs.commit }}
+          persist-credentials: false
+      - name: Build the app for a real device
+        run: |
+          bash app/archive.sh "$ARCHIVE" \
+            SITE_HOST="${SITE_HOST:?}" \
+            APP_BUNDLE_IDENTIFIER="${APP_BUNDLE_IDENTIFIER:?}" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+          tar -cf "$ARCHIVE.tar" "$ARCHIVE"
+        env:
+          SITE_HOST: ${{ vars.SITE_HOST }}
+          APP_BUNDLE_IDENTIFIER: ${{ vars.APP_BUNDLE_IDENTIFIER }}
+      # As one file, because an artifact does not keep which files can be run.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: archive
+          path: ${{ env.ARCHIVE }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  upload:
+    needs: archive
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    environment: app-release
+    steps:
+      # Main's own copy of the script that handles the key, not the released commit's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: archive
+      - run: tar -xf "$ARCHIVE.tar"
+      - name: Sign it and send it to TestFlight
+        run: bash tools/deploy/upload-app.sh "$ARCHIVE"
+        env:
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}

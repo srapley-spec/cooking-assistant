@@ -34,7 +34,7 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 3.4 After the pipeline merges, the pipeline itself starts every check and release that `main` needs.
 
-3.5 An agent never adds or edits a workflow that reads a signing or store secret, not even on a branch. A change that needs one is described in an issue for Sam. **In this repository** (Sam, 28 Dec 2026, asked whether an agent may write the deploy workflow: "Yes. It must."): an agent writes the workflow that deploys with the Cloudflare token. The token lives in an environment only `main` can use, and Sam merges the workflow (rule 3.3).
+3.5 An agent never adds or edits a workflow that reads a signing or store secret, not even on a branch. A change that needs one is described in an issue for Sam. **In this repository** (Sam, 28 Dec 2026, asked whether an agent may write the deploy workflow: "Yes. It must."): an agent writes the workflow that deploys with the Cloudflare token. The token lives in an environment only `main` can use, and Sam merges the workflow (rule 3.3). Sam extended this on 29 Dec 2026, asked whether an agent may write the workflow that signs and uploads the iPhone app, for Sam to merge: "Yes" (D220). It covers that one workflow, uploading to TestFlight. The Apple key lives in the `app-release` environment, which only `main` can use, and Sam creates and pastes it.
 
 3.6 The pipeline tests the combination with `main`. Don't keep rebasing to chase a moving `main`. Until this repository's pipeline does batched combination testing, it says so in `CLAUDE.md` and each pull request is brought up to date once before it is marked ready.
 

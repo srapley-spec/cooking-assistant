@@ -12,10 +12,12 @@ None exist yet. These are the ones the design needs; each is added to the table 
 | `HA_INGEST_SECRET` | What Home Assistant presents when pushing readings and fetching the sentence to speak | Worker secret; Home Assistant's secrets | The four house endpoints only (`interfaces.md` section 4) | not created | none | New value in both places | No live readings; no speaker fallback |
 | `HA_NUDGE_URL` | The Home Assistant Cloud webhook address the Worker calls with an empty body | Worker secret | Speaker fallback | not created | none | Recreate the webhook; update the secret | No speaker fallback |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | Apple push key and its identifiers | Worker secrets | `adapters/push` | not created | none | New key in the Apple developer account; update the secrets | No pushed notifications; local ones still fire |
-| App signing and App Store Connect credentials | Sign the app and upload to TestFlight | GitHub Actions secrets, in a workflow Sam writes | App release | Sam's, named when he adds them | TestFlight builds expire after 90 days | Sam | No new app builds |
+| `APP_STORE_CONNECT_KEY` | An App Store Connect team key with the Admin role (D221). It can act on the whole Apple team, not only this app | GitHub Actions secret in the `app-release` environment, which only `main` can use | The upload step of the `release-app` workflow (merged by Sam) | being created by Sam, 29 Dec 2026 | none; each TestFlight build expires 90 days after its upload | Revoke it in App Store Connect under Users and Access, Integrations. Make a new team key, update the secret and `APP_STORE_CONNECT_KEY_ID` | No new app builds; installed ones still work |
 | `CLOUDFLARE_API_TOKEN` | Deploys the Worker; scoped to this one Worker | GitHub Actions secret in the `production` environment, which only `main` can use | Deploy workflow (merged by Sam) | not created | set at creation | New token; update the secret | Worker deploy fails |
 
 ## Change log
+
+29 Dec 2026: the `release-app` workflow reads `APP_STORE_CONNECT_KEY`.
 
 29 Dec 2026: the Worker now reads `MODEL_API_KEY` to ask Claude. It has not been created.
 
@@ -24,3 +26,5 @@ None exist yet. These are the ones the design needs; each is added to the table 
 28 Dec 2026: the Worker now reads `HOUSEHOLD_CODE`, `HA_INGEST_SECRET`, `HA_NUDGE_URL`, `APNS_KEY`, `APNS_KEY_ID` and `APNS_TEAM_ID`. None has been created. `MCP_SIGNING_KEY` is no longer needed: the sign-in library keeps hashed tokens instead of signing them.
 
 Settings that are not secrets: `PUBLIC_ORIGIN` (the app's own address), `DATA_REPOSITORY` (the data repository, as `owner/name`) and `APNS_TOPIC` (the app's bundle identifier), all variables of the Worker.
+
+Variables of the `app-release` environment, also not secret: `APP_STORE_CONNECT_KEY_ID` and `APP_STORE_CONNECT_ISSUER_ID` (which key it is), `APPLE_TEAM_ID`, `APP_BUNDLE_IDENTIFIER` and `SITE_HOST`.
