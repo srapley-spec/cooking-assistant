@@ -1,6 +1,7 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
 import type { Duration } from '../minutes.ts';
+import type { ProbeAim, ProbeHold } from '../probes/arrival.ts';
 import type { Forecast } from '../probes/forecast.ts';
 import type { HoldSafety } from '../probes/hold-safety.ts';
 import type { Clash } from '../timeline/clashes.ts';
@@ -24,10 +25,9 @@ export interface MarkRecord {
 export type Marks = Record<string, MarkRecord>;
 
 /** One physical probe watching one step. */
-export interface StepProbe {
+export interface StepProbe extends ProbeAim {
   number: number;
   label: string;
-  target: number;
 }
 
 /** The part of a step that the live rules need. A planned step is one of these. */
@@ -53,6 +53,10 @@ export interface LiveStep {
   setting?: Setting;
   probes?: StepProbe[];
   allProbes?: boolean;
+  /** The foods it sears all over, which makes them safe to eat at any temperature. */
+  sears?: string[];
+  /** The foods its probes are for, whether or not a probe was free for each. */
+  foods?: string[];
   method?: string[];
   /** Changed from the recipe by an adaptation for this meal. */
   changed: boolean;
@@ -79,6 +83,8 @@ export interface ProbeState {
   value: number | null;
   at: string | null;
   target: number;
+  /** Set when its food is only safe after staying hot for a while. */
+  hold?: ProbeHold;
   /** The step it is in now, or was in last. */
   stepId: string;
   /** Null when there is nothing honest to say: "check by hand". */

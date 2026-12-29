@@ -14,11 +14,12 @@ import type { PlannedStep } from './types.ts';
 
 /** The fields a row has only when its step does. */
 function optionalFields({ step, batch }: Doing, kitchen: Kitchen): Partial<PlannedStep> {
-  const { endText, maxMinutes, equipment, setting } = step;
+  const { endText, maxMinutes, equipment, setting, sears } = step;
   return {
     ...(endText !== undefined ? { endText } : {}),
     ...(maxMinutes !== undefined ? { maxMinutes } : {}),
     ...(setting ? { setting } : {}),
+    ...(sears ? { sears } : {}),
     ...(equipment ? { equipment: findEquipment(kitchen, equipment)?.id ?? equipment } : {}),
     ...(batch ? { batch } : {}),
   };

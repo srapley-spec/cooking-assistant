@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import cases from '../../../../tests/contracts/core/live-cook-times.json' with { type: 'json' };
+import cases from '../../../../tests/fixtures/core/live-cook-times.json' with { type: 'json' };
 import example from '../../../worker/data/example-cook.json' with { type: 'json' };
 import genericKitchen from '../generic-kitchen.ts';
 import type { StepKind } from '../types.ts';
@@ -113,6 +113,18 @@ describe('a step with two probes', () => {
   test('ends with the first, or with the last if it needs both', () => {
     expect(roastEnd(cookTimes(both(false), two, at('10:00')))).toBe(at('15:20'));
     expect(roastEnd(cookTimes(both(true), two, at('10:00')))).toBe(at('22:00'));
+  });
+
+  test('ends once its food has stayed hot enough for long enough', () => {
+    const hold = { minimum: 60, minutes: 2 };
+    const held = steps.map((step) =>
+      step.id === ROAST
+        ? { ...step, probes: [{ number: 1, label: 'Middle', target: 60, hold }] }
+        : step,
+    );
+    expect(roastEnd(cookTimes(cook({ steps: held }), reading(fast), at('10:00')))).toBe(
+      at('17:20'),
+    );
   });
 
   test('needing both, says nothing until both can be forecast', () => {

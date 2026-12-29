@@ -28,13 +28,22 @@ function resting({ number, value }: ProbeState, { steps, curves = [] }: Surround
 }
 
 /** Early on a forecast can be out by a quarter of an hour, so it says that it is early. */
-function outlook({ forecast, target, behindMinutes }: ProbeState): string {
-  const aim = formatTemperature(target);
-  if (!forecast) return `Target ${aim}. Check by hand.`;
+function outlook({ forecast, target, hold, behindMinutes }: ProbeState): string {
+  const stay = hold ? ` and stay hot for ${count(hold.minutes, 'minute')}` : '';
+  const aim = `${formatTemperature(target)}${stay}`;
+  if (!forecast) return `Target ${formatTemperature(target)}. Check by hand.`;
   const early = forecast.confidence === 'low' ? ' Too early to be sure.' : '';
   const behind =
     behindMinutes && behindMinutes > 0 ? `, ${count(behindMinutes, 'minute')} late` : '';
   return `About ${formatClock(forecast.eta)} to reach ${aim}${behind}.${early}`;
+}
+
+/** At its target, though its food may still have to stay hot for a while. */
+function arrived({ target, hold, forecast }: ProbeState, at: string): string {
+  const isReady = !hold || !forecast || Date.parse(forecast.eta) <= Date.parse(at);
+  if (isReady) return `Reached ${formatTemperature(target)}`;
+  const minimum = formatTemperature(hold.minimum);
+  return `Not ready yet. Keep it at ${minimum} or above until ${formatClock(forecast.eta)}.`;
 }
 
 function meaning(probe: ProbeState, around: Surroundings): string {
@@ -45,8 +54,7 @@ function meaning(probe: ProbeState, around: Surroundings): string {
   if (stale) return `No reading since ${formatClock(at)}`;
   const out = resting(probe, around);
   if (out !== null) return out;
-  if (value >= target) return `Reached ${formatTemperature(target)}`;
-  return outlook(probe);
+  return value >= target ? arrived(probe, at) : outlook(probe);
 }
 
 export const toProbeTile = (probe: ProbeState, around: Surroundings): ProbeTileProps => ({

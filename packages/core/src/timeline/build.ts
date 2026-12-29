@@ -10,7 +10,7 @@ import { extraRowNodes } from './extra-rows.ts';
 import { inOrder, plannedStep, type Node } from './node.ts';
 import { placeSteps } from './place.ts';
 import { splitPrep } from './prep.ts';
-import { assignProbes } from './probes.ts';
+import { assignProbes, withHold } from './probes.ts';
 import type { TimelineResult, TimelineStep } from './types.ts';
 
 function timelineSteps(timed: Node[], slots: Map<string, Slot>, offset: number): TimelineStep[] {
@@ -37,9 +37,13 @@ function timelineSteps(timed: Node[], slots: Map<string, Slot>, offset: number):
 
 const failed = (errors: Problem[]): TimelineResult => ({ ok: false, errors });
 
-function nodesOf(meal: Meal, kitchen: Kitchen): Node[] {
+function nodesOf(meal: Meal, kitchen: Kitchen, { foodSafety }: MealOptions): Node[] {
   const dishes = meal.dishes.flatMap((dish) => expandDish(dish, meal, kitchen));
-  return [...extraRowNodes(meal), ...dishes].map((node, order) => ({ ...node, order }));
+  return [...extraRowNodes(meal), ...dishes].map((node, order) => ({
+    ...node,
+    order,
+    probes: node.probes.map((probe) => withHold(probe, foodSafety)),
+  }));
 }
 
 /**
@@ -56,7 +60,7 @@ export function buildTimeline(
   if (!prepared.ok) return prepared;
   const { meal } = prepared;
 
-  const nodes = nodesOf(meal, kitchen);
+  const nodes = nodesOf(meal, kitchen, options);
   const twice = repeated(nodes.map(({ id }) => id));
   if (twice.length > 0) {
     return failed(twice.map((path) => ({ path, message: 'names two different steps' })));

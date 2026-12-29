@@ -1,5 +1,6 @@
 /** What the readings say about one step that ends when its probes reach target. */
-import { forecast, type Reading } from '../probes/forecast.ts';
+import { forecastArrival } from '../probes/arrival.ts';
+import type { Reading } from '../probes/forecast.ts';
 import { MINUTE, toMs } from '../time.ts';
 import type { LiveStep } from './types.ts';
 
@@ -18,8 +19,8 @@ function expectedEnd({ allProbes }: LiveStep, etas: readonly (number | null)[]):
  * ended yet, so once that time has passed it is always a minute away.
  */
 export function outlook(step: LiveStep, readings: ProbeReadings, now: number): number {
-  const etas = (step.probes ?? []).map(({ number, target }) => {
-    const eta = forecast(readings(number, step.start), target)?.eta;
+  const etas = (step.probes ?? []).map((probe) => {
+    const eta = forecastArrival(readings(probe.number, step.start), probe)?.eta;
     return eta === undefined ? null : toMs(eta);
   });
   const expected = expectedEnd(step, etas) ?? toMs(step.end);

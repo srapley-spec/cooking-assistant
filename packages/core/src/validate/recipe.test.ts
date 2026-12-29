@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import invalid from '../../../../tests/contracts/core/invalid-recipes.json' with { type: 'json' };
+import invalid from '../../../../tests/fixtures/core/invalid-recipes.json' with { type: 'json' };
 import { foodSafety, recipes } from '../../../../tests/fixtures/index.ts';
 import type { Recipe } from '../types.ts';
 import { validateRecipe } from './recipe.ts';

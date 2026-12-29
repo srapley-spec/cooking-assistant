@@ -116,6 +116,8 @@ test('an old state is never shown as if it were live', () => {
 });
 
 const forecast = { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' } as const;
+const over = { ...forecast, eta: '2027-01-03T12:00:00Z' };
+const hold = { minimum: 48, minutes: 2 };
 
 test.each<[string, Partial<ProbeState>, string]>([
   ['a forecast', { forecast }, 'to reach 48°C.'],
@@ -123,6 +125,10 @@ test.each<[string, Partial<ProbeState>, string]>([
   ['an early forecast', { forecast: { ...forecast, confidence: 'low' } }, 'Too early to be sure'],
   ['no forecast', {}, 'Check by hand'],
   ['target reached', { value: 48 }, 'Reached 48°C'],
+  ['a hold to come', { forecast, hold }, 'to reach 48°C and stay hot for 2 minutes.'],
+  ['a hold under way', { value: 48, forecast, hold }, 'Not ready yet. Keep it at 48°C or above'],
+  ['target reached and no hold', { value: 48, forecast }, 'Reached 48°C'],
+  ['a hold that is over', { value: 48, forecast: over, hold }, 'Reached 48°C'],
   ['an old reading', { stale: true }, 'No reading since'],
   ['no reading', { value: null, at: null }, 'No reading yet'],
 ])('a probe with %s says what it means', (_, over, meaning) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import curves from '../../../../tests/contracts/core/probe-curves.json' with { type: 'json' };
+import curves from '../../../../tests/fixtures/core/probe-curves.json' with { type: 'json' };
 import { foodSafety } from '../../../../tests/fixtures/index.ts';
 import { forecast, scheduleDrift, type Reading } from './forecast.ts';
 import { holdSafety } from './hold-safety.ts';
