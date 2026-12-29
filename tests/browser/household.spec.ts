@@ -1,4 +1,6 @@
+import type { Proposal } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
+import { agreed, signedInWith } from './contract-worker.ts';
 import { signIn } from './invented-cook.ts';
 import { CONFLICT, inventStore } from './invented-store.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -106,4 +108,16 @@ test('after someone else saved first, their words replace what was typed', async
   home.kitchen = oven('Theirs');
   await save.click();
   await expect(notes).toHaveValue('Theirs');
+});
+
+test('only changes to how people like things are offered beside the people', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const { proposals, ...rest } = agreed<{ proposals: [Proposal] }>('proposals-list');
+  const [meal] = proposals;
+  const liking = { ...meal, id: 'liking', kind: 'preference', title: 'Softer carrots' };
+  worker.answer('proposals-list', { status: 200, body: { ...rest, proposals: [meal, liking] } });
+  await page.goto('/people/');
+  await expect(page.getByRole('button', { name: /^Accept/ })).toHaveCount(1);
+  await expect(page.getByText('Softer carrots')).toBeVisible();
+  await expect(page.getByText(meal.title)).toHaveCount(0);
 });
