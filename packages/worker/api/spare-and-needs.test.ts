@@ -22,6 +22,13 @@ async function live(avoid: string): Promise<void> {
   const body = { revision: 0, household: { ...household, needs } };
   await meals.client.get('PUT', '/private/people', body);
 }
+/** A soup that nobody with a need comes to. */
+async function soupForAsh(others = 0): Promise<string> {
+  const id = await meals.add(soupAlone(NEXT_DAY));
+  const coming = { ids: ['ash'], others };
+  await meals.client.get('PUT', `/plans/${id}/coming`, { revision: 1, coming });
+  return id;
+}
 const use = (plan: string, checked?: string[]) =>
   meals.client.ask('PUT', `/shopping/${LEEKS}`, { plans: [plan], mark: 'use-spare', checked });
 const spare = async () => (await meals.list()).spare.map(({ text }) => text);
@@ -54,10 +61,17 @@ test('what its name says it has is not offered, and cannot be used whatever is s
 
 test('only whoever is coming to the meal counts', async () => {
   await live('gluten');
-  const id = await meals.add(soupAlone(NEXT_DAY));
-  const coming = { ids: ['ash'], others: 0 };
-  await meals.client.get('PUT', `/plans/${id}/coming`, { revision: 1, coming });
+  const id = await soupForAsh();
   expect(await meals.line(LEEKS, `plan=${id}`)).not.toHaveProperty('spareChecks');
   expect((await use(meals.soup)).status).toBe(409);
   expect((await use(id)).status).toBe(204);
+});
+
+test('a meal that gets none of it does not have to be checked for', async () => {
+  await live('gluten');
+  // So many are coming that this soup takes all the spare leeks.
+  const crowd = await soupForAsh(40);
+  expect((await meals.say(LEEKS, 'use-spare', [crowd, meals.soup])).status).toBe(204);
+  expect(await spare()).toEqual([]);
+  expect((await meals.line(LEEKS, `plan=${meals.soup}`)).state).toBe('to-buy');
 });
