@@ -11,6 +11,7 @@ import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { DebriefKnown, DebriefPage } from '../../debrief/use-debrief-page.ts';
 import { useQuickThings } from '../../debrief/use-quick-things.ts';
 import { ROUTES } from '../../routes.ts';
+import { FirstTime } from './first-time.tsx';
 import { Gaps } from './gaps.tsx';
 import { Publish } from './publish.tsx';
 import { QuickThings } from './quick-things.tsx';
@@ -64,6 +65,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
     <SideBySide
       first={
         <>
+          {cook.finished && <FirstTime dishes={cook.dishes} />}
           <QuickThings quick={quick} photos={view.photos} />
           <TalkItOver page={page} />
         </>

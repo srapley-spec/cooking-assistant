@@ -1,0 +1,45 @@
+.cooked-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+}
+
+.cooked-icon__disc {
+  fill: currentcolor;
+}
+
+.cooked-icon__tick {
+  stroke: var(--cooked-tick, var(--color-herb-tint));
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cooked-icon__ring {
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-dasharray: 2.7 2.33;
+}
+
+.cooked-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: calc(var(--space-1) - var(--hairline)) calc(var(--space-2) - var(--hairline));
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
+  white-space: nowrap;
+}
+
+.cooked-mark--yes {
+  background: var(--color-herb-tint);
+  color: var(--color-herb);
+}
+
+/* Open and dashed where the other is filled. */
+.cooked-mark--no {
+  border: var(--hairline) dashed var(--color-line-strong);
+  color: var(--color-ink);
+}
