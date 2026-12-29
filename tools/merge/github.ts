@@ -18,6 +18,7 @@ type Wait = (milliseconds: number) => Promise<unknown>;
 interface PullResponse {
   number: number;
   title: string;
+  body: string | null;
   draft: boolean;
   mergeable: boolean | null;
   changed_files: number;
@@ -92,13 +93,14 @@ export class GitHub {
 
   async pullRequest(number: number): Promise<PullRequest> {
     const pull = await this.#settledPull(number);
-    const [files, comments, checks] = await Promise.all([
+    const [files, comments, checks, holdsBase] = await Promise.all([
       this.#all(
         `pulls/${number}/files`,
         (page: { filename: string; previous_filename?: string }[]) => page,
       ),
       this.#comments(number),
       this.checks(pull.head.sha),
+      this.#holds(pull.base.ref, pull.head.sha),
     ]);
     return {
       number,
@@ -107,6 +109,8 @@ export class GitHub {
       headBranch: pull.head.ref,
       headRepository: pull.head.repo?.full_name ?? null,
       base: pull.base.ref,
+      body: pull.body ?? '',
+      holdsBase,
       draft: pull.draft,
       mergeable: pull.mergeable,
       paths: files.flatMap((file) => [file.filename, file.previous_filename ?? file.filename]),
@@ -115,6 +119,13 @@ export class GitHub {
       comments,
       checks,
     };
+  }
+
+  /** Whether `commit` has the newest commit of `base` in its history. */
+  async #holds(base: string, commit: string): Promise<boolean> {
+    const range = `${encodeURIComponent(base)}...${commit}`;
+    const { behind_by } = await this.#call<{ behind_by: number }>('GET', `compare/${range}`);
+    return behind_by === 0;
   }
 
   async #comments(number: number): Promise<Comment[]> {

@@ -45,7 +45,7 @@ All of these, decided by `tools/merge/decide.ts`:
 
 - It is not a draft or from a fork, is aimed at `main`, its branch starts with `claude/` or `codex/`, and it changes none of the pipeline's own rules: `.github/`, `tools/merge/`, `tools/deploy/` and the files they load (`neverMerges` in `tools/config/merge.json`). Sam merges those.
 - Every required check has finished and passed on its latest commit. A skipped, cancelled or missing check is not a pass.
-- `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up.
+- `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up. The one exception is its repair: a pull request with `Mends main: <what>` on a line of its description has every check run on it, and may merge onto a failing `main` if it already holds `main`'s newest commit and passes the check that failed. What lands is then exactly what was tested. It is reviewed like any other.
 - It has no conflict with `main`.
 - If it changes anything that `docs/review-paths.json` does not exempt, which is all code, the latest review verdict is a comment starting `9.1 PASS <full commit>` for its latest commit, from an account that can write to the repository. A later `9.1 CHANGES NEEDED` holds it.
 

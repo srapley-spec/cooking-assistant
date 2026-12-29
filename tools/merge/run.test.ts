@@ -68,6 +68,16 @@ test('a dropped check that has since passed does not hold up a merge', async () 
   expect(startsOnly(writes)).toHaveLength(1);
 });
 
+test('a failing main takes the pull request that mends it, and only with main in it', async () => {
+  const mainRuns = [{ conclusion: 'failure' }];
+  const body = 'Mends main: a clash';
+  const pulls = [reviewed(1), reviewed(2, { body, behind: 1 }), reviewed(3, { body })];
+  const { github } = fakeGitHub(pulls, { mainRuns });
+  const { log } = await mergeFirstReady(github, rules, reviewPaths);
+  const red = expect.stringContaining('tests ended as failure on main') as string;
+  expect(log).toEqual([red, red, '#3: merged']);
+});
+
 test('a comment from someone who cannot write merges nothing', async () => {
   const { github, writes } = fakeGitHub([{ number: 1, comments: [passBy('passer-by', 1)] }]);
   await mergeFirstReady(github, rules, reviewPaths);

@@ -9,6 +9,9 @@ export interface FakePull {
   /** Answers to one read after another; the last repeats. */
   mergeable?: (boolean | null)[];
   changedFiles?: number;
+  body?: string;
+  /** How many commits of main it does not have. */
+  behind?: number;
 }
 
 const PASSED = { id: 1, name: 'tests', status: 'completed', conclusion: 'success' };
@@ -44,10 +47,11 @@ export const reviewed = (number: number, more: Partial<FakePull> = {}): FakePull
   ...more,
 });
 
-function pullResponse({ number, mergeable = [true], changedFiles = 1 }: FakePull) {
+function pullResponse({ number, mergeable = [true], changedFiles = 1, body }: FakePull) {
   return {
     number,
     title: 'A change',
+    body: body ?? null,
     draft: false,
     mergeable: mergeable.length > 1 ? mergeable.shift() : mergeable[0],
     changed_files: changedFiles,
@@ -80,6 +84,17 @@ export function fakeGitHub(
     [/^pulls\/(\d+)\/files/, () => [{ filename: 'a.ts', previous_filename: 'old/a.ts' }]],
     [/^issues\/(\d+)\/comments/, (number) => find(number).comments ?? []],
   ];
+  const single: [RegExp, (id: string) => unknown][] = [
+    [/^commits\/main\/check-runs/, () => ({ check_runs: mainRuns.map(checkRunOnMain) })],
+    [/^commits\/.*\/check-runs/, () => ({ check_runs: CHECK_RUNS })],
+    [/^collaborators\/writer\//, () => ({ permission: 'admin' })],
+    [/^actions\/jobs\/(\d+)$/, (id) => ({ runner_id: mainRuns[Number(id) - 1]?.machine ?? 0 })],
+    [
+      /^compare\/main\.\.\.(\d+)$/,
+      (sha) => ({ behind_by: pulls.find(({ number }) => shaOf(number) === sha)?.behind ?? 0 }),
+    ],
+    [/^pulls\/(\d+)$/, (id) => pullResponse(find(Number(id)))],
+  ];
   const read = (path: string): unknown => {
     const { searchParams } = new URL(path, 'https://api.test');
     const size = Number(searchParams.get('per_page'));
@@ -88,15 +103,11 @@ export function fakeGitHub(
       const match = path.match(pattern);
       if (match) return list(Number(match[1])).slice(start, start + size);
     }
-    if (path.startsWith('commits/main/check-runs')) {
-      return { check_runs: mainRuns.map(checkRunOnMain) };
+    for (const [pattern, answer] of single) {
+      const match = path.match(pattern);
+      if (match) return answer(match[1] ?? '');
     }
-    if (path.includes('/check-runs')) return { check_runs: CHECK_RUNS };
-    if (path.startsWith('collaborators/writer/')) return { permission: 'admin' };
-    const job = /^actions\/jobs\/(\d+)$/.exec(path);
-    if (job) return { runner_id: mainRuns[Number(job[1]) - 1]?.machine ?? 0 };
-    const single = /^pulls\/(\d+)$/.exec(path);
-    return single ? pullResponse(find(Number(single[1]))) : null;
+    return null;
   };
 
   const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {

@@ -1,5 +1,6 @@
 /** Whether the pipeline may merge a pull request. A pure function: github.ts supplies the facts. */
 import { matchesAny } from '../lib/globs.ts';
+import { valuesOf } from '../lib/trailers.ts';
 import { reviewProblem, type Comment, type ReviewPaths } from './review.ts';
 
 export interface PullRequest {
@@ -9,6 +10,9 @@ export interface PullRequest {
   headBranch: string;
   headRepository: string | null;
   base: string;
+  body: string;
+  /** Whether it already holds the newest commit of its base, so merging changes nothing in it. */
+  holdsBase: boolean;
   draft: boolean;
   /** Null while GitHub is still working it out. */
   mergeable: boolean | null;
@@ -85,6 +89,24 @@ export function perhapsDropped(
   });
 }
 
+/**
+ * A failing main takes only its repair: a pull request that says `Mends main: <what>`, which makes
+ * the checks run in full, and that was checked with main's newest commit in it. What lands is then
+ * exactly what passed.
+ */
+function baseProblem(
+  name: string,
+  onBase: Map<string, CheckRun>,
+  onHead: Map<string, CheckRun>,
+  { body, holdsBase }: PullRequest,
+  base: string,
+): string | null {
+  const problem = checkProblem(name, onBase.get(name), base);
+  const failed = onBase.get(name)?.conclusion === 'failure';
+  if (!failed || !holdsBase || valuesOf([body], 'Mends main').length === 0) return problem;
+  return checkProblem(name, onHead.get(name), 'this commit');
+}
+
 /** Things about the pull request itself that mean the pipeline leaves it alone. */
 function refusals({ repository, pullRequest, rules }: Facts): string[] {
   const { draft, headRepository, headBranch, base, paths } = pullRequest;
@@ -117,10 +139,10 @@ function waits({ pullRequest, baseChecks, rules, reviewPaths }: Facts): string[]
     ...rules.requiredChecks
       .filter((check) => touches(paths, check.paths))
       .map(({ name }) => checkProblem(name, onHead.get(name), 'this commit')),
-    // Never merge on top of a red or untested main (rule 4.3).
+    // Never merge on top of a red or untested main, except to mend it (rule 4.3).
     ...rules.requiredChecks
       .filter((check) => check === main || onBase.has(check.name))
-      .map(({ name }) => checkProblem(name, onBase.get(name), rules.base)),
+      .map(({ name }) => baseProblem(name, onBase, onHead, pullRequest, rules.base)),
     reviewProblem({ paths, comments, headSha }, reviewPaths),
     mergeable === null ? 'GitHub is still working out whether it merges cleanly' : null,
     mergeable === false ? `it conflicts with ${rules.base}` : null,

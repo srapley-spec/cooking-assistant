@@ -37,10 +37,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - name: Run the checks these paths need
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !contains(env.PR_BODY, 'Mends main:')
         run: npm run check:changed
       - name: Run every check
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || contains(env.PR_BODY, 'Mends main:')
         run: npm run check
 
   # Runs started by the built-in token are only certain to start others through this request.

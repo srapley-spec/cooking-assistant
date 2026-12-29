@@ -16,6 +16,8 @@ const ready: PullRequest = {
   headBranch: 'claude/change',
   headRepository: 'o/r',
   base: 'main',
+  body: '',
+  holdsBase: false,
   draft: false,
   mergeable: true,
   paths: ['src/a.ts'],
@@ -96,4 +98,23 @@ test.each([
   ['red in a check only some paths need', [run('tests'), run('phone', 'failure')]],
 ])('nothing merges while main is %s', (_, baseChecks) => {
   expect(reasonsFor({}, { baseChecks })).toHaveLength(1);
+});
+
+const MEND: Partial<PullRequest> = { body: 'Why.\r\nMends main: a clash', holdsBase: true };
+const RED = [run('tests', 'failure')];
+
+test('a repair tested in full on top of a failing main merges', () => {
+  expect(reasonsFor(MEND, { baseChecks: RED })).toEqual([]);
+});
+
+test.each<[string, Partial<PullRequest>, CheckRun[]]>([
+  ['does not say it mends main', { body: '' }, RED],
+  ['was checked without main’s newest commit', { holdsBase: false }, RED],
+  ['fails the same check', { checks: RED }, RED],
+  ['has no review', { comments: [] }, RED],
+  ['leaves another check red', {}, [...RED, run('phone', 'failure')]],
+  ['meets a main still being tested', {}, [run('tests', null)]],
+  ['meets a check that was dropped', {}, [run('tests', 'cancelled')]],
+])('a repair waits if it %s', (_, change, baseChecks) => {
+  expect(reasonsFor({ ...MEND, ...change }, { baseChecks })).not.toEqual([]);
 });
