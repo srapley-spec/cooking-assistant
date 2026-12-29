@@ -61,6 +61,18 @@ test('a pasted link becomes a draft to check, and nothing is saved', async ({ pa
   expect(worker.sentTo('POST', CONFIRM)).toEqual([]);
 });
 
+test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('Draft ready.')).toBeVisible();
+  const [request] = worker.sentTo('POST', '/assistant') as [
+    { images: { type: string; data: string }[] },
+  ];
+  expect(request.images.map(isJpeg)).toEqual([true]);
+});
+
 test('several photos are sent as one recipe, in the order they were added', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
