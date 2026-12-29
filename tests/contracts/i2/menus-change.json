@@ -1,0 +1,73 @@
+{
+  "name": "menus-change",
+  "request": {
+    "method": "PUT",
+    "path": "/menus/:id",
+    "access": "device",
+    "body": {
+      "v": 1,
+      "id": "example-lunch",
+      "name": "Example lunch",
+      "typeOfMeal": ["Lunch"],
+      "timeOfYear": ["Winter"],
+      "courses": [
+        {
+          "id": "starter",
+          "name": "Starter",
+          "dishes": ["example-soup"]
+        },
+        {
+          "id": "main",
+          "name": "Main",
+          "dishes": ["example-roast", "example-steamed-veg", "example-batch-puddings"]
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-lunch",
+        "commit": "0123abc"
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The recipe is not right yet.",
+          "details": [
+            {
+              "path": "steps/1/minutes",
+              "message": "a timer must be longer than 0 minutes"
+            }
+          ]
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such menu."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

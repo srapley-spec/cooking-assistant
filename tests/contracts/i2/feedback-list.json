@@ -1,0 +1,40 @@
+{
+  "name": "feedback-list",
+  "request": {
+    "method": "GET",
+    "path": "/feedback",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "feedback": [
+          {
+            "id": "feedback-1",
+            "by": "sam",
+            "cook": "example-1",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            },
+            "text": "The soup was just right.",
+            "verdict": "keep",
+            "at": "2027-01-03T12:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
