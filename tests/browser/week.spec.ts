@@ -1,6 +1,7 @@
 /** Meals on days, and one shopping list for all of them. */
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
+import { FROZEN } from './invented-freezer.ts';
 import { inventWeek, LUNCH, SOUP, type InventedWeek } from './invented-week.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -244,4 +245,39 @@ test('a meal’s own Shop stage is the same list, only for that meal', async ({ 
   await expect(
     page.getByText('Sun Example lunch 4.5 · Mon Example soup 4.5, in the house'),
   ).toBeVisible();
+});
+
+test('the freezer opens from both views, and says when something in it wants using', async ({
+  page,
+}) => {
+  const { store } = await inventWeek(page);
+  store.freezer = FROZEN;
+  await page.goto('/week/');
+  await signIn(page);
+  const link = page.getByRole('link', { name: /^In the freezer/ });
+  await expect(link).toContainText('1 thing past its best, still safe');
+  await page.goto('/week/?view=shopping');
+  await expect(link).toContainText('1 thing past its best, still safe');
+  await expectSoundScreen(page);
+  await link.click();
+  await expect(page).toHaveURL('/freezer/');
+});
+
+test('what is in the freezer is offered, and kept for the meal once somebody says', async ({
+  page,
+}) => {
+  const week = await inventWeek(page);
+  week.store.freezer = FROZEN.filter(({ id }) => id === 'leeks');
+  await page.goto('/week/?view=shopping');
+  await signIn(page);
+  await expect(page.getByText('In the freezer: Leeks, 500 g. Is that enough?')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Yes, use it: Leeks, 500 g, from the freezer' }).click();
+  await expect.poll(() => week.changes).toEqual(['PUT /shopping/leeks-count/frozen']);
+  const kept = page.getByRole('link', { name: /^From the freezer: / });
+  await expect(kept).toContainText('Defrost it in the fridge the day before.');
+  await expect(page.getByText('Is that enough?')).toHaveCount(0);
+  await expectSoundScreen(page);
+  await kept.click();
+  await expect(page).toHaveURL('/freezer/');
 });

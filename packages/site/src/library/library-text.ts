@@ -7,11 +7,13 @@ import {
   type Plan,
   type Recipe,
 } from '@cooking-assistant/core';
+import type { Catalogue } from '../catalogue/catalogue.ts';
+import { recipeLinks } from '../catalogue/stored-now.ts';
 import type { TileProps } from '../components/shelf.tsx';
-import { untestedFlag } from '../format/certainty.ts';
 import { formatClock, formatDay } from '../format/time.ts';
 import { count, inWords } from '../format/words.ts';
-import { recipePath, ROUTES, withQuery } from '../routes.ts';
+import { ROUTES, withQuery } from '../routes.ts';
+import { cookedHere } from './cooked-here.ts';
 
 type Tagged = Pick<Menu, 'typeOfMeal' | 'timeOfYear'>;
 
@@ -34,11 +36,12 @@ export function countsText(library: Library): string {
   ].join(', ');
 }
 
-export const recipeTile = (recipe: Recipe, linkTo = recipePath): TileProps => ({
-  href: linkTo(recipe.id),
+export const recipeTile = (catalogue: Catalogue, recipe: Recipe): TileProps => ({
+  href: recipeLinks(catalogue)(recipe.id),
   kind: 'Recipe',
   title: recipe.name,
-  detail: untestedFlag(recipe)?.text ?? (tagsText(recipe) || (recipe.summary ?? '')),
+  cooked: cookedHere(catalogue, recipe),
+  detail: tagsText(recipe) || (recipe.summary ?? ''),
 });
 
 export const menuTile = (menu: Menu): TileProps => ({

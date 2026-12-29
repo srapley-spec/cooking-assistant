@@ -1,6 +1,7 @@
 /** What has been said about shopping. The lists themselves are worked out from the plans each time. */
 import type { Portion } from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
+import { freeKept } from './freezer-kept.ts';
 import { LISTED } from './listed.ts';
 import { returnHeld } from './spare-food.ts';
 
@@ -51,7 +52,10 @@ export async function setInHouse(env: Env, lines: readonly PlanLine[]): Promise<
   );
 }
 
-/** It is not in the house for these meals after all. What they took of spare food is spare again. */
+/**
+ * It is not in the house for these meals after all. What they took of spare food, or kept in
+ * the freezer, is free again.
+ */
 export async function undoInHouse(env: Env, planIds: readonly string[], lineId: string) {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM plan_shopping WHERE plan_id ${LISTED} AND line_id = ?2`).bind(
@@ -59,6 +63,7 @@ export async function undoInHouse(env: Env, planIds: readonly string[], lineId: 
       lineId,
     ),
     ...returnHeld(env, planIds, lineId),
+    freeKept(env, planIds, lineId),
   ]);
 }
 

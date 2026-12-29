@@ -1,3 +1,4 @@
+import type { FrozenOffer } from '../freezer/for-meals.ts';
 import { merge, type Merged } from './merge.ts';
 import { writeAmount } from './quantity.ts';
 import type { ShoppingLine } from './shopping-list.ts';
@@ -17,6 +18,8 @@ export interface MealLine extends ShoppingLine {
   sent: Portion | null;
   /** What this meal took from spare food already in the house. Null when it took none. */
   held: Portion | null;
+  /** What this meal is keeping from the freezer. Null when it keeps nothing. */
+  frozen: Portion | null;
 }
 
 export interface MealToBuy {
@@ -31,10 +34,12 @@ export interface MealShare {
   text: string;
   /** Null when no recipe gives a number. */
   quantity: number | null;
-  /** The quantity less what came from spare food: what has to be on the list that is sent. */
+  /** The quantity less what comes from spare food and the freezer: what has to be on the list that is sent. */
   needed: number | null;
   /** What came from spare food, or null. */
   fromSpare: string | null;
+  /** What comes from the freezer, or null. */
+  fromFreezer?: string | null;
   state: BuyingState;
   /** What was sent, when the meal has changed since and now needs more. Otherwise null. */
   grownFrom: string | null;
@@ -50,6 +55,8 @@ export interface LineForMeals extends Merged {
   toSend: string | null;
   /** Spare food in the house that would do for some of what is still to buy, or null. */
   spare: string | null;
+  /** Something in the freezer that would do for some of what is still to buy, or null. */
+  frozen?: FrozenOffer | null;
   meals: MealShare[];
 }
 
@@ -59,6 +66,12 @@ export interface SpareFood extends Portion {
   text: string;
   item: string;
   unit?: string;
+}
+
+/** What the house has that nobody has said to use yet. */
+export interface Offers {
+  spare?: readonly SpareFood[];
+  frozenFor?: (line: ShoppingLine) => FrozenOffer | null;
 }
 
 export interface BuyingProgress {
@@ -77,18 +90,22 @@ const NOTHING = 1e-6;
 
 /** How much more of a line is needed after these. Zero when they are enough. */
 function shortOf({ quantity }: MealLine, ...portions: (Portion | null)[]): number {
-  const given = portions.filter((portion) => portion !== null);
+  const all = portions.filter((portion) => portion !== null);
   // One of anything is enough of what nobody measures.
-  if (quantity === undefined) return given.length > 0 ? 0 : 1;
-  const short = given.reduce((left, portion) => left - (portion.quantity ?? 0), quantity);
+  if (quantity === undefined) return all.length > 0 ? 0 : 1;
+  const short = all.reduce((left, portion) => left - (portion.quantity ?? 0), quantity);
   return short > NOTHING ? short : 0;
 }
 
-export const isInHouse = (line: MealLine): boolean => line.have || shortOf(line, line.held) === 0;
+/** What a meal has of a line without buying it. */
+const given = ({ held, frozen }: MealLine): (Portion | null)[] => [held, frozen];
+
+export const isInHouse = (line: MealLine): boolean =>
+  line.have || shortOf(line, ...given(line)) === 0;
 
 function stateOf(line: MealLine): BuyingState {
   if (isInHouse(line)) return 'have';
-  return shortOf(line, line.held, line.sent) === 0 ? 'sent' : 'to-buy';
+  return shortOf(line, ...given(line), line.sent) === 0 ? 'sent' : 'to-buy';
 }
 
 /** The part of a line that these do not cover. */
@@ -116,8 +133,9 @@ const toShare = ({ plan, line }: Claim): MealShare => ({
   plan,
   text: line.text,
   quantity: line.quantity ?? null,
-  needed: line.quantity === undefined ? null : shortOf(line, line.held),
+  needed: line.quantity === undefined ? null : shortOf(line, ...given(line)),
   fromSpare: line.held && writePortion(line, line.held),
+  fromFreezer: line.frozen && writePortion(line, line.frozen),
   state: stateOf(line),
   grownFrom: grownFrom(line),
   dishIds: line.dishIds,
@@ -130,22 +148,24 @@ function mergeAll(lines: readonly MealLine[]): Merged | null {
   return first ? merge([first, ...others]) : null;
 }
 
-function toLine(
-  id: string,
-  claims: [Claim, ...Claim[]],
-  spare: SpareFood | undefined,
-): LineForMeals {
+const offered = (line: MealLine, { spare = [], frozenFor }: Offers) => ({
+  spare: spare.find(({ id }) => id === line.id)?.text ?? null,
+  frozen: frozenFor?.(line) ?? null,
+});
+
+function toLine(id: string, claims: [Claim, ...Claim[]], offers: Offers): LineForMeals {
   const [first, ...others] = claims.map(({ line }) => line) as [MealLine, ...MealLine[]];
   const missing = [first, ...others].filter((line) => !isInHouse(line));
   const toBuy = missing.filter((line) => stateOf(line) === 'to-buy');
   const state = missing.length === 0 ? 'have' : toBuy.length === 0 ? 'sent' : 'to-buy';
   return {
     id,
-    ...(mergeAll(missing.map((line) => without(line, line.held))) ?? merge([first, ...others])),
+    ...(mergeAll(missing.map((line) => without(line, ...given(line)))) ??
+      merge([first, ...others])),
     state,
     onList: textOf(missing.flatMap(sentPart)),
-    toSend: textOf(toBuy.map((line) => without(line, line.held, line.sent))),
-    spare: state === 'to-buy' ? (spare?.text ?? null) : null,
+    toSend: textOf(toBuy.map((line) => without(line, ...given(line), line.sent))),
+    ...(state === 'to-buy' ? offered(first, offers) : { spare: null, frozen: null }),
     meals: claims.map(toShare),
   };
 }
@@ -154,11 +174,7 @@ function toLine(
  * One list for several meals. A line's amount is what is not in the house yet; once all of it is,
  * the whole amount. Lines are in the order the meals first ask for them.
  */
-export function shoppingAcross(
-  meals: readonly MealToBuy[],
-  spare: readonly SpareFood[] = [],
-): LineForMeals[] {
-  const spareById = new Map(spare.map((food) => [food.id, food]));
+export function shoppingAcross(meals: readonly MealToBuy[], offers: Offers = {}): LineForMeals[] {
   const byId = new Map<string, [Claim, ...Claim[]]>();
   for (const { plan, lines } of meals) {
     for (const line of lines) {
@@ -167,7 +183,7 @@ export function shoppingAcross(
       else byId.set(line.id, [{ plan, line }]);
     }
   }
-  return [...byId].map(([id, claims]) => toLine(id, claims, spareById.get(id)));
+  return [...byId].map(([id, claims]) => toLine(id, claims, offers));
 }
 
 /** How much of one meal's food has been dealt with. */
@@ -187,7 +203,7 @@ export function shareSpare(
   for (const { plan, line } of claims) {
     if (stateOf(line) !== 'to-buy') continue;
     if (left === null) return [{ plan, quantity: null }];
-    const quantity = Math.min(left, shortOf(line, line.held, line.sent));
+    const quantity = Math.min(left, shortOf(line, ...given(line), line.sent));
     if (quantity <= NOTHING) break;
     taken.push({ plan, quantity });
     left -= quantity;
@@ -205,6 +221,9 @@ export function leftOfSpare(spare: Portion, taken: readonly Portion[]): Portion 
 /** What a meal leaves in the house if it is not cooked after all. */
 export const leftBy = (lines: readonly MealLine[]): (Portion & { line: MealLine })[] =>
   lines.flatMap((line) => {
-    if (line.have) return [{ line, quantity: line.quantity ?? null }];
+    // What it kept in the freezer is still in the freezer, and was never bought for it.
+    const bought = shortOf(line, line.frozen);
+    if (line.have && bought > 0)
+      return [{ line, quantity: line.quantity === undefined ? null : bought }];
     return line.held ? [{ line, quantity: line.held.quantity }] : [];
   });

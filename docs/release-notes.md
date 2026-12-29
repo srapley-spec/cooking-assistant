@@ -2,7 +2,7 @@
 
 One line per fix or change, in the words of the person using the app, newest first (development rule 16). Public: nothing about the household.
 
-Nothing has been released. Waiting for the first release:
+Nothing has been released. Waiting for the first release is everything below and every file in `release-notes/`. Write new notes there, so that pull requests stop meeting in this list.
 
 **Fixes**
 
@@ -11,7 +11,9 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- The app is now called Sous Chef, so its whole name fits under the icon.
+- What you have cooked is private: only people signed in to the app can see it. Saving, filing or changing a recipe no longer publishes the name of whoever did it.
+- Every recipe now says Cooked or Not cooked yet, in the list and on the recipe, and a switch at the top of Recipes shows one or the other. Ending a cook marks its dishes for you, or tap "We've cooked it" on the recipe. A recipe you add starts as Not cooked yet, unless you say you already cook it.
+- The list on Recipes starts higher on a phone. Time of year, allergens and menus, dishes or parts are under More ways to choose.
 - Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
@@ -19,12 +21,13 @@ Nothing has been released. Waiting for the first release:
 - On a phone, finished steps of a cook can be shown again, read and taken back.
 - Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
 - On Recipes, the time of year and the other less used choices are behind "More ways to choose", so the recipes start higher up the screen.
-- Keep a list of what is in the freezer. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
+- Keep a list of what is in the freezer. Open it from Week, which says when something in it is past its best. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
+- The shopping list says when something you need is already in the freezer. Choose Use it, and it is kept there for the meal and not bought again. The freezer list shows which meals each thing is kept for, and Get ideas asks what to cook with it.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
-- One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
+- One page, from People or from your picture on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
 - Let somebody in without the household code: send them a link that works once, or read them a short number to type on a screen that has no Face ID.
-- Home has a Sign in button until the device is signed in, and then says who it is signed in as.
+- Home has a Sign in button until the device is signed in. After that your face from the app's icon is in the top right, once you have picked which one is yours. It opens one page with your picture, how you like things, Face ID, your other devices and signing out.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
@@ -54,3 +57,4 @@ Nothing has been released. Waiting for the first release:
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
 - The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.
+- Hearts show your faces instead of your names: in colour with a red heart for whoever loves it, grey for whoever has not said so. Somebody without a phone can have a heart too. Give them one, and a picture, on their page under People.

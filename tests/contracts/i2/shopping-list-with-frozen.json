@@ -1,0 +1,110 @@
+{
+  "name": "shopping-list-with-frozen",
+  "request": {
+    "method": "GET",
+    "path": "/shopping",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "meals": [
+          {
+            "plan": "example-lunch-plan",
+            "problems": [],
+            "total": 3,
+            "sent": 0,
+            "have": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "leeks-count",
+            "text": "4.5 leeks",
+            "item": "leeks",
+            "quantity": 4.5,
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "onList": null,
+            "toSend": "4.5 leeks",
+            "spare": null,
+            "frozen": {
+              "thing": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01",
+              "text": "Leeks, 1 big bag",
+              "isMeasured": false
+            },
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "needed": 4.5,
+                "fromSpare": null,
+                "fromFreezer": null,
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ]
+          },
+          {
+            "id": "stock-ml",
+            "text": "700 ml stock",
+            "item": "stock",
+            "quantity": 700,
+            "unit": "ml",
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "onList": null,
+            "toSend": "700 ml stock",
+            "spare": null,
+            "frozen": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "1200 ml stock",
+                "quantity": 1200,
+                "needed": 700,
+                "fromSpare": null,
+                "fromFreezer": "500 ml stock",
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ]
+          },
+          {
+            "id": "salt-some",
+            "text": "salt, to taste",
+            "item": "salt",
+            "amounts": ["to taste"],
+            "optional": false,
+            "state": "have",
+            "onList": null,
+            "toSend": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "salt, to taste",
+                "quantity": null,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-roast"],
+                "needed": null,
+                "fromSpare": null,
+                "fromFreezer": null
+              }
+            ],
+            "spare": null,
+            "frozen": null
+          }
+        ],
+        "spare": []
+      }
+    }
+  }
+}

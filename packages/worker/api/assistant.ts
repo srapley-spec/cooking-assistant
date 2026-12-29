@@ -4,7 +4,7 @@ import config from '../config/assistant.json';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeChange } from '../data/documents.ts';
 import { save } from '../data/save.ts';
-import { isMadeUp, stillUntested } from '../data/untested.ts';
+import { asSaved } from '../data/untested.ts';
 import { acceptAsNew, acceptProposal, acceptTogether } from '../proposals/accept.ts';
 import { showProposals } from '../proposals/show.ts';
 import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
@@ -53,13 +53,12 @@ const draftRoutes = [
     path: '/drafts/:id/confirm',
     access: 'device',
     shape: shapes.draft,
-    async handle({ env, param, body, device }) {
+    async handle({ env, param, body }) {
       const draft = await getDraft(env, param('id'));
       if (!draft) throw noDraft();
       if (draft.example) throw onlyAnExample();
-      const checked = isMadeUp(draft) ? stillUntested(body) : body;
-      const commit = await save(env, device.person, (library) =>
-        recipeChange(library, inDraft(checked), 'new'),
+      const commit = await save(env, (library) =>
+        recipeChange(library, inDraft(asSaved(draft, body)), 'new'),
       );
       await removeDraft(env, param('id'));
       return json({ id: body.recipe.id, commit }, 201);
@@ -104,8 +103,8 @@ const proposalRoutes = [
     path: '/proposals/accept',
     access: 'device',
     shape: shapes.together,
-    async handle({ env, body, device }) {
-      await acceptTogether(env, await agreedTo(env, body.ids), device.person);
+    async handle({ env, body }) {
+      await acceptTogether(env, await agreedTo(env, body.ids));
       return noContent();
     },
   }),
@@ -114,20 +113,20 @@ const proposalRoutes = [
     path: '/proposals/accept-as-new',
     access: 'device',
     shape: shapes.asNew,
-    async handle({ env, body, device }) {
+    async handle({ env, body }) {
       const agreed = await agreedTo(env, body.ids);
-      return json(await acceptAsNew(env, agreed, body, device.person), 201);
+      return json(await acceptAsNew(env, agreed, body), 201);
     },
   }),
   route({
     method: 'POST',
     path: '/proposals/:id/accept',
     access: 'device',
-    async handle({ env, param, device }) {
+    async handle({ env, param }) {
       const proposal = await getProposal(env, param('id'));
       if (!proposal) throw noProposal();
       if (proposal.isExample) throw onlyAnExample();
-      await acceptProposal(env, proposal, device.person);
+      await acceptProposal(env, proposal);
       return noContent();
     },
   }),

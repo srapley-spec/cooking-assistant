@@ -1,0 +1,73 @@
+{
+  "name": "drafts-confirm-cooked",
+  "request": {
+    "method": "POST",
+    "path": "/drafts/:id/confirm",
+    "access": "device",
+    "body": {
+      "recipe": {
+        "v": 1,
+        "id": "example-new-soup",
+        "name": "Example new soup",
+        "summary": "Invented. A starter with its own serve time.",
+        "source": {
+          "title": "Invented for tests",
+          "note": "Not a real recipe. Do not cook from this."
+        },
+        "serves": 4,
+        "typeOfMeal": ["Lunch"],
+        "equipment": ["hob"],
+        "ingredients": [
+          {
+            "id": "leeks",
+            "item": "leeks",
+            "quantity": 3
+          },
+          {
+            "id": "stock",
+            "item": "stock",
+            "quantity": 800,
+            "unit": "ml",
+            "pack": "500ml carton"
+          }
+        ],
+        "steps": [
+          {
+            "id": "chop",
+            "text": "Slice the leeks.",
+            "kind": "action",
+            "activeMinutes": 10,
+            "uses": ["leeks"]
+          },
+          {
+            "id": "simmer",
+            "text": "Simmer the leeks in the stock.",
+            "kind": "fixed",
+            "minutes": 20,
+            "equipment": "hob",
+            "uses": ["leeks", "stock"],
+            "endText": "Take the soup off the hob.",
+            "status": "not-recorded"
+          },
+          {
+            "id": "ladle",
+            "text": "Ladle into bowls.",
+            "kind": "action"
+          }
+        ]
+      },
+      "parts": [],
+      "cooked": true
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-new-soup",
+        "commit": "0123abc"
+      }
+    }
+  }
+}

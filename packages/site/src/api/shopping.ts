@@ -29,6 +29,10 @@ export const getShoppingFor = (api: Asker, which: WhichMeals): Promise<MealsShop
 export const markLine = (api: Asker, line: string, plans: string[], mark: LineMark) =>
   api.ask<undefined>('PUT', linePath(line), { plans, mark });
 
+/** Keeps something in the freezer for these meals, as far as each still has some to buy. */
+export const useFrozenFor = (api: Asker, line: string, plans: string[], thing: string) =>
+  api.ask<undefined>('PUT', `${linePath(line)}/frozen`, { plans, thing });
+
 export const recordSent = (api: Asker, lines: SentLine[]) =>
   api.ask<undefined>('POST', '/shopping/sent', { lines });
 

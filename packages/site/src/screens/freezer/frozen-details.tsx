@@ -1,3 +1,4 @@
+import { LinkButton } from '../../components/button.tsx';
 import { LinkRow, Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
@@ -13,7 +14,22 @@ interface DetailsProps {
   page: FreezerPage;
 }
 
-function CookWithThis({ recipes, cooking }: Details) {
+function KeptFor({ keptFor }: Pick<Details, 'keptFor'>) {
+  if (keptFor.length === 0) return null;
+  return (
+    <>
+      <Label>Kept for</Label>
+      <Rows>
+        {keptFor.map((row) => (
+          <LinkRow key={row.title} {...row} />
+        ))}
+      </Rows>
+      <Caption>Using it for something else could leave a meal short.</Caption>
+    </>
+  );
+}
+
+function CookWithThis({ recipes, cooking, ideas }: Details) {
   return (
     <>
       <Label>Cook with this</Label>
@@ -25,6 +41,7 @@ function CookWithThis({ recipes, cooking }: Details) {
           ))}
         </Rows>
       )}
+      {ideas && <LinkButton href={ideas}>Get ideas</LinkButton>}
       <Caption>{TO_USE}</Caption>
     </>
   );
@@ -35,6 +52,7 @@ export function InPlace({ open, page }: DetailsProps) {
   return (
     <>
       <p>{open.why}</p>
+      <KeptFor {...open} />
       <FrozenActions open={open} page={page} />
       <CookWithThis {...open} />
     </>
@@ -47,13 +65,14 @@ export function Beside({ open, page }: DetailsProps) {
     <>
       <SectionTitle>{open.name}</SectionTitle>
       <Caption>{`${open.amount} · ${open.detail}`}</Caption>
-      <div>
+      <div class="tag-row">
         {open.flags.map((flag) => (
           <StatusFlag key={flag.text} {...flag} />
         ))}
       </div>
       <Card label="Use it">
         <p>{open.why}</p>
+        <KeptFor {...open} />
         <FrozenActions open={open} page={page} />
       </Card>
       <Card label="Cook with this">

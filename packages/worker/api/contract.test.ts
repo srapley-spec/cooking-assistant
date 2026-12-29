@@ -78,6 +78,13 @@ test('devices-sign-in answers as agreed', async () => {
   await expectKept(await signIn('wrong'), 'devices-sign-in', 'rate-limited');
 });
 
+test('devices-me-face answers as agreed, and the face is then this device’s', async () => {
+  await expectKept(await send('devices-me-face'), 'devices-me-face', 'conflict');
+  await send('devices-me', {}, { person: 'laura' });
+  await expectKept(await send('devices-me-face'), 'devices-me-face', 'ok');
+  await expectKept(await send('devices-me-with-face'), 'devices-me-with-face', 'ok');
+});
+
 test('devices-remove answers as agreed', async () => {
   await expectKept(await send('devices-remove', { ':id': 'none' }), 'devices-remove', 'not-found');
   await expectKept(await send('devices-remove', { ':id': client.id }), 'devices-remove', 'ok');

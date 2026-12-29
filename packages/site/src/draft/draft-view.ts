@@ -127,6 +127,8 @@ export interface DraftSource {
   title: string;
   /** What saving it says the person has done. */
   save: string;
+  /** Nobody can have cooked one that was only just made up. */
+  maybeCooked: boolean;
   link: string | undefined;
   text: string | undefined;
   /** Every photo it was read from, in reading order. */
@@ -143,6 +145,7 @@ const EXAMPLE = 'This is an example, because no assistant is connected to the ap
 export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource => ({
   title: recipe.untested ? 'You asked for' : 'Check it against',
   save: `I’ve ${recipe.untested ? 'read' : 'checked'} it: save the recipe`,
+  maybeCooked: !recipe.untested,
   link: webAddress(source?.link),
   text: source?.text,
   images: source?.images ?? [],

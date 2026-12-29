@@ -12,10 +12,12 @@ import { recipeLinks } from '../catalogue/stored-now.ts';
 import type { LinkRowProps } from '../components/rows.tsx';
 import type { Flag } from '../components/status-flag.tsx';
 import { recipesShown } from '../config/freezer.json';
-import { formatQuantity } from '../format/quantity.ts';
+import { formatIngredient } from '../format/quantity.ts';
 import { count } from '../format/words.ts';
 import { amountText } from './amounts.ts';
 import { GROUPS, keepingFlags, whenText, whyText } from './frozen-text.ts';
+import { ideasLink } from './ideas-for.ts';
+import { keptFlags, keptRows } from './kept-text.ts';
 import { placesFor } from './places.ts';
 
 export type Order = 'use-first' | 'by-place';
@@ -31,6 +33,8 @@ export interface FrozenRow {
 export interface FrozenDetails extends FrozenRow {
   thing: StoredFrozenThing;
   why: string;
+  /** The meals still to come that are keeping it. */
+  keptFor: LinkRowProps[];
   /** The most there can be of something counted, once some is used. */
   mostLeft: number;
   /** The places it could move to. */
@@ -38,6 +42,8 @@ export interface FrozenDetails extends FrozenRow {
   recipes: LinkRowProps[];
   /** Said where there are no recipes to show, or nothing at all. */
   cooking: string | null;
+  /** Where to get ideas for it. Null for a meal, and for something nobody can name. */
+  ideas: string | null;
 }
 
 export interface FreezerView {
@@ -68,7 +74,7 @@ const toRow = ({ thing, keeping }: KeptThing, { today, order }: Looking): Frozen
   detail: [order === 'by-place' ? '' : thing.place, whenText(thing, today)]
     .filter(Boolean)
     .join(' · '),
-  flags: keepingFlags(thing, keeping, today),
+  flags: [...keepingFlags(thing, keeping, today), ...keptFlags(thing, today)],
 });
 
 function toGroups(kept: readonly KeptThing[], looking: Looking): FreezerView['groups'] {
@@ -100,18 +106,22 @@ function toDetails(
   const linkTo = recipeLinks(catalogue);
   const recipes = recipesUsing(thing, catalogue.recipes)
     .slice(0, recipesShown)
-    .map(({ recipe, ingredient }): LinkRowProps => {
-      const needs = formatQuantity(ingredient);
-      return { href: linkTo(recipe.id), title: recipe.name, detail: needs && `Needs ${needs}` };
-    });
+    .map(({ recipe, ingredient }): LinkRowProps => ({
+      href: linkTo(recipe.id),
+      title: recipe.name,
+      // In the recipe's own words, because it may want another kind, such as gluten-free.
+      detail: `Needs ${formatIngredient(ingredient)}`,
+    }));
   return {
     ...toRow({ thing, keeping }, { ...looking, order: 'use-first' }),
     thing,
     mostLeft: (thing.amount?.quantity ?? 1) - 1,
     why: whyText(thing, keeping, looking.today),
     places: places.filter((place) => place !== thing.place),
+    keptFor: keptRows(thing, looking.today),
     recipes,
     cooking: recipes.length > 0 ? null : cookingText(thing),
+    ideas: ideasLink(thing),
   };
 }
 

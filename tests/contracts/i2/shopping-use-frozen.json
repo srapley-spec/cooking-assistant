@@ -1,0 +1,27 @@
+{
+  "name": "shopping-use-frozen",
+  "request": {
+    "method": "PUT",
+    "path": "/shopping/:lineId/frozen",
+    "access": "device",
+    "body": {
+      "plans": ["example-lunch-plan", "example-supper-plan"],
+      "thing": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "That is not free in the freezer any more. Load the list again."
+        }
+      }
+    }
+  }
+}

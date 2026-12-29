@@ -8,16 +8,17 @@ import {
 } from '@cooking-assistant/core';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { Option } from '../components/choices.tsx';
+import { cookedText } from '../components/cooked-mark.tsx';
 import type { MenuCardProps } from '../components/menu-card.tsx';
 import type { LinkRowProps } from '../components/rows.tsx';
-import settings from '../config/recipes.json';
-import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
+import { cardsOf, type CardsView } from './cards-view.ts';
+import { cookedHere } from './cooked-here.ts';
 import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
-import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
+import { dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
 export interface ListActions {
@@ -34,7 +35,11 @@ export interface ListActions {
 }
 
 export interface RecipesView {
-  counts: string;
+  /**
+   * How many recipes each part of the switch would show, with the other choices as they are. Null
+   * where nobody is signed in to be told which are cooked.
+   */
+  cookedCounts: { all: number; cooked: number; notYet: number } | null;
   mealOptions: Option[];
   seasonOptions: Option[];
   /** One of the choices kept out of the way is made, so they are shown from the start. */
@@ -45,25 +50,14 @@ export interface RecipesView {
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
+  /** Said when there is nothing to list. */
+  empty: string;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
   /** What the list holds as cards to go through, or null while it is shown as a list. */
   cards: CardsView | null;
   /** The open recipe has the screen to itself, because it has no page of its own yet. */
   alone: boolean;
-}
-
-export interface CardSlide {
-  id: string;
-  name: string;
-  /** Worked out only for the card being looked at and those next to it. */
-  recipe: RecipeViewModel | null;
-}
-
-export interface CardsView {
-  slides: CardSlide[];
-  /** Where the card being looked at is among them. */
-  current: number;
 }
 
 /** The choice that is no choice. */
@@ -94,8 +88,8 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
   return (recipe: Recipe): LinkRowProps => ({
     href: linkTo(recipe.id),
     title: recipe.name,
+    cooked: cookedHere(catalogue, recipe),
     detail: [
-      untestedFlag(recipe)?.text,
       tagsText(recipe),
       ...allergenTags(recipe, catalogue.recipes),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
@@ -118,11 +112,21 @@ interface Shown {
   saysWhatItIsIn?: boolean;
 }
 
+const kindOf = ({ cooked }: Filters): string =>
+  cooked === undefined ? 'All recipes' : cookedText(cooked);
+
+function emptyText({ cooked }: Filters): string {
+  if (cooked === undefined) return 'Nothing matches. Clear a filter or change the search.';
+  return cooked
+    ? 'Nothing here has been cooked yet. Choose All, or clear a filter.'
+    : 'Nothing here is waiting to be cooked. Choose All, or clear a filter.';
+}
+
 /** What each view lists, of what was found. */
 function shownIn(filters: Filters, found: Listing): Shown {
   const views: Record<View, Shown> = {
     recipes: {
-      title: 'All recipes, newest first',
+      title: `${kindOf(filters)}, newest first`,
       recipes: found.recipes,
       /** Only when a menu is itself what somebody looked for. */
       menusByName: isFiltering(filters) ? found.menus.filter(({ isMatch }) => isMatch) : [],
@@ -171,37 +175,6 @@ const menuCardsFor =
     }),
   });
 
-/** Every recipe the list holds, once each, as cards. A recipe on two menus is one card. */
-/** The recipes found, with the one being looked at put back where it was if it is no longer among them. */
-function withHeld(found: Recipe[], held: Recipe | undefined, before: readonly string[]): Recipe[] {
-  const was = held ? before.indexOf(held.id) : -1;
-  if (!held || was < 0 || found.includes(held)) return found;
-  return [...found.slice(0, was), held, ...found.slice(was)];
-}
-
-interface CardsAsked {
-  openId: string | undefined;
-  before: readonly string[] | undefined;
-}
-
-function cardsOf(inOrder: Recipe[], { openId, before = [] }: CardsAsked, catalogue: Catalogue) {
-  const { recipes } = catalogue;
-  const links = recipeLinks(catalogue);
-  const held = openId === undefined ? undefined : recipes[openId];
-  const each = withHeld([...new Set(inOrder)], held, before);
-  const current = Math.max(
-    0,
-    each.findIndex(({ id }) => id === openId),
-  );
-  const isNear = (at: number) => Math.abs(at - current) <= settings.cardsDrawnEachSide;
-  const slides = each.map((recipe, at) => ({
-    id: recipe.id,
-    name: recipe.name,
-    recipe: isNear(at) ? toRecipeView(recipe, recipes, links) : null,
-  }));
-  return { slides, current };
-}
-
 interface Rows {
   menus: ListedMenu[];
   recipes: Recipe[];
@@ -231,14 +204,34 @@ function whatIsOpen(
   return { open: alone ? wanted : undefined, alone };
 }
 
+/** The recipes a view lists, each once, however many menus it is on. */
+function recipesIn(catalogue: Catalogue, filters: Filters): number {
+  const { menusInFull = [], recipes } = shownIn(filters, browse(catalogue, filters));
+  return new Set([...menusInFull.flatMap(recipesOn), ...recipes].map(({ id }) => id)).size;
+}
+
+function countEach(catalogue: Catalogue, filters: Filters) {
+  const howMany = (cooked: Filters['cooked']) => recipesIn(catalogue, { ...filters, cooked });
+  return { all: howMany(undefined), cooked: howMany(true), notYet: howMany(false) };
+}
+
+/** Where it is not known which are cooked, an address that asks for them is taken to ask for all. */
+const answerable = ({ knowsCooked }: Catalogue, asked: Filters): Filters =>
+  knowsCooked ? asked : { ...asked, cooked: undefined };
+
+/** A few menus are shown in full. With many, or none being looked for, courses start folded. */
+const startsOpen = (filters: Filters, { menus }: Listing): boolean =>
+  isFiltering(filters) || filters.cooked !== undefined || menus.length === 1;
+
 const nothingIn = (...lists: (readonly unknown[] | undefined)[]): boolean =>
   lists.every((list) => !list?.length);
 
 export function toRecipesView(
   catalogue: Catalogue,
-  filters: Filters,
+  asked: Filters,
   { openRecipe, folds, fold, cardsBefore }: ListActions,
 ): RecipesView {
+  const filters = answerable(catalogue, asked);
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
   const shown = shownIn(filters, found);
@@ -253,10 +246,9 @@ export function toRecipesView(
   );
   const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
-  /** A few menus are shown in full. With many, or none being looked for, courses start folded. */
-  const startOpen = isFiltering(filters) || found.menus.length === 1;
+  const startOpen = startsOpen(filters, found);
   return {
-    counts: countsText(catalogue),
+    cookedCounts: catalogue.knowsCooked ? countEach(catalogue, filters) : null,
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
     rarerChosen: isRarerChosen(filters),
@@ -269,6 +261,7 @@ export function toRecipesView(
     ],
     cards: rows.cards,
     isEmpty: nothingIn(menusInFull, menusByName, shown.recipes, rows.cards?.slides),
+    empty: emptyText(filters),
     open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
     /** As cards, the recipe the address names is one of them, never a screen to itself. */
     alone: alone && rows.cards === null,

@@ -7,7 +7,9 @@ import type {
   Draft,
   DraftContent,
   DraftSummary,
+  Face,
   Heart,
+  HeartList,
   JpegImage,
   NewFeedback,
   Proposal,
@@ -32,6 +34,8 @@ export const COMMIT_LIMIT_MS = 60_000;
 export interface DeviceOwner {
   person: string;
   people: string[];
+  /** The picture they chose, if they have. */
+  face?: Face;
 }
 
 export interface NewPhoto {
@@ -57,7 +61,12 @@ export const getDraft = (api: Asker, id: string): Promise<Draft> =>
   api.ask('GET', at('drafts', id));
 
 /** Saves the recipe as checked. Answers with the recipe's id. */
-export async function confirmDraft(api: Asker, id: string, draft: DraftContent): Promise<string> {
+export async function confirmDraft(
+  api: Asker,
+  id: string,
+  /** `cooked` is the person's word that they cook it already. */
+  draft: DraftContent & { cooked: boolean },
+): Promise<string> {
   const saved = await api.ask<{ id: string }>(
     'POST',
     at('drafts', id, 'confirm'),
@@ -107,10 +116,10 @@ export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe):
   return added.id;
 }
 
-export async function getHearts(api: Asker): Promise<Heart[]> {
-  const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
-  return hearts;
-}
+/** Every heart, and everyone who has one to give. */
+export const getHeartList = (api: Asker): Promise<HeartList> => api.ask('GET', '/hearts');
+
+export const getHearts = async (api: Asker): Promise<Heart[]> => (await getHeartList(api)).hearts;
 
 export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
   const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');

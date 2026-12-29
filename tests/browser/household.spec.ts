@@ -31,6 +31,21 @@ test('a person can be added, with a need and how they like things', async ({ pag
   expect(home.household?.preferences.at(-1)).toMatchObject({ who: 'sky', option: 'soft' });
 });
 
+test('somebody who does not sign in is given a heart and a picture', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto('/people/?id=kit');
+  await signIn(page);
+  const heart = page.getByRole('region', { name: 'Their heart' });
+  await expect(heart.getByRole('button', { name: 'No heart', pressed: true })).toBeVisible();
+  await heart.getByRole('button', { name: 'Glasses' }).click();
+  await expect(heart.getByRole('button', { name: 'Glasses', pressed: true })).toBeVisible();
+  expect(home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit', heart: { face: 'tousled' } });
+  await expectSoundScreen(page);
+  await heart.getByRole('button', { name: 'No heart' }).click();
+  await expect(heart.getByRole('button', { name: 'No heart', pressed: true })).toBeVisible();
+  expect(home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit' });
+});
+
 test('removing someone takes a second press, and takes what was said about them', async ({
   page,
 }) => {

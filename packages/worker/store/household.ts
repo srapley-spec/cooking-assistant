@@ -6,7 +6,9 @@ import {
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { refuseProblems } from '../api/refuse.ts';
+import { PEOPLE } from '../api/shapes.ts';
 import type { Env } from '../env.ts';
+import { keepHeartsOf } from './hearts.ts';
 import { getDocument, saveDocument } from './private-documents.ts';
 
 export async function getHousehold(env: Env): Promise<SavedHousehold> {
@@ -21,7 +23,9 @@ export async function saveHousehold(
 ): Promise<SavedHousehold> {
   refuseProblems('The list of people is not right yet.', validateHousehold(household).errors);
   const body = household as Household;
-  return { revision: await saveDocument(env, 'household', { revision, body }), household: body };
+  const saved = await saveDocument(env, 'household', { revision, body });
+  await keepHeartsOf(env, [...PEOPLE, ...body.people.map(({ id }) => id)]);
+  return { revision: saved, household: body };
 }
 
 type Unsaved<T> = T extends unknown ? Omit<T, 'id'> : never;

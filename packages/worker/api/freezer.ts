@@ -1,4 +1,5 @@
-import { addFrozen, changeFrozen, listFrozen, setGone } from '../store/freezer.ts';
+import { freezerContents } from '../meals/frozen.ts';
+import { addFrozen, changeFrozen, setGone } from '../store/freezer.ts';
 import * as shapes from './freezer-shapes.ts';
 import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
@@ -8,7 +9,7 @@ export const freezerRoutes = [
     method: 'GET',
     path: '/private/freezer',
     access: 'device',
-    handle: async ({ env }) => json({ things: await listFrozen(env) }),
+    handle: async ({ env }) => json(await freezerContents(env)),
   }),
   route({
     method: 'POST',
@@ -17,7 +18,7 @@ export const freezerRoutes = [
     shape: shapes.addToFreezer,
     async handle({ env, body }) {
       await addFrozen(env, body.things);
-      return json({ things: await listFrozen(env) }, 201);
+      return json(await freezerContents(env), 201);
     },
   }),
   route({

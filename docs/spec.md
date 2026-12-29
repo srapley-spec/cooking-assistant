@@ -95,7 +95,7 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 
-### 4.2b The freezer (D400 to D405)
+### 4.2b The freezer (D400 to D405, D430 and D431)
 
 Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away." Sam agreed the drawings (`Freezer.dc.html`, `FreezerAdd.dc.html`, `PadFreezer.dc.html`) and the keeping times on 29 Dec 2026.
 
@@ -103,6 +103,7 @@ Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, beca
 - **What is kept.** For each thing: its name, how much, the drawer or shelf it is in, what kind of food it is, when it was frozen and any date on the packet. Everything but the name and the place can be unknown, and is shown as unknown.
 - **What to use first.** Things are ordered by when they stop being at their best, counted from the earliest day they can have been frozen. What cannot be judged is in a group of its own.
 - **Quality, not safety.** Food kept frozen at -18 C stays safe. The app says "past its best, still safe" and never tells anyone to throw something away because of its age.
+- **Using it for meals.** The shopping list offers what is frozen for what a meal still has to buy. Once a person says to use it, the freezer keeps it for that meal and the list asks only for the rest (D430, D431).
 - **Private.** The list is in the private store and never in a public repository.
 
 What is built, and what is still to come, is in `docs/stories/freezer.md`.
@@ -113,11 +114,13 @@ What is built, and what is still to come, is in `docs/stories/freezer.md`.
 
 **Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal, time of year and allergen.
 
+**Cooked or not cooked yet.** Laura, through Sam, 29 Dec 2026: "a really clear distinction between recipes that she's found but hasn't actually created yet, or rather hasn't cooked". So every recipe says one or the other, in words and with a mark of its own, wherever it is listed or opened, and a switch at the top of Recipes shows all, cooked, or not cooked yet, with how many of each. Decided: that every recipe says it, and how it looks (Sam, on the drawing); that it is private, so only somebody signed in is told, and that no public save says who made it (Sam: "Keep both private", D415, D417). Proposed: cooked means anybody here has made it (D410); one tap on the recipe says so, and can be undone (D411); ending a cook marks each dish somebody ticked a step of, and the debrief asks about the rest (D416); a new recipe starts as not cooked yet, unless the person checking the draft says they already cook it (D413).
+
 The type of meal is always in view; the time of year, allergens and what to show (every recipe, by menu, dishes, parts) are behind "More ways to choose", which starts open when one of them is already chosen and cannot be put away while one is (D361).
 
 **A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
 
-Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
+Organising (D32): a heart per person on a menu or recipe, each on that person's face from the icon (D420). Somebody who does not sign in can have one too (D421). No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 
@@ -233,7 +236,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `kitchen`: equipment list (`schemas/kitchen.schema.json`).
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, and what each took of spare food.
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, what each took of spare food, and what each is keeping in the freezer.
 - `spare_food`: food in the house that no meal needs, by item and amount.
 - `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
@@ -346,4 +349,4 @@ Not recorded, and marked as gaps in the data rather than guessed:
 - Christmas 2026: the starter, the puddings other than the trifle, and five details of the trifle (listed in `recipes/trifle.json`). Laura will supply these. Do not ask Sam again.
 - Christmas 2026: the gaps listed in `docs/christmas-dinner-2026.md`.
 
-Small choices left open: one heart each or one shared; the starting contents of the two category lists.
+Small choices left open: the starting contents of the two category lists.

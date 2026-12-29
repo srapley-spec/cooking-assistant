@@ -6,5 +6,5 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
   },
-  "include": ["page", "build", "vite.config.ts"]
+  "include": ["page", "build", "vite.config.ts", "../site/src/virtual.d.ts"]
 }

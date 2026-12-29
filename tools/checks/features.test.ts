@@ -70,3 +70,27 @@ test('the file of a feature names it, and who asked', () => {
   const misnamed = { ...files, 'tests/features/others.md': F3, 'tests/features/README.md': 'How' };
   expect(featuresCheck(inventRepository({ files: misnamed }))).toHaveLength(1);
 });
+
+test('a feature in the table and in a file has the tests of both', () => {
+  const file = '# F2: More\n\nAsked for: Someone\n\n- `a.test.ts#counts things`\n';
+  const both = { ...files, 'tests/features/F2.md': file };
+  expect(featuresCheck(inventRepository({ files: both, base: both }))).toEqual([]);
+  const short = { ...both, 'tests/features/F2.md': file.replace(/- .*/, 'None yet.') };
+  expect(featuresCheck(inventRepository({ files: short, base: both }))).toHaveLength(1);
+});
+
+test('a test written where it would not be read fails', () => {
+  for (const line of ['* `a.test.ts#counts things`', '- one\n  `a.test.ts#counts things`']) {
+    const own = { ...files, [FILE]: F3.replace(/- .*/, line) };
+    expect(featuresCheck(inventRepository({ files: own }))).toMatchObject([{ path: FILE }]);
+  }
+});
+
+test('a feature without an id keeps its tests when it is given one', () => {
+  const unnamed = { [REGISTER]: register(F1, '| — | Others | Someone | `a.test.ts` |') };
+  const file = '# F3: Others\n\nAsked for: Someone\n\n- `a.test.ts`\n';
+  const named = { ...files, [FILE]: file };
+  expect(featuresCheck(inventRepository({ files: named, base: unnamed }))).toEqual([]);
+  const short = { ...named, [FILE]: file.replace(/- .*/, 'None yet.') };
+  expect(featuresCheck(inventRepository({ files: short, base: unnamed }))).toHaveLength(1);
+});

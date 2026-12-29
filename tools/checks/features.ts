@@ -53,8 +53,15 @@ function unreadable(repository: Repository): Problem[] {
   return files.flatMap((path): Problem[] => {
     if (!isFeature(path)) return [{ path, message: 'is not named after a feature, as `F1.md`' }];
     const text = repository.read(path);
-    if (readFeature(path, text).name && /^Asked for: \S/m.test(text)) return [];
-    return [{ path, message: 'needs `# <id>: <name>` as its first line, and `Asked for: <who>`' }];
+    const { name, tests } = readFeature(path, text);
+    if (!name || !/^Asked for: \S/m.test(text))
+      return [
+        { path, message: 'needs `# <id>: <name>` as its first line, and `Asked for: <who>`' },
+      ];
+    // A test written any other way would be left out without a word, and nothing would protect it.
+    return testsIn(text.slice(text.indexOf('\n')))
+      .filter((test) => !tests.includes(test))
+      .map((test) => ({ path, message: `\`${test}\` must be on one line that starts with "- "` }));
   });
 }
 
@@ -83,15 +90,17 @@ function missingTests(repository: Repository, features: Feature[]): Problem[] {
 }
 
 function removedProof(before: Feature[], after: Feature[], approved: Set<string>): Problem[] {
-  const now = Map.groupBy(after, keyOf);
+  /** A feature that had no id is known by its name, also once it has been given one. */
+  const nowOf = ({ id, name }: Feature): Feature[] =>
+    after.filter((feature) => (id === NO_ID ? feature.name === name : feature.id === id));
   return before
     .filter((feature) => !approved.has(keyOf(feature)))
     .flatMap((feature) => {
-      const current = now.get(keyOf(feature));
+      const current = nowOf(feature);
       const lost = feature.tests.filter(
-        (test) => !current?.some(({ tests }) => tests.includes(test)),
+        (test) => !current.some(({ tests }) => tests.includes(test)),
       );
-      const messages = current
+      const messages = current.length
         ? lost.map((test) => `${keyOf(feature)} no longer lists ${test}`)
         : [`${keyOf(feature)} was removed from the register`];
       return messages.map((message) => ({ path: feature.path, message }));

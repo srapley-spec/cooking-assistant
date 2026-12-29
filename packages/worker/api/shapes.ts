@@ -1,4 +1,5 @@
 /** What each request may contain. Shared with the assistant's tools, so a rule is written once. */
+import { FACES } from '@cooking-assistant/core';
 import * as z from 'zod';
 import limits from '../config/limits.json';
 import people from '../config/sign-in.json';
@@ -17,6 +18,7 @@ export const person = z
 export const householdCode = z.string().min(1).max(200);
 export const signIn = z.object({ code: householdCode, name: text });
 export const whoUses = z.object({ person });
+export const chosenFace = z.object({ face: z.enum(FACES) });
 export const pushTarget = z.object({
   deviceToken: z.string().regex(/^[0-9a-f]{32,200}$/i),
   environment: z.enum(['sandbox', 'production']),
