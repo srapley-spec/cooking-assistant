@@ -44,6 +44,16 @@ describe('timers', () => {
     expect(roast?.detail).toBe('Target 60°C. Check by hand.');
   });
 
+  test('a probe’s target says how long the food then has to stay hot', () => {
+    const hold = { minimum: 58, minutes: 2 };
+    const steps = (running as CookState).steps.map((step) => ({
+      ...step,
+      ...(step.probes && { probes: step.probes.map((probe) => ({ ...probe, hold })) }),
+    }));
+    const roast = row(look({ ...running, steps }), 'example-roast/roast')?.row;
+    expect(roast?.detail).toContain('Then keep it at 58°C or above for 2 minutes.');
+  });
+
   test('a timer says when to start it, then what to do when it ends', () => {
     const steam = 'example-vegetables/steam';
     expect(row(look(running), steam)?.row.text).toBe('Steam the example vegetables');

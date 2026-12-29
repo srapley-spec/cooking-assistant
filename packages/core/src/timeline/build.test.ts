@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import worked from '../../../../tests/contracts/core/example-lunch-timeline.json' with { type: 'json' };
+import { planFor } from '../../../../tests/fixtures/changes.ts';
 import { kitchen, plan, recipes } from '../../../../tests/fixtures/index.ts';
 import {
   clock,
@@ -10,6 +11,7 @@ import {
   timer,
   times,
 } from '../../../../tests/fixtures/invent.ts';
+import type { Step } from '../types.ts';
 import { validatePlan } from '../validate/documents.ts';
 import { buildTimeline } from './build.ts';
 import { findClashes } from './clashes.ts';
@@ -61,6 +63,23 @@ test('a step says which foods it sears, so that a cook can notice when it is ski
   const steps = [timer('sear', 5, { sears: ['example-whole-joint'] }), timer('rest', 5)];
   const { steps: rows } = served([recipe('d', steps)]);
   expect(rows.map(({ sears }) => sears)).toEqual([['example-whole-joint'], undefined]);
+});
+
+test('a probe says how long its food has to stay hot, when the food-safety table does', () => {
+  const holds = (holdMinutes?: number) => {
+    const food = { minimum: 70, source: 'Invented', ...(holdMinutes && { holdMinutes }) };
+    const probes = [
+      { place: 'middle', food: 'bird', target: 75 },
+      { place: 'air', target: 30, safeMinimum: 20 },
+    ];
+    const roast: Step = { id: 'roast', text: 'Roast', kind: 'probe', minutes: 60, probes };
+    const foodSafety = { v: 1 as const, foods: { bird: food } };
+    const dish = recipe('d', [roast]);
+    const built = buildTimeline(planFor(dish), { d: dish }, kitchen, { foodSafety });
+    return built.ok ? built.timeline.steps[0]?.probes.map(({ hold }) => hold) : built.errors;
+  };
+  expect(holds(2)).toEqual([{ minimum: 70, minutes: 2 }, undefined]);
+  expect(holds()).toEqual([undefined, undefined]);
 });
 
 describe('leaving things out', () => {

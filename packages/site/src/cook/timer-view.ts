@@ -11,7 +11,7 @@ import type { TimerRowView } from '../components/timer-row.tsx';
 import cookConfig from '../config/cook.json';
 import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway } from '../format/time.ts';
-import { inWords, readable } from '../format/words.ts';
+import { count, inWords, readable } from '../format/words.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
 
@@ -56,9 +56,12 @@ export function toChoices(step: CookStep, now: number): StepChoices {
 }
 
 function probeDetail(step: CookStep, probes: ProbeState[], byHand: boolean): string {
-  const sentences = (step.probes ?? []).map(({ number, target }) => {
+  const sentences = (step.probes ?? []).map(({ number, target, hold }) => {
     const live = probes.find((probe) => probe.number === number);
-    const aim = `Target ${formatTemperature(target)}.`;
+    const stay = hold
+      ? ` Then keep it at ${formatTemperature(hold.minimum)} or above for ${count(hold.minutes, 'minute')}.`
+      : '';
+    const aim = `Target ${formatTemperature(target)}.${stay}`;
     if (!live || live.value === null || live.stale) return `${aim} Check by hand.`;
     const pace = live.forecast
       ? `, rising ${formatTemperature(Number(live.forecast.ratePerMinute.toFixed(1)))} a minute`

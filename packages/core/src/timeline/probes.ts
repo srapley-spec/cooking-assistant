@@ -1,6 +1,14 @@
-import type { Kitchen } from '../types.ts';
+import { lookup } from '../lookup.ts';
+import type { FoodSafety, Kitchen } from '../types.ts';
 import { toMs } from '../time.ts';
-import type { TimelineStep } from './types.ts';
+import type { AssignedProbe, TimelineStep } from './types.ts';
+
+/** The probe, with how long its food has to stay hot, if the food-safety table says so. */
+export function withHold(probe: AssignedProbe, table: FoodSafety | undefined): AssignedProbe {
+  const { minimum, holdMinutes } = lookup(table?.foods, probe.food ?? '') ?? {};
+  if (minimum === undefined || holdMinutes === undefined) return probe;
+  return { ...probe, hold: { minimum, minutes: holdMinutes } };
+}
 
 /** A step whose probes are already numbered. */
 export interface Probed {

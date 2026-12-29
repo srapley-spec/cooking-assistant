@@ -32,6 +32,11 @@
             "type": "number",
             "description": "Degrees C. The lowest safe core temperature."
           },
+          "holdMinutes": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Only with a minimum: how long it has to stay there, or above, to be safe. Left out when reaching the minimum is enough."
+          },
           "sear": {
             "const": true,
             "description": "It has no safe minimum: any core temperature will do once the whole outside is seared. Only for a whole cut, never one that is rolled, stuffed or minced."
