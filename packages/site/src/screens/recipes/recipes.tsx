@@ -106,17 +106,18 @@ function RarerRows({ page: { filters, change }, page, view }: PageAndView) {
 
 /**
  * The choices fewer people make. While one of them is made they are shown and cannot be put away,
- * so that nothing narrows the recipes from out of sight.
+ * so that nothing narrows the recipes from out of sight. The button stays where it is and says so,
+ * so that nothing moves under a finger that has just made a choice.
  */
 function RarerChoices({ page, view }: PageAndView) {
   const [asked, setAsked] = useState(view.rarerChosen);
-  if (view.rarerChosen) return <RarerRows page={page} view={view} />;
+  const open = asked || view.rarerChosen;
   return (
     <>
-      <Button expanded={asked} onPress={() => setAsked(!asked)}>
-        {asked ? 'Fewer ways to choose' : 'More ways to choose'}
+      <Button expanded={open} unavailable={view.rarerChosen} onPress={() => setAsked(!open)}>
+        {open ? 'Fewer ways to choose' : 'More ways to choose'}
       </Button>
-      {asked && <RarerRows page={page} view={view} />}
+      {open && <RarerRows page={page} view={view} />}
     </>
   );
 }
