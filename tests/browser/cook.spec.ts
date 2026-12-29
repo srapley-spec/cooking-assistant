@@ -147,7 +147,7 @@ test('a cook that is only prep has no time to eat, and ends without asking how i
   await expect(page.getByText(/(^|· )Prep$/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish the cook' }).click();
   await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText('Everything started beforehand is done.')).toBeVisible();
+  await expect(page.getByText('This prep has finished.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Say how it went' })).toHaveCount(0);
 });
 

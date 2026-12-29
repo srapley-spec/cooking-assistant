@@ -41,7 +41,7 @@ export interface InventedStore {
   marks: Marks;
   /** Early blocks whose timers are running. */
   started: PlanTimeline['started'];
-  /** Where the last cook was started. */
+  /** Where the last cook, or prep, was started. */
   cookedIn: unknown;
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
@@ -107,7 +107,8 @@ const timelineOf = ({ marks, started }: InventedStore) => ({
   ...{ marks, started },
 });
 
-function startPrep(home: InventedStore, { path }: StoreAsked): Answer {
+function startPrep(home: InventedStore, { path, body }: StoreAsked): Answer {
+  home.cookedIn = body?.['mode'];
   const block = decodeURIComponent(path.split('/').at(-1) ?? '');
   home.started = { [block]: { cook: 'example-cook', at: '2031-01-05T08:00:00+00:00' } };
   return { json: { v: 1, cook: 'example-cook' } };

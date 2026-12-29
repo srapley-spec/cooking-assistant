@@ -13,7 +13,7 @@ const MESSAGES: Record<LiveCook['link'], string> = {
 };
 
 export const FINISHED = 'This cook has finished.';
-const PREP_FINISHED = 'Everything started beforehand is done.';
+const PREP_FINISHED = 'This prep has finished.';
 
 /** Set when there are no steps to show. */
 export function insteadOfSteps({ link, cook }: LiveCook): string | null {

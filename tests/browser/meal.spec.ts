@@ -191,14 +191,19 @@ test('a second cook cannot be started over the first, and it says why', async ({
   await expect(page.getByText('Something is already being cooked.')).toBeVisible();
 });
 
-test('a meal cooked somewhere else starts there, not at home', async ({ page }) => {
-  const home = await inventStore(page);
-  home.plan = { ...home.plan, kitchen: 'away' };
-  await page.goto(`/plan/?id=${PLAN}`);
-  await signIn(page);
-  await page.getByRole('button', { name: /start the cook/ }).click();
-  await expect.poll(() => home.cookedIn).toBe('away');
-});
+for (const [what, button] of [
+  ['a meal', /start the cook/],
+  ['its prep', /^Start with timers: .*puddings/],
+] as const) {
+  test(`${what} cooked somewhere else starts there, not at home`, async ({ page }) => {
+    const home = await inventStore(page);
+    home.plan = { ...home.plan, kitchen: 'away' };
+    await page.goto(`/plan/?id=${PLAN}`);
+    await signIn(page);
+    await page.getByRole('button', { name: button }).click();
+    await expect.poll(() => home.cookedIn).toBe('away');
+  });
+}
 
 test('after someone else changed the meal first, theirs is shown', async ({ page }) => {
   const home = await inventStore(page);
