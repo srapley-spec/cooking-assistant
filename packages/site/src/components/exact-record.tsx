@@ -1,9 +1,17 @@
 import './exact-record.css';
 
-/** The very words of a file, closed until asked for. */
-export function ExactRecord({ title, record }: { title: string; record: object }) {
+/** The very words of a file. It can be folded away. */
+export function ExactRecord({
+  title,
+  record,
+  open,
+}: {
+  title: string;
+  record: object;
+  open: boolean;
+}) {
   return (
-    <details class="exact-record">
+    <details class="exact-record" open={open}>
       <summary>{title}</summary>
       {/* Focusable, because it scrolls inside its box. */}
       <pre tabIndex={0}>{JSON.stringify(record, null, 2)}</pre>

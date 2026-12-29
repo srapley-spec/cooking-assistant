@@ -34,11 +34,13 @@ interface GapsProps {
   gaps: GapView[];
   /** Who is answering. Until somebody says, nothing can be saved. */
   by: string | null;
+  /** Asks for the debrief again, with the answer in it. */
+  reload: () => void;
 }
 
 /** What nobody noted on the day. Shown as gaps, and never filled in by guessing. */
-export function Gaps({ cook, gaps, by }: GapsProps) {
-  const page = useGaps(cook, by);
+export function Gaps({ cook, gaps, by, reload }: GapsProps) {
+  const page = useGaps(cook, by, reload);
   return (
     <Section>
       <SectionTitle>Gaps in the record</SectionTitle>

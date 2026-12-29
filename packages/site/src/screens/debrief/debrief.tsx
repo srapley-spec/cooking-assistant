@@ -3,6 +3,7 @@ import { LinkButton } from '../../components/button.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
+import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { SaidCard } from '../../components/said-card.tsx';
@@ -51,8 +52,14 @@ function Said({ said }: Pick<DebriefKnown['view'], 'said'>) {
 
 function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage }) {
   const { cook, view, owner, people } = known;
-  const { reload } = page.debrief;
-  const quick = useQuickThings({ cook: cook.id, subjects: view.subjects, owner, people, reload });
+  const { refresh, saves } = page;
+  const quick = useQuickThings({
+    cook: cook.id,
+    subjects: view.subjects,
+    owner,
+    people,
+    reload: refresh,
+  });
   return (
     <SideBySide
       first={
@@ -71,8 +78,8 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
             </Caption>
           </Section>
           <Said said={view.said} />
-          <Gaps cook={cook.id} gaps={view.gaps} by={quick.by} />
-          <Publish known={known} onPublished={reload} />
+          <Gaps cook={cook.id} gaps={view.gaps} by={quick.by} reload={refresh} />
+          <Publish known={known} saves={saves} onPublished={refresh} />
           <LinkButton kind="primary" href={ROUTES.home}>
             Done: back to Home
           </LinkButton>
@@ -85,6 +92,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
 export function DebriefScreen({ page }: { page: DebriefPage }) {
   return (
     <Page title="After the meal" current="home" wide>
+      <Notice>{page.debrief.problem}</Notice>
       <LoadedView state={page.debrief.state}>
         {(known) => (
           <>

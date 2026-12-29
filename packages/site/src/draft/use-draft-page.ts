@@ -12,11 +12,14 @@ import {
   addIngredient,
   applyTyped,
   removeIngredient,
+  withoutIngredient,
   type TypedFields,
   type Where,
 } from './edit-draft.ts';
 
 const PROBLEMS: ProblemWords = {
+  offline:
+    'No answer came back, so it may have been saved. Look in Drafts to check before trying again.',
   invalid: 'It cannot be saved yet. What to put right is marked below.',
   conflict: 'There is already a recipe with this name. Change the name and save again.',
   unavailable: 'The recipe store is not set up yet. The draft is still here.',
@@ -79,7 +82,10 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     type: ({ path, kind }, text) => setTyped((all) => ({ ...all, [path]: { kind, text } })),
     problemWith: ({ path }) => edited.problems[path],
     add: (where, item) => setContent((was) => addIngredient(was, where, item)),
-    remove: (where, id) => setContent((was) => removeIngredient(was, where, id)),
+    remove: (where, id) => {
+      setContent((was) => removeIngredient(was, where, id));
+      setTyped((was) => withoutIngredient(was, where, id));
+    },
     categories: { typeOfMeal: recipe.typeOfMeal ?? [], timeOfYear: recipe.timeOfYear ?? [] },
     setCategory: (list, name, on) =>
       setContent((was) => {

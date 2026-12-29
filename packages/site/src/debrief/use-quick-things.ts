@@ -25,7 +25,7 @@ export interface QuickThings {
   setBy: (person: string) => void;
   verdict: Verdict;
   setVerdict: (verdict: Verdict) => void;
-  saveLine: (text: string) => void;
+  saveLine: (text: string) => Promise<boolean>;
   savePhoto: (photo: File) => void;
   removePhoto: (id: string) => void;
   saving: boolean;
@@ -52,7 +52,7 @@ export function useQuickThings({ cook, subjects, owner, people, reload }: Settin
   const about = subjects[chosen];
 
   const save = (work: () => Promise<unknown>) =>
-    void run(async () => {
+    run(async () => {
       await work();
       reload();
     });
@@ -67,16 +67,16 @@ export function useQuickThings({ cook, subjects, owner, people, reload }: Settin
     setBy,
     verdict,
     setVerdict,
-    saveLine: (text) => {
-      if (!about || by === null) return;
-      save(() => addFeedback(api, cook, { by, target: about.target, text, verdict }));
+    saveLine: async (text) => {
+      if (!about || by === null) return false;
+      return save(() => addFeedback(api, cook, { by, target: about.target, text, verdict }));
     },
     savePhoto: (photo) => {
       if (!about) return;
       const { target } = about;
-      save(async () => addPhoto(api, { image: await toJpeg(photo), target, cook }));
+      void save(async () => addPhoto(api, { image: await toJpeg(photo), target, cook }));
     },
-    removePhoto: (id) => save(() => removePhoto(api, id)),
+    removePhoto: (id) => void save(() => removePhoto(api, id)),
     saving,
     problem,
   };

@@ -99,7 +99,10 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
       <AddLine
         label="Something missing? Name the ingredient, then change its quantity above."
         action="Add ingredient"
-        onAdd={(item) => editor.add(where, item)}
+        onAdd={(item) => {
+          editor.add(where, item);
+          return true;
+        }}
       />
       <Label>Method</Label>
       <Card rows>

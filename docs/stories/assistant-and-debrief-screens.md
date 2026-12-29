@@ -11,6 +11,8 @@ The screens for build items 14 and 18 of `slice-1.md`. Status: built, awaiting i
 - After a meal: a heart each, a line and a photo, for the whole meal or one dish. Then a conversation, whose proposals are accepted or rejected (F17).
 - What nobody noted on the day is shown as a gap. An answer is kept as a note; the record is not altered.
 - A cook is made public only after a second tap. Feedback, notes and each photo are left out unless switched on.
+- The exact public record for the choices as they stand is on the screen, and nothing can be published until it is. It is fetched again whenever a choice changes or something is saved.
+- Words that could not be saved stay in the box, and a failed refresh does not clear the page.
 - A made-up draft or proposal is marked as an example and cannot be saved.
 - If the assistant fails or its allowance is spent, the person's words are still in the box.
 - Everything works on phone and iPad, in light and dark, with no accessibility faults.
