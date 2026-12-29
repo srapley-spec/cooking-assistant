@@ -3,6 +3,7 @@ import type { Address } from './address.ts';
 import { ApiClient } from './api/client.ts';
 import { SCREENS } from './app.tsx';
 import type { Catalogue } from './catalogue/catalogue.ts';
+import { withSavedSince } from './catalogue/load-catalogue.ts';
 import type { KeyValueStorage } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import { LocalCook } from './live/local-cook.ts';
@@ -17,6 +18,7 @@ export interface Surroundings {
   /** Sends a request to the Worker. */
   fetch: ConstructorParameters<typeof ApiClient>[0];
   openSocket: (path: string) => LiveSocket;
+  /** The catalogue as the build wrote it. What has been saved since is added to it. */
   loadCatalogue: () => Promise<Catalogue>;
   storage: KeyValueStorage;
   /** Undefined where nothing can be kept for reading with no signal. */
@@ -31,7 +33,8 @@ export function createServices({ fetch, storage, caches, ...outside }: Surroundi
   session.token.subscribe((token) => {
     if (token === null) local.clear();
   });
-  return { ...outside, api, session, local, offline: createOffline(caches) };
+  const loadCatalogue = withSavedSince(outside.loadCatalogue, () => api.storedNow());
+  return { ...outside, loadCatalogue, api, session, local, offline: createOffline(caches) };
 }
 
 /** The screen for the address the services give. */
