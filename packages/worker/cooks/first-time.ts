@@ -3,13 +3,11 @@ import { library } from '../data/library.ts';
 import { save } from '../data/save.ts';
 import { nowCooked } from '../data/untested.ts';
 import type { Env } from '../env.ts';
-import { unwrap } from '../live/outcome.ts';
 import type { CookHistory } from '../live/record.ts';
-import { cookObject } from '../store/cooks.ts';
+import { cookedHere, recipesTo } from './meal.ts';
 
-/** A step is named by the recipes it was reached through: dish/part/step. */
 export const recipesOfSteps = (steps: readonly string[]): string[] => [
-  ...new Set(steps.flatMap((id) => id.split('/').slice(0, -1))),
+  ...new Set(steps.flatMap(recipesTo)),
 ];
 
 /** What was done beforehand carries its own mark, and counts as much as the rest. */
@@ -19,7 +17,7 @@ const doneSteps = ({ prep, steps, marks }: CookHistory): string[] =>
     .map(({ id }) => id);
 
 async function markWhatWasCooked(env: Env, cook: string, by: string): Promise<void> {
-  const history = unwrap(await cookObject(env, cook).history());
+  const { history } = await cookedHere(env, cook);
   const ids = recipesOfSteps(doneSteps(history));
   const books = await library(env);
   if (nowCooked(books, ids).length === 0) return;

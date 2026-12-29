@@ -237,3 +237,9 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | D412 | Finishing a cook in the app marks as cooked every recipe with a step marked as done, on the day or beforehand, whether or not the cook is published. A cook that was only prep marks nothing until its meal is cooked. | Whoever has just cooked it should not have to say so again. A dish left out was not cooked. The cost: a cook nobody published still leaves a public commit the first time a recipe is cooked, with the recipe's name, the time and who ended the cook. It does not say there was a meal or who was at it. | Proposed by Claude |
 | D413 | A new recipe, typed in, read from a photo or a link, or saved as a new one after a change, starts as not cooked yet. The draft asks, and "We already cook this" saves it as cooked. A made-up recipe is not asked about. | Most recipes that are added have been found, not cooked. Family recipes are the exception, and are often added all at once. | Proposed by Claude |
 | D414 | On Recipes, time of year, allergens and what to show are behind "More ways to choose". It starts open when one of them is in use. | The choices filled a phone's screen before the first recipe. | Proposed by Claude |
+
+## Added 29 Dec 2026: meals written up afterwards
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D406 | A meal written up afterwards can be talked over like one cooked in the app. After opens it from its public record, which is never altered; what people add is kept privately beside it. | Sam, 29 Dec 2026, opened the Christmas meal from Home and was told it was not there: the server only knew cooks it had run itself. | Proposed by Claude |

@@ -19,12 +19,11 @@ import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
 import { recipesOfSteps } from './first-time.ts';
-import { cookedMeal, dishesOf, nameOf } from './meal.ts';
-import { cookRecord, gapsOf, photoFile } from './record.ts';
+import { cookedHere, cookedMeal, nameOf } from './meal.ts';
+import { cookRecord, photoFile } from './record.ts';
 
 async function recordOf(env: Env, cook: string, choice: PublishChoice): Promise<CookRecord> {
-  const meal = await cookedMeal(env, cook);
-  const { history, plan } = meal;
+  const { history, plan } = await cookedHere(env, cook);
   if (!plan) {
     throw new ApiError('conflict', 'This cook has no plan, so there is no record to publish.');
   }
@@ -68,7 +67,7 @@ export async function publishCook(
   asked: PublishRequest,
   by: string,
 ): Promise<string> {
-  const { history } = await cookedMeal(env, cook);
+  const { history } = await cookedHere(env, cook);
   if (!history.finishedAt) throw new ApiError('conflict', 'This cook has not ended yet.');
   const { record, fingerprint } = await previewRecord(env, cook, asked);
   if (fingerprint !== asked.fingerprint) {
@@ -95,18 +94,13 @@ export async function unpublishedCooks(env: Env): Promise<UnpublishedCook[]> {
 /** Everything the debrief shows. It works from the copy, so it opens even with GitHub down. */
 export async function debriefOf(env: Env, cook: string) {
   const meal = await cookedMeal(env, cook);
-  const { history, plan } = meal;
+  const { date, menu, dishes, finished, gaps } = meal;
   const { menus } = await copiedLibrary(env);
   const about: Debrief['cook'] = {
-    ...{
-      id: cook,
-      name: nameOf(plan, menus) ?? '',
-      date: plan?.date ?? history.startedAt.slice(0, 10),
-    },
-    ...(plan?.menu && { menu: plan.menu }),
-    ...{ dishes: dishesOf(meal) },
-    ...{ finished: history.finishedAt !== null, published: await isPublished(env, cook) },
+    ...{ id: cook, name: nameOf(meal, menus) ?? '', date },
+    ...(menu && { menu }),
+    ...{ dishes, finished, published: meal.isRecord || (await isPublished(env, cook)) },
   };
   const photos = await photosOfCook(env, cook);
-  return { cook: about, feedback: await feedbackOnCook(env, cook), photos, gaps: gapsOf(history) };
+  return { cook: about, feedback: await feedbackOnCook(env, cook), photos, gaps };
 }
