@@ -6,13 +6,13 @@ import { LoadedView } from './loaded-view.tsx';
 interface ProposalsFromProps {
   proposals: Proposals;
   empty: string;
-  /** The changes belong together, so one button saves them all. */
+  /** The changes belong together: they are saved at once, to the recipe or as a new one. */
   together?: boolean;
 }
 
 /** The proposals for one screen, loaded and ready to decide. */
 export function ProposalsFrom({ proposals, empty, together }: ProposalsFromProps) {
-  const { loading, saving, problem, accept, acceptAll, reject } = proposals;
+  const { loading, saving, problem, accept, acceptAll, acceptAsNew, reject } = proposals;
   return (
     <LoadedView state={loading.state}>
       {(all) => (
@@ -23,7 +23,7 @@ export function ProposalsFrom({ proposals, empty, together }: ProposalsFromProps
             empty={empty}
             saving={saving}
             accept={together ? undefined : accept}
-            acceptAll={together ? acceptAll : undefined}
+            save={together ? { toThis: acceptAll, asNew: acceptAsNew } : undefined}
             reject={reject}
           />
         </>

@@ -3,14 +3,23 @@ import { env } from 'cloudflare:workers';
 import type { Proposal, Recipe } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { propose } from '../proposals/propose.ts';
+import {
+  answering,
+  ask,
+  BUTTER,
+  change,
+  commitTo,
+  fewer,
+  ROAST,
+  savedIn,
+  sooner,
+  SOUP,
+  suggested,
+  waitingOn,
+} from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
-import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
-import { runJob } from './run.ts';
-
-const SOUP = 'example-soup';
-const ROAST = 'example-roast';
-const BUTTER = 'example-butter';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -19,30 +28,10 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-const change = (path: string, value: unknown, recipe = SOUP) => ({
-  ...{ recipe, path, value },
-  reason: 'As asked.',
-});
-const ask = (model: ScriptedModel, recipe = SOUP) =>
-  runJob(env, model, { job: 'change-recipe', text: 'Fewer leeks.', context: { recipe } }, 'sam');
-/** The one answer, given twice: once more after it is refused. */
-const answering = (...changes: object[]) => scriptedModel({ changes }, { changes });
-
-async function suggested(changes: object[], recipe = SOUP): Promise<string[]> {
-  const { proposals = [] } = await ask(answering(...changes), recipe);
-  return proposals.map(({ id }) => id);
-}
+const waiting = (recipe?: string) => waitingOn(client, recipe);
+const saved = (id?: string) => savedIn(client, id);
+const commitRecipe = (recipe: Recipe) => commitTo(client, recipe);
 const together = (ids: string[]) => client.ask('POST', '/proposals/accept', { ids });
-const waiting = async (recipe = SOUP) =>
-  (await client.get<{ proposals: Proposal[] }>('GET', `/proposals?recipe=${recipe}`)).proposals;
-const saved = (id = SOUP) => client.github.json<Recipe>(`recipes/${id}.json`);
-const commitRecipe = async (recipe: Recipe) => {
-  await client.github.commitElsewhere({ [`recipes/${recipe.id}.json`]: JSON.stringify(recipe) });
-  await env.DB.prepare('DELETE FROM data_head').run();
-};
-
-const fewer = change('ingredients/leeks/quantity', 2);
-const sooner = change('steps/simmer/minutes', 15);
 
 test('a change is suggested before and after, and the recipe stays as it is', async () => {
   const before = saved();

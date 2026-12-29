@@ -37,7 +37,8 @@ const listing = (entries: string[]) => ({
   status: 201,
   body: { ...agreed<object>('recipes-declare'), entries },
 });
-const save = (page: Page) => page.getByRole('button', { name: /^Save th/ });
+const save = (page: Page) => page.getByRole('button', { name: 'Change this recipe' });
+const AS_NEW = '/proposals/accept-as-new';
 const leeks = (page: Page) => page.getByRole('listitem').filter({ hasText: /^\d ?leeks/ });
 
 async function opened(page: Page, proposals: Proposal[]): Promise<ContractWorker> {
@@ -73,7 +74,7 @@ test('a recipe is changed from its card: say it, see it, save it together', asyn
   await expectSoundScreen(page);
   expect(worker.sentTo('POST', TOGETHER)).toEqual([]);
 
-  await page.getByRole('button', { name: 'Save these 2 changes' }).click();
+  await save(page).click();
   await expect(page.getByText('Accepted')).toHaveCount(2);
   await expect(save(page)).toHaveCount(0);
   await expect(leeks(page)).toContainText('2');
@@ -87,7 +88,7 @@ test('a recipe is changed from its card: say it, see it, save it together', asyn
 test('a change that is rejected is left out of what is saved', async ({ page }) => {
   const worker = await opened(page, [fewer, sooner]);
   await page.getByRole('button', { name: `Reject: ${sooner.title}` }).click();
-  await page.getByRole('button', { name: 'Save this change' }).click();
+  await save(page).click();
   await expect(page.getByText('Accepted')).toBeVisible();
   expect(worker.sentTo('POST', TOGETHER)).toEqual([{ ids: ['fewer'] }]);
 });
@@ -105,6 +106,34 @@ test('if they cannot be saved it says nothing was, and the recipe is unchanged',
   await expect(page.getByText(/^Nothing was saved\. Either the recipe has changed/)).toBeVisible();
   await expect(page.getByText('Changed since this was proposed. Ask again')).toBeVisible();
   await expect(leeks(page)).toContainText('3');
+});
+
+test('they can be saved as a new recipe instead, and this one stays as it is', async ({ page }) => {
+  const worker = await opened(page, [fewer, sooner]);
+  await page.getByRole('button', { name: 'Save as a new recipe' }).click();
+  const name = page.getByRole('textbox', { name: 'Name of the new recipe' });
+  await expect(name).toBeFocused();
+  const send = page.getByRole('button', { name: 'Save the new recipe' });
+  await expect(send).toBeDisabled();
+  await name.fill('Light soup');
+  await expectSoundScreen(page);
+  worker.answer('proposals-accept-as-new', 'conflict');
+  await send.click();
+  await expect(page.getByText(/already a recipe with that name/)).toBeVisible();
+  await expect(name).toHaveValue('Light soup');
+
+  worker.answer('proposals-accept-as-new', 'ok');
+  await send.click();
+  await expect(page.getByText(/^Light soup is saved as a new recipe/)).toBeVisible();
+  await expect(leeks(page)).toContainText('3');
+  await expect(save(page)).toHaveCount(0);
+  expect(worker.sentTo('POST', TOGETHER)).toEqual([]);
+  expect(worker.sentTo('POST', AS_NEW).at(-1)).toEqual({
+    ...{ ids: ['fewer', 'sooner'], recipe: ID },
+    name: 'Light soup',
+  });
+  await page.getByRole('link', { name: 'Open the new recipe' }).click();
+  await expect(page).toHaveURL(/^[^?]*\/recipes\/\?open=example-soup-with-less$/);
 });
 
 test('a made-up change cannot be saved', async ({ page }) => {
