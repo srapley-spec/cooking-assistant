@@ -32,13 +32,13 @@ import { PlanScreen } from './screens/plan/plan.tsx';
 import { ShopScreen } from './screens/shop/shop.tsx';
 import { Recipes } from './screens/recipes/recipes.tsx';
 import { SignIn } from './screens/sign-in/sign-in.tsx';
-import { useReminders } from './shop/use-reminders.ts';
 import { useShopPage } from './shop/use-shop-page.ts';
 import { useServices, useStore } from './services.ts';
 import { fromAddress } from './session/address.tsx';
 import { signedIn } from './session/signed-in.tsx';
 import { useDevicesPage } from './session/use-devices-page.ts';
 import { useJoinPage } from './session/use-join-page.ts';
+import { WeekRoute } from './week/week-route.tsx';
 import { useSignIn } from './session/use-sign-in.ts';
 
 function SignInScreen() {
@@ -47,7 +47,7 @@ function SignInScreen() {
 
 /** Anyone can read a menu. Signing in is asked for once a meal is being planned, and loses nothing. */
 function MenuRoute() {
-  const page = useMenuPage(useQuery('id') ?? '', useQuery('plan'));
+  const page = useMenuPage(useQuery('id'), useQuery('plan'));
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
@@ -117,12 +117,9 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
     fromAddress(planId, ({ of }) => <PlanScreen page={usePlanPage(of)} />, stageAhead('plan')),
   ),
   shop: signedIn(
-    fromAddress(
-      planId,
-      ({ of }) => <ShopScreen page={useShopPage(of)} reminders={useReminders()} />,
-      stageAhead('shop'),
-    ),
+    fromAddress(planId, ({ of }) => <ShopScreen page={useShopPage(of)} />, stageAhead('shop')),
   ),
+  week: signedIn(WeekRoute),
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
   devices: signedIn(() => <DevicesScreen page={useDevicesPage()} />),

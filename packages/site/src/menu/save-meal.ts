@@ -1,10 +1,11 @@
-import type { Coming, Menu, RecipeMap, SavedPlan } from '@cooking-assistant/core';
+import type { Coming, RecipeMap, SavedPlan } from '@cooking-assistant/core';
 import type { ApiClient } from '../api/client.ts';
 import { createPlan, saveComing, savePlan } from '../api/plans.ts';
 import { toPlan, type MealDraft } from './meal-draft.ts';
+import type { MealSource } from './meal-source.ts';
 
 export interface MealToSave {
-  menu: Menu;
+  menu: MealSource;
   draft: MealDraft;
   recipes: RecipeMap;
   saved: SavedPlan | undefined;

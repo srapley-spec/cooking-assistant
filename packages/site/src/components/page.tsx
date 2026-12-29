@@ -21,7 +21,10 @@ const RECIPES: Place[] = [
 ];
 
 /** Buying the food and cooking it: everything else. */
-const COOKING: Place[] = [{ route: 'cook', label: 'Cook' }];
+const COOKING: Place[] = [
+  { route: 'week', label: 'Week' },
+  { route: 'cook', label: 'Cook' },
+];
 
 /** The two parts of the one app, in the order the bar shows them (D202). */
 const PARTS = [

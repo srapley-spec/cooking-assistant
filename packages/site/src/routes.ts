@@ -6,6 +6,7 @@ export const ROUTES = {
   now: '/now/',
   signIn: '/sign-in/',
   join: '/join/',
+  week: '/week/',
   menu: '/menu/',
   adjust: '/adjust/',
   change: '/change/',

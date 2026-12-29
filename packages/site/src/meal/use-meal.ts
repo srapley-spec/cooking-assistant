@@ -1,4 +1,4 @@
-import type { MealCook, MealPlace } from '@cooking-assistant/core';
+import type { BuyingProgress, MealCook, MealPlace } from '@cooking-assistant/core';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { ApiClient } from '../api/client.ts';
 import { mealOfCook, mealOfPlan } from '../api/meals.ts';
@@ -18,6 +18,8 @@ export interface KnownMeal {
   cookId?: string | undefined;
   /** For a screen that follows the cook live, so knows better than the last answer. */
   cook?: MealCook | undefined;
+  /** For the screen that has its shopping list. */
+  shopping?: BuyingProgress | undefined;
 }
 
 export interface Meal extends MealHeading {
@@ -74,7 +76,8 @@ export function useMeal(current: MealStage, known: KnownMeal): Meal {
   // The answer about the meal before this one says nothing of this one.
   const answer = state.kind === 'ready' && state.value.about === about ? state.value : null;
   const place = answer?.place ?? null;
-  const { title, ...soFar } = together(known, place);
+  const { title, ...rest } = together(known, place);
+  const soFar = { ...rest, shopping: known.shopping };
   const { plan, cook } = soFar;
   // A meal with nothing saved has nothing to ask about: it is still being chosen.
   const isKnown = about === undefined || place !== null || known.cook !== undefined;

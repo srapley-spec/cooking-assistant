@@ -1,94 +1,84 @@
-import type { PlannedShoppingLine, SavedPlan } from '@cooking-assistant/core';
-import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
-import { getPlan, getShopping, saveHave } from '../api/plans.ts';
-import { useStartCook } from '../cook/use-start-cook.ts';
+import type { SavedPlan } from '@cooking-assistant/core';
+import { useCallback, useMemo } from 'preact/hooks';
+import { getPlan } from '../api/plans.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
-import { problemText } from '../loading/problem-text.ts';
-import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import { useStartCook } from '../cook/use-start-cook.ts';
+import { count } from '../format/words.ts';
+import { both, useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
-import { toShopView, type ShopView } from './shop-view.ts';
-
-interface Fetched {
-  saved: SavedPlan;
-  lines: PlannedShoppingLine[];
-  catalogue: Catalogue;
-}
+import { forDishes, toShoppingView, type ShoppingView } from './shop-view.ts';
+import { useBuying, type Buying } from './use-buying.ts';
 
 export interface ReadyShop {
   id: string;
   title: string;
-  view: ShopView;
+  /** Who it is for, and whether the meal was adjusted. */
+  summary: string;
+  view: ShoppingView;
+  /** Why there is no list, when the meal no longer works with its recipes. */
+  problems: string[];
 }
 
 export interface ShopPage {
   meal: Meal;
   state: Loaded<ReadyShop>;
+  buying: Buying;
   problem: string | null;
-  setToBuy: (line: string, toBuy: boolean) => void;
   starting: boolean;
   start: () => void;
 }
 
-const withHave = (line: string, have: boolean) => (fetched: Fetched) => ({
-  ...fetched,
-  lines: fetched.lines.map((one) => (one.id === line ? { ...one, have } : one)),
-});
-
-function toReady({ saved: { plan }, lines, catalogue }: Fetched): ReadyShop {
-  return {
-    id: plan.id,
-    title: nameOf(plan, catalogue),
-    view: toShopView(lines, plan, catalogue.recipes),
-  };
+interface Fetched {
+  saved: SavedPlan;
+  catalogue: Catalogue;
 }
 
+function summaryOf({ plan }: SavedPlan): string {
+  const people = `For ${count(plan.headCount, 'person', 'people')}`;
+  const changes = plan.adaptations?.length ?? 0;
+  return changes === 0 ? `${people}.` : `${people}, with ${count(changes, 'change')} made.`;
+}
+
+/** One meal's own part of the shopping, with the same ticks as the list for the week. */
 export function useShopPage(id: string): ShopPage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<Fetched> => {
-    const [saved, { lines }, catalogue] = await Promise.all([
-      getPlan(api, id),
-      getShopping(api, id),
-      loadCatalogue(),
-    ]);
-    return { saved, lines, catalogue };
+    const [saved, catalogue] = await Promise.all([getPlan(api, id), loadCatalogue()]);
+    return { saved, catalogue };
   }, [api, loadCatalogue, id]);
-  const { state, change } = useLoaded(load);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { state } = useLoaded(load);
+  const buying = useBuying({ plan: id });
 
-  // Ticks go one after another, so that ticking and unticking a line ends as it was left.
-  const queue = useRef(Promise.resolve());
-  const setToBuy = (line: string, toBuy: boolean): void => {
-    setProblem(null);
-    change(withHave(line, !toBuy));
-    queue.current = queue.current.then(async () => {
-      try {
-        await saveHave(api, id, line, !toBuy);
-      } catch (error) {
-        change(withHave(line, toBuy));
-        setProblem(problemText(error));
-      }
-    });
-  };
+  const ready = useMemo((): Loaded<ReadyShop> => {
+    const all = both(state, buying.state);
+    if (all.kind !== 'ready') return all;
+    const [{ saved, catalogue }, list] = all.value;
+    const dish = (one: string) => catalogue.recipes[one]?.name ?? one;
+    const value = {
+      id,
+      title: nameOf(saved.plan, catalogue),
+      summary: summaryOf(saved),
+      view: toShoppingView(list, forDishes(dish)),
+      problems: list.meals.flatMap(({ problems }) => problems.map(({ message }) => message)),
+    };
+    return { kind: 'ready', value };
+  }, [state, buying.state, id]);
 
-  const ready = useMemo(
-    (): Loaded<ReadyShop> =>
-      state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value) } : state,
-    [state],
-  );
   const cook = useSaving();
   const startCook = useStartCook(cook.run);
   const start = (): void => {
     if (state.kind === 'ready') startCook(state.value.saved.plan);
   };
   const menu = state.kind === 'ready' ? state.value.saved.plan.menu : undefined;
+  const shopping = buying.state.kind === 'ready' ? buying.state.value.meals[0] : undefined;
   return {
-    meal: useMeal('shop', { plan: id, menu }),
+    meal: useMeal('shop', { plan: id, menu, shopping }),
     state: ready,
-    problem: problem ?? cook.problem,
-    setToBuy,
+    buying,
+    problem: cook.problem,
     starting: cook.saving,
     start,
   };

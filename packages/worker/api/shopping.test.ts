@@ -1,5 +1,6 @@
 /** One shopping list for several meals, against the invented recipes. */
 import { env } from 'cloudflare:workers';
+import type { ListedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FIRST_DAY, NEXT_DAY, soupAlone, twoMeals, type TwoMeals } from '../test/meals.ts';
 import { newPlan } from '../test/private.ts';
@@ -129,4 +130,23 @@ test('a meal that no longer works says why, and the others are still listed', as
   expect(meals[1]).toMatchObject({ plan: soup, problems: [] });
   expect(lines.flatMap((one) => one.meals.map(({ plan }) => plan))).not.toContain(lunch);
   expect(lines.length).toBeGreaterThan(0);
+});
+
+test('a meal says how far it has got, and once it is cooked there is nothing to buy for it', async () => {
+  const cookOf = async (id: string) => {
+    const { plans } = await client.get<{ plans: ListedPlan[] }>('GET', '/plans');
+    return plans.find(({ plan }) => plan.id === id)?.cook;
+  };
+  expect(await cookOf(lunch)).toBeNull();
+  const { id: cook } = await client.get<{ id: string }>('POST', '/cooks', {
+    plan: lunch,
+    mode: 'home',
+  });
+  expect(await cookOf(lunch)).toEqual({ id: cook, state: 'cooking' });
+  expect((await list()).meals).toHaveLength(2);
+  await client.ask('POST', `/cooks/${cook}/finish`);
+  expect(await cookOf(lunch)).toEqual({ id: cook, state: 'finished' });
+  expect(await cookOf(soup)).toBeNull();
+  expect((await list()).meals.map(({ plan }) => plan)).toEqual([soup]);
+  expect((await list(`plan=${lunch}`)).meals).toHaveLength(1);
 });

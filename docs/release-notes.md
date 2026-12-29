@@ -10,11 +10,11 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.
-- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
 - Let somebody in without the household code: send them a link that works once, or read them a short number to type on a screen that has no Face ID.
@@ -23,7 +23,9 @@ Nothing has been released. Waiting for the first release:
 - In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
 - The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there, or started with timers in one tap.
-- The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.
+- Week shows the days ahead and what is cooked on each. Put a menu or a single dish on a day, move it to another, or take it off. Every stage of every meal opens from there.
+- One shopping list covers every meal you have planned, up to the day you choose. The same food for two meals is one line that says how much each needs. Tick what is in the house, and send the rest to Reminders. Later, only what is new is sent.
+- Back from the shop, one button marks everything on the list as in the house. Food left over from a meal you took off is offered to the next meal that needs it.
 - Opening a planned meal and signing in no longer shows an empty one for a moment, which could be saved over the plan.
 - People keeps how everyone likes things and what they cannot have. Kitchen keeps what you cook with. Both are private.
 - The live cook: every timer in order with what to do when it ends, probe temperatures plotted with a forecast, ovens against what the step needs, and buttons to run late, add a timer or give a step more time. A timer opens its steps in place. On an iPad the whole meal, the step in front of you and the temperatures sit side by side.

@@ -16,8 +16,9 @@
 
 .check-row .row__text {
   flex: 1;
+  align-items: flex-start;
 }
 
-.check-row__box:not(:checked) + .row__text .check-row__name {
+.check-row__box:checked + .row__text .check-row__name {
   color: var(--color-ink-muted);
 }

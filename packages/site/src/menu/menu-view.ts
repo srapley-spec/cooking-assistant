@@ -1,8 +1,9 @@
 /** What the menu screen says about the menu and its dishes, whatever has been chosen so far. */
-import type { Menu, Recipe, RecipeMap } from '@cooking-assistant/core';
+import type { Recipe, RecipeMap } from '@cooking-assistant/core';
 import { count, inWords } from '../format/words.ts';
 import { addDays, formatDay, zonedTime } from '../format/time.ts';
 import { dishesChosen, type MealDraft } from './meal-draft.ts';
+import { onlyDish, type MealSource } from './meal-source.ts';
 
 export interface DishRow {
   id: string;
@@ -39,13 +40,16 @@ function laterDay({ date, daysLater, serveAt }: MealDraft, course: string): stri
   return formatDay(zonedTime(addDays(date, days), serveAt[course]));
 }
 
-export function toMenuView(menu: Menu, draft: MealDraft, recipes: RecipeMap): MenuView {
+const kindOf = (menu: MealSource): string[] =>
+  onlyDish(menu) === undefined ? ['Menu', count(menu.courses.length, 'course')] : ['One dish'];
+
+export function toMenuView(menu: MealSource, draft: MealDraft, recipes: RecipeMap): MenuView {
   const total = menu.courses.flatMap(({ dishes }) => dishes).length;
   const chosen = dishesChosen(menu, draft);
   const season = inWords(menu.timeOfYear ?? []);
   return {
     title: menu.name,
-    label: ['Menu', count(menu.courses.length, 'course'), season].filter(Boolean).join(' · '),
+    label: [...kindOf(menu), season].filter(Boolean).join(' · '),
     summary: menu.summary,
     chosen: `${chosen} of ${count(total, 'dish', 'dishes')} chosen`,
     courses: menu.courses.map(({ id, name, dishes }) => ({
