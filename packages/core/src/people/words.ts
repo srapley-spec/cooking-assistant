@@ -17,13 +17,13 @@ function stem(word: string): string {
 /** "Gluten-free" says what is not there. "Milk, free range eggs" and "oil free from nuts" do not. */
 const ABSENT = /(\p{L}+)(?:-|\s+)free\b(?!(?:-|\s+)(?:range|from|of)\b)/gu;
 
-const wordsOf = (text: string) =>
-  (
-    text
-      .toLowerCase()
-      .replace(/[’']s\b/g, '')
-      .match(/\p{L}+/gu) ?? []
-  ).map(stem);
+const lettersOf = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/[’']s\b/g, '')
+    .match(/\p{L}+/gu) ?? [];
+
+const wordsOf = (text: string) => lettersOf(text).map(stem);
 
 function isWithin(word: string | undefined, wanted: string): boolean {
   if (word === undefined) return false;
@@ -41,13 +41,18 @@ export function names(text: string, term: string): boolean {
   );
 }
 
+/** The last word says what kind of thing it is: "tree nuts" are nuts. */
+const kindOf = (text: string) => lettersOf(text).at(-1) ?? text;
+
+/** More than one thing in one entry, such as "nuts, celery" or "nuts and celery". */
+export const isList = (text: string): boolean => /[,;/&+()\n]|\b(?:and|or)\b/i.test(text);
+
 /**
  * Whether something a recipe declares could be what the term means. Either can be the more general:
- * "nuts" may be the walnuts someone avoids, and "walnuts" are the "tree nuts" they do.
+ * "tree nuts" may be the walnuts someone avoids, and "walnuts" are the "tree nuts" they do.
  */
 export function mayBe(declared: string, term: string): boolean {
-  const kind = term.trim().split(/\s+/).at(-1) ?? term;
-  return names(declared, term) || names(term, declared) || names(declared, kind);
+  return names(declared, kindOf(term)) || names(term, kindOf(declared));
 }
 
 export const isSame = (one: string, other: string): boolean =>
