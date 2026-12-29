@@ -1,5 +1,5 @@
 /** Answers a question about one step. It changes nothing. */
-import type { AssistantJobs, RecipeMap } from '@cooking-assistant/core';
+import { forReadingOut, type AssistantJobs, type RecipeMap } from '@cooking-assistant/core';
 import * as z from 'zod';
 import { ApiError } from '../../api/api-error.ts';
 import { cookedMeal } from '../../cooks/meal.ts';
@@ -31,7 +31,9 @@ async function recipesNow({ env, context }: JobInput<AssistantJobs['ask-step']>)
 }
 
 export const askStep: Job<AssistantJobs['ask-step']> = async (input) => {
-  const facts = findStep(input.context.step, await recipesNow(input));
+  const recipes = await recipesNow(input);
+  const { recipe, step } = findStep(input.context.step, recipes);
+  const facts = { recipe: forReadingOut(recipe, recipes), step };
   const answer = await askModel(input.env, input.model, {
     job: 'ask-step',
     text: input.text,

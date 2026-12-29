@@ -1,3 +1,4 @@
+import { whatIsChecked } from '@cooking-assistant/core';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Card } from '../../components/card.tsx';
@@ -89,7 +90,12 @@ export function WhoCanEatIt({
       <AllergenChecks
         recipe={recipe}
         disabled={page.saving}
-        onDeclare={(entry, on) => void page.declare({ list: 'checkedFree', entry, on })}
+        onDeclare={(entry, on) =>
+          void page.declare({
+            ...{ list: 'checkedFree', entry, on },
+            seen: on && recipe ? whatIsChecked(recipe) : undefined,
+          })
+        }
       />
       <DeclaredCard list="contains" entries={declared.contains} page={page} />
       <DeclaredCard list="diet" entries={declared.diet} page={page} />

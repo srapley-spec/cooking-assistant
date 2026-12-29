@@ -1,7 +1,7 @@
 /** Changing one saved recipe for good, with the assistant's help or by saying who can eat it. */
 import {
   adaptRecipes,
-  withChecksStillTrue,
+  checksStillTrueIn,
   type Declaration,
   type DeclaredList,
   type Proposal,
@@ -14,6 +14,7 @@ import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeChanges } from '../assistant/words.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import type { ProblemWords } from '../loading/problem-text.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { useServices } from '../services.ts';
@@ -42,11 +43,13 @@ export interface ChangePage {
 /** The recipes once these changes are saved, so that the screen shows what the person now has. */
 export function withChanges(recipes: RecipeMap, saved: Proposal[]): RecipeMap {
   const changes = saved.flatMap(({ change }) => (change ? [{ ...change, reason: '' }] : []));
-  const { recipes: changed } = adaptRecipes(recipes, changes);
-  return Object.fromEntries(
-    Object.entries(changed).map(([id, recipe]) => [id, withChecksStillTrue(recipes[id], recipe)]),
-  );
+  return checksStillTrueIn(recipes, adaptRecipes(recipes, changes).recipes);
 }
+
+const CHANGED_SINCE: ProblemWords = {
+  conflict:
+    'This recipe has changed since it was shown here, so nothing was saved. Close it, open it again and read what is new.',
+};
 
 const toOpen = ({ recipes }: Catalogue, id: string): OpenRecipe => {
   const recipe: Recipe | undefined = Object.hasOwn(recipes, id) ? recipes[id] : undefined;
@@ -82,7 +85,7 @@ export function useChangePage(id: string): ChangePage {
           recipes: { ...was.recipes, [id]: { ...recipe, [declared.list]: entries } },
         };
       });
-    });
+    }, CHANGED_SINCE);
 
   return {
     recipe: state.kind === 'ready' ? { kind: 'ready', value: toOpen(state.value, id) } : state,

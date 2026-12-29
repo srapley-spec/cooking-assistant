@@ -30,6 +30,16 @@
         }
       }
     },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "The recipe has changed since it was shown."
+        }
+      }
+    },
     "not-found": {
       "status": 404,
       "body": {

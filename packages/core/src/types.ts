@@ -41,6 +41,8 @@ export interface Declaration {
   list: DeclaredList;
   entry: string;
   on: boolean;
+  /** What was on the screen, from `whatIsChecked`. Needed to say a recipe was checked. */
+  seen?: string[] | undefined;
 }
 
 /** Recipes by id. */

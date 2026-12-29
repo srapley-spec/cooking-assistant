@@ -1,11 +1,15 @@
 /** What has to be true of a recipe or menu before it is saved. */
 import {
+  allergenInRecipe,
+  ALLERGENS,
   filedAs,
   fileUnder,
   filingOf,
+  isAllSeen,
   under,
   validateMenu,
   validateRecipe,
+  withChecksStillTrue,
   type Declaration,
   type Filing,
   type Menu,
@@ -95,15 +99,34 @@ function stored({ recipes }: Library, id: string): Recipe {
 const isSame = (one: string, other: string) =>
   one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
 
+/** A check is of what was on the screen, and never of a recipe that says it has the allergen. */
+function refuseUntrueCheck(recipe: Recipe, { entry, seen = [] }: Declaration) {
+  const allergen = ALLERGENS.find(({ id }) => id === entry);
+  if (!allergen) {
+    throw new ApiError('invalid', 'That is not an allergen the app keeps track of.');
+  }
+  if (!isAllSeen(recipe, seen)) {
+    throw new ApiError('conflict', 'The recipe has changed since it was shown.');
+  }
+  const { status, foods } = allergenInRecipe(recipe, allergen);
+  if (status === 'contains') {
+    throw new ApiError('invalid', `This recipe has ${allergen.name} in it: ${foods.join(', ')}`);
+  }
+}
+
 /** Puts one entry on a list of what a stored recipe contains or suits, or takes one off. */
 export function declaredChange(library: Library, id: string, declared: Declaration): Change {
   const { list, entry, on } = declared;
   const before = stored(library, id);
   const entries = before[list] ?? [];
+  if (list === 'checkedFree' && on) refuseUntrueCheck(before, declared);
   const isThere = entries.some((one) => isSame(one, entry));
   if (!on && !isThere) throw noSuch('entry');
   const added = isThere ? entries : [...entries, entry];
-  const recipe = { ...before, [list]: on ? added : entries.filter((one) => !isSame(one, entry)) };
+  const recipe = withChecksStillTrue(before, {
+    ...before,
+    [list]: on ? added : entries.filter((one) => !isSame(one, entry)),
+  });
   refuseProblems('The recipe cannot say that.', recipeProblems([{ at: '', recipe }], library));
   return {
     summary: `Change what recipe contains or suits: ${recipe.name}`,

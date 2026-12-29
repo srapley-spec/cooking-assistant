@@ -1,12 +1,14 @@
 /** What a recipe says about who can eat it: a person's own word, and nothing else goes with it. */
-import type { Recipe } from '@cooking-assistant/core';
+import { whatIsChecked, type Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { call, freshStore, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 
 const SOUP = 'recipes/example-soup.json';
-const soup = { ...recipes['example-soup'], contains: ['celery', 'milk'], diet: ['vegetarian'] };
+const example = recipes['example-soup'];
+if (!example) throw new Error('There is no such example');
+const soup = { ...example, contains: ['celery', 'milk'], diet: ['vegetarian'] };
 
 let github: FakeGitHub;
 let token: string;
@@ -53,11 +55,33 @@ test('the same thing is listed once, however it is written', async () => {
 });
 
 test('a person says they have checked for an allergen, and can take it back', async () => {
-  const checked = { list: 'checkedFree', entry: 'gluten' };
+  const checked = { list: 'checkedFree', entry: 'gluten', seen: whatIsChecked(soup) };
   expect((await declare({ ...checked, on: true })).status).toBe(201);
   expect(github.json<Recipe>(SOUP)).toEqual({ ...soup, checkedFree: ['gluten'] });
   expect((await declare({ ...checked, on: false })).status).toBe(201);
   expect(github.json<Recipe>(SOUP).checkedFree).toEqual([]);
+});
+
+test('a check is refused if the recipe says something the person has not seen', async () => {
+  const added = { id: 'cube', item: 'stock cube' };
+  const theirs = { ...soup, ingredients: [...soup.ingredients, added] };
+  github.beforeMove = () => github.commitElsewhere({ [SOUP]: JSON.stringify(theirs) });
+  const checked = { list: 'checkedFree', entry: 'gluten', on: true };
+  expect((await declare({ ...checked, seen: whatIsChecked(soup) })).status).toBe(409);
+  expect((await declare(checked)).status).toBe(422);
+  expect(github.json<Recipe>(SOUP)).toEqual(theirs);
+});
+
+test('nobody can say a recipe is free of what is in it, or of what is not kept track of', async () => {
+  const added = { id: 'flour', item: 'plain flour' };
+  const floury = { ...soup, ingredients: [...soup.ingredients, added] };
+  await github.commitElsewhere({ [SOUP]: JSON.stringify(floury) });
+  const checked = { list: 'checkedFree', on: true, seen: whatIsChecked(floury) };
+  const response = await declare({ ...checked, entry: 'gluten' });
+  expect(response.status).toBe(422);
+  expect(await response.text()).toContain('plain flour');
+  expect((await declare({ ...checked, entry: 'moonlight' })).status).toBe(422);
+  expect(github.json<Recipe>(SOUP)).toEqual(floury);
 });
 
 test('nothing said, or about no recipe, is refused', async () => {

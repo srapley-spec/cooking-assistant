@@ -3,6 +3,7 @@ import {
   adaptRecipes,
   brokenNeeds,
   buildTimeline,
+  checksStillTrueIn,
   genericKitchen,
   goAheadOfChecks,
   losesSafety,
@@ -131,7 +132,7 @@ export function inTurn(library: Library): (change: ValueChange) => Judgement {
 }
 
 export const recipesForMeal = ({ adaptations = [] }: Plan, recipes: RecipeMap): RecipeMap =>
-  adaptRecipes(recipes, adaptations).recipes;
+  checksStillTrueIn(recipes, adaptRecipes(recipes, adaptations).recipes);
 
 export const withAdaptation = (plan: Plan, change: ValueChange, reason: string): Plan => ({
   ...plan,

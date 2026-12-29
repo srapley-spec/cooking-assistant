@@ -160,4 +160,7 @@ test.each(['recipes-change', 'menus-change'])(
 test('what a recipe contains and suits is changed as agreed', async () => {
   await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
   await expectKept(await send('recipes-declare', 'gone'), 'recipes-declare', 'not-found');
+  const unseen = { list: 'checkedFree', entry: 'gluten', on: true, seen: [] };
+  const path = '/recipes/example-soup/declared';
+  await expectKept(await client.ask('PUT', path, unseen), 'recipes-declare', 'conflict');
 });

@@ -1,4 +1,5 @@
 /** What the assistant can look up that does not depend on a cook being in progress. */
+import { forReadingOut } from '@cooking-assistant/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
@@ -12,14 +13,17 @@ export function offerReadingTools(server: McpServer, { env }: Caller) {
     title: 'Read a recipe',
     description:
       'One saved recipe, as it is written. Its id is the recipeId of a step in get_cook_state. ' +
-      'It does not show what was changed for one meal: during a cook, get_cook_state is right.',
+      'It does not show what was changed for one meal: during a cook, get_cook_state is right. ' +
+      '`allergens` is all that is known about each allergen in the whole dish. Call it free of ' +
+      'one only if its status is free: unchecked means nobody has read the packets.',
     inputSchema: z.object({ id: z.string().min(1) }),
     annotations: READS,
     async run({ id }) {
       const { recipes } = await library(env);
       const recipe = Object.hasOwn(recipes, id) ? recipes[id] : undefined;
       if (!recipe) throw new ApiError('not-found', 'There is no recipe with that id.');
-      return say(describeRecipe(recipe), recipe);
+      const read = forReadingOut(recipe, recipes);
+      return say(describeRecipe(read), read);
     },
   });
   offer(server, 'get_kitchen', {

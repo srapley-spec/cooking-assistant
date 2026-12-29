@@ -8,11 +8,13 @@ Status: built, awaiting independent review. Tested with invented recipes in Chro
 
 - Every recipe says one of three things about gluten, on its card, on its own page, in its text copy and in the lists: "Gluten-free", "Contains gluten" or "Not checked for gluten". The last is always said, never left blank.
 - Only a person can make a recipe gluten-free, by saying they have checked every ingredient and read the packets. They can do it on a draft before saving it, and on a saved recipe from "Change this recipe".
-- A recipe with an ingredient that has gluten is never shown as gluten-free, whatever it says it suits. An ingredient whose own name says it is gluten-free does not count.
+- A recipe with an ingredient that has gluten is never shown as gluten-free, whatever it says it suits. An ingredient whose own name says it is gluten-free does not count. Those words clear only the one food they are about: "gluten-free sausages wrapped in puff pastry" still has gluten, and so does "non-gluten-free flour".
 - A dish is gluten-free only if everything in it is, however deep the parts go. It names the parts nobody has checked.
 - Foods whose packet has to be read, such as stock, soy sauce, sausages and oats, are named beside "Not checked".
-- A new or changed ingredient puts the recipe back to "Not checked", whoever changed it through a proposal, a draft or an adjusted meal.
+- A new or changed ingredient, method step or choice puts the recipe back to "Not checked", whoever changed it through a proposal, a draft or an adjusted meal. A changed quantity or time does not. Taking out the ingredient that had gluten does not bring an old check back.
 - What a source, an import or an assistant says is a claim, kept in `diet`. It shows as "Not checked for gluten", with "The recipe says it is gluten-free, but nobody has checked". A person's check is a field of its own, `checkedFree`, which no assistant can write.
+- An assistant that reads a recipe out, or answers a question about a step, is given what is known about each allergen in the whole dish, in place of the claim and the check.
+- A check is saved only if the recipe as stored says nothing that was not on the person's screen, and only if nothing in it has the allergen.
 - Recipes can be filtered to those that are gluten-free, or to those nobody has checked. The first also says how many are not checked.
 - A person in People who has to avoid gluten, or needs food to be gluten-free, is flagged on every meal that has a recipe nobody has checked.
 - Another allergen is added by adding one entry to `packages/core/src/data/allergens.json`. No code changes.
@@ -28,8 +30,9 @@ The lists put those sources into the words recipes use, and add everyday foods m
 ## Known limits
 
 - The app cannot know the brand somebody buys, what a packet says today, or whether crumbs from other food got in. The card says so.
-- It reads ingredients and notes on them, not the words of the method. "Dust with flour" in a step is missed if flour is not an ingredient.
+- It looks for gluten in ingredients and the notes on them, not in the words of the method. If flour is not an ingredient, "Dust with flour" in a step leaves the recipe "Not checked", not "Contains gluten". The person checking has to read the method too.
 - A person who says a recipe is gluten-free is believed, except where an ingredient plainly says otherwise.
 - A whole recipe saved through `PUT /recipes/:id` keeps the check it is sent with. No screen sends one.
-- A check is saved against the recipe as it is stored at that moment. If somebody else changed an ingredient seconds before, the person checking may not have seen it.
+- Rewording a step means checking again, even if the new words are harmless.
+- When the assistant is changing a recipe or a meal it still sees the recipe as it is written, claims included, because it has to be able to change them.
 - The other allergens food businesses must declare are not on the list yet. For those the older, looser matching in `private-plans.md` still applies.

@@ -216,6 +216,15 @@ test('a new ingredient means nobody has checked it is gluten-free, and another c
   expect(saved()).not.toHaveProperty('checkedFree');
 });
 
+test('a step that brings in flour means nobody has checked it is gluten-free', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  const [step] = saved().steps;
+  const text = 'Toss it all in seasoned wheat flour';
+  await together(await suggested([change(`steps/${step?.id}/text`, text)]));
+  expect(saved().steps[0]?.text).toBe(text);
+  expect(saved()).not.toHaveProperty('checkedFree');
+});
+
 test('asking again takes the place of what was suggested here, and of nothing else', async () => {
   const said = change('summary', 'Said aloud.');
   const { reason, ...aloud } = said;

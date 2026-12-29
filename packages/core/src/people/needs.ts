@@ -2,10 +2,9 @@ import {
   allergenFor,
   allergenInRecipe,
   isOnlyParts,
-  withChecksStillTrue,
+  checksStillTrueIn,
   type Allergen,
 } from '../allergens/allergens.ts';
-import { lookup } from '../lookup.ts';
 import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { eatersOf, isAbout } from './eaters.ts';
@@ -120,9 +119,7 @@ export function brokenNeeds(input: NeedsInput): BrokenNeed[] {
   const nameOf = (who: string) => [...people, ...groups].find(({ id }) => id === who)?.name ?? who;
   const { plan } = input;
   const adapted = adaptRecipes(input.recipes, plan.adaptations ?? []).recipes;
-  const recipes = recipesIn(plan, adapted).map((recipe) =>
-    withChecksStillTrue(lookup(input.recipes, recipe.id), recipe),
-  );
+  const recipes = recipesIn(plan, checksStillTrueIn(input.recipes, adapted));
   return needsThatCount(input).flatMap((need) =>
     recipes.flatMap((recipe) =>
       findingsFor(recipe, need, nameOf(need.who)).map((finding) => ({

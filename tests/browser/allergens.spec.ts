@@ -1,12 +1,14 @@
 /** Saying a recipe is free of an allergen, seeing it on the card, and finding recipes by it. */
-import type { Draft } from '@cooking-assistant/core';
+import { whatIsChecked, type Draft } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { agreed, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const ID = 'example-soup';
-const NAME = recipes[ID]?.name ?? '';
+const soup = recipes[ID];
+if (!soup) throw new Error(`There is no ${ID}`);
+const NAME = soup.name;
 const DECLARED = `/recipes/${ID}/declared`;
 
 test('a recipe nobody has checked says so, until a person has checked it', async ({ page }) => {
@@ -28,8 +30,19 @@ test('a recipe nobody has checked says so, until a person has checked it', async
   await expect(allergens.getByRole('button', { name: /^Not checked after all/ })).toBeVisible();
   await expect(page.getByText('Not checked for gluten')).toHaveCount(0);
   expect(worker.sentTo('PUT', DECLARED)).toEqual([
-    { list: 'checkedFree', entry: 'gluten', on: true },
+    { list: 'checkedFree', entry: 'gluten', on: true, seen: whatIsChecked(soup) },
   ]);
+});
+
+test('a check on a recipe that has since changed is refused, and says so', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('recipes-declare', 'conflict');
+  await page.goto(`/change/?recipe=${ID}`);
+  const allergens = page.getByRole('region', { name: 'Allergens' });
+  await allergens.getByRole('button', { name: /^I’ve checked/ }).click();
+  await allergens.getByRole('button', { name: 'Yes, it is gluten-free' }).click();
+  await expect(page.getByText(/^This recipe has changed since it was shown here/)).toBeVisible();
+  await expect(allergens.getByText('Not checked for gluten')).toBeVisible();
 });
 
 test('the filter lists only what was checked, and says how much was not', async ({ page }) => {

@@ -23,6 +23,7 @@ import {
   checkedFor,
   recipeAt,
   uncheckedAgain,
+  isRead,
   removeIngredient,
   withoutFieldsOf,
   type TypedFields,
@@ -97,7 +98,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     textOf: ({ path, value }) => typed[path]?.text ?? value,
     type: ({ path, kind }, text) => {
       setTyped((all) => ({ ...all, [path]: { kind, text } }));
-      if (path.includes('/ingredients/')) setContent(uncheckedAgain);
+      if (isRead(path)) setContent(uncheckedAgain);
     },
     problemWith: ({ path }) => edited.problems[path],
     add: (where, item) => setContent((was) => addIngredient(was, where, item)),
