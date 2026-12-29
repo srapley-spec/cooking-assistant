@@ -4,7 +4,7 @@ Every boundary in the system, internal and external. All of it is **Proposed** (
 
 Rules for every contract here (development rule 11.6):
 
-- Each JSON payload carries `"v": 1`. A reader ignores fields it does not understand.
+- A JSON payload carries `"v": 1`, except where the address already gives the version (`/api/v1`): most request bodies there leave it out, and a missing `v` means 1. A reader ignores fields it does not understand.
 - Within a version, changes are additive only. Anything else is a new version served alongside the old.
 - Each contract has fixtures in `tests/contracts/<id>/` and a contract test on both sides of the boundary.
 - Times are ISO 8601 with offset. Temperatures are degrees Celsius. Durations are minutes unless named otherwise.
@@ -33,7 +33,7 @@ Rules for every contract here (development rule 11.6):
 
 | Function | In | Out |
 |---|---|---|
-| `validateRecipe(json, context?)` | any; `context` is `{ recipes, foodSafety }`: a map of the other recipes, and the contents of `config/food-safety.json` | `{ ok, errors: [{ path, message }] }`. Checks `schemas/recipe.schema.json`, then what a schema cannot express: ids are unique; every `after`, `uses`, `stage`, `when` and `repeat.with` names something that exists; a timer is longer than 0; a range is the right way round; a hold's `maxMinutes` is no less than its `minutes`; no probe `target` is below its `safeMinimum`; a recipe has at most one repeated run, of neighbouring steps. With `recipes`: every part and `part-id/step-id` exists, and no recipe contains itself. With `foodSafety`: a probe that names its `food` is not below that food's minimum, or comes after a step that `sears` it if the food's rule is to be seared, and an unknown food is refused. **Without `foodSafety`, a probe that names a food and has no `safeMinimum` is refused**, so a caller that forgets the table cannot pass an unchecked target. Every rule has a broken recipe in `tests/contracts/core/invalid-recipes.json` |
+| `validateRecipe(json, context?)` | any; `context` is `{ recipes, foodSafety }`: a map of the other recipes, and the contents of `config/food-safety.json` | `{ ok, errors: [{ path, message }] }`. Checks `schemas/recipe.schema.json`, then what a schema cannot express: ids are unique; every `after`, `uses`, `stage`, `when` and `repeat.with` names something that exists; a timer is longer than 0; a range is the right way round; a hold's `maxMinutes` is no less than its `minutes`; no probe `target` is below its `safeMinimum`; a recipe has at most one repeated run, of neighbouring steps. With `recipes`: every part and `part-id/step-id` exists, and no recipe contains itself. With `foodSafety`: a probe that names its `food` is not below that food's minimum, or comes after a step that `sears` it if the food's rule is to be seared, and an unknown food is refused. **Without `foodSafety`, a probe that names a food and has no `safeMinimum` is refused**, so a caller that forgets the table cannot pass an unchecked target. Every rule has a broken recipe in `tests/fixtures/core/invalid-recipes.json` |
 | `validateMenu`, `validatePlan`, `validateKitchen`, `validateCook`, `validateCategories`, `validateAlerts`, `validateFoodSafety` | any, and the same `context` | the same shape. With `recipes`: the dishes, choices and options a menu or plan names exist, and each adapted recipe is still valid and no less safe |
 | `valueAt(document, path)`, `withValueAt(document, path, value)` | a recipe or plan, and an adaptation's path | the value there, or `undefined`; and a new document with it changed, or `undefined` if the path leads nowhere. `null` removes; an object with a new id adds |
 | `resolveRecipe(id, recipes)` | id, map | `{ ok: true, resolved: { recipe, path, parts[] } }`, with parts filled in, in order; or `{ ok: false, errors }` for a missing part or a circle |
@@ -42,7 +42,7 @@ Rules for every contract here (development rule 11.6):
 | `planIngredients(plan, recipes, options?)` | plan, map | `{ ok: true, ingredients[] }`: every ingredient of every dish, scaled, with each option's share. Replaces `splitByPreference` |
 | `findClashes(steps, kitchen, options?)` | steps, kitchen; `options` is `{ cooks, now }` | `clashes[]`, each `{ kind, severity, stepIds, equipment?, minutes?, message }`. `severity` is `clash` or `warning`; `message` is ready to show. Kinds are listed in `docs/timeline.md` |
 | `shift(steps, minutes, options?)` | steps; `options` is `{ fromStepId, marks, underWay }` | new steps. Every step starting at or after `fromStepId` moves, with when it is due. A marked step never moves. A hold under way lasts until what follows it. Call `findClashes` on the result |
-| `cookTimes(cook, readings, now)` | `{ steps, marks, planned, kitchen }`; what each probe has read since a time; the time | `{ steps, estimated, unprompted, behindMinutes, problems }`: when everything in a running cook will really happen. Worked out afresh from the plan each time and never stored. Worked examples: `tests/contracts/core/live-cook-times.json` |
+| `cookTimes(cook, readings, now)` | `{ steps, marks, planned, kitchen }`; what each probe has read since a time; the time | `{ steps, estimated, unprompted, behindMinutes, problems }`: when everything in a running cook will really happen. Worked out afresh from the plan each time and never stored. Worked examples: `tests/fixtures/core/live-cook-times.json` |
 | `isBeingHeld(stepId, cook, now)`, `neededBy(step, steps)` | | whether what a step cooked is now resting or kept warm; when the plan needs a step to end |
 | `startsAlone(step, steps)` | a step and all of them | whether a timer starts with nothing before it to announce it, so its own `text` has to be announced |
 | `forecast(readings, target)` | `[{ at, value }]`, number | `{ eta, ratePerMinute, confidence }`, with `confidence` `low` or `high`, or `null` with too few readings, too early in the climb, or not climbing. Method and evidence: `docs/forecast.md` |
@@ -60,7 +60,7 @@ Rules for every contract here (development rule 11.6):
 | `browse(library, filter?)` | library; `filter` is `{ text, typeOfMeal, timeOfYear }` | `{ menus, looseDishes, dishes, parts }`. Text matches names and ingredients, parts' included, ignoring case and accents, every word needed. A menu that matches keeps all its dishes; otherwise only those that match |
 | `upNext({ plans, library, categories, today, hearts })` | `today` is a date; `hearts` are `{ by, target: { level, id } }` | `{ planned, ideas }`: planned meals soonest first, none past; then menus and dishes for the time of year, most hearts first. A dish on a suggested menu is not suggested again |
 
-Contract tests: table-driven fixtures in `tests/contracts/core/`, including the Christmas 2026 timeline and probe curves as a worked example with invented names.
+Contract tests: table-driven fixtures in `tests/fixtures/core/`, including the Christmas 2026 timeline and probe curves as a worked example with invented names.
 
 ## 2. I2: site to Worker
 

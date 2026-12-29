@@ -1,4 +1,4 @@
 {
-  "note": "Contracts nothing uses yet, so they may still change freely. The deploy refuses to run while this list has entries. Emptied on 29 Dec 2026, before the first deploy: a contract that is in use is changed by publishing a new version beside it.",
-  "notInUse": []
+  "note": "Contracts nothing uses yet, so they may still change freely. Empty this list before the first real data is stored, the first device signs in or the first app build is sent, whichever is soonest. The deploy refuses to run while it has entries.",
+  "notInUse": ["schemas/**", "tests/contracts/**"]
 }

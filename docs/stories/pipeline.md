@@ -89,4 +89,4 @@ Confirmed recipes, menus, finished cook records and photos are committed by the 
 - **Not proven.** A merged change to the site or the Worker is deployed. Record how long each takes.
 - **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
 - **Not done.** `CLAUDE.md` no longer says that nothing has been deployed.
-- **Done.** `tools/config/compatibility.json` lists nothing as not in use, so published schemas and contract fixtures are locked (rule 11.6).
+- **Not done.** `tools/config/compatibility.json` lists nothing as not in use. The deploy refuses to run until it is emptied. Empty it before the first app build is sent too.

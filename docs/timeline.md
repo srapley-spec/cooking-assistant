@@ -109,7 +109,7 @@ These fill gaps found when the method was coded.
 
 ## The worked example
 
-`tests/fixtures/plans/example-lunch-plan.json`: soup at 12:30, then a roast, steamed vegetables and batch puddings at 13:30, for 6. Each time was worked by hand from the method above, with its reason, in `tests/contracts/core/example-lunch-timeline.json`, and the code must reproduce it. In short:
+`tests/fixtures/plans/example-lunch-plan.json`: soup at 12:30, then a roast, steamed vegetables and batch puddings at 13:30, for 6. Each time was worked by hand from the method above, with its reason, in `tests/fixtures/core/example-lunch-timeline.json`, and the code must reproduce it. In short:
 
 | Step | Start | End | Why |
 |---|---|---|---|

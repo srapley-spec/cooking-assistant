@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import cases from '../../../../tests/contracts/core/live-cook-times.json' with { type: 'json' };
+import cases from '../../../../tests/fixtures/core/live-cook-times.json' with { type: 'json' };
 import example from '../../../worker/data/example-cook.json' with { type: 'json' };
 import genericKitchen from '../generic-kitchen.ts';
 import type { StepKind } from '../types.ts';
