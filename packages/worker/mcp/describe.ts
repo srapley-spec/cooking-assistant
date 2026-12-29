@@ -2,14 +2,15 @@
 import {
   attentionAt,
   currentAndNext,
+  type forReadingOut,
   isWaitingForProbe,
+  type AllergenAnswer,
   type CookState,
   type CookStep,
   type Kitchen,
   type ProbeCurve,
   type ProbeState,
   type Proposal,
-  type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE, spell } from '../live/time.ts';
 
@@ -91,8 +92,18 @@ export function describeProposal({ title, before, after }: Proposal): string {
   return `Waiting for a yes in the app. ${title}: ${change.filter(Boolean).join(', ')}.`;
 }
 
-export function describeRecipe({ name, serves, ingredients, steps }: Recipe): string {
-  return `${name}, for ${serves}: ${ingredients.length} ingredients and ${steps.length} steps.`;
+function describeAllergen({ name, status, foods }: AllergenAnswer): string {
+  if (status === 'free') return `Somebody has checked it is free of ${name}.`;
+  if (status === 'contains') return `It contains ${name}: ${foods.join(', ')}.`;
+  return `Nobody has checked it for ${name}, so do not call it free of ${name}.`;
+}
+
+export function describeRecipe(recipe: ReturnType<typeof forReadingOut>): string {
+  const { name, serves, ingredients, steps, allergens } = recipe;
+  return [
+    `${name}, for ${serves}: ${ingredients.length} ingredients and ${steps.length} steps.`,
+    ...allergens.map(describeAllergen),
+  ].join(' ');
 }
 
 export function describeKitchen({ equipment, probes }: Kitchen): string {

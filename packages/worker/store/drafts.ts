@@ -1,4 +1,10 @@
-import type { DraftContent, DraftFlag, DraftSummary, JpegImage } from '@cooking-assistant/core';
+import {
+  withoutChecks,
+  type DraftContent,
+  type DraftFlag,
+  type DraftSummary,
+  type JpegImage,
+} from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
 
 /** What the draft was read from, so a person can check one against the other. */
@@ -23,9 +29,12 @@ interface Row {
 
 type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 
+/** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
-  const { recipe, parts, flags, source, isExample } = draft;
+  const { flags, source, isExample } = draft;
+  const recipe = withoutChecks(draft.recipe);
+  const parts = draft.parts.map(withoutChecks);
   const content = JSON.stringify({ recipe, parts, flags });
   const addPhoto = env.DB.prepare(
     'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',

@@ -1,5 +1,6 @@
 /** What the Recipes screen is showing, kept in the address so that a link or Back returns to it. */
 import type { Filter } from '@cooking-assistant/core';
+import { readAllergenFilter, writeAllergenFilter } from '../recipe/allergen-view.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 
 export const VIEWS = ['recipes', 'menus', 'dishes', 'parts'] as const;
@@ -24,18 +25,27 @@ export function readFilters(query: string): Filters {
     text: asked.get('text') ?? undefined,
     typeOfMeal: asked.get('meal') ?? undefined,
     timeOfYear: asked.get('season') ?? undefined,
+    allergen: readAllergenFilter(asked.get('allergens')),
     open: asked.get('open') ?? undefined,
   };
 }
 
-export const recipesPath = ({ view, text, typeOfMeal, timeOfYear, open }: Partial<Filters>) =>
+export const recipesPath = ({
+  view,
+  text,
+  typeOfMeal,
+  timeOfYear,
+  allergen,
+  open,
+}: Partial<Filters>) =>
   withQuery(ROUTES.recipes, {
     view: view === FIRST_VIEW ? undefined : view,
     text,
     meal: typeOfMeal,
     season: timeOfYear,
+    allergens: writeAllergenFilter(allergen),
     open,
   });
 
-export const isFiltering = ({ text, typeOfMeal, timeOfYear }: Filter): boolean =>
-  Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear);
+export const isFiltering = ({ text, typeOfMeal, timeOfYear, allergen }: Filter): boolean =>
+  Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear) || Boolean(allergen);

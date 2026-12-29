@@ -1,4 +1,5 @@
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
+import { AllergenTags } from './allergen-tags.tsx';
 import { Card } from './card.tsx';
 import { IngredientList } from './ingredient-list.tsx';
 import { MethodList } from './method-list.tsx';
@@ -87,6 +88,7 @@ export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
     <div class="recipe">
       {recipe.summary && <p>{recipe.summary}</p>}
       <TagRow tags={recipe.facts} />
+      <AllergenTags allergens={recipe.allergens} />
       {recipe.contains && (
         <Card tone="safety">
           <Label tone="safety">Check before serving</Label>
