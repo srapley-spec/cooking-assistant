@@ -7,6 +7,7 @@ import changeRecipe from '../data/example-replies/change-recipe.json';
 import debrief from '../data/example-replies/debrief.json';
 import ideas from '../data/example-replies/ideas.json';
 import invent from '../data/example-replies/invent.json';
+import listFreezer from '../data/example-replies/list-freezer.json';
 import preference from '../data/example-replies/preference.json';
 import type { Model } from './model.ts';
 
@@ -18,6 +19,7 @@ const ANSWERS: Readonly<Record<AssistantJob, unknown>> = {
   debrief,
   ideas,
   invent,
+  'list-freezer': listFreezer,
   preference,
 };
 

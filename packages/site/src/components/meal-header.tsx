@@ -14,7 +14,7 @@ export interface MealHeading {
 }
 
 /** The screen that lists every meal, which is where a meal is left for. */
-const BACK = { href: ROUTES.home, text: 'Home' };
+const BACK = { href: ROUTES.week, text: 'Week' };
 
 /**
  * What every screen of a meal starts with: the way out, which meal, its stages, and where this is.

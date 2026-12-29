@@ -1,11 +1,20 @@
 import type { Plan } from '@cooking-assistant/core';
-import { addDeviceMinutes, dateOf } from '../format/time.ts';
+import {
+  addDays,
+  addDeviceMinutes,
+  dateOf,
+  daysBetween,
+  timeOf,
+  zonedTime,
+} from '../format/time.ts';
 
-/** The same meal, later or earlier. Rows with a time of their own move with it. */
-export function movePlan(plan: Plan, minutes: number): Plan {
+type Move = (at: string) => string;
+
+/** Rows with a time of their own move with the meal. */
+function moved(plan: Plan, to: Move): Plan {
   const courses = plan.courses.map((course) => ({
     ...course,
-    serveAt: addDeviceMinutes(course.serveAt, minutes),
+    serveAt: to(course.serveAt),
   }));
   return {
     ...plan,
@@ -13,8 +22,18 @@ export function movePlan(plan: Plan, minutes: number): Plan {
     courses,
     ...(plan.extraRows && {
       extraRows: plan.extraRows.map((row) =>
-        row.at === undefined ? row : { ...row, at: addDeviceMinutes(row.at, minutes) },
+        row.at === undefined ? row : { ...row, at: to(row.at) },
       ),
     }),
   };
+}
+
+/** The same meal, later or earlier. */
+export const movePlan = (plan: Plan, minutes: number): Plan =>
+  moved(plan, (at) => addDeviceMinutes(at, minutes));
+
+/** The same meal at the same time of day, on another day. */
+export function movePlanTo(plan: Plan, date: string): Plan {
+  const days = daysBetween(plan.date, date);
+  return { ...moved(plan, (at) => zonedTime(addDays(dateOf(at), days), timeOf(at))), date };
 }

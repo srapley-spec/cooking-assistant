@@ -68,5 +68,15 @@ export function mayBe(declared: string, term: string): boolean {
   return names(declared, kindOf(term)) || names(term, kindOf(declared));
 }
 
+/** Whether the text says every word of the term together, and not as part of longer words. */
+export function says(text: string, term: string): boolean {
+  const wanted = wordsOf(term);
+  const words = wordsOf(text);
+  return (
+    wanted.length > 0 &&
+    words.some((_, at) => wanted.every((word, offset) => words[at + offset] === word))
+  );
+}
+
 export const isSame = (one: string, other: string): boolean =>
   wordsOf(one).join(' ') === wordsOf(other).join(' ');

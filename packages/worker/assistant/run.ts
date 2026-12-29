@@ -10,6 +10,7 @@ import { capture } from './jobs/capture.ts';
 import { debrief } from './jobs/debrief.ts';
 import { ideas } from './jobs/ideas.ts';
 import { invent } from './jobs/invent.ts';
+import { listFreezer } from './jobs/list-freezer.ts';
 import { preference } from './jobs/preference.ts';
 import type { Model } from './model.ts';
 
@@ -21,8 +22,13 @@ const cleaned = (image: JpegImage): JpegImage => ({
   data: cleanPhoto(image).toBase64(),
 });
 
-/** One photo or several, however they were sent. */
-const photosIn = ({ image, images }: Extract<AskedJob, { job: 'capture' }>): JpegImage[] =>
+/** `image` is the older way to send just one. */
+interface Photos {
+  images?: JpegImage[] | undefined;
+  image?: JpegImage | undefined;
+}
+
+const photosIn = ({ images, image }: Photos): JpegImage[] =>
   (images ?? (image ? [image] : [])).map(cleaned);
 
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
@@ -42,6 +48,8 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
       return ideas({ ...given, context: asked.context });
     case 'invent':
       return invent({ ...given, context: asked.context });
+    case 'list-freezer':
+      return listFreezer({ ...given, context: undefined, images: photosIn(asked) });
     case 'preference':
       return preference({ ...given, context: undefined });
   }

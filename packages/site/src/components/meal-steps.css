@@ -1,5 +1,5 @@
 /* The row is pinned, so what is in sight begins below it. */
-:root:has(.meal-steps) {
+:root:has(.meal-steps:not(.meal-steps--in-card)) {
   --sight-top: calc(var(--covered-top) + var(--touch-min) + 2 * var(--space-1));
 }
 
@@ -12,6 +12,11 @@
   gap: var(--space-1);
   padding-block: var(--space-1);
   background: var(--color-paper);
+}
+
+.meal-steps--in-card {
+  position: static;
+  background: none;
 }
 
 .meal-steps__step {
@@ -32,6 +37,10 @@
 .meal-steps__step--done,
 .meal-steps__step--under-way {
   background: var(--color-herb-tint);
+}
+
+.meal-steps__step--needs-a-look {
+  background: var(--color-saffron-tint);
 }
 
 .meal-steps__step--current {
