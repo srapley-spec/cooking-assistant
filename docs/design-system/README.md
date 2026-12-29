@@ -61,6 +61,10 @@ Spacing steps: 4, 8, 12, 16, 24, 32, 48. Screen edge is 16 on a phone and 24 on 
 - **HomeView** (size assumed 1024 by 640): two cards, the current step and the next step.
 - One set of components. Layout changes with width; function does not.
 
+## Icon
+
+Three cartoon heads together above a pot with its lid on and a heart cut out of it. The pot stands clear of the heads (Sam, 29 Dec 2026, D300). One drawing, `packages/site/build/app-icon.ts`, with the heads in `icon-heads.ts`. The ground is `paper` and the pot `ember`, in the light theme for light and the dark theme for dark; tinted is the dark one in greys, which the system colours. On the dark ground each head has a thin light edge, so dark hair does not fade into it. Skin, hair and cloth are the icon's own colours, listed in `icon-heads.ts`, and are the only colours in the product that are not tokens. The site's tab icon is drawn on every build. The pictures that must be files (the app's three, and the site's home-screen picture) are drawn by `npm run generate:icon`; run it after changing the drawing or a colour it uses.
+
 ## Components
 
 Each is built once in `packages/site/src/components/` and used everywhere. "See" names the prototype file that shows it.
