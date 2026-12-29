@@ -125,10 +125,10 @@ function withEntry(before: Recipe, declared: Declaration): Recipe {
   const { list, entry, on } = declared;
   if (list === 'checkedFree' && on) return checked(before, declared);
   const entries = before[list] ?? [];
-  const isThere = entries.some((one) => isSame(one, entry));
-  if (!on && !isThere) throw noSuch('entry');
-  if (list === 'checkedFree') return withCheck(before, entry, false);
-  const added = isThere ? entries : [...entries, entry];
+  const there = entries.find((one) => isSame(one, entry));
+  if (!on && there === undefined) throw noSuch('entry');
+  if (list === 'checkedFree') return withCheck(before, there ?? entry, false);
+  const added = there !== undefined ? entries : [...entries, entry];
   return withChecksStillTrue(before, {
     ...before,
     [list]: on ? added : entries.filter((one) => !isSame(one, entry)),

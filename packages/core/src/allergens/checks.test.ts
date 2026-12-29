@@ -96,3 +96,15 @@ test('taking out the ingredient that had it does not bring an old check back', (
   const without = { ...floury, ingredients: floury.ingredients.slice(0, 1) };
   expect(allergenInRecipe(withChecksStillTrue(floury, without), gluten).status).toBe('unchecked');
 });
+
+test('what is said of one allergen says nothing of another', () => {
+  const milk = { ...gluten, id: 'milk', name: 'milk', free: 'milk-free', contains: ['pudding'] };
+  const was = made(['Christmas pudding']);
+  const foods = ['Christmas pudding'];
+  const one = withCheck(was, 'gluten', true, foods);
+  expect(allergenInRecipe(one, gluten).status).toBe('free');
+  expect(allergenInRecipe(one, milk).status).toBe('contains');
+  const both = withCheck(one, 'milk', true, foods);
+  expect(allergenInRecipe(both, milk).status).toBe('free');
+  expect(withCheck(both, 'milk', false)).toEqual({ ...one, checkedFree: ['gluten'] });
+});
