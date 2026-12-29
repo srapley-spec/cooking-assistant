@@ -19,7 +19,7 @@ Nothing has been released. Waiting for the first release:
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
-- Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
+- Recipes opens on every recipe, newest first. It can also show menus with their courses and dishes, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.

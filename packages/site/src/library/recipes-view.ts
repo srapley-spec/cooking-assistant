@@ -24,7 +24,7 @@ export interface RecipesView {
   mealOptions: Option[];
   seasonOptions: Option[];
   menus: MenuCardProps[];
-  rows: { title: string; rows: LinkRowProps[] };
+  lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
@@ -77,7 +77,9 @@ export function toRecipesView(
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
   const byMenu = filters.view === 'menus';
+  const isEverything = filters.view === 'recipes';
   const listed = {
+    recipes: { title: 'All recipes, newest first', recipes: found.recipes },
     menus: { title: 'Dishes not in any menu', recipes: found.looseDishes },
     dishes: { title: 'All dishes', recipes: found.dishes },
     parts: { title: 'All parts', recipes: found.parts },
@@ -90,7 +92,7 @@ export function toRecipesView(
   const toRow = rowsFor(catalogue, {
     openId: open?.id,
     openRecipe,
-    saysWhatItIsIn: filters.view === 'parts',
+    saysWhatItIsIn: isEverything || filters.view === 'parts',
   });
 
   /** A few menus are shown in full. With many, or none being looked for, courses start folded. */
@@ -114,14 +116,26 @@ export function toRecipesView(
     }),
   });
 
+  const toMenuRow = ({ menu }: ListedMenu): LinkRowProps => ({
+    href: menuPath(menu.id),
+    title: menu.name,
+    detail: [count(menu.courses.length, 'course'), tagsText(menu)].filter(Boolean).join(' · '),
+  });
+
   const menus = byMenu ? found.menus.map(toMenuCard) : [];
+  /** Among all recipes, a menu is offered only when it is what somebody looked for. */
+  const menusFound =
+    isEverything && isFiltering(filters) ? found.menus.filter(({ isMatch }) => isMatch) : [];
   return {
     counts: countsText(catalogue),
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
     menus,
-    rows: { title: listed.title, rows: listed.recipes.map(toRow) },
-    isEmpty: menus.length === 0 && listed.recipes.length === 0,
+    lists: [
+      { title: 'Menus', rows: menusFound.map(toMenuRow) },
+      { title: listed.title, rows: listed.recipes.map(toRow) },
+    ],
+    isEmpty: menus.length === 0 && menusFound.length === 0 && listed.recipes.length === 0,
     open: open ? toRecipeView(open, recipes) : null,
   };
 }
