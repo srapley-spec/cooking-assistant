@@ -64,7 +64,7 @@ Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tappe
 
 ### 4.2a Week: meals on days, and one shopping list (D190 to D194)
 
-Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on saturday and y on sunday which should then link back to food being bought." The behaviour below is Proposed. What the Worker stores and answers for it is in section 6.3 and `docs/interfaces.md`.
+Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on saturday and y on sunday which should then link back to food being bought." The behaviour below was proposed by Claude and drawn in the prototype, and Sam said on 29 Dec 2026 that the designs are fine. What the Worker stores and answers for it is in section 6.3 and `docs/interfaces.md`.
 
 **Week** is a screen of its own, called that because "Plan" is already a stage of one meal (D190). It has two views.
 
@@ -192,7 +192,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `kitchen`: equipment list (`schemas/kitchen.schema.json`).
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) and which shopping lines are already in the house.
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 

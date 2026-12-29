@@ -92,6 +92,12 @@ function offerTimers(server: McpServer, caller: Caller) {
   });
 }
 
+/** What is no longer safe to eat because this step was skipped. */
+const unsafeWithout = ({ problems }: CookState, id: string): string[] =>
+  problems
+    .filter(({ kind, stepIds }) => kind === 'not-seared' && stepIds[0] === id)
+    .map(({ message }) => message);
+
 function offerPlanChanges(server: McpServer, caller: Caller) {
   offer(server, 'mark_step', {
     title: 'Mark a step',
@@ -103,8 +109,9 @@ function offerPlanChanges(server: McpServer, caller: Caller) {
     run: ({ id, mark }) =>
       withCook(async (cook) => {
         const request = { stepId: id, mark, by: caller.person, actor } as const;
-        const step = findStep(unwrap(await cook.mark(request)), id);
-        return say(describeMark(step), step);
+        const state = unwrap(await cook.mark(request));
+        const step = findStep(state, id);
+        return say([describeMark(step), ...unsafeWithout(state, id)].join(' '), step);
       }, caller)(),
   });
   offer(server, 'shift_schedule', {
