@@ -1,5 +1,13 @@
 /** What has been chosen for one meal, while it is being chosen. It becomes a plan when saved. */
-import type { Choice, Choices, Menu, Plan, RecipeMap } from '@cooking-assistant/core';
+import type {
+  Choice,
+  Choices,
+  Coming,
+  Menu,
+  Plan,
+  RecipeMap,
+  SavedPlan,
+} from '@cooking-assistant/core';
 import meal from '../config/meal.json';
 import {
   addDays,
@@ -15,6 +23,8 @@ export interface MealDraft {
   /** The calendar day, `2031-01-05`. */
   date: string;
   headCount: number;
+  /** The people and groups named, or null when only a number was given. */
+  coming: Coming | null;
   /** When each course is eaten, by its id, as `18:30`. */
   serveAt: Readonly<Record<string, string>>;
   /** Courses eaten after midnight, by id: how many days after the meal's own day. */
@@ -40,6 +50,7 @@ export function newDraft(menu: Menu, now: number): MealDraft {
     kitchen: 'home',
     date,
     headCount: meal.people,
+    coming: null,
     ...timesOf(
       date,
       menu.courses.map(({ id }, index) => ({
@@ -53,7 +64,7 @@ export function newDraft(menu: Menu, now: number): MealDraft {
 }
 
 /** Opens a saved plan again. A course left out of it entirely keeps its usual time. */
-export function draftOf(plan: Plan, menu: Menu, now: number): MealDraft {
+export function draftOf({ plan, coming }: SavedPlan, menu: Menu, now: number): MealDraft {
   const cooked = plan.courses.flatMap(({ dishes }) => dishes);
   const usual = newDraft(menu, now);
   const saved = timesOf(plan.date, plan.courses);
@@ -61,6 +72,7 @@ export function draftOf(plan: Plan, menu: Menu, now: number): MealDraft {
     kitchen: plan.kitchen,
     date: plan.date,
     headCount: plan.headCount,
+    coming,
     serveAt: { ...usual.serveAt, ...saved.serveAt },
     daysLater: { ...usual.daysLater, ...saved.daysLater },
     leftOut: menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !cooked.includes(id)),
@@ -96,6 +108,17 @@ export function withChoice(
   return { ...draft, choices: { ...draft.choices, [recipe]: { ...others, [choice]: chosen } } };
 }
 
+/** The device's own picker can clear a day or a time, and a meal needs both. */
+export function missingFrom(menu: Menu, draft: MealDraft): string | null {
+  const cooked = menu.courses.filter(({ dishes }) =>
+    dishes.some((dish) => !draft.leftOut.includes(dish)),
+  );
+  if (cooked.length === 0) return 'Choose at least one dish.';
+  if (draft.date === '') return 'Choose the day.';
+  const untimed = cooked.filter(({ id }) => !draft.serveAt[id]).map(({ name }) => name);
+  return untimed.length === 0 ? null : `Choose when to eat: ${untimed.join(', ')}.`;
+}
+
 /** How many people have each option. Whoever is not counted elsewhere has the first. */
 export function countsFor(
   { choices, headCount }: MealDraft,
@@ -121,6 +144,41 @@ export interface RecipeChoice {
   choice: Choice;
 }
 
+/** What everyone is having, when they all have the same. The first option until one is picked. */
+export function chosenOption({ choices }: MealDraft, { recipe, choice }: RecipeChoice): string {
+  const made = choices[recipe]?.[choice.id];
+  return typeof made === 'string' ? made : (choice.options[0]?.id ?? '');
+}
+
+export interface OptionCount {
+  id: string;
+  label: string;
+  people: number;
+  /** As many as could have it without taking from another option that was counted. */
+  most: number;
+}
+
+/** Each option of a split choice with how many are having it. The first has whoever is left. */
+export function optionCounts(draft: MealDraft, { recipe, choice }: RecipeChoice): OptionCount[] {
+  const counts = countsFor(draft, recipe, choice);
+  const spare = counts[choice.options[0]?.id ?? ''] ?? 0;
+  return choice.options.map(({ id, label }) => {
+    const people = counts[id] ?? 0;
+    return { id, label, people, most: people + spare };
+  });
+}
+
+/** So many people have this option, taken from or given back to the first. */
+export function withCount(
+  draft: MealDraft,
+  { recipe, choice }: RecipeChoice,
+  option: string,
+  wanted: number,
+): MealDraft {
+  const counts = countsFor(draft, recipe, choice);
+  return withChoice(draft, recipe, choice.id, { ...counts, [option]: wanted });
+}
+
 /** Every choice in the dishes being made and their parts, each recipe once. */
 export function choicesIn(menu: Menu, draft: MealDraft, recipes: RecipeMap): RecipeChoice[] {
   const found = new Set<string>();
@@ -143,13 +201,12 @@ export function choicesIn(menu: Menu, draft: MealDraft, recipes: RecipeMap): Rec
   });
 }
 
-/** Only what this meal still uses, and only counts that still fit the number eating. */
+/** What the screen shows for every choice this meal still uses, whether or not it was touched. */
 function choicesToSave(menu: Menu, draft: MealDraft, recipes: RecipeMap): Choices {
   const saved: Choices = {};
-  for (const { recipe, choice } of choicesIn(menu, draft, recipes)) {
-    const made = draft.choices[recipe]?.[choice.id];
-    if (made === undefined) continue;
-    const chosen = choice.split ? countsFor(draft, recipe, choice) : made;
+  for (const found of choicesIn(menu, draft, recipes)) {
+    const { recipe, choice } = found;
+    const chosen = choice.split ? countsFor(draft, recipe, choice) : chosenOption(draft, found);
     saved[recipe] = { ...saved[recipe], [choice.id]: chosen };
   }
   return saved;

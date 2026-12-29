@@ -22,23 +22,24 @@
 .navigation {
   position: sticky;
   bottom: 0;
+  /* Above anything on the page that is placed for its own reasons. */
+  z-index: 1;
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
   border-top: var(--hairline) solid var(--color-line);
   background: var(--color-surface);
 }
 
 .navigation a {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   min-height: var(--touch-min);
-  padding-inline: var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-ink);
-  font: var(--type-body-strong);
+  font: var(--type-caption);
   text-decoration: none;
 }
 
@@ -88,6 +89,8 @@
   .navigation a {
     flex: none;
     justify-content: flex-start;
+    padding-inline: var(--space-3);
+    font: var(--type-body-strong);
   }
 
   .page {

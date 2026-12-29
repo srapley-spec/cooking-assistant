@@ -49,6 +49,10 @@
       "checks": ["lint", "typecheck", "structure", "unit", "browser"]
     },
     {
+      "paths": ["packages/preview/**"],
+      "checks": ["lint", "typecheck", "structure", "unit", "browser"]
+    },
+    {
       "paths": ["schemas/**", "tests/contracts/**"],
       "checks": ["data", "compatibility", "typecheck", "unit"]
     },

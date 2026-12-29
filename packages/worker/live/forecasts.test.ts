@@ -1,5 +1,5 @@
 /** What the probes say reaches the cook: forecasts, new times, alerts and food kept hot. */
-import type { CookState } from '@cooking-assistant/core';
+import { carryAlerts, type CookState, type Marks } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from './outcome.ts';
@@ -61,6 +61,21 @@ test('a late probe is forecast, moves what waits for it, and says how late the m
   expect(state).toMatchObject({ behindMinutes: 4, shiftMinutes: 0, problems: [] });
 });
 
+test('a device that works the alerts out for itself gets the same ones, with the same ids', async () => {
+  const worksOut = (state: CookState) => {
+    const marks = state.steps.flatMap(({ id, marked }) => (marked ? [[id, marked]] : []));
+    return carryAlerts(state, state.steps, Object.fromEntries(marks) as Marks);
+  };
+  await client.post('/timers', { text: 'Turn the example bread', minutes: 14 });
+  await mark(HEAT, { mark: 'done' });
+  for (const minutes of [0, 5, 12, 20]) {
+    await until(minutes);
+    const state = await client.state();
+    expect(state.alerts.length).toBeGreaterThan(0);
+    expect(worksOut(state)).toEqual(state.alerts);
+  }
+});
+
 test('running late then moves the meal once, not twice', async () => {
   await runLate();
   const state = await (await client.post('/shift', { minutes: 10 })).json<CookState>();
@@ -68,6 +83,19 @@ test('running late then moves the meal once, not twice', async () => {
   expect(step(state, SERVE)).toMatchObject({ start: at(38), end: at(40) });
   expect(state).toMatchObject({ behindMinutes: 0, courses: [{ serveAt: at(40) }] });
   expect(state.probes[0]?.behindMinutes).toBe(-1);
+});
+
+test('a meal ahead of its plan can be moved earlier than its finished rest was meant to end', async () => {
+  await reads(10, 60);
+  await until(12);
+  for (const id of ['example-vegetables/chop', 'example-vegetables/put-on', REST]) {
+    await mark(id, { mark: 'done' });
+  }
+  const state = await (await client.post('/shift', { minutes: -3 })).json<CookState>();
+  expect(step(state, 'example-vegetables/steam')).toMatchObject({ start: at(13), end: at(23) });
+  expect(step(state, SERVE)).toMatchObject({ start: at(25), end: at(27) });
+  expect(step(state, REST)).toMatchObject({ start: at(10), end: at(12) });
+  expect(state.behindMinutes).toBe(0);
 });
 
 test('what waits for a late probe starts when it gets there', async () => {

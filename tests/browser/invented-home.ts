@@ -20,7 +20,20 @@ const ANSWERS: Record<string, object> = {
   '/drafts': recorded('drafts-list'),
   '/proposals': recorded('proposals-list'),
   '/hearts': recorded('hearts-list'),
+  '/cooks/unpublished': recorded('cooks-unpublished'),
 };
+
+/** Read from the build, because fetching it through the page can outlive a test that has ended. */
+const builtCatalogue = (): object => {
+  const file = new URL('../../packages/site/dist/data/catalogue.json', import.meta.url);
+  return JSON.parse(readFileSync(file, 'utf8')) as object;
+};
+
+/** The lists a recipe is filed under, which the site is otherwise built without. */
+export const inventCategories = (page: Page): Promise<unknown> =>
+  page.route('**/data/catalogue.json', (route) =>
+    route.fulfill({ json: { ...builtCatalogue(), categories } }),
+  );
 
 export interface InventedHousehold {
   cooking: boolean;
@@ -34,11 +47,7 @@ export async function inventHousehold(page: Page, signedIn = true): Promise<Inve
   if (signedIn) {
     await page.addInitScript(() => localStorage.setItem('device-token', 'example-token'));
   }
-  await page.route('**/data/catalogue.json', async (route) => {
-    const response = await route.fetch();
-    const catalogue = (await response.json()) as object;
-    await route.fulfill({ json: { ...catalogue, categories } });
-  });
+  await inventCategories(page);
   await page.route('**/api/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (household.broken.includes(path)) return route.abort();

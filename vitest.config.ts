@@ -13,6 +13,7 @@ export default defineConfig({
     projects: [
       inNode('core', 'packages/core'),
       inNode('site', 'packages/site'),
+      inNode('preview', 'packages/preview'),
       inNode('tools', 'tools'),
       {
         // Runs inside the Workers runtime.

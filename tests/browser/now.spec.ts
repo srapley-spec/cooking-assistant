@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { inventFrame } from './app-frame.ts';
 import { inventCook, inventWorker, signIn } from './invented-cook.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -43,15 +44,20 @@ test('Done moves on to the next step, and can be undone', async ({ page }) => {
   expect(worker.marks[0]?.path).toContain(encodeURIComponent(inventCook().steps[0]?.id ?? ''));
 });
 
-test('a tap that did not arrive says so and leaves the step as it was', async ({ page }) => {
+test('a tap with no signal is kept, shown, and sent the next time the Worker is heard', async ({
+  page,
+}) => {
   const worker = await inventWorker(page);
   await page.goto('/now/');
   await signIn(page);
   await expect(page.getByText(first)).toBeVisible();
   worker.online = false;
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('may not have been saved');
-  await expect(page.getByRole('region', { name: 'Current step' })).toContainText(first);
+  await expect(page.getByText('Nothing to do until 15:05.')).toBeVisible();
+  expect(worker.marks).toEqual([]);
+  worker.online = true;
+  worker.tell();
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done']);
 });
 
 test('it follows changes made elsewhere, and says when the cook is over', async ({ page }) => {
@@ -77,27 +83,23 @@ test('in the app, a cook that cannot be reached never clears the alerts for it',
   page,
 }) => {
   const worker = await inventWorker(page);
-  const told: unknown[] = [];
-  await page.exposeFunction('tellFrame', (message: { method: string; params: unknown }) => {
-    if (message.method === 'cook.active') told.push(message.params);
-  });
-  await page.addInitScript(
-    'window.webkit = { messageHandlers: { bridge: { postMessage: (m) => window.tellFrame(m) } } };',
-  );
+  const asked = await inventFrame(page);
+  const told = () => asked('cook.active');
   await page.goto('/now/');
   await signIn(page);
   await expect(page.getByText(first)).toBeVisible();
-  await expect.poll(() => told).toEqual([{ active: true }]);
+  await expect.poll(told).toEqual([{ active: true }]);
 
   worker.online = false;
   await page.reload();
-  await expect(page.getByText('Can’t reach the kitchen. Trying again.')).toBeVisible();
-  expect(told).toEqual([{ active: true }]);
+  // The device shows the cook it has kept, so it says once more that one is under way.
+  await expect(page.getByRole('status').first()).toContainText('Not connected since');
+  await expect.poll(told).toEqual([{ active: true }, { active: true }]);
 
   worker.online = true;
   worker.cook = null;
   await expect(page.getByText('Nothing is cooking.')).toBeVisible();
-  await expect.poll(() => told.at(-1)).toEqual({ active: false });
+  await expect.poll(() => told().at(-1)).toEqual({ active: false });
 });
 
 test('a wrong code is refused in plain words', async ({ page }) => {

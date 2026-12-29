@@ -1,35 +1,26 @@
 import { render } from 'preact';
-import 'virtual:tokens.css';
-import './styles/layout.css';
-import './styles/base.css';
-import { ApiClient } from './api/client.ts';
-import { SCREENS } from './app.tsx';
-import { createCatalogueLoader } from './catalogue/load-catalogue.ts';
+import './styles/index.ts';
 import './components/recipe-details.tsx';
+import { browserAddress } from './address.ts';
+import { createCatalogueLoader } from './catalogue/load-catalogue.ts';
 import { openLiveSocket } from './live/live-socket.ts';
+import { startServiceWorker } from './offline/offline.ts';
 import { createPlatform } from './platform/index.ts';
-import { routeAt } from './routes.ts';
-import { ServicesContext, type Services } from './services.ts';
-import { Session } from './session/session.ts';
+import { App, createServices } from './start.tsx';
 
-const platform = createPlatform(window);
-const session = new Session(localStorage, platform);
-const services: Services = {
-  api: new ApiClient((path, init) => fetch(path, init), session),
-  loadCatalogue: createCatalogueLoader((path) => fetch(path)),
-  session,
-  platform,
+const services = createServices({
+  address: browserAddress(window),
+  fetch: (path, init) => fetch(path, init),
   openSocket: openLiveSocket,
-};
+  loadCatalogue: createCatalogueLoader((path) => fetch(path)),
+  storage: localStorage,
+  caches: 'caches' in window ? caches : undefined,
+  platform: createPlatform(window),
+});
 
 const root = document.getElementById('app');
 if (!root) throw new Error('index.html has no #app element');
-const Screen = SCREENS[routeAt(location.pathname) ?? 'home'];
-render(
-  <ServicesContext.Provider value={services}>
-    <Screen />
-  </ServicesContext.Provider>,
-  root,
-);
-session.handOver();
-void platform.ready();
+render(<App services={services} />, root);
+services.session.handOver();
+void services.platform.ready();
+startServiceWorker('serviceWorker' in navigator ? navigator.serviceWorker : undefined);

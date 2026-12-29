@@ -20,7 +20,7 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 
 ## Choices made here, pending Sam
 
-- A finished meal is offered under "Carry on" for two days (`debriefWithinDays`). The app cannot tell from the public record whether it was talked over, because feedback is private unless it was ticked for publishing. After that it is under "Cooked recently".
+- A finished meal is offered under "Carry on" for two days (`debriefWithinDays`), whether or not it has a public record. One without a record also stays under "Waiting for you" until it has one. The app cannot tell from the public record whether it was talked over, because feedback is private unless it was ticked for publishing. After that it is under "Cooked recently".
 - Planned meals sit beside what is in progress, as on the iPad board, and ideas have a shelf of their own. Together they are the "Up next" of the design.
 - Home shows two planned meals and six of anything else.
 

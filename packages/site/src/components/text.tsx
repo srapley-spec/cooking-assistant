@@ -1,4 +1,5 @@
-import type { ComponentChildren } from 'preact';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext } from 'preact/hooks';
 import './text.css';
 
 interface TextProps {
@@ -17,8 +18,13 @@ export function SectionTitle({ children }: TextProps) {
   return <h2 class="section-title">{children}</h2>;
 }
 
+/** True for whatever is under a section's own heading. */
+export const InSection = createContext(false);
+
+/** One level below what it sits under, so that no heading level is skipped. */
 export function CardTitle({ children }: TextProps) {
-  return <h3 class="section-title">{children}</h3>;
+  const Heading = useContext(InSection) ? 'h3' : 'h2';
+  return <Heading class="section-title">{children}</Heading>;
 }
 
 export function Caption({ children }: TextProps) {

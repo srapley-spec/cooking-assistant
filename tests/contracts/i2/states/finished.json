@@ -139,7 +139,7 @@
         "max": 5
       },
       "maxMinutes": 20,
-      "estimated": false
+      "estimated": true
     },
     {
       "id": "example-roast/serve",
@@ -201,6 +201,10 @@
     "overdueAfterMinutes": 2,
     "hotHolding": {
       "minimum": 50
+    },
+    "alerts": {
+      "title": "Time to act",
+      "mergeWindowSeconds": 30
     }
   }
 }

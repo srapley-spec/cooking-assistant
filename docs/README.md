@@ -20,8 +20,12 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | What every screen looks like and says | `prototype/` |
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
+| The menu, plan, shopping, people and kitchen screens | `stories/meal-screens.md` |
+| The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
+| The whole app in one page, for a phone, with invented data | `stories/preview.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
+| The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |

@@ -1,0 +1,110 @@
+import type { CookMode, CookState, Mark } from '@cooking-assistant/core';
+import { useEffect, useState } from 'preact/hooks';
+import cookConfig from '../config/cook.json';
+import { useServices } from '../services.ts';
+import { insteadOfSteps, isMeal } from './cook-notice.ts';
+import { toCookView, type CookView } from './cook-view.ts';
+import type { StepChoices } from './timer-view.ts';
+import { useCurves } from './use-curves.ts';
+import { useLiveCook, type LiveCookControl } from './use-live-cook.ts';
+import { useNotifications, type Notifications } from './use-notifications.ts';
+
+type Step = Pick<StepChoices, 'id' | 'text'>;
+
+export interface CookPage {
+  /** Null when there is no cook to show; `message` then says why. */
+  view: CookView | null;
+  message: string;
+  /** The meal that ended while this page was open, so that it can be talked over. */
+  finished: string | null;
+  /** True when a cook could be started. */
+  idle: boolean;
+  problem: string | null;
+  saving: boolean;
+  notifications: Notifications;
+  openTimer: string | null;
+  toggleTimer: (id: string) => void;
+  select: (id: string | null) => void;
+  toggleEarlier: () => void;
+  showEarlier: boolean;
+  lastDone: Step | null;
+  mark: (step: Step, as: Mark | 'undo') => void;
+  giveTime: (step: string, minutes: number) => void;
+  /** These two answer whether it was saved, so that a form can keep what was typed. */
+  addTimer: (text: string, minutes: number) => Promise<boolean>;
+  read: (probe: number, value: number) => Promise<boolean>;
+  shift: (minutes: number) => void;
+  setSpeaker: (on: boolean) => void;
+  settle: (change: string, as: 'confirm' | 'undo') => void;
+  sayNext: () => void;
+  finish: () => void;
+  startExample: (mode: CookMode) => void;
+}
+
+/** Every change goes to the Worker, which answers with the whole cook. */
+function useChanges({ change }: LiveCookControl) {
+  const { api } = useServices();
+  return {
+    giveTime: (step: string, minutes: number) =>
+      change((cook) => api.changeTimer(cook, step, minutes)),
+    addTimer: (text: string, minutes: number) =>
+      change((cook) => api.addTimer(cook, text, minutes)),
+    shift: (minutes: number) => change((cook) => api.shift(cook, minutes)),
+    read: (probe: number, value: number) => change((cook) => api.addReading(cook, probe, value)),
+    setSpeaker: (on: boolean) => change((cook) => api.setSpeaker(cook, on)),
+    settle: (id: string, as: 'confirm' | 'undo') =>
+      change((cook) => api.settleChange(cook, id, as)),
+    finish: () => change((cook) => api.finishCook(cook)),
+  };
+}
+
+/** The finished meal. The Worker stops sending it after a moment, so its id is held here. */
+function useFinished(cook: CookState | null): string | null {
+  const [finished, setFinished] = useState<string | null>(null);
+  useEffect(() => {
+    if (cook) setFinished(cook.finished && isMeal(cook) ? cook.id : null);
+  }, [cook]);
+  return finished;
+}
+
+export function useCookPage(): CookPage {
+  const { platform } = useServices();
+  const control = useLiveCook();
+  const { live, waiting, saving, problem, mark, lastDone } = control;
+  const curves = useCurves(live);
+  const [openTimer, setOpenTimer] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
+  const message = insteadOfSteps(live);
+  const wishes = { selected, showEarlier };
+  const view =
+    live.cook && message === null
+      ? toCookView(live, { cook: live.cook, waiting, curves, wishes })
+      : null;
+
+  return {
+    view,
+    message: message ?? '',
+    finished: useFinished(live.cook),
+    idle: live.link === 'idle' || live.cook?.finished === true,
+    problem,
+    saving,
+    notifications: useNotifications(),
+    openTimer,
+    toggleTimer: (id) => setOpenTimer((open) => (open === id ? null : id)),
+    select: setSelected,
+    showEarlier,
+    toggleEarlier: () => setShowEarlier((shown) => !shown),
+    lastDone,
+    mark: (step, as) => {
+      mark(step, as);
+      // Move on to whatever is next, unless the person is putting something right.
+      if (as !== 'undo') setSelected(null);
+    },
+    ...useChanges(control),
+    sayNext: () => {
+      if (view?.nextAloud) void platform.speak('next', view.nextAloud);
+    },
+    startExample: (mode) => control.start(cookConfig.exampleCook, mode),
+  };
+}

@@ -54,19 +54,38 @@ const cookingNow = (): ActionCardProps => ({
   now: true,
 });
 
+interface Finished {
+  id: string;
+  title: string;
+  /** The day it was cooked. */
+  date: string;
+  gaps: number;
+}
+
+/** The last meal cooked, whether or not its record has been made public. */
+function lastFinished(household: Household, catalogue: Catalogue): Finished | null {
+  const [waiting] = household.unpublished;
+  const [last] = catalogue.cooks;
+  const date = waiting && dateOf(Date.parse(waiting.finishedAt));
+  if (waiting && date && (!last || date >= last.date)) {
+    return { id: waiting.id, title: waiting.name ?? 'Your last meal', date, gaps: 0 };
+  }
+  if (!last) return null;
+  const title = mealName(last, [], catalogue);
+  return { id: last.id, title, date: last.date, gaps: last.gaps.length };
+}
+
 /** The last meal, while it is fresh enough to talk over. */
-function toDebrief(catalogue: Catalogue, today: string): ActionCardProps | null {
-  const last = catalogue.cooks[0];
+function toDebrief(last: Finished | null, today: string): ActionCardProps | null {
   if (!last) return null;
   const days = (Date.parse(today) - Date.parse(last.date)) / MS_IN_DAY;
   if (days < 0 || days > settings.debriefWithinDays) return null;
-  const gaps = last.gaps.length;
   return {
     label: 'Carry on',
-    title: mealName(last, [], catalogue),
+    title: last.title,
     detail: [
       `Cooked on ${formatDate(last.date)}.`,
-      gaps > 0 && `${count(gaps, 'detail is', 'details are')} still open.`,
+      last.gaps > 0 && `${count(last.gaps, 'detail is', 'details are')} still open.`,
     ]
       .filter(Boolean)
       .join(' '),
@@ -88,10 +107,20 @@ const planCard = (plan: Plan, library: Library): ActionCardProps => ({
 
 function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
   const last = cooks[0];
+  const [unpublished] = household.unpublished;
   const shown = (n: number) => (n === 0 ? 'None' : String(n));
   return [
     { href: ROUTES.drafts, title: 'Drafts to check', end: shown(household.draftsToCheck) },
     { href: ROUTES.proposals, title: 'Proposed changes', end: shown(household.proposedChanges) },
+    ...(unpublished
+      ? [
+          {
+            href: debriefPath(unpublished.id),
+            title: 'Meals with no record yet',
+            end: shown(household.unpublished.length),
+          },
+        ]
+      : []),
     ...(last && last.gaps.length > 0
       ? [
           {
@@ -139,7 +168,10 @@ export function toHomeView(
       notice: household.incomplete
         ? 'Some of this could not be fetched, so something may be missing.'
         : null,
-      carryOn: household.cook === null ? toDebrief(catalogue, today) : cookingNow(),
+      carryOn:
+        household.cook === null
+          ? toDebrief(lastFinished(household, catalogue), today)
+          : cookingNow(),
       waiting: toWaiting(household, catalogue),
       planned: planned.slice(0, settings.plannedShown).map((plan) => planCard(plan, catalogue)),
       favourites: aFew(toFavourites(household, catalogue)),

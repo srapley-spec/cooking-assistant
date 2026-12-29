@@ -6,7 +6,19 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- Home shows the one thing in progress, what is waiting for you, the next meals planned, ideas for the time of year, favourites and what was cooked recently.
+- Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
+- The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there.
+- The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.
+- People keeps how everyone likes things and what they cannot have. Kitchen keeps what you cook with. Both are private.
+- The live cook: every timer in order with what to do when it ends, probe temperatures plotted with a forecast, ovens against what the step needs, and buttons to run late, add a timer or give a step more time. A timer opens its steps in place. On an iPad the whole meal, the step in front of you and the temperatures sit side by side.
+- A cook that is open carries on with no signal. What you mark as done is kept and sent when the connection returns.
+- Away from home, type in the temperatures you read from a thermometer.
+- With nothing cooking you can start a made-up meal, to hear how timers and alerts work.
+- Add a recipe from a link, a photo or a description. It comes back as a draft to check and correct before you save it.
+- Ask for changes to a meal, and accept or reject each one after seeing it before and after.
+- Ask a question about any step.
+- After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
+- Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
 - Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.

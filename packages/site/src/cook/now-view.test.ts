@@ -1,6 +1,7 @@
 import type { CookState, CookStep, ProbeState } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import type { LiveCook } from '../live/cook-connection.ts';
+import { asOfNow } from './as-of-now.ts';
 import { toNowView, type NowView } from './now-view.ts';
 
 const HEARD_AT = 1_000;
@@ -40,6 +41,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     mode: 'home',
     degraded: false,
     finished: false,
+    prepOnly: false,
     now: '2027-01-03T14:00:00Z',
     courses: [],
     shiftMinutes: 0,
@@ -52,12 +54,16 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     alerts: [],
     speaker: { on: true },
     changes: [],
-    rules: { overdueAfterMinutes: 2, hotHolding: null },
+    rules: {
+      overdueAfterMinutes: 2,
+      hotHolding: null,
+      alerts: { title: 'Time to act', mergeWindowSeconds: 30 },
+    },
     ...cook,
   },
 });
 const stepsOf = (state: LiveCook, deviceNow = HEARD_AT) => {
-  const view = toNowView(state, deviceNow);
+  const view = toNowView(asOfNow(state, deviceNow, []));
   if (view.kind !== 'steps') throw new Error(`expected steps, got "${view.text}"`);
   return view satisfies NowView;
 };
@@ -72,8 +78,29 @@ test('time counts on between messages, by this device’s clock but from the Wor
 test('a timer counts to its end, and a probe step’s end is marked as a guess', () => {
   const timer = stepsOf(live({ steps: [step({ kind: 'fixed', status: 'under-way' })] })).current;
   expect(timer).toMatchObject({ away: 'In 30 minutes' });
-  const roast = stepsOf(live({ steps: [step({ kind: 'probe', status: 'under-way' })] })).current;
+  const roast = stepsOf(
+    live({ steps: [step({ kind: 'probe', status: 'under-way', estimated: true })] }),
+  ).current;
   expect(roast?.clock).toMatch(/^~/);
+});
+
+test('a step that waits for a probe is never given an exact time', () => {
+  const joint = step({ id: 'joint', kind: 'probe', status: 'under-way', estimated: true });
+  const later = { start: '2027-01-03T14:10:00Z', status: 'not-started' } as const;
+  const carve = step({ id: 'carve', after: ['joint'], estimated: true, ...later });
+  const view = stepsOf(live({ steps: [joint, carve] }));
+  expect(view.next?.clock).toMatch(/^~/);
+  expect(view.quiet).toMatch(/^Nothing to do until ~/);
+  const sure = stepsOf(live({ steps: [step(later)] }));
+  expect(sure.quiet).toMatch(/^Nothing to do until \d/);
+});
+
+test('food kept hot that has cooled too far is said before anything else about the probe', () => {
+  const message = '49°C is below the 50°C that food kept hot must stay at';
+  const holdSafety = { state: 'dropped', since: '2027-01-03T13:50:00Z', message } as const;
+  const [tile] = stepsOf(live({ probes: [probe({ holdSafety, stale: true })] })).probes;
+  expect(tile).toMatchObject({ unsafe: true });
+  expect(tile?.meaning).toContain(message);
 });
 
 test('a timer that has not begun shows when to begin it, not when it ends', () => {
@@ -88,12 +115,12 @@ test('an old state is never shown as if it were live', () => {
   expect(stepsOf(live({})).notice).toBeNull();
 });
 
-test.each([
-  [
-    'a forecast',
-    { forecast: { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'low' as const } },
-    'About',
-  ],
+const forecast = { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' } as const;
+
+test.each<[string, Partial<ProbeState>, string]>([
+  ['a forecast', { forecast }, 'to reach 48°C.'],
+  ['a late forecast', { forecast, behindMinutes: 4 }, 'to reach 48°C, 4 minutes late.'],
+  ['an early forecast', { forecast: { ...forecast, confidence: 'low' } }, 'Too early to be sure'],
   ['no forecast', {}, 'Check by hand'],
   ['target reached', { value: 48 }, 'Reached 48°C'],
   ['an old reading', { stale: true }, 'No reading since'],
@@ -104,9 +131,9 @@ test.each([
 });
 
 test('every way of having no steps has its own words', () => {
-  const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 }, 0);
+  const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 });
   expect(none('idle')).toMatchObject({ text: 'Nothing is cooking.' });
   expect(none('lost')).toMatchObject({ text: expect.stringContaining('Trying again') as string });
-  expect(toNowView(live({ finished: true }), 0)).toMatchObject({ kind: 'message' });
+  expect(toNowView(live({ finished: true }))).toMatchObject({ kind: 'message' });
   expect(stepsOf(live({ steps: [step({ status: 'done' })] })).quiet).toContain('finished');
 });

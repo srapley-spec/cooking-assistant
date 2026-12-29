@@ -4,18 +4,23 @@ import { menu, plan, recipes } from '../../../../tests/fixtures/index.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import {
   choicesIn,
+  chosenOption,
   countsFor,
   dishesChosen,
+  missingFrom,
   draftOf,
   newDraft,
   toPlan,
   withChoice,
   withDish,
   withServeAt,
+  type MealDraft,
 } from './meal-draft.ts';
+import { toMenuView } from './menu-view.ts';
 
 const NOW = Date.parse('2031-01-03T10:00:00Z');
 const CARROTS = 'example-steamed-carrots';
+const saved = { revision: 1, plan, coming: null };
 const fresh = newDraft(menu, NOW);
 const asSaved = (made: Omit<Plan, 'id'>): Plan => ({ ...made, id: 'made' });
 const problems = (made: Omit<Plan, 'id'>) => validatePlan(asSaved(made), { recipes }).errors;
@@ -32,7 +37,7 @@ test('a new meal makes every dish, and is a plan the server accepts', () => {
 });
 
 test('a course with nothing left in it is dropped, with the rows tied to it', () => {
-  const draft = withDish(draftOf(plan, menu, NOW), 'example-soup', false);
+  const draft = withDish(draftOf(saved, menu, NOW), 'example-soup', false);
   const made = toPlan(menu, draft, recipes, plan);
   expect(made.courses.map(({ id }) => id)).toEqual(['main']);
   expect(made.extraRows).toEqual([]);
@@ -42,7 +47,8 @@ test('a course with nothing left in it is dropped, with the rows tied to it', ()
 });
 
 test('opening a saved meal and saving it unchanged loses nothing', () => {
-  const made = asSaved(toPlan(menu, draftOf(plan, menu, NOW), recipes, plan));
+  const made = asSaved(toPlan(menu, draftOf(saved, menu, NOW), recipes, { ...plan, cooks: 3 }));
+  expect(made.cooks).toBe(3);
   expect(made.adaptations).toEqual(plan.adaptations);
   expect(made.extraRows).toEqual(plan.extraRows);
   expect(made.choices).toEqual(plan.choices);
@@ -52,7 +58,7 @@ test('opening a saved meal and saving it unchanged loses nothing', () => {
 });
 
 test('fewer people never leaves more counted than are eating', () => {
-  const draft = { ...draftOf(plan, menu, NOW), headCount: 1 };
+  const draft = { ...draftOf(saved, menu, NOW), headCount: 1 };
   expect(countsFor(draft, CARROTS, doneness())).toEqual({ crunchy: 0, soft: 1 });
   expect(problems(toPlan(menu, draft, recipes, plan))).toEqual([]);
 });
@@ -60,6 +66,15 @@ test('fewer people never leaves more counted than are eating', () => {
 test('whoever is not counted elsewhere has the first option', () => {
   const draft = withChoice({ ...fresh, headCount: 6 }, CARROTS, 'doneness', { soft: 2 });
   expect(countsFor(draft, CARROTS, doneness())).toEqual({ crunchy: 4, soft: 2 });
+});
+
+test('one choice for everyone is shown and saved as it was made', () => {
+  const draft = withChoice(fresh, CARROTS, 'glaze', 'honey');
+  const glaze = choicesIn(menu, draft, recipes).find(({ choice }) => choice.id === 'glaze');
+  if (!glaze) throw new Error('the invented carrots have no glaze');
+  expect(chosenOption(draft, glaze)).toBe('honey');
+  expect(chosenOption(fresh, glaze)).toBe('plain');
+  expect(toPlan(menu, draft, recipes).choices?.[CARROTS]).toMatchObject({ glaze: 'honey' });
 });
 
 test('choices in a dish left out are neither asked nor saved', () => {
@@ -70,6 +85,18 @@ test('choices in a dish left out are neither asked nor saved', () => {
   );
   expect(choicesIn(menu, draft, recipes)).toEqual([]);
   expect(toPlan(menu, draft, recipes).choices).toEqual({});
+});
+
+test('a cleared day or time is asked for, and only for what is being cooked', () => {
+  expect(missingFrom(menu, fresh)).toBeNull();
+  expect(missingFrom(menu, { ...fresh, date: '' })).toBe('Choose the day.');
+  const untimed = withServeAt(fresh, 'main', '');
+  expect(missingFrom(menu, untimed)).toBe('Choose when to eat: Main.');
+  const main = menu.courses.find(({ id }) => id === 'main')?.dishes ?? [];
+  const without = main.reduce((draft, dish) => withDish(draft, dish, false), untimed);
+  expect(missingFrom(menu, without)).toBeNull();
+  const none = menu.courses.flatMap(({ dishes }) => dishes);
+  expect(missingFrom(menu, { ...fresh, leftOut: none })).toBe('Choose at least one dish.');
 });
 
 test('each course keeps its own time', () => {
@@ -91,9 +118,12 @@ test('a course after midnight stays on its own night, however it came to be ther
   };
   const afterMidnight = Date.parse(local('2031-01-06', '00:15'));
   const mainOf = (made: Omit<Plan, 'id'>) => Date.parse(made.courses[1]?.serveAt ?? '');
-  const reopened = draftOf(late, menu, NOW);
+  const reopened = draftOf({ ...saved, plan: late }, menu, NOW);
   expect(mainOf(toPlan(menu, reopened, recipes, late))).toBe(afterMidnight);
-  const typed = withServeAt(draftOf(plan, menu, NOW), 'main', '00:15');
+  const cleared = withServeAt(draftOf(saved, menu, NOW), 'main', '');
+  const retyped = withServeAt(cleared, 'main', '00:15');
+  expect(mainOf(toPlan(menu, retyped, recipes, plan))).toBe(afterMidnight);
+  const typed = withServeAt(draftOf(saved, menu, NOW), 'main', '00:15');
   expect(mainOf(toPlan(menu, typed, recipes, plan))).toBe(afterMidnight);
   const earlier = withServeAt(reopened, 'main', '23:45');
   expect(mainOf(toPlan(menu, earlier, recipes, late))).toBe(
@@ -101,9 +131,18 @@ test('a course after midnight stays on its own night, however it came to be ther
   );
 });
 
+test('a course after midnight shows its day, and shows none while the meal has no day', () => {
+  const late = withServeAt(draftOf(saved, menu, NOW), 'main', '00:15');
+  const days = (draft: MealDraft) => toMenuView(menu, draft, recipes).courses.map(({ day }) => day);
+  expect(days(late)).toEqual([null, 'Monday 6 January']);
+  expect(days({ ...late, date: '' })).toEqual([null, null]);
+});
+
 test('the recipes a meal was pinned to stay pinned when it is saved again', () => {
   const pinned = { ...plan, pins: { 'example-soup': 'abc123' } };
-  expect(toPlan(menu, draftOf(pinned, menu, NOW), recipes, pinned).pins).toEqual(pinned.pins);
+  expect(
+    toPlan(menu, draftOf({ ...saved, plan: pinned }, menu, NOW), recipes, pinned).pins,
+  ).toEqual(pinned.pins);
 });
 
 test('moving a meal moves every course and timed row, and past midnight the date', () => {

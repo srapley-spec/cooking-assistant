@@ -19,6 +19,7 @@ const household: Household = {
   draftsToCheck: 0,
   proposedChanges: 0,
   hearts: [],
+  unpublished: [],
   incomplete: false,
 };
 /** A moment on a day counted from the example cook. */
@@ -42,6 +43,26 @@ test('the last meal can be talked over for two days', () => {
     action: { href: `/debrief/?id=${cook.id}` },
   });
   expect(home({}, 3).private.carryOn).toBeNull();
+});
+
+test('a meal that has just ended is offered before the last one with a record', () => {
+  const ended = (id: string, days: number, name?: string) => ({
+    ...{ id, finishedAt: new Date(daysAfterCook(days)).toISOString() },
+    ...(name && { name }),
+  });
+  const unpublished = [ended('new', 1, 'Example lunch'), ended('older', -9)];
+  const { carryOn, waiting } = home({ unpublished }, 1).private;
+  expect(carryOn).toMatchObject({
+    title: 'Example lunch',
+    action: { href: '/debrief/?id=new' },
+  });
+  // It stays reachable after it has left "Carry on".
+  expect(home({ unpublished }, 30).private.carryOn).toBeNull();
+  expect(waiting).toContainEqual({
+    ...{ href: '/debrief/?id=new', title: 'Meals with no record yet', end: '2' },
+  });
+  const older = home({ unpublished: [ended('older', -9)] }, 1).private.carryOn;
+  expect(older?.action.href).toBe(`/debrief/?id=${cook.id}`);
 });
 
 test('a meal dated later than today is not offered as if it had been eaten', () => {

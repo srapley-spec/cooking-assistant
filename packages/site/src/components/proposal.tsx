@@ -15,7 +15,13 @@ export interface ProposalView {
   /** Null when it takes something away. */
   after: string | null;
   reason: string;
+  /** Whose words these are, when it is something a person said. */
+  saidBy: string | null;
+  /** Where it was asked for. */
+  from: 'app' | 'voice';
   status: ProposalStatus;
+  /** Made up, because no model is connected. It can only be turned down. */
+  example: boolean;
 }
 
 interface Decisions {
@@ -31,8 +37,13 @@ const FLAGS: Record<ProposalStatus, Flag> = {
   'out-of-date': { tone: 'unconfirmed', text: 'Changed since this was proposed. Ask again' },
 };
 
+const CAME_FROM: Record<ProposalView['from'], string> = {
+  app: 'Asked for in this app',
+  voice: 'From a conversation by voice',
+};
+
 function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
-  const { id, title, before, after, reason, status } = proposal;
+  const { id, title, before, after, reason, saidBy, from, status, example } = proposal;
   return (
     <li class="proposal">
       <CardTitle>{title}</CardTitle>
@@ -42,17 +53,26 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
           <del>{before}</del>
         </p>
       )}
+      {saidBy !== null && <p>{`${saidBy} said:`}</p>}
       <p class="proposal__after">
         <span class="visually-hidden">After: </span>
         {after ?? 'Removed'}
       </p>
       <Caption>{`Why: ${reason}`}</Caption>
+      <Caption>{CAME_FROM[from]}</Caption>
       <div>
         <StatusFlag {...FLAGS[status]} />
       </div>
+      {example && status === 'waiting' && (
+        <Caption>This is an example, so it cannot be accepted.</Caption>
+      )}
       {status === 'waiting' && (
         <div class="proposal__decide">
-          <Button label={`Accept: ${title}`} disabled={on.saving} onPress={() => on.accept(id)}>
+          <Button
+            label={`Accept: ${title}`}
+            disabled={on.saving || example}
+            onPress={() => on.accept(id)}
+          >
             Accept
           </Button>
           <Button label={`Reject: ${title}`} disabled={on.saving} onPress={() => on.reject(id)}>

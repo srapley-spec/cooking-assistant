@@ -65,6 +65,21 @@ function dietFinding(recipe: Recipe, term: string, who: string): Finding[] {
   return [{ kind: 'not-recorded', term, message }];
 }
 
+/**
+ * Whether any recipe says anything about what a need names. One that is misspelt matches nothing,
+ * so it would never warn anybody.
+ */
+export const isNeedKnown = ({ avoid = [], diet = [] }: Need, recipes: RecipeMap): boolean => {
+  const all = Object.values(recipes);
+  const isFound = (term: string) =>
+    all.some((recipe) =>
+      avoidFinding(recipe, term, '').some(({ kind }) => kind !== 'not-recorded'),
+    );
+  const isListed = (term: string) =>
+    all.some((recipe) => recipe.diet?.some((entry) => isSame(entry, term)));
+  return avoid.every(isFound) && diet.every(isListed);
+};
+
 const findingsFor = (recipe: Recipe, { avoid = [], diet = [] }: Need, who: string): Finding[] => [
   ...avoid.flatMap((term) => avoidFinding(recipe, term, who)),
   ...diet.flatMap((term) => dietFinding(recipe, term, who)),

@@ -28,6 +28,8 @@ export interface AssistantCardProps {
   exchange: Exchange;
   /** More to send with the words, such as a photo. */
   children?: ComponentChildren;
+  /** What to do about the reply, such as opening the draft it made. */
+  next?: ComponentChildren;
 }
 
 function Ask(props: AssistantCardProps) {
@@ -50,7 +52,7 @@ function Ask(props: AssistantCardProps) {
   );
 }
 
-function Reply({ exchange, again }: Pick<AssistantCardProps, 'exchange' | 'again'>) {
+function Reply({ exchange, again, next }: Pick<AssistantCardProps, 'exchange' | 'again' | 'next'>) {
   if (exchange.state === 'waiting') return <p class="assistant__reply">Thinking…</p>;
   if (exchange.state !== 'answered') return null;
   return (
@@ -59,7 +61,8 @@ function Reply({ exchange, again }: Pick<AssistantCardProps, 'exchange' | 'again
       {exchange.example && (
         <Caption>This is an example reply. No assistant is connected to the app yet.</Caption>
       )}
-      <div>
+      <div class="assistant__next">
+        {next}
         <Button onPress={again}>Ask something else</Button>
       </div>
     </>
@@ -68,7 +71,7 @@ function Reply({ exchange, again }: Pick<AssistantCardProps, 'exchange' | 'again
 
 /** The one way to ask the assistant for something in writing, on whichever screen you are on. */
 export function AssistantCard(props: AssistantCardProps) {
-  const { title, exchange, again } = props;
+  const { title, exchange } = props;
   const asking = exchange.state === 'idle' || exchange.state === 'failed';
   return (
     <Card tone="accent" label={title}>
@@ -77,7 +80,7 @@ export function AssistantCard(props: AssistantCardProps) {
       {asking ? <Ask {...props} /> : <p class="assistant__asked">{exchange.asked}</p>}
       {/* Always present, so a screen reader hears the reply arrive. */}
       <div class="assistant__answer" role="status">
-        <Reply exchange={exchange} again={again} />
+        <Reply {...props} />
       </div>
     </Card>
   );

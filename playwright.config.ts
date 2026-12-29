@@ -10,7 +10,9 @@ export default defineConfig({
   outputDir: 'test-results',
   forbidOnly: Boolean(process.env['CI']),
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}` },
+  // In WebKit a request made under a service worker is not seen by page.route, so it would reach the
+  // real Worker. The one test that is about the service worker allows it.
+  use: { baseURL: `http://localhost:${PORT}`, serviceWorkers: 'block' },
   projects: BROWSERS.filter((browser) => wanted.includes(browser)).flatMap((browserName) =>
     Object.entries(viewports).map(([size, viewport]) => ({
       name: `${browserName}-${size}`,

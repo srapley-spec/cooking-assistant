@@ -1,0 +1,147 @@
+import type { Categories, Draft } from '@cooking-assistant/core';
+import { AddLine } from '../../components/add-line.tsx';
+import { Button } from '../../components/button.tsx';
+import { Card } from '../../components/card.tsx';
+import { ManyChoices } from '../../components/choices.tsx';
+import { DraftLineRow } from '../../components/draft-line.tsx';
+import { Section, SideBySide } from '../../components/layout.tsx';
+import { Notice } from '../../components/notice.tsx';
+import { Rows } from '../../components/rows.tsx';
+import { SureButton } from '../../components/sure-button.tsx';
+import { Caption, Label, SectionTitle } from '../../components/text.tsx';
+import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
+import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+
+function Source({ source: { link, text, notes } }: { source: DraftSource }) {
+  return (
+    <Card tone="accent">
+      <Label>Check it against</Label>
+      {link && (
+        <a class="text-link" href={link} target="_blank" rel="noreferrer">
+          The page it came from
+        </a>
+      )}
+      {text && <p>{text}</p>}
+      {notes.map((note) => (
+        <Caption key={note}>{note}</Caption>
+      ))}
+    </Card>
+  );
+}
+
+const byName = (name: string) => ({ id: name, label: name });
+
+function Tags({ editor, categories }: { editor: DraftEditor; categories: Categories }) {
+  const { typeOfMeal, timeOfYear } = editor.categories;
+  return (
+    <Card>
+      <ManyChoices
+        label="Type of meal"
+        options={categories.typeOfMeal.map(byName)}
+        selected={typeOfMeal ?? []}
+        onToggle={(name, on) => editor.setCategory('typeOfMeal', name, on)}
+      />
+      <ManyChoices
+        label="Time of year"
+        options={categories.timeOfYear.map(({ name }) => byName(name))}
+        selected={timeOfYear ?? []}
+        onToggle={(name, on) => editor.setCategory('timeOfYear', name, on)}
+      />
+    </Card>
+  );
+}
+
+function Decide({ editor }: { editor: DraftEditor }) {
+  return (
+    <Section>
+      <Notice>{editor.problem}</Notice>
+      <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
+        I’ve checked it: save the recipe
+      </Button>
+      {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
+      <SureButton
+        warning="This draft will be gone for good."
+        yes="Throw it away"
+        no="Keep it"
+        onSure={editor.throwAway}
+        disabled={editor.saving}
+      >
+        Throw this draft away
+      </SureButton>
+      <Caption>Saved recipes are public. Leave out anything about people.</Caption>
+    </Section>
+  );
+}
+
+function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEditor }) {
+  const { where, about, ingredients, steps } = recipe;
+  return (
+    <Section>
+      <SectionTitle>{about.text}</SectionTitle>
+      <Card rows>
+        <Rows>
+          <DraftLineRow line={about} on={editor} />
+        </Rows>
+      </Card>
+      <Label>Ingredients</Label>
+      <Card rows>
+        <Rows>
+          {ingredients.map((line) => (
+            <DraftLineRow
+              key={line.path}
+              line={line}
+              on={editor}
+              remove={() => editor.remove(where, line.id)}
+            />
+          ))}
+        </Rows>
+      </Card>
+      <AddLine
+        label="Something missing? Name the ingredient, then change its quantity above."
+        action="Add ingredient"
+        onAdd={(item) => {
+          editor.add(where, item);
+          return true;
+        }}
+      />
+      <Label>Method</Label>
+      <Card rows>
+        <Rows>
+          {steps.map((line) => (
+            <DraftLineRow key={line.path} line={line} on={editor} />
+          ))}
+        </Rows>
+      </Card>
+    </Section>
+  );
+}
+
+interface CheckDraftProps {
+  draft: Draft;
+  categories: Categories;
+  finish: DraftPage['finish'];
+}
+
+/** The draft beside where it came from: every line can be corrected before it is saved. */
+export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
+  const editor = useDraftEditor(draft, finish);
+  return (
+    <SideBySide
+      first={
+        <>
+          <Source source={toDraftSource(draft)} />
+          <Notice>{editor.view.general.join(' ')}</Notice>
+          <Tags editor={editor} categories={categories} />
+        </>
+      }
+      second={
+        <>
+          {editor.view.recipes.map((recipe) => (
+            <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
+          ))}
+          <Decide editor={editor} />
+        </>
+      }
+    />
+  );
+}

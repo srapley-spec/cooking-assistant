@@ -1,3 +1,6 @@
+import { formatMinutes } from './measures.ts';
+import { count } from './words.ts';
+
 const MINUTE = 60_000;
 const MINUTES_IN_HOUR = 60;
 const MINUTES_IN_DAY = 24 * MINUTES_IN_HOUR;
@@ -6,12 +9,15 @@ const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-dig
 /** The time on the wall where this device is. */
 export const formatClock = (at: string | number): string => CLOCK.format(new Date(at));
 
-/** "In 10 minutes", "Now", "3 minutes ago". */
+/** Beyond this, a count of minutes means nothing to anybody. */
+const LONGEST_IN_MINUTES = 90;
+
+/** "In 10 minutes", "In 2 hr 5 min", "Now", "3 minutes ago". */
 export function formatAway(at: string, now: number): string {
   const minutes = Math.round((Date.parse(at) - now) / MINUTE);
   if (minutes === 0) return 'Now';
   const size = Math.abs(minutes);
-  const words = `${size} ${size === 1 ? 'minute' : 'minutes'}`;
+  const words = size > LONGEST_IN_MINUTES ? formatMinutes(size) : count(size, 'minute', 'minutes');
   return minutes > 0 ? `In ${words}` : `${words} ago`;
 }
 
@@ -58,3 +64,7 @@ const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', 
 
 /** "Sunday 5 January". */
 export const formatDay = (at: string | number): string => DAY.format(new Date(at));
+
+/** "00:15 on Monday 6 January" when that is not the meal's own day, and otherwise only the time. */
+export const formatServing = (at: string, date: string): string =>
+  dateOf(at) === date ? formatClock(at) : `${formatClock(at)} on ${formatDay(at)}`;

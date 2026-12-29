@@ -118,11 +118,11 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
-The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal: when a step is overdue, the lowest temperature for food kept hot, and the title and merge window of alerts). An alert's `stepIds` are the steps it is for that nobody has marked. A device that has marks the Worker does not have yet works its alerts out again with `carryOn` in core, which gives the same ids. `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
 
 **Forecasts and re-timing** (D160 to D164, Proposed).
 
-- A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a time that rests on a probe short of its target: show it as approximate.
+- A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a step with a time that rests on a probe short of its target: show it as approximate. That includes a hold straight after a probe step, whose start does.
 - `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. It is also `null` once the probe has reached its target or someone has marked the step. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
 - `behindMinutes` is how late the meal will be if nobody moves it. A step already marked does not count. After "running late" it counts from the new time.
 - `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out.
@@ -307,7 +307,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 
 Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 
-- **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
+- **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`), from the alerts in the live state. These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload, beside Apple's own `aps` fields: `{ "v": 1, "alertId", "title", "body", "cook", "speak" }`, where `body` is the instruction itself. Every push sets `content-available`, which wakes the app to refetch its alerts. A change of schedule with nothing to show is a background push with only `v` and `cook`.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
@@ -325,7 +325,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 ## 10. I10: speech and staying awake
 
 - The frame speaks an alert with the system voice, then posts `/spoken` itself (section 13). During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
-- The frame keeps the screen awake during a cook (I13 `keepAwake`).
+- The frame keeps the screen awake during a cook (I13 `cook.active`).
 - In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis while on screen and a wake lock where one exists.
 
 ## 11. I11: recipe pages

@@ -208,12 +208,14 @@
     {
       "id": "a-f4efc12d9fa7d6a2",
       "text": "The example roast has rested. Carve it. Take the example vegetables off the heat.",
+      "stepIds": ["example-roast/rest", "example-vegetables/steam"],
       "due": "2027-01-03T12:26:00.000Z",
       "spokenBy": null
     },
     {
       "id": "a-aa5b14c198fe35ed",
       "text": "Bring everything to the table.",
+      "stepIds": ["example-roast/serve"],
       "due": "2027-01-03T12:28:00.000Z",
       "spokenBy": null
     }
@@ -226,6 +228,10 @@
     "overdueAfterMinutes": 2,
     "hotHolding": {
       "minimum": 50
+    },
+    "alerts": {
+      "title": "Time to act",
+      "mergeWindowSeconds": 30
     }
   }
 }
