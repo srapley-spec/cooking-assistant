@@ -186,6 +186,50 @@ describe('a food that is seared instead of having a minimum', () => {
   });
 });
 
+describe('searing, for every way of making a recipe', () => {
+  test('needs it for every batch, not only the first', () => {
+    const repeat = { times: 2, with: ['wrap'] };
+    expect(isValid(sear(), beefRoast({ repeat }), timer('wrap', 5))).toBe(true);
+    expect(isValid(sear(), beefRoast({ repeat }), timer('wrap', 5, { after: [] }))).toBe(false);
+  });
+
+  test('is refused when there are too many ways of making it to check', () => {
+    const many = Array.from({ length: 13 }, (_, index) => ({
+      ...{ id: `c${index}`, label: 'C', options: twoOptions },
+    }));
+    const steps = many.map(({ id }) => timer(`in-${id}`, 5, { when: { [id]: 'a' } }));
+    const withChoices = (choices: typeof many) =>
+      recipe('d', [sear(), ...steps.slice(0, choices.length), beefRoast()], { choices });
+    const check = (choices: typeof many) => validateRecipe(withChoices(choices), { foodSafety }).ok;
+    expect(check(many.slice(0, 3))).toBe(true);
+    expect(check(many)).toBe(false);
+  });
+
+  test('needs it for any mixture of options that people can have', () => {
+    const steps = [
+      sear({ when: { x: 'a' } }),
+      timer('other', 5, { when: { x: 'b' }, after: [] }),
+      beefRoast(),
+    ];
+    const split = [{ id: 'x', label: 'X', split: true, options: twoOptions }];
+    expect(validateRecipe(recipe('d', steps, { choices: split }), { foodSafety }).ok).toBe(false);
+  });
+
+  test('counts a mixture only where people can have different options', () => {
+    const steps = [
+      sear(),
+      beefRoast({ when: { x: 'a' }, repeat: { times: 2, with: ['wrap'] } }),
+      timer('wrap', 5, { when: { x: 'b' }, after: [] }),
+    ];
+    const isValidIf = (split: boolean) => {
+      const choices = [{ id: 'x', label: 'X', split, options: twoOptions }];
+      return validateRecipe(recipe('d', steps, { choices }), { foodSafety }).ok;
+    };
+    expect(isValidIf(false)).toBe(true);
+    expect(isValidIf(true)).toBe(false);
+  });
+});
+
 describe('a change to a recipe that sears', () => {
   const written = beef(sear(), timer('load', 5), beefRoast());
   test.each<[string, Record<string, unknown>]>([
@@ -209,6 +253,24 @@ describe('a change to a recipe that sears', () => {
     ['kept for one option only', { 'steps/sear/when': { x: 'a' } }],
   ])('the searing cannot be %s even where no probe follows it', (_, changes) => {
     expect(accepts(beef(sear(), timer('cook', 40)), changes)).toBe(false);
+  });
+
+  test('another step that says it sears does not stand in for the one that does', () => {
+    const load = { ...timer('load', 5), sears: [joint], after: [] };
+    expect(accepts(written, { 'steps/load': load })).toBe(false);
+    const warm = { ...timer('warm', 1), sears: [joint], after: [] };
+    expect(accepts(written, { 'steps/warm': warm, 'steps/roast/after': ['warm'] })).toBe(false);
+  });
+
+  test('no more batches are cooked for each searing', () => {
+    const repeat = { times: 3 };
+    const together = beef(sear(), beefRoast({ repeat }));
+    expect(accepts(together, { 'steps/roast/repeat/times': 4 })).toBe(false);
+    expect(accepts(together, { 'steps/roast/repeat/times': 2 })).toBe(true);
+    const each = beef(sear({ repeat: { ...repeat, with: ['roast'] } }), beefRoast());
+    expect(accepts(each, { 'steps/sear/repeat/times': 4 })).toBe(true);
+    const once = { 'steps/sear/repeat': null, 'steps/roast/repeat': repeat };
+    expect(accepts(each, once)).toBe(false);
   });
 
   test('a change can set another target, or take out a step between', () => {
