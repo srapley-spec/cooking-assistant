@@ -80,12 +80,20 @@ test('feedback that names nobody is from the person who signed in', async () => 
   expect(await proposals()).toMatchObject([{ by: 'sam' }]);
 });
 
-test('the cook in progress is meant, even when another was started later', async () => {
-  await env.DB.prepare(
-    "INSERT INTO cooks (id, mode, status, created_at) VALUES ('later', 'away', 'finished', ?)",
-  )
-    .bind(Date.now() + 60_000)
+const addLater = (status: string) =>
+  env.DB.prepare("INSERT INTO cooks (id, mode, status, created_at) VALUES ('later', 'away', ?, ?)")
+    .bind(status, Date.now() + 60_000)
     .run();
+
+test('the cook in progress is meant, even when another was started later', async () => {
+  await addLater('finished');
+  await tell('save_note', { text: 'Hello' });
+  expect(await proposals()).toMatchObject([{ cook: client.cook }]);
+});
+
+test('the last meal is meant, not prep done since for another', async () => {
+  await client.post('/finish');
+  await addLater('prepared');
   await tell('save_note', { text: 'Hello' });
   expect(await proposals()).toMatchObject([{ cook: client.cook }]);
 });

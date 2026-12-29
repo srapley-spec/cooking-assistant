@@ -12,6 +12,7 @@ const state = (now: string, over: Partial<CookState> = {}): CookState => ({
   mode: 'home',
   degraded: false,
   finished: false,
+  prepOnly: false,
   now,
   courses: [],
   shiftMinutes: 0,
