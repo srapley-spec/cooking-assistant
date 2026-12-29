@@ -11,7 +11,7 @@ import { useServices } from '../../services.ts';
 interface NewDishesProps {
   dishes: string[];
   books: Catalogue;
-  on: RecipeCooked | null;
+  on: RecipeCooked;
 }
 
 function NewDishes({ dishes, books, on }: NewDishesProps) {
@@ -26,17 +26,17 @@ function NewDishes({ dishes, books, on }: NewDishesProps) {
       {shown.map((recipe) => (
         <div key={recipe.id}>
           <Label>{recipe.name}</Label>
-          <CookedLine recipe={{ id: recipe.id, cooked: false, madeUp: isMadeUp(recipe) }} on={on} />
+          <CookedLine recipe={{ id: recipe.id, madeUp: isMadeUp(recipe) }} on={on} />
         </div>
       ))}
     </Section>
   );
 }
 
-/** Ending a cook marks nothing by itself, because a recipe is public. This is where to say so. */
+/** Ending a cook marks what had a step ticked. This asks about the rest, which may have been made too. */
 export function FirstTime({ dishes }: { dishes: string[] }) {
   const catalogue = useLoaded(useServices().loadCatalogue);
   const on = useCooked(catalogue);
-  if (catalogue.state.kind !== 'ready') return null;
+  if (catalogue.state.kind !== 'ready' || !on) return null;
   return <NewDishes dishes={dishes} books={catalogue.state.value} on={on} />;
 }

@@ -11,7 +11,8 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- Every recipe now says Cooked or Not cooked yet, in the list and on the recipe, and a switch at the top of Recipes shows one or the other. Tap "We've cooked it" once you have made one, on the recipe or after the meal. A recipe you add starts as Not cooked yet, unless you say you already cook it.
+- What you have cooked is private: only people signed in to the app can see it. Saving, filing or changing a recipe no longer publishes the name of whoever did it.
+- Every recipe now says Cooked or Not cooked yet, in the list and on the recipe, and a switch at the top of Recipes shows one or the other. Ending a cook marks its dishes for you, or tap "We've cooked it" on the recipe. A recipe you add starts as Not cooked yet, unless you say you already cook it.
 - The list on Recipes starts higher on a phone. Time of year, allergens and menus, dishes or parts are under More ways to choose.
 - Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.

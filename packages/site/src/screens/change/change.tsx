@@ -46,7 +46,7 @@ function ChangeIt({ page }: { page: ChangePage }) {
 
 function OpenToChange({
   page,
-  open: { shown, declared, recipe },
+  open: { shown, declared, recipe, cooked },
 }: {
   page: ChangePage;
   open: OpenRecipe;
@@ -59,7 +59,7 @@ function OpenToChange({
         <>
           <Section>
             <SectionTitle>The recipe now</SectionTitle>
-            <CookedBox cooked={shown.cooked} madeUp={shown.madeUp} />
+            {cooked !== undefined && <CookedBox cooked={cooked} madeUp={shown.madeUp} />}
             <RecipeDetails recipe={shown} />
             <LinkButton href={openInRecipes(shown.id)}>Open the recipe</LinkButton>
           </Section>

@@ -56,8 +56,8 @@ function changedBy(agreed: Agreed[], books: Library): Recipe[] {
  * One commit, so that either every change is made or none is. The reasons stay here: they can
  * repeat something private, and a commit message is public.
  */
-const changeRecipes = (env: Env, agreed: Agreed[], by: string) =>
-  save(env, by, (books) => {
+const changeRecipes = (env: Env, agreed: Agreed[]) =>
+  save(env, (books) => {
     const changed = changedBy(agreed, books);
     return {
       summary: `Change recipe: ${changed.map(({ name }) => name).join(', ')}`,
@@ -98,9 +98,9 @@ export interface NewRecipe {
   name: string;
 }
 
-async function addChanged(env: Env, agreed: Agreed[], { recipe, name }: NewRecipe, by: string) {
+async function addChanged(env: Env, agreed: Agreed[], { recipe, name }: NewRecipe) {
   let id = '';
-  const commit = await save(env, by, (books) => {
+  const commit = await save(env, (books) => {
     const { recipes } = books;
     if (Object.values(recipes).some((one) => isSame(one.name, name))) {
       throw new ApiError('conflict', 'There is already a recipe with that name.', [
@@ -140,12 +140,8 @@ function requireRecipeChanges(proposals: StoredProposal[]): Agreed[] {
 }
 
 /** Makes several changes to recipes together, all or none. */
-export async function acceptTogether(
-  env: Env,
-  proposals: StoredProposal[],
-  by: string,
-): Promise<void> {
-  await changeRecipes(env, requireRecipeChanges(proposals), by);
+export async function acceptTogether(env: Env, proposals: StoredProposal[]): Promise<void> {
+  await changeRecipes(env, requireRecipeChanges(proposals));
   await settleProposals(env, idsOf(proposals), 'accepted');
 }
 
@@ -154,18 +150,13 @@ export async function acceptAsNew(
   env: Env,
   proposals: StoredProposal[],
   wanted: NewRecipe,
-  by: string,
 ): Promise<{ id: string; commit: string }> {
-  const added = await addChanged(env, requireRecipeChanges(proposals), wanted, by);
+  const added = await addChanged(env, requireRecipeChanges(proposals), wanted);
   await settleProposals(env, idsOf(proposals), 'accepted');
   return added;
 }
 
-export async function acceptProposal(
-  env: Env,
-  proposal: StoredProposal,
-  by: string,
-): Promise<void> {
+export async function acceptProposal(env: Env, proposal: StoredProposal): Promise<void> {
   const { change, id } = proposal;
   requireWaiting(proposal);
   switch (change.kind) {
@@ -173,7 +164,7 @@ export async function acceptProposal(
       await changeMeal(env, change, proposal);
       break;
     case 'recipe':
-      await changeRecipes(env, [{ change, was: proposal.was }], by);
+      await changeRecipes(env, [{ change, was: proposal.was }]);
       break;
     case 'preference':
       await addPreference(env, change.preference);

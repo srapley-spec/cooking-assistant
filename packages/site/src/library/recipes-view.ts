@@ -1,7 +1,6 @@
 /** What the Recipes screen shows for a set of filters. */
 import {
   browse,
-  isCooked,
   usedIn,
   type ListedMenu,
   type Listing,
@@ -17,6 +16,7 @@ import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.
 import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { FIRST_VIEW, isFiltering, type Filters, type View } from './filters.ts';
+import { cookedHere } from './cooked-here.ts';
 import { dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
@@ -29,8 +29,11 @@ export interface ListActions {
 }
 
 export interface RecipesView {
-  /** How many recipes each part of the switch would show, with the other choices as they are. */
-  cookedCounts: { all: number; cooked: number; notYet: number };
+  /**
+   * How many recipes each part of the switch would show, with the other choices as they are. Null
+   * where nobody is signed in to be told which are cooked.
+   */
+  cookedCounts: { all: number; cooked: number; notYet: number } | null;
   mealOptions: Option[];
   seasonOptions: Option[];
   allergenOptions: Option[];
@@ -77,7 +80,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
   return (recipe: Recipe): LinkRowProps => ({
     href: linkTo(recipe.id),
     title: recipe.name,
-    cooked: isCooked(recipe),
+    cooked: cookedHere(catalogue, recipe),
     detail: [
       tagsText(recipe),
       ...allergenTags(recipe, catalogue.recipes),
@@ -191,9 +194,10 @@ function recipesIn(catalogue: Catalogue, filters: Filters): number {
 
 export function toRecipesView(
   catalogue: Catalogue,
-  filters: Filters,
+  asked: Filters,
   { openRecipe, folds, fold }: ListActions,
 ): RecipesView {
+  const filters = catalogue.knowsCooked ? asked : { ...asked, cooked: undefined };
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
   const shown = shownIn(filters, found);
@@ -208,11 +212,9 @@ export function toRecipesView(
     isFiltering(filters) || filters.cooked !== undefined || found.menus.length === 1;
   const howMany = (cooked: Filters['cooked']) => recipesIn(catalogue, { ...filters, cooked });
   return {
-    cookedCounts: {
-      all: howMany(undefined),
-      cooked: howMany(true),
-      notYet: howMany(false),
-    },
+    cookedCounts: catalogue.knowsCooked
+      ? { all: howMany(undefined), cooked: howMany(true), notYet: howMany(false) }
+      : null,
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
     allergenOptions: ALLERGEN_OPTIONS,

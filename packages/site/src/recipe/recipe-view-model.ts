@@ -1,7 +1,6 @@
 /** What a recipe page shows, worked out once for the app, the generated page and the text copy. */
 import {
   flatten,
-  isCooked,
   isMadeUp,
   resolveRecipe,
   otherDiets,
@@ -30,8 +29,6 @@ export interface RecipeSection {
 export interface RecipeViewModel extends RecipeSection {
   kind: string;
   summary: string | undefined;
-  /** Whether anybody here has cooked it. */
-  cooked: boolean;
   /** The assistant wrote it, rather than reading it somewhere. */
   madeUp: boolean;
   facts: string[];
@@ -162,7 +159,6 @@ export function toRecipeView(
     ...toSection(recipe, linkTo),
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
-    cooked: isCooked(recipe),
     madeUp: isMadeUp(recipe),
     facts: [
       `Serves ${recipe.serves}`,

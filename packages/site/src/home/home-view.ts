@@ -1,5 +1,4 @@
 /** What Home shows. It stays the same length however many recipes there are. */
-import { recipeLinks } from '../catalogue/stored-now.ts';
 import { upNext, type Idea, type Library, type Plan } from '@cooking-assistant/core';
 import type { Household } from '../api/household.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
@@ -138,11 +137,10 @@ function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
 
 function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] {
   const { recipes, menus } = catalogue;
-  const linkTo = recipeLinks(catalogue);
   const tiles = hearts.flatMap(({ target }) => {
     const recipe = target.level === 'recipe' ? recipes[target.id] : undefined;
     const menu = target.level === 'menu' ? menus[target.id] : undefined;
-    return [...(recipe ? [recipeTile(recipe, linkTo)] : []), ...(menu ? [menuTile(menu)] : [])];
+    return [...(recipe ? [recipeTile(catalogue, recipe)] : []), ...(menu ? [menuTile(menu)] : [])];
   });
   // Two people can love the same thing.
   return [...new Map(tiles.map((tile) => [tile.href, tile])).values()];
@@ -151,7 +149,7 @@ function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] 
 const ideaTile =
   (catalogue: Catalogue) =>
   (idea: Idea): TileProps =>
-    idea.kind === 'menu' ? menuTile(idea.menu) : recipeTile(idea.recipe, recipeLinks(catalogue));
+    idea.kind === 'menu' ? menuTile(idea.menu) : recipeTile(catalogue, idea.recipe);
 
 const aFew = <T>(items: T[]): T[] => items.slice(0, settings.shelfLength);
 

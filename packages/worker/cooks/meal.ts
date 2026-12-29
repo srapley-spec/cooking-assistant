@@ -47,7 +47,7 @@ const noSuchCook = () => new ApiError('not-found', 'There is no such cook.');
 const once = (ids: string[]): string[] => [...new Set(ids)];
 
 /** A step is named by the recipes it was reached through: dish/part/step. */
-const recipesTo = (step: string): string[] => step.split('/').slice(0, -1);
+export const recipesTo = (step: string): string[] => step.split('/').slice(0, -1);
 const dishOf = (step: string): string => step.split('/')[0] ?? '';
 
 export async function cookedHere(env: Env, cook: string): Promise<CookedHere> {

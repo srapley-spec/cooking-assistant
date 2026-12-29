@@ -6,8 +6,8 @@ export interface LinkRowProps {
   href: string;
   title: string;
   detail?: string;
-  /** For a recipe: whether anybody here has cooked it. */
-  cooked?: boolean;
+  /** For a recipe: whether anybody here has cooked it, where that is known. */
+  cooked?: boolean | undefined;
   /** Shown at the end of the row, such as a count. */
   end?: string;
   current?: boolean;

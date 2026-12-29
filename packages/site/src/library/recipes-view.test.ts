@@ -11,6 +11,7 @@ const catalogue: Catalogue = {
   menus: { [menu.id]: menu, [another.id]: another },
   cooks: [],
   categories,
+  knowsCooked: true,
 };
 const viewOf = (filters: Filters) =>
   toRecipesView(catalogue, filters, { openRecipe: undefined, folds: {}, fold: () => undefined });
@@ -45,6 +46,19 @@ test('each part of the switch says how many it would show, with the other choice
   expect(withSoupToCook({ text: 'leeks', cooked: true }).cookedCounts).toEqual(found);
   // The soup is on two menus, and is still one recipe.
   expect(withSoupToCook({ text: 'leeks', view: 'menus' }).cookedCounts).toEqual(found);
+});
+
+test('where it is not known which are cooked nothing says so, and nothing is left out for it', () => {
+  const unknown = { ...soupToCook, knowsCooked: false };
+  const { cookedCounts, lists } = toRecipesView(
+    unknown,
+    { view: 'recipes', cooked: false },
+    { openRecipe: undefined, folds: {}, fold: () => undefined },
+  );
+  expect(cookedCounts).toBeNull();
+  const rows = lists.flatMap((list) => list.rows);
+  expect(rows).toHaveLength(all);
+  expect(rows.filter(({ cooked }) => cooked !== undefined)).toEqual([]);
 });
 
 test('one kind is listed under its own name, and an empty one says why', () => {

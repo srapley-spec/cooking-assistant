@@ -8,8 +8,8 @@ export interface TileProps {
   title: string;
   detail: string;
   photo?: string;
-  /** For a recipe: whether anybody here has cooked it. */
-  cooked?: boolean;
+  /** For a recipe: whether anybody here has cooked it, where that is known. */
+  cooked?: boolean | undefined;
 }
 
 export function RecipeTile({ href, kind, title, detail, photo, cooked }: TileProps) {

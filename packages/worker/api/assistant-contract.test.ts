@@ -168,6 +168,8 @@ test('filing a recipe answers as agreed', async () => {
 test('the library as stored now answers as agreed', async () => {
   await expectKept(await send('library-read'), 'library-read', 'ok');
   await expectKept(await send('library-with-lists'), 'library-with-lists', 'ok');
+  await send('recipes-not-cooked', 'example-soup');
+  await expectKept(await send('library-with-cooked'), 'library-with-cooked', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {

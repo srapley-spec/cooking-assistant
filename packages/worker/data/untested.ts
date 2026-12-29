@@ -1,16 +1,21 @@
-/** The mark on a recipe nobody here has cooked yet: how it gets it, loses it and gets it back. */
+/**
+ * Whether anybody here has cooked a recipe. It is private, so it is kept apart from the recipe,
+ * which is public. `untested` on a recipe about to be saved says how a new one starts, and `save`
+ * takes it off before anything is committed.
+ */
 import {
   flatten,
   omit,
   resolveRecipe,
   type DraftContent,
   type Recipe,
+  type RecipeMap,
 } from '@cooking-assistant/core';
 import type { NewFile } from '../adapters/github.ts';
 import { ApiError } from '../api/api-error.ts';
 import type { Env } from '../env.ts';
-import { library, type Library } from './library.ts';
-import { asFile, save } from './save.ts';
+import { cookedMarks, markAll, type CookedMarks } from '../store/cooked.ts';
+import { copiedLibrary, library } from './library.ts';
 
 /** Every new recipe starts like this, whatever a screen or an assistant sends. */
 export const asUntested = <T extends object>(recipe: T) => ({ ...recipe, untested: true as const });
@@ -34,73 +39,69 @@ export function asSaved<T extends object>(draft: DraftContent, { recipe, parts, 
   return { recipe: mark(recipe), parts: parts.map((part) => mark(part)) };
 }
 
-const storedIn = ({ recipes }: Library, id: string): Recipe | undefined =>
-  Object.hasOwn(recipes, id) ? recipes[id] : undefined;
+/** One saved before the marks were private, and not marked since, still says so itself. */
+const isCookedIn = (marks: CookedMarks, { id, untested }: Recipe): boolean =>
+  marks.get(id) ?? !untested;
 
-/** The files of those among these recipes that were untested, now that they have been cooked. */
-export const nowCooked = (books: Library, ids: readonly string[]): NewFile[] =>
-  ids.flatMap((id) => {
-    const recipe = storedIn(books, id);
-    return recipe?.untested ? [asFile(`recipes/${id}.json`, asCooked(recipe))] : [];
-  });
-
-const nowUntested = (books: Library, ids: readonly string[]): NewFile[] =>
-  ids.flatMap((id) => {
-    const recipe = storedIn(books, id);
-    return recipe && !recipe.untested ? [asFile(`recipes/${id}.json`, asUntested(recipe))] : [];
-  });
-
-/** A dish and everything in it. */
-function inside({ recipes }: Library, id: string): string[] {
-  const resolution = resolveRecipe(id, recipes);
-  const all = resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe.id) : [id];
-  return [...new Set(all)];
+/** The ids of the recipes nobody here has cooked yet. */
+export async function notCookedIn(env: Env, recipes: RecipeMap): Promise<string[]> {
+  const marks = await cookedMarks(env);
+  return Object.values(recipes)
+    .filter((recipe) => !isCookedIn(marks, recipe))
+    .map(({ id }) => id);
 }
 
-interface Marking {
-  said: string;
-  /** The recipe the person was looking at. */
-  id: string;
-  filesIn: (books: Library) => NewFile[];
-}
+const RECIPE_FILE = /^recipes\/.*\.json$/;
 
 /**
- * Saying what is so already changes nothing, and makes no commit. The commit is public, so it does
- * not say who cooked.
+ * Takes the mark off recipes about to be made public, and says what to keep of it here. A recipe
+ * there is already keeps the mark it has, whatever was sent.
  */
-async function mark(env: Env, { said, id, filesIn }: Marking): Promise<void> {
-  const now = await library(env);
-  const recipe = storedIn(now, id);
-  if (!recipe) throw new ApiError('not-found', 'There is no such recipe.');
-  if (filesIn(now).length === 0) return;
-  await save(env, null, (books) => ({ summary: `${said}: ${recipe.name}`, files: filesIn(books) }));
+export async function keptApart(env: Env, files: NewFile[], stored: RecipeMap) {
+  const before = await cookedMarks(env);
+  const marks = new Map<string, boolean>();
+  const publicFiles = files.map((file) => {
+    if (!RECIPE_FILE.test(file.path) || typeof file.content !== 'string') return file;
+    const recipe = JSON.parse(file.content) as Recipe;
+    const known = Object.hasOwn(stored, recipe.id) ? stored[recipe.id] : undefined;
+    marks.set(recipe.id, known ? isCookedIn(before, known) : !recipe.untested);
+    return { ...file, content: `${JSON.stringify(asCooked(recipe), null, 2)}\n` };
+  });
+  return { files: publicFiles, marks };
+}
+
+/** Marks those of these that there are. Nothing about it is public. */
+export async function setCooked(env: Env, ids: readonly string[], cooked: boolean): Promise<void> {
+  const { recipes } = await copiedLibrary(env);
+  const known = ids.filter((id) => Object.hasOwn(recipes, id));
+  await markAll(env, new Map(known.map((id) => [id, cooked])));
+}
+
+/** A dish and everything in it. */
+async function inside(env: Env, id: string): Promise<string[]> {
+  const { recipes } = await library(env);
+  if (!Object.hasOwn(recipes, id)) throw new ApiError('not-found', 'There is no such recipe.');
+  const resolution = resolveRecipe(id, recipes);
+  const all = resolution.ok ? flatten(resolution.resolved).map(({ recipe }) => recipe.id) : [];
+  return [...new Set([id, ...all])];
 }
 
 /** Whoever cooked a dish has cooked its parts too. */
-export const markCooked = (env: Env, id: string): Promise<void> =>
-  mark(env, {
-    id,
-    said: 'Cooked for the first time',
-    filesIn: (books) => nowCooked(books, inside(books, id)),
-  });
+export const markCooked = async (env: Env, id: string): Promise<void> =>
+  setCooked(env, await inside(env, id), true);
 
 /**
- * Takes that back. `recipes` are the ones that lost the mark with it, so that a part cooked before,
- * in something else, stays cooked. Without them only the recipe itself is marked.
+ * Takes that back. `recipes` are the ones that were marked with it, so that a part cooked before,
+ * in something else, stays cooked. Without them only the recipe itself goes back.
  */
 export async function markNotCooked(
   env: Env,
   id: string,
   recipes: readonly string[],
 ): Promise<void> {
-  const now = await library(env);
-  const known = inside(now, id);
-  if (storedIn(now, id) && recipes.some((one) => !known.includes(one))) {
+  const known = await inside(env, id);
+  if (recipes.some((one) => !known.includes(one))) {
     throw new ApiError('invalid', 'One of these is not this recipe or a part of it.');
   }
-  await mark(env, {
-    id,
-    said: 'Not cooked yet',
-    filesIn: (books) => nowUntested(books, [id, ...recipes.filter((one) => one !== id)]),
-  });
+  await setCooked(env, [id, ...recipes], false);
 }

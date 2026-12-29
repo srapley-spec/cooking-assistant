@@ -31,9 +31,10 @@ export function withCooked(catalogue: Catalogue, ids: string[], cooked: boolean)
   return { ...catalogue, recipes: { ...catalogue.recipes, ...Object.fromEntries(changed) } };
 }
 
+/** Null until it is known which are cooked, and for good on a device that is not signed in. */
 export function useCooked({ state, change }: Loading<Catalogue>): RecipeCooked | null {
   const { api } = useServices();
-  if (state.kind !== 'ready') return null;
+  if (state.kind !== 'ready' || !state.value.knowsCooked) return null;
   const catalogue = state.value;
   return {
     isCooked(id) {

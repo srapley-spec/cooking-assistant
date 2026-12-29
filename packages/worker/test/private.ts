@@ -23,6 +23,10 @@ export interface PrivateClient {
   get: <T>(method: string, path: string, body?: unknown) => Promise<T>;
 }
 
+/** Which recipes nobody has cooked, as the screens are told. */
+export const notCooked = async ({ get }: Pick<PrivateClient, 'get'>): Promise<string[]> =>
+  (await get<{ notCooked: string[] }>('GET', '/library')).notCooked;
+
 export async function privateClient(): Promise<PrivateClient> {
   const github = await fakeGitHub();
   await freshStore();

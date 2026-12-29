@@ -14,6 +14,7 @@ import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeChanges } from '../assistant/words.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
+import { cookedHere } from '../library/cooked-here.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
 import { useSaving } from '../loading/use-saving.ts';
@@ -29,6 +30,8 @@ export interface OpenRecipe {
   /** What this recipe itself says, or null where it says nothing, which is not an empty list. What its parts say is on their own pages. */
   declared: Record<ListedOnScreen, string[] | null>;
   recipe: Recipe | undefined;
+  /** Undefined where it is not known. */
+  cooked: boolean | undefined;
 }
 
 export interface ChangePage {
@@ -52,11 +55,13 @@ const CHANGED_SINCE: ProblemWords = {
     'This recipe has changed since it was shown here, so nothing was saved. Close it, open it again and read what is new.',
 };
 
-const toOpen = ({ recipes }: Catalogue, id: string): OpenRecipe => {
+const toOpen = (catalogue: Catalogue, id: string): OpenRecipe => {
+  const { recipes } = catalogue;
   const recipe: Recipe | undefined = Object.hasOwn(recipes, id) ? recipes[id] : undefined;
   return {
     shown: recipe ? toRecipeView(recipe, recipes) : null,
     recipe,
+    cooked: recipe && cookedHere(catalogue, recipe),
     declared: { contains: recipe?.contains ?? null, diet: recipe?.diet ?? null },
   };
 };

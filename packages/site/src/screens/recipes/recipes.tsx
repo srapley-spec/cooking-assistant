@@ -43,10 +43,15 @@ function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView 
 const COOKED = { all: undefined, cooked: true, notYet: false } as const;
 type Kind = keyof typeof COOKED;
 
-function CookedSwitch({ page, view }: { page: RecipesPage; view: RecipesView }) {
+interface CookedSwitchProps {
+  page: RecipesPage;
+  counts: NonNullable<RecipesView['cookedCounts']>;
+}
+
+function CookedSwitch({ page, counts }: CookedSwitchProps) {
   const { filters, change } = page;
   const choice = (id: Kind) => {
-    const [cooked, number] = [COOKED[id], view.cookedCounts[id]];
+    const [cooked, number] = [COOKED[id], counts[id]];
     return {
       id,
       label: cooked === undefined ? 'All' : cookedText(cooked),
@@ -134,7 +139,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
 function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   return (
     <>
-      <CookedSwitch page={page} view={view} />
+      {view.cookedCounts && <CookedSwitch page={page} counts={view.cookedCounts} />}
       <AddRecipeLink />
       <FilterChoices page={page} view={view} />
       {view.menus.map((menu) => (

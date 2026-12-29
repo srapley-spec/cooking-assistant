@@ -1,21 +1,19 @@
 import { useState } from 'preact/hooks';
 import type { RecipeCooked } from '../library/use-cooked.ts';
 import { useSaving } from '../loading/use-saving.ts';
-import { useServices, useStore } from '../services.ts';
 import { Button } from './button.tsx';
-import { CookedBox } from './cooked-box.tsx';
+import { CookedBox, MadeUp } from './cooked-box.tsx';
 import { Notice } from './notice.tsx';
 
 /** What a recipe said about itself when it was drawn. */
 export interface CookedRecipe {
   id: string;
-  cooked: boolean;
   madeUp: boolean;
 }
 
 interface CookedLineProps {
   recipe: CookedRecipe;
-  /** Null until the catalogue is here. */
+  /** Null while it is not known which are cooked. */
   on: RecipeCooked | null;
 }
 
@@ -45,11 +43,8 @@ function Changeable({ recipe: { id, madeUp }, on }: { recipe: CookedRecipe; on: 
   );
 }
 
-/** Whether anybody here has cooked a recipe, and for somebody signed in, one tap to say so. */
+/** Whether anybody here has cooked a recipe, and one tap to say so. Only somebody signed in is told. */
 export function CookedLine({ recipe, on }: CookedLineProps) {
-  const token = useStore(useServices().session.token);
-  if (token === null || !on) {
-    return <CookedBox cooked={on?.isCooked(recipe.id) ?? recipe.cooked} madeUp={recipe.madeUp} />;
-  }
+  if (!on) return recipe.madeUp ? <MadeUp /> : null;
   return <Changeable key={recipe.id} recipe={recipe} on={on} />;
 }

@@ -65,8 +65,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
     <SideBySide
       first={
         <>
-          {/* Publishing marks what was cooked, so what is left is asked for again. */}
-          {cook.finished && <FirstTime key={String(cook.published)} dishes={cook.dishes} />}
+          {cook.finished && <FirstTime dishes={cook.dishes} />}
           <QuickThings quick={quick} photos={view.photos} />
           <TalkItOver page={page} />
         </>

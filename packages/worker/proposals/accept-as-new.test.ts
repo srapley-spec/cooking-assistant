@@ -15,6 +15,7 @@ import {
   waitingOn,
 } from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
+import { notCooked } from '../test/private.ts';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -41,8 +42,9 @@ test('the changed recipe can be saved as a new one, and the stored one is left a
   expect(added.ingredients[0]?.quantity).toBe(2);
   expect(source).toMatchObject({ title: before.source.title });
   expect(source.note).toMatch(/Changed from Example soup\.$/);
-  expect(added.untested).toBe(true);
-  expect(client.github.message()).toBe('Add recipe: Light soup\n\nConfirmed by: shared');
+  expect(added).not.toHaveProperty('untested');
+  expect(await notCooked(client)).toEqual(['light-soup']);
+  expect(client.github.message()).toBe('Add recipe: Light soup');
   expect(await waiting()).toEqual([]);
 });
 

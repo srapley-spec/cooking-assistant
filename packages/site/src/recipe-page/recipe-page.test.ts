@@ -51,16 +51,17 @@ test('anything planned or not recorded is flagged, in the page and in the text',
   expect(renderRecipe(roast, recipes).text).toContain('[planned]');
 });
 
-test('a recipe nobody has cooked says so in the page and in the text, until they have', () => {
+test('the page everybody can open does not say whether a recipe has been cooked', () => {
   const says = (recipe: Recipe) => {
     const { text, body } = renderRecipe(recipe, recipes);
-    return [text, body].map((copy) => copy.includes('Not cooked yet'));
+    return [text, body].map((copy) => /cooked yet/i.test(copy));
   };
-  expect(says({ ...roast, untested: true })).toEqual([true, true]);
+  // As a recipe saved before this was kept private still can be.
+  expect(says({ ...roast, untested: true })).toEqual([false, false]);
   expect(says(roast)).toEqual([false, false]);
 });
 
-test('a recipe the assistant wrote says so for as long as nobody has cooked it', () => {
+test('a recipe the assistant wrote says so, cooked or not', () => {
   const written = { ...roast, source: { title: MADE_UP }, untested: true } as const;
   expect(renderRecipe(written, recipes).body).toContain('Claude made this up');
   expect(renderRecipe({ ...roast, untested: true }, recipes).body).not.toContain('made this up');

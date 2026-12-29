@@ -11,9 +11,18 @@ export interface Catalogue extends Library {
    * their own pages are missing or out of date.
    */
   unbuilt?: readonly string[];
+  /**
+   * Whether each recipe's `untested` says that nobody here has cooked it. That is private, so it is
+   * known only on a device that is signed in, once the Worker has answered.
+   */
+  knowsCooked?: boolean;
 }
 
 /** What the Worker holds now: the same recipes and menus, with anything saved since the build. */
-export type StoredNow = Pick<Library, 'recipes' | 'menus'> & { categories?: Categories };
+export type StoredNow = Pick<Library, 'recipes' | 'menus'> & {
+  categories?: Categories;
+  /** The ids of the recipes nobody here has cooked yet. */
+  notCooked?: readonly string[];
+};
 
 export const CATALOGUE_FILE = 'data/catalogue.json';

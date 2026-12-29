@@ -2,7 +2,7 @@
 import type { Draft } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
-import { agreed, signedInWith } from './contract-worker.ts';
+import { agreed, nobodyHasCooked, signedInWith } from './contract-worker.ts';
 import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -18,9 +18,8 @@ const listed = (page: Page, title: string) =>
 
 async function withSoupToCook(page: Page) {
   const worker = await signedInWith(page);
-  const soup = { ...recipes[ID], untested: true };
-  const body = { ...agreed<object>('library-read'), recipes: { [ID]: soup }, menus: {} };
-  worker.answer('library-read', { status: 200, body });
+  // Changed since the site was built, so it opens inside Recipes on a phone too.
+  nobodyHasCooked(worker, [ID], { [ID]: { ...recipes[ID], serves: 7 } });
   return worker;
 }
 
@@ -62,20 +61,28 @@ test('if it cannot be saved it says so, and the mark stays', async ({ page }) =>
 
 test('a recipe cooked before can go back, from its own page too', async ({ page }) => {
   const worker = await signedInWith(page);
+  nobodyHasCooked(worker, []);
   await page.goto(`/recipes/${ID}/`);
+  await expect(page.getByText('Cooked', { exact: true })).toBeVisible();
   await expect(cookedIt(page)).toHaveCount(0);
   await button(page, 'Change to not cooked yet').click();
   await expect(cookedIt(page)).toBeVisible();
   expect(worker.sentTo('POST', NOT_COOKED)).toEqual([{ recipes: [ID] }]);
 });
 
-test('somebody not signed in sees whether it was cooked, and cannot change it', async ({
+test('somebody not signed in is not told which are cooked, or offered to choose', async ({
   page,
 }) => {
   await inventHousehold(page, false);
   await page.goto(`/recipes/${ID}/`);
-  await expect(page.getByText('Cooked', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
+  await expect(page.getByText(/^(Cooked|Not cooked yet)$/)).toHaveCount(0);
   await expect(button(page, 'Change to not cooked yet')).toHaveCount(0);
+  // An address somebody signed in sent them, which asks for what they can't be told.
+  await page.goto('/recipes/?cooked=no');
+  await expect(listed(page, 'All recipes')).toHaveCount(Object.keys(recipes).length);
+  await expect(kinds(page)).toHaveCount(0);
+  await expect(page.getByText(/^(Cooked|Not cooked yet)$/)).toHaveCount(0);
 });
 
 test('the list says which are cooked, and shows just one kind', async ({ page }) => {

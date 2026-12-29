@@ -136,6 +136,17 @@ export async function signedOutWith(page: Page): Promise<ContractWorker> {
   return worker;
 }
 
+/** What the Worker keeps to itself, which only a device that is signed in is told. */
+export const nobodyHasCooked = (
+  worker: ContractWorker,
+  notCooked: string[],
+  recipes: Record<string, object> = {},
+): void =>
+  worker.answer('library-read', {
+    status: 200,
+    body: { v: 1, recipes, menus: {}, notCooked },
+  });
+
 /** Opens the site as a device that has already signed in. */
 export async function signedInWith(page: Page): Promise<ContractWorker> {
   await page.addInitScript(([key, token]) => localStorage.setItem(key, token), [
