@@ -1,6 +1,6 @@
 # Story: the pipeline and toolchain
 
-Status, 28 Dec 2026: written, not yet live. The scaffold, the checks and the four workflows are in one pull request for Sam. Nothing under "Done means" is proven until he has merged it and made the settings below. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
+Status, 29 Dec 2026: the checks and the merging are live and have merged about fifteen pull requests. Nothing has been deployed: that waits for the settings below. "Done means" says what is proven. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
 
 ## Toolchain (Proposed by Claude, 28 Dec 2026; put to Sam the same day)
 
@@ -82,15 +82,11 @@ Listed here so the workflow pull request can name them. An agent does not change
 
 Confirmed recipes, menus, finished cook records and photos are committed by the Worker to a separate data repository (D61, `interfaces.md` section 7). Nothing but the pipeline ever writes to this repository's `main`, so rule 3 has no exception here. Plans and live cooks are private and are not committed anywhere.
 
-## Until this exists
-
-There is no gate. Open the pull request, run every check locally, report results by kind (rule 6), and ask Sam to merge.
-
 ## Done means
 
-- A pull request that breaks a test cannot merge. Prove it with one that does.
-- A pull request from a fork, a draft, and one touching a workflow are each refused by the automatic merge. Prove each.
-- A merged change to the site or the Worker is deployed. Record how long each takes.
-- `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
-- `CLAUDE.md` no longer says the pipeline is unproven.
-- `tools/config/compatibility.json` lists nothing as not in use. The deploy refuses to run until it is emptied. Empty it before the first app build is sent too.
+- **Proven.** A pull request that breaks a check cannot merge: 23 was held on 29 Dec 2026 with "checks ended as failure on this commit".
+- **Partly proven.** A draft was refused (7, 28 Dec 2026) and so was one that changes a workflow (25, 29 Dec 2026). A pull request from a fork is refused in the tests but has not been tried on GitHub.
+- **Not proven.** A merged change to the site or the Worker is deployed. Record how long each takes.
+- **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
+- **Not done.** `CLAUDE.md` no longer says that nothing has been deployed.
+- **Done.** `tools/config/compatibility.json` lists nothing as not in use, so published schemas and contract fixtures are locked (rule 11.6).
