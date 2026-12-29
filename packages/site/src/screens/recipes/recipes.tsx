@@ -65,32 +65,44 @@ function CookedSwitch({ page, view }: { page: RecipesPage; view: RecipesView }) 
   );
 }
 
-/** The choices fewer people make, folded away so that the list starts higher. */
-function RarerChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
-  const { filters, change } = page;
-  const [open, setOpen] = useState(view.rarerChosen);
+interface PageAndView {
+  page: RecipesPage;
+  view: RecipesView;
+}
+
+function RarerRows({ page: { filters, change }, page, view }: PageAndView) {
   return (
     <>
-      <Button expanded={open} onPress={() => setOpen(!open)}>
-        {open ? 'Fewer ways to choose' : 'More ways to choose'}
+      <Choices
+        label="Time of year"
+        options={view.seasonOptions}
+        selected={filters.timeOfYear ?? ''}
+        onSelect={(timeOfYear) => change({ timeOfYear })}
+      />
+      <AllergenChoices page={page} view={view} />
+      <Choices
+        label="Show"
+        options={VIEWS}
+        selected={filters.view}
+        onSelect={(chosen) => change({ view: chosen })}
+      />
+    </>
+  );
+}
+
+/**
+ * The choices fewer people make. While one of them is made they are shown and cannot be put away,
+ * so that nothing narrows the recipes from out of sight.
+ */
+function RarerChoices({ page, view }: PageAndView) {
+  const [asked, setAsked] = useState(view.rarerChosen);
+  if (view.rarerChosen) return <RarerRows page={page} view={view} />;
+  return (
+    <>
+      <Button expanded={asked} onPress={() => setAsked(!asked)}>
+        {asked ? 'Fewer ways to choose' : 'More ways to choose'}
       </Button>
-      {open && (
-        <>
-          <Choices
-            label="Time of year"
-            options={view.seasonOptions}
-            selected={filters.timeOfYear ?? ''}
-            onSelect={(timeOfYear) => change({ timeOfYear })}
-          />
-          <AllergenChoices page={page} view={view} />
-          <Choices
-            label="Show"
-            options={VIEWS}
-            selected={filters.view}
-            onSelect={(chosen) => change({ view: chosen })}
-          />
-        </>
-      )}
+      {asked && <RarerRows page={page} view={view} />}
     </>
   );
 }
