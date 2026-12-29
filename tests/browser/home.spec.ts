@@ -18,6 +18,8 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
   await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
+  await expect(page.getByText(/^Signed in/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -40,6 +42,8 @@ test('without signing in it shows only what is public', async ({ page }) => {
   await expect(page.getByText('Waiting for you')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Favourites' })).toHaveCount(0);
   await expectSoundScreen(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Household code')).toBeVisible();
 });
 
 test('one request failing hides nothing else, and is admitted', async ({ page }) => {

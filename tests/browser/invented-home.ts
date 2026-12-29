@@ -16,6 +16,7 @@ const recorded = (name: string): object => {
 };
 
 const ANSWERS: Record<string, object> = {
+  '/devices/me': recorded('devices-me-read'),
   '/plans': { v: 1, plans: [{ revision: 1, plan, coming: { ids: [], others: 6 } }] },
   '/drafts': recorded('drafts-list'),
   '/proposals': recorded('proposals-list'),
