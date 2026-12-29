@@ -1,10 +1,12 @@
 # Story: the recipe box
 
-Spec section 4.0, feature F23. Laura's requirement, through Sam, 29 Dec 2026: take a picture of a recipe or give a link to one, get a card that looks the same as every other card, file it, and search for it. Sam chose one app with the recipe box as its base, not a switch between a simple and a full app (D200).
+Spec section 4.0, feature F24. Laura's requirement, through Sam, 29 Dec 2026: take a picture of a recipe or give a link to one, get a card that looks the same as every other card, file it, and search for it. Sam chose one app with the recipe box as its base, not a switch between a simple and a full app (D200).
 
 Status: partly built. This page is what was found in the built app on 29 Dec 2026 and what is left. No real model had been connected when it was checked, so reading a real photo or a real page had never been tried.
 
 ## Done when
+
+Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.
 
 1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
 2. The Add screen offers a photo and a link as two plain actions, and describing in words as a quieter third.
@@ -40,18 +42,18 @@ One card for every recipe is met: `components/recipe-details.tsx` draws every re
 
 ## Order of work
 
-Each is one small pull request with its own tests, and fills in F23's row in `docs/features.md`.
+Each is one small pull request with its own tests, and fills in F24's row in `docs/features.md`.
 
 1. Home and Recipes offer it first (point 1). Done with this story.
-1. The Add screen (point 2).
-2. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). After the prototype's bar is redrawn.
-3. Recipes opens on every recipe (point 11).
-4. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
-5. Several photos (point 3). Changes the `capture` contract.
-6. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
-7. Search by source and filing (point 10).
-8. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
-9. Sharing a link from the browser (point 4). A share extension in the Swift frame.
+2. The Add screen (point 2).
+3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). After the prototype's bar is redrawn.
+4. Recipes opens on every recipe (point 11).
+5. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
+6. Several photos (point 3). Changes the `capture` contract.
+7. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
+8. Search by source and filing (point 10).
+9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
+10. Sharing a link from the browser (point 4). A share extension in the Swift frame.
 
 ## Not in this story
 
@@ -61,5 +63,5 @@ Each is one small pull request with its own tests, and fills in F23's row in `do
 
 ## Needs Sam
 
-- A TestFlight build with the share extension, when item 9 is written.
+- A TestFlight build with the share extension, when item 10 (sharing a link from the browser) is written.
 - Laura trying it with a real cookbook page and a real link once the model is connected, because nothing here has been tried on one.
