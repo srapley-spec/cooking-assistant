@@ -3,6 +3,7 @@ import {
   allergenInDish,
   allergenInRecipe,
   ALLERGENS,
+  foodsNaming,
   isOnlyParts,
   type Allergen,
   type AllergenFilter,
@@ -40,6 +41,8 @@ const toFlag = (status: AllergenStatus, allergen: Allergen): Flag => ({
   text: TEXTS[status](allergen),
 });
 
+const BRANDS = 'Brands differ, so read the packets you use, and keep it apart from other food.';
+
 /** Why it is said, or what to look at first. */
 function reasonFor(
   { status, foods, isClaimed }: AllergenFinding,
@@ -47,7 +50,8 @@ function reasonFor(
   parts: string[] = [],
 ): string {
   if (status === 'free') {
-    return 'Somebody has checked the ingredients. Brands differ, so read the packets you use, and keep it apart from other food.';
+    const cleared = foods.length > 0 && `They say there is none in: ${inWords(foods)}.`;
+    return ['Somebody has checked the ingredients.', cleared, BRANDS].filter(Boolean).join(' ');
   }
   if (status === 'contains') return `It is in: ${inWords(foods)}.`;
   return [
@@ -77,9 +81,15 @@ export const allergenTags = (recipe: Recipe, recipes: RecipeMap): string[] =>
 /** One allergen of one recipe, for a person to say it is free of it. */
 export interface AllergenCheck extends AllergenTag {
   name: string;
-  /** Not while an ingredient says otherwise. */
+  /** Not while the recipe itself lists it among what it contains. */
   canDeclare: boolean;
+  /** Ingredients whose names say they have it. A person has to say of each that it does not. */
+  named: string[];
 }
+
+/** Something a person has to take off the list of what it contains before anything else. */
+const isListed = (recipe: Recipe, allergen: Allergen): boolean =>
+  allergenInRecipe({ ...recipe, ingredients: [] }, allergen).status === 'contains';
 
 /** Nothing for a dish that only gathers its parts: each part is checked on its own. */
 export const toAllergenChecks = (recipe: Recipe | undefined): AllergenCheck[] =>
@@ -90,7 +100,8 @@ export const toAllergenChecks = (recipe: Recipe | undefined): AllergenCheck[] =>
         return {
           ...{ id: allergen.id, name: allergen.name, free: allergen.free },
           isFree: found.status === 'free',
-          canDeclare: found.status === 'unchecked',
+          canDeclare: found.status !== 'free' && !isListed(recipe, allergen),
+          named: foodsNaming(recipe, allergen),
           flag: toFlag(found.status, allergen),
           detail: reasonFor(found, allergen),
         };

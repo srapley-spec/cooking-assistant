@@ -10,11 +10,13 @@ test('an assistant cannot say a draft was checked, and what the source claims is
     ...Object.values(recipes)[0],
     diet: ['gluten-free'],
     checkedFree: ['gluten'],
+    checkedFoods: [{ allergen: 'gluten', food: 'flour' }],
   } as never;
   const draft = { recipe, parts: [recipe], flags: [], source: {}, isExample: false };
   const kept = await getDraft(env, await addDraft(env, draft));
   for (const one of [kept?.recipe, kept?.parts[0]]) {
     expect(one?.diet).toEqual(['gluten-free']);
     expect(one).not.toHaveProperty('checkedFree');
+    expect(one).not.toHaveProperty('checkedFoods');
   }
 });

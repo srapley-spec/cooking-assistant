@@ -2,6 +2,7 @@
 import {
   adaptRecipes,
   checksStillTrueIn,
+  withCheck,
   type Declaration,
   type DeclaredList,
   type Proposal,
@@ -80,10 +81,12 @@ export function useChangePage(id: string): ChangePage {
       change((was) => {
         const recipe = was.recipes[id];
         if (!recipe) return was;
-        return {
-          ...was,
-          recipes: { ...was.recipes, [id]: { ...recipe, [declared.list]: entries } },
-        };
+        const { list, entry, on, foods } = declared;
+        const after =
+          list === 'checkedFree'
+            ? withCheck(recipe, entry, on, foods)
+            : { ...recipe, [list]: entries };
+        return { ...was, recipes: { ...was.recipes, [id]: after } };
       });
     }, CHANGED_SINCE);
 

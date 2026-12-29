@@ -2,9 +2,9 @@ import {
   allergenFor,
   allergenInRecipe,
   isOnlyParts,
-  checksStillTrueIn,
   type Allergen,
 } from '../allergens/allergens.ts';
+import { checksStillTrueIn } from '../allergens/checks.ts';
 import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { eatersOf, isAbout } from './eaters.ts';

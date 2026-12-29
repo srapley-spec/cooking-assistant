@@ -72,7 +72,7 @@ test('a check is refused if the recipe says something the person has not seen', 
   expect(github.json<Recipe>(SOUP)).toEqual(theirs);
 });
 
-test('nobody can say a recipe is free of what is in it, or of what is not kept track of', async () => {
+test('a food whose name says it has the allergen has to be named to be cleared', async () => {
   const added = { id: 'flour', item: 'plain flour' };
   const floury = { ...soup, ingredients: [...soup.ingredients, added] };
   await github.commitElsewhere({ [SOUP]: JSON.stringify(floury) });
@@ -82,6 +82,14 @@ test('nobody can say a recipe is free of what is in it, or of what is not kept t
   expect(await response.text()).toContain('plain flour');
   expect((await declare({ ...checked, entry: 'moonlight' })).status).toBe(422);
   expect(github.json<Recipe>(SOUP)).toEqual(floury);
+  const gluten = { ...checked, entry: 'gluten', foods: ['plain flour', 'not in it'] };
+  expect((await declare(gluten)).status).toBe(201);
+  expect(github.json<Recipe>(SOUP)).toEqual({
+    ...{ ...floury, checkedFree: ['gluten'] },
+    checkedFoods: [{ allergen: 'gluten', food: 'plain flour' }],
+  });
+  expect((await declare({ list: 'checkedFree', entry: 'gluten', on: false })).status).toBe(201);
+  expect(github.json<Recipe>(SOUP)).toEqual({ ...floury, checkedFree: [] });
 });
 
 test('nothing said, or about no recipe, is refused', async () => {

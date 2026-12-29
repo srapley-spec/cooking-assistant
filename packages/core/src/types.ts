@@ -43,6 +43,8 @@ export interface Declaration {
   on: boolean;
   /** What was on the screen, from `whatIsChecked`. Needed to say a recipe was checked. */
   seen?: string[] | undefined;
+  /** Ingredients whose names say they have it, and that the person says do not. */
+  foods?: string[] | undefined;
 }
 
 /** Recipes by id. */

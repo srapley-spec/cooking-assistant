@@ -45,6 +45,24 @@ test('a check on a recipe that has since changed is refused, and says so', async
   await expect(allergens.getByText('Not checked for gluten')).toBeVisible();
 });
 
+test('a name that looks wrong can be put right by a person, food by food', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = agreed<Draft>('drafts-read');
+  const ingredients = [{ id: 'sugar', item: 'barley sugar' }];
+  const recipe = { ...soup, id: 'new-soup', ingredients, steps: [], contains: [] };
+  worker.answer('drafts-read', {
+    status: 200,
+    body: { ...draft, recipe, parts: [], flags: [], example: false },
+  });
+  await page.goto(`/drafts/?id=${draft.id}`);
+  const allergens = page.getByRole('region', { name: 'Allergens' });
+  await expect(allergens.getByText('It is in: barley sugar.')).toBeVisible();
+  await allergens.getByRole('button', { name: /^That is wrong/ }).click();
+  await expectSoundScreen(page);
+  await allergens.getByRole('button', { name: 'Yes, there is no gluten in: barley sugar' }).click();
+  await expect(allergens.getByText(/They say there is none in: barley sugar\./)).toBeVisible();
+});
+
 test('the filter lists only what was checked, and says how much was not', async ({ page }) => {
   await page.goto('/recipes/?view=dishes');
   const filter = page.getByRole('group', { name: 'Allergens' });

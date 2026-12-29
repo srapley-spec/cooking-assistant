@@ -90,7 +90,18 @@
       "farfalle",
       "cannelloni",
       "ravioli",
-      "tortellini"
+      "tortellini",
+      "malted",
+      "floured",
+      "breaded",
+      "crumbed",
+      "battered",
+      "breadstick",
+      "wheatgerm",
+      "wheatmeal",
+      "doughnut",
+      "donut",
+      "doughball"
     ],
     "check": [
       "oat flour",
@@ -156,13 +167,7 @@
       "buckwheat flour",
       "buckwheat",
       "sweetbread",
-      "breadfruit",
-      "maltodextrin",
-      "ginger beer",
-      "crumbled",
-      "crumbly",
-      "wrapped",
-      "unwrapped"
+      "ginger beer"
     ],
     "sources": [
       "https://www.coeliac.org.uk/app/uploads/Grains-Page/a-guide-to-grains-nov-2024-1.pdf",

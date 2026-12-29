@@ -1,35 +1,18 @@
 import { expect, test } from 'vitest';
 import type { Household, Plan, Recipe } from '../types.ts';
 import { browse } from '../library/browse.ts';
-import { adaptRecipes } from '../meal/adapt.ts';
 import { brokenNeeds, isNeedKnown } from '../people/needs.ts';
 import {
   allergenFor,
   allergenInDish,
   allergenInRecipe,
   ALLERGENS,
-  checksStillTrueIn,
-  forReadingOut,
-  withChecksStillTrue,
-  withoutChecks,
   otherDiets,
 } from './allergens.ts';
+import { withoutChecks } from './checks.ts';
+import { CLAIMED, FREE, gluten, made } from './invented.ts';
+import { forReadingOut } from './read-out.ts';
 
-const gluten = allergenFor('gluten');
-if (!gluten) throw new Error('Gluten is not on the list');
-
-const made = (items: string[], over: Partial<Recipe> = {}): Recipe => ({
-  v: 1,
-  id: 'invented',
-  name: 'Invented',
-  source: { title: 'Invented' },
-  serves: 2,
-  ingredients: items.map((item, index) => ({ id: `item-${index}`, item })),
-  steps: [],
-  ...over,
-});
-const FREE = { checkedFree: ['gluten'] };
-const CLAIMED = { diet: ['gluten-free'] };
 const statusOf = (items: string[], over?: Partial<Recipe>) =>
   allergenInRecipe(made(items, over), gluten).status;
 
@@ -74,6 +57,8 @@ test.each([
     'gluten-free oats rolled in wheat germ',
     'gluten-free baking powder in plain flour',
   ],
+  ...['cookies', 'floured fish', 'cooking apples and flour', 'crispbreads', 'cheesecake'],
+  ...['battered cod', 'breaded chicken', 'doughnuts', 'filo pastries', 'floury potatoes in flour'],
   ...['wheat flour in gluten-free sauce', 'plain flour instead of gluten-free flour'],
   ...['non-gluten-free flour', 'non gluten free flour', 'flour that isn’t gluten-free'],
   ...["flour that isn't gluten-free", 'never gluten-free flour', 'not certified gluten-free flour'],
@@ -87,6 +72,8 @@ test.each([
   ...['cornflour', 'corn flour', 'gram flour', 'buckwheat', 'buckwheat flour', 'ginger beer'],
   ...['gluten-free flour', 'gluten free plain flour', 'flour (gluten-free)', 'flour, gluten-free'],
   ...['curry powder', 'kale', 'gluten-free breadcrumbs', 'crumbled feta', 'gluten-free soy sauce'],
+  ...['cooking apples', 'floury potatoes', 'goat’s cheese', 'glutinous rice', 'honeybuns'],
+  ...['chicken browned in a saucepan', 'breadfruit', 'flourless paste', 'a wrapped cheese'],
   ...['gluten-free white bread flour', 'flour labelled gluten-free', 'gluten-free sausages'],
   ...['gluten-free pasta and gluten-free breadcrumbs', 'gluten-free dried penne'],
 ])('"%s" gives no reason to think it has gluten', (item) => {
@@ -101,7 +88,7 @@ test.each([
 test.each([
   ...['porridge oats', 'oat flour', 'soy sauce', 'vegetable stock cube', 'sausages'],
   ...['malt vinegar', 'baking powder', 'gravy granules', 'packet stuffing', 'soba', 'wraps'],
-  ...['gluten-free leeks in soy sauce'],
+  ...['gluten-free leeks in soy sauce', 'cooking chocolate', 'chocolate chips', 'cheeseburgers'],
 ])('the packet of "%s" has to be read, and a person can then say it is free', (item) => {
   expect(allergenInRecipe(made([item]), gluten)).toEqual({
     status: 'unchecked',
@@ -176,67 +163,10 @@ test('a need for it is met only by a recipe a person has checked', () => {
   }
 });
 
-test('an assistant can neither give a check nor take one, whatever it changes', () => {
-  const recipes = { invented: made(['leeks']) };
-  const change = { recipe: 'invented', path: 'checkedFree', value: ['gluten'], reason: '' };
-  const { recipes: after, errors } = adaptRecipes(recipes, [change]);
-  expect(errors).toHaveLength(1);
-  expect(after).toEqual(recipes);
-});
-
 test('a claim is not shown among the diets, and is left out of no other list', () => {
   expect(otherDiets(made([], { diet: ['vegan', 'Gluten free'] }))).toEqual(['vegan']);
   expect(otherDiets(made([]))).toEqual([]);
   expect(withoutChecks(made([], FREE))).toEqual(made([]));
-});
-
-test('a new ingredient means nobody has checked it, and taking one out does not', () => {
-  const was = made(['leeks', 'salt'], FREE);
-  const checked = (path: string, value: unknown) => {
-    const changes = [{ recipe: 'invented', path, value, reason: '' }];
-    const { invented = was } = adaptRecipes({ invented: was }, changes).recipes;
-    return withChecksStillTrue(was, invented).checkedFree;
-  };
-  expect(checked('ingredients/new', { id: 'new', item: 'stock cube' })).toBeUndefined();
-  expect(checked('ingredients/item-0/item', 'soy sauce')).toBeUndefined();
-  expect(checked('ingredients/item-0/note', 'in soy sauce')).toBeUndefined();
-  expect(checked('ingredients/item-0/quantity', 3)).toEqual(['gluten']);
-  expect(checked('ingredients/item-0', null)).toEqual(['gluten']);
-});
-
-test('a changed method or choice means nobody has checked it, and a changed time does not', () => {
-  const sizes = {
-    id: 'size',
-    label: 'Size',
-    options: [
-      { id: 'big', label: 'Big' },
-      { id: 'small', label: 'Small' },
-    ],
-  };
-  const fry = { id: 'fry', text: 'Fry the leeks', kind: 'fixed', minutes: 5 } as const;
-  const was = made(['leeks'], { ...FREE, steps: [fry], choices: [sizes] });
-  const checked = (path: string, value: unknown) => {
-    const changes = [{ recipe: 'invented', path, value, reason: '' }];
-    const { recipes, errors } = adaptRecipes({ invented: was }, changes);
-    expect(errors).toEqual([]);
-    return checksStillTrueIn({ invented: was }, recipes)['invented']?.checkedFree;
-  };
-  const floured = 'Toss the leeks in seasoned wheat flour';
-  expect(checked('steps/fry/text', floured)).toBeUndefined();
-  expect(checked('steps/fry/detail', [floured])).toBeUndefined();
-  expect(checked('steps/fry/endText', floured)).toBeUndefined();
-  expect(checked('steps/new', { ...fry, id: 'new', text: floured })).toBeUndefined();
-  const topping = { id: 'topping', label: 'Topping', options: [{ id: 'one', label: 'Crumbs' }] };
-  expect(checked('choices', [sizes, topping])).toBeUndefined();
-  expect(checked('summary', 'Serve on toast')).toBeUndefined();
-  expect(checked('ingredients/item-0/amount', 'coated in wheat flour')).toBeUndefined();
-  expect(checked('steps/fry/minutes', 8)).toEqual(['gluten']);
-});
-
-test('taking out the ingredient that had it does not bring an old check back', () => {
-  const floury = made(['leeks', 'flour'], FREE);
-  const without = { ...floury, ingredients: floury.ingredients.slice(0, 1) };
-  expect(allergenInRecipe(withChecksStillTrue(floury, without), gluten).status).toBe('unchecked');
 });
 
 test('read out, a recipe says what is known and not what it claims', () => {

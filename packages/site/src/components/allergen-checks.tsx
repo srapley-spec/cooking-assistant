@@ -1,4 +1,5 @@
 import type { Recipe } from '@cooking-assistant/core';
+import { inWords } from '../format/words.ts';
 import { toAllergenChecks, type AllergenCheck } from '../recipe/allergen-view.ts';
 import { AllergenTags } from './allergen-tags.tsx';
 import { Button } from './button.tsx';
@@ -6,12 +7,13 @@ import { Caption, Label } from './text.tsx';
 import { SureButton } from './sure-button.tsx';
 
 interface OnDeclare {
-  onDeclare: (allergen: string, on: boolean) => void;
+  /** `foods` are the ones shown whose names say they have it, and that do not. */
+  onDeclare: (allergen: string, on: boolean, foods?: string[]) => void;
   disabled?: boolean | undefined;
 }
 
 function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCheck }) {
-  const { id, free, isFree, canDeclare } = check;
+  const { id, name, free, isFree, canDeclare, named } = check;
   if (isFree) {
     return (
       <Button disabled={disabled} onPress={() => onDeclare(id, false)}>
@@ -20,7 +22,25 @@ function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCh
     );
   }
   if (!canDeclare) {
-    return <Caption>{`If yours is ${free}, change the name of the ingredient to say so.`}</Caption>;
+    return (
+      <Caption>
+        {`What this recipe contains lists ${name}. If that is wrong, take it off that list in the saved recipe first.`}
+      </Caption>
+    );
+  }
+  if (named.length > 0) {
+    const foods = inWords(named);
+    return (
+      <SureButton
+        warning={`By its name, this has ${name} in it: ${foods}. Say so only if you have read the packets of that and of everything else. If you buy a ${free} kind, put that in its name too, or somebody may buy the usual one.`}
+        yes={`Yes, there is no ${name} in: ${foods}`}
+        no="Not yet"
+        disabled={disabled}
+        onSure={() => onDeclare(id, true, named)}
+      >
+        {`That is wrong: it is ${free}`}
+      </SureButton>
+    );
   }
   return (
     <SureButton

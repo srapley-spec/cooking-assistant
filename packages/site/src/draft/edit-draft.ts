@@ -1,5 +1,6 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
 import {
+  withCheck,
   withoutChecks,
   withoutIngredient,
   withValueAt,
@@ -86,11 +87,8 @@ export const checkedFor = (
   where: Where,
   allergen: string,
   on: boolean,
-): DraftContent =>
-  changeRecipe(content, where, (recipe) => {
-    const others = (recipe.checkedFree ?? []).filter((id) => id !== allergen);
-    return { ...recipe, checkedFree: on ? [...others, allergen] : others };
-  });
+  foods?: string[],
+): DraftContent => changeRecipe(content, where, (recipe) => withCheck(recipe, allergen, on, foods));
 
 export const addIngredient = (content: DraftContent, where: Where, item: string): DraftContent =>
   changeRecipe(content, where, (recipe) => {

@@ -4,10 +4,9 @@
  * foods each is found in, is data.
  */
 import written from '../data/allergens.json' with { type: 'json' };
-import { lookup, omit } from '../lookup.ts';
 import { flatten, resolveRecipe } from '../meal/resolve.ts';
-import { isSame, names } from '../people/words.ts';
-import type { Recipe, RecipeMap } from '../types.ts';
+import { isSame, names, namesExactly } from '../people/words.ts';
+import type { Ingredient, Recipe, RecipeMap } from '../types.ts';
 
 export interface Allergen {
   id: string;
@@ -30,7 +29,10 @@ export type AllergenStatus = 'free' | 'contains' | 'unchecked';
 
 export interface AllergenFinding {
   status: AllergenStatus;
-  /** What it is in, or what to look at first. Empty when no word gives a reason. */
+  /**
+   * What it is in, or what to look at first. For a recipe that is free of it, what a person said
+   * it is not in, though the name looks like it. Empty when no word gives a reason.
+   */
   foods: string[];
   /** The recipe says it is free of it, and nobody has checked. */
   isClaimed: boolean;
@@ -76,7 +78,8 @@ function listedWords(words: string[], { contains, check }: Allergen): boolean[] 
   for (const term of [...contains, ...check]) {
     const size = term.split(/[\s-]+/).length;
     words.forEach((_, at) => {
-      if (names(words.slice(at, at + size).join(' '), term)) listed.fill(true, at, at + size);
+      if (namesExactly(words.slice(at, at + size).join(' '), term))
+        listed.fill(true, at, at + size);
     });
   }
   return listed;
@@ -115,7 +118,7 @@ const foodsNotFree = (text: string, allergen: Allergen): string[] =>
 function looksLike(text: string, allergen: Allergen): AllergenStatus | undefined {
   const foods = foodsNotFree(text, allergen).map((food) => without(food, allergen.safe));
   const isNamed = (list: readonly string[], among: string[]) =>
-    among.some((food) => list.some((term) => names(food, term)));
+    among.some((food) => list.some((term) => namesExactly(food, term)));
   if (
     isNamed(
       allergen.contains,
@@ -134,32 +137,51 @@ export const isOnlyParts = ({ ingredients, parts = [] }: Recipe): boolean =>
 const claimsFree = ({ diet = [] }: Recipe, { free }: Allergen): boolean =>
   diet.some((entry) => isSame(entry, free));
 
+export const inWordsOf = ({ item, note = '' }: Ingredient, { free }: Allergen) =>
+  isSame(note, free)
+    ? [{ food: item, text: `${item}, ${note}` }]
+    : [
+        { food: item, text: item },
+        { food: `${item} (${note})`, text: note },
+      ];
+
+type Words = ReturnType<typeof inWordsOf>;
+
+const foodsThat = (status: AllergenStatus, words: Words, allergen: Allergen): string[] => [
+  ...new Set(
+    words.filter(({ text }) => looksLike(text, allergen) === status).map(({ food }) => food),
+  ),
+];
+
+/** Ingredients whose names say they have it. A person who has read the packets may know better. */
+export const foodsNaming = ({ ingredients }: Recipe, allergen: Allergen): string[] =>
+  foodsThat(
+    'contains',
+    ingredients.flatMap((one) => inWordsOf(one, allergen)),
+    allergen,
+  );
+
 /** What this recipe says of itself. What its parts say is theirs. */
 export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFinding {
-  const texts = [
-    ...(recipe.contains ?? []).map((entry) => ({ food: entry, text: entry })),
-    ...recipe.ingredients.flatMap(({ item, note = '' }) =>
-      isSame(note, allergen.free)
-        ? [{ food: item, text: `${item}, ${note}` }]
-        : [
-            { food: item, text: item },
-            { food: `${item} (${note})`, text: note },
-          ],
-    ),
+  const cleared = (recipe.checkedFoods ?? [])
+    .filter((one) => one.allergen === allergen.id)
+    .map(({ food }) => food);
+  const declared = (recipe.contains ?? []).map((entry) => ({ food: entry, text: entry }));
+  const words = recipe.ingredients.flatMap((one) => inWordsOf(one, allergen));
+  const named = foodsNaming(recipe, allergen);
+  const has = [
+    ...new Set([
+      ...foodsThat('contains', declared, allergen),
+      ...named.filter((food) => !cleared.includes(food)),
+    ]),
   ];
-  const found = (status: AllergenStatus) => [
-    ...new Set(
-      texts.filter(({ text }) => looksLike(text, allergen) === status).map(({ food }) => food),
-    ),
-  ];
-  const has = found('contains');
   if (has.length > 0) return { status: 'contains', foods: has, isClaimed: false };
   if (recipe.checkedFree?.includes(allergen.id) || isOnlyParts(recipe)) {
-    return { status: 'free', foods: [], isClaimed: false };
+    return { status: 'free', foods: named, isClaimed: false };
   }
   return {
     status: 'unchecked',
-    foods: found('unchecked'),
+    foods: foodsThat('unchecked', [...declared, ...words], allergen),
     isClaimed: claimsFree(recipe, allergen),
   };
 }
@@ -182,7 +204,10 @@ export function allergenInDish(
     having('contains').length > 0
       ? (['contains', having('contains')] as const)
       : (['unchecked', having('unchecked')] as const);
-  if (those.length === 0) return { status: 'free', foods: [], isClaimed: false, parts: [] };
+  if (those.length === 0) {
+    const foods = [...new Set(all.flatMap((one) => one.foods))];
+    return { status: 'free', foods, isClaimed: false, parts: [] };
+  }
   return {
     status,
     foods: [...new Set(those.flatMap(({ foods }) => foods))],
@@ -195,76 +220,6 @@ export function allergenInDish(
 export const allergenFor = (term: string): Allergen | undefined =>
   ALLERGENS.find(({ name, free }) => isSame(term, free) || names(term, name));
 
-/** For whatever was not said by a person: a draft an assistant wrote, or a recipe since changed. */
-export const withoutChecks = <T extends Recipe>(recipe: T): Omit<T, 'checkedFree'> =>
-  omit(recipe, ['checkedFree']);
-
-/** Every word somebody reads when they check a recipe: its ingredients, its method, its choices. */
-export const whatIsChecked = ({ summary, ingredients, steps, choices = [] }: Recipe): string[] => [
-  ...new Set([
-    ...ingredients.map(({ item, amount, note, pack }) =>
-      [item, amount, note, pack].filter((one) => one !== undefined).join('\n'),
-    ),
-    ...[
-      summary,
-      ...steps.flatMap(({ text, detail = [], endText, setting }) => [
-        ...[text, endText, setting?.note],
-        ...detail,
-      ]),
-      ...choices.flatMap(({ label, options }) => [
-        label,
-        ...options.flatMap((option) => [option.label, option.detail]),
-      ]),
-    ].filter((one) => one !== undefined),
-  ]),
-];
-
-/** Whether a recipe says nothing that was not there to be read. */
-export const isAllSeen = (recipe: Recipe, seen: readonly string[]): boolean =>
-  whatIsChecked(recipe).every((words) => seen.includes(words));
-
-/**
- * What was checked was the recipe as it was. With anything new in it, nobody has checked it, and
- * a check on a recipe that had the allergen in it was never true.
- */
-export function withChecksStillTrue(before: Recipe | undefined, after: Recipe): Recipe {
-  if (!before || !after.checkedFree) return after;
-  if (!isAllSeen(after, whatIsChecked(before))) return withoutChecks(after);
-  const had = ALLERGENS.filter((one) => allergenInRecipe(before, one).status === 'contains');
-  const checkedFree = after.checkedFree.filter((id) => !had.some((one) => one.id === id));
-  return { ...after, checkedFree };
-}
-
-/** The same for every recipe, where changes for one meal or by an assistant have been made to them. */
-export const checksStillTrueIn = (before: RecipeMap, after: RecipeMap): RecipeMap =>
-  Object.fromEntries(
-    Object.entries(after).map(([id, recipe]) => [
-      id,
-      withChecksStillTrue(lookup(before, id), recipe),
-    ]),
-  );
-
 /** The diets a recipe says it suits, but for claims about an allergen: those have their own tag. */
 export const otherDiets = ({ diet = [] }: Recipe): string[] =>
   diet.filter((entry) => !ALLERGENS.some(({ free }) => isSame(entry, free)));
-
-export interface AllergenAnswer extends DishFinding {
-  id: string;
-  name: string;
-}
-
-/**
- * A recipe as an assistant may read it out: what is known of each allergen in the whole dish, in
- * place of the claims it was written with, so that nobody is told more than the screen says.
- */
-export function forReadingOut(recipe: Recipe, recipes: RecipeMap) {
-  const allergens = ALLERGENS.map((allergen): AllergenAnswer => ({
-    ...{ id: allergen.id, name: allergen.name },
-    ...allergenInDish(recipe, recipes, allergen),
-  }));
-  return {
-    ...withoutChecks(recipe),
-    ...(recipe.diet && { diet: otherDiets(recipe) }),
-    allergens,
-  };
-}

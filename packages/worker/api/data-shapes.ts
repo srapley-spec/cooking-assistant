@@ -13,6 +13,7 @@ export const declaration = z
     entry: text,
     on: z.boolean(),
     seen: z.array(z.string()).optional(),
+    foods: z.array(z.string()).optional(),
   })
   .refine(({ list, on, seen }) => list !== 'checkedFree' || !on || seen, {
     path: ['seen'],

@@ -55,6 +55,8 @@ test('a person can say it is free only of what they can have checked', () => {
   const canDeclare = (recipe: Recipe) => toAllergenChecks(recipe).map((one) => one.canDeclare);
   expect(canDeclare(soup)).toEqual([true]);
   expect(canDeclare({ ...soup, contains: ['wheat'] })).toEqual([false]);
+  const flour = { ...soup, ingredients: [{ id: 'flour', item: 'plain flour' }] };
+  expect(toAllergenChecks(flour)).toMatchObject([{ canDeclare: true, named: ['plain flour'] }]);
   expect(toAllergenChecks(example('example-steamed-veg'))).toEqual([]);
 });
 

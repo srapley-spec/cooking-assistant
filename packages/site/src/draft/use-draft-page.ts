@@ -51,7 +51,7 @@ export interface DraftEditor {
   /** Whoever read the recipe filed it already, and nobody has agreed to that yet. */
   isFilingSuggested: boolean;
   /** A person's word that one recipe of the draft is free of an allergen, or not after all. */
-  declareFree: (where: Where, allergen: string, on: boolean) => void;
+  declareFree: (where: Where, allergen: string, on: boolean, foods?: string[]) => void;
   recipeAt: (where: Where) => Recipe | undefined;
   save: () => void;
   canSave: boolean;
@@ -109,7 +109,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     filing: filingOf(edited.content.recipe),
     file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),
     isFilingSuggested: Object.values(filingOf(draft.recipe)).some((names) => names.length > 0),
-    declareFree: (where, allergen, on) => setContent((was) => checkedFor(was, where, allergen, on)),
+    declareFree: (where, allergen, on, foods) =>
+      setContent((was) => checkedFor(was, where, allergen, on, foods)),
     recipeAt: (where) => recipeAt(edited.content, where),
     save,
     example,
