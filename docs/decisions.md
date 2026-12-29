@@ -242,3 +242,10 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | Id | Decision | Why | Status |
 |---|---|---|---|
 | D406 | A meal written up afterwards can be talked over like one cooked in the app. After opens it from its public record, which is never altered; what people add is kept privately beside it. | Sam, 29 Dec 2026, opened the Christmas meal from Home and was told it was not there: the server only knew cooks it had run itself. | Proposed by Claude |
+
+## Added 29 Dec 2026: the picture of who is signed in
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D370 | The top right of Home shows the face of whoever is signed in, from the app's icon, in place of the words. It opens one page with that person's picture, options, Face ID and signing out. | Sam, 29 Dec 2026: "Why don't you replace signed in as with a picture of the persons face from the app logo", "In the top right", and "Things like Face ID/ login / logout could go there. And person specific options". | Decided by Sam |
+| D371 | Each person picks their face once, and the private store keeps it for all their devices. Until then it is their initial. | The repository is public and must not say whose face is whose. | Proposed by Claude |

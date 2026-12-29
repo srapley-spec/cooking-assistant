@@ -90,6 +90,7 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
   - A passkey belongs to the host in `PUBLIC_ORIGIN` for good. On another domain every passkey has to be made again, and the code is the way in.
   - `/.well-known/apple-app-site-association` names the iPhone and iPad app to Apple, from `APNS_TEAM_ID` and `APNS_TOPIC`; it is `404` until both are set. Passkeys do not work inside the app without it. It also has addresses under `/join/` open in the app, for invites.
 - **Who is using it.** After sign-in the person picks who mainly uses the device and the site sends `PUT /devices/me` `{ person }`. Until then the device counts as `shared`. The person fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
+- **A person's picture** (D370) is one of the faces in the app's icon. The person chooses it, and which face is whose is kept only in the private store: never in this repository, a public record or anything sent to a model.
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
 - **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
@@ -222,7 +223,8 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `DELETE /passkeys/:id` | | 204 |
 | `POST /invites` | `{ person, kind: link or number, code?, proof? }` | 201 `{ secret, expiresAt }` |
 | `POST /invites/accept` | `{ secret, name }` | 201 `{ id, token, person }`. No sign-in |
-| `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
+| `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer, and `face` once its person has chosen one; 204 |
+| `PUT /devices/me/face` | `{ face }`, one of core's `FACES` | 204. The picture of the device's person, on every device of theirs. `409` on a shared device |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
 | `GET /hearts`, `POST /hearts` | `{ target, by, on }` | `{ hearts: [{ by, target }] }`; 204 |

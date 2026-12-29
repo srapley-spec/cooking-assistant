@@ -15,6 +15,7 @@ const catalogue: Catalogue = {
 };
 const household: Household = {
   person: 'sam',
+  face: null,
   cook: null,
   plans: [],
   draftsToCheck: 0,
@@ -33,11 +34,9 @@ const home = (over: Partial<Household>, days = 30, all = catalogue) => {
   return { ...view, private: view.private };
 };
 
-test('it says who the device is signed in as', () => {
-  const said = (person: string | null) => home({ person }).private.signedInAs;
-  expect(said('sam')).toBe('Signed in as Sam');
-  expect(said('shared')).toBe('Signed in, as a shared device');
-  expect(said(null)).toBe('Signed in');
+test('it shows who the device is signed in as, with the face they chose', () => {
+  const { me } = home({ person: 'robin', face: 'hooded' }).private;
+  expect(me).toMatchObject({ signedInAs: 'Signed in as Robin', face: 'hooded' });
 });
 
 test('nothing in progress is nothing, and a cook under way comes before a finished one', () => {

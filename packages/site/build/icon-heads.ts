@@ -1,5 +1,7 @@
 /** The three cartoon heads in the icon. Each is drawn round its own centre, in units of its radius. */
 
+import type { Face } from '@cooking-assistant/core';
+
 /** Colours only the icon uses: skin, hair and cloth are not part of the design tokens. */
 export const HEAD_COLOURS = {
   skin: ['#F1C7A6', '#F4D0B4', '#F7D9C4'],
@@ -119,9 +121,8 @@ const hooded: Draw = (r, paint) => {
   ].join('');
 };
 
-const HEADS = { tousled, wavy, hooded };
-export type HeadKind = keyof typeof HEADS;
+const HEADS: Record<Face, Draw> = { tousled, wavy, hooded };
 
-export function drawHead(kind: HeadKind, { x, y, radius }: Head, paint: Paint): string {
+export function drawHead(kind: Face, { x, y, radius }: Head, paint: Paint): string {
   return `<g transform="translate(${x} ${y})">${HEADS[kind](radius, paint)}</g>`;
 }

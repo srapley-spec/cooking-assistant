@@ -1,0 +1,46 @@
+{
+  "name": "devices-me-face",
+  "request": {
+    "method": "PUT",
+    "path": "/devices/me/face",
+    "access": "device",
+    "body": {
+      "face": "hooded"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "A shared device has no picture of its own."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "face: Invalid option"
+        }
+      }
+    }
+  }
+}

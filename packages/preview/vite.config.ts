@@ -1,6 +1,7 @@
 /** Builds the whole app into one page that needs no server, for looking at on a phone or iPad. */
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { faces } from '../site/build/faces-plugin.ts';
 import { siteName } from '../site/build/site-name-plugin.ts';
 import { designTokens } from '../site/build/tokens-plugin.ts';
 import site from '../site/site.config.json' with { type: 'json' };
@@ -15,6 +16,7 @@ export default defineConfig({
   plugins: [
     siteName(site.name),
     designTokens(new URL(site.tokens, SITE)),
+    faces(new URL(site.tokens, SITE)),
     inventedCatalogue(fileURLToPath(new URL(site.exampleData, SITE))),
     oneFile(),
   ],

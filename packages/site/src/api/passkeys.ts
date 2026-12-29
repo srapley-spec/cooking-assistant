@@ -1,4 +1,5 @@
 /** Passkeys and signed-in devices, as the Worker keeps them (docs/interfaces.md section 2). */
+import type { Face } from '@cooking-assistant/core';
 import { valueOf } from '../platform/index.ts';
 import type { PasskeyAnswer, Passkeys, PasskeyQuestion } from '../platform/passkeys.ts';
 
@@ -38,6 +39,8 @@ export interface WaysIn {
   /** Whose this device is, and everyone it could be. */
   person: string;
   people: string[];
+  /** The picture that person chose, if they have. */
+  face?: Face;
 }
 
 interface Question {
@@ -77,14 +80,18 @@ export async function signInWithPasskey(
 }
 
 export async function waysIn(ask: Ask): Promise<WaysIn> {
-  const [passkeys, devices, connectors, { person, people }] = await Promise.all([
+  const [passkeys, devices, connectors, { person, people, face }] = await Promise.all([
     ask<Pick<WaysIn, 'passkeys' | 'needsProof'>>('GET', '/passkeys'),
     ask<Pick<WaysIn, 'devices' | 'thisDevice'>>('GET', '/devices'),
     ask<Pick<WaysIn, 'connectors'>>('GET', '/connectors'),
-    ask<Pick<WaysIn, 'person' | 'people'>>('GET', '/devices/me'),
+    ask<Pick<WaysIn, 'person' | 'people' | 'face'>>('GET', '/devices/me'),
   ]);
-  return { ...passkeys, ...devices, ...connectors, person, people };
+  return { ...passkeys, ...devices, ...connectors, person, people, ...(face && { face }) };
 }
+
+/** Gives this device's person their picture, on every device of theirs. */
+export const chooseFace = (ask: Ask, face: Face): Promise<void> =>
+  ask('PUT', '/devices/me/face', { face });
 
 export type WayIn = 'passkeys' | 'devices' | 'connectors';
 

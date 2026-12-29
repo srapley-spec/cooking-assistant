@@ -1,5 +1,5 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
-import type { Heart, Plan, UnpublishedCook } from '@cooking-assistant/core';
+import type { Face, Heart, Plan, UnpublishedCook } from '@cooking-assistant/core';
 import {
   getDeviceOwner,
   getDrafts,
@@ -13,6 +13,8 @@ import { getPlans } from './plans.ts';
 export interface Household {
   /** Who mainly uses this device. Null if that could not be fetched. */
   person: string | null;
+  /** The picture that person chose. */
+  face: Face | null;
   /** The cook under way. */
   cook: string | null;
   plans: Plan[];
@@ -45,6 +47,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
   ]);
   return {
     person: owner?.person ?? null,
+    face: owner?.face ?? null,
     cook,
     plans: plans.map(({ plan }) => plan),
     draftsToCheck: drafts.length,

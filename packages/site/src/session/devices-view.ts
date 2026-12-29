@@ -3,6 +3,8 @@ import type { WayIn, WaysIn } from '../api/passkeys.ts';
 import { formatDay } from '../format/time.ts';
 import { readable } from '../format/words.ts';
 import type { Option } from '../components/choices.tsx';
+import { ROUTES, withQuery } from '../routes.ts';
+import { toMe, type Me } from './me.ts';
 import { SHARED } from '../household/members.ts';
 
 export interface RemovableRow {
@@ -16,7 +18,13 @@ export interface RemovableRow {
 }
 
 export interface DevicesView {
+  me: Me;
+  /** What the person likes and cannot have. Null on a shared device. */
+  tastes: string | null;
   passkeys: RemovableRow[];
+  /** The device this is on. */
+  here: RemovableRow | undefined;
+  /** Every other one. */
   devices: RemovableRow[];
   assistants: RemovableRow[];
   thisDevice: string;
@@ -35,6 +43,7 @@ function hostOf(address: string): string {
 
 export function toDevicesView(ways: WaysIn): DevicesView {
   const { thisDevice, needsProof } = ways;
+  const isOnePersons = ways.person !== SHARED;
   const passkeys = ways.passkeys.map(({ id, person, name, lastUsedAt }): RemovableRow => {
     const title = `${readable(person)}, from ${name}`;
     return {
@@ -43,7 +52,7 @@ export function toDevicesView(ways: WaysIn): DevicesView {
       ...{ remove: `Remove ${title}`, sure: 'Yes, remove this passkey' },
     };
   });
-  const devices = ways.devices.map(({ id, person, name, lastUsedAt }): RemovableRow => {
+  const all = ways.devices.map(({ id, person, name, lastUsedAt }): RemovableRow => {
     const here = id === thisDevice;
     const seen = here ? 'This device' : `Last used ${formatDay(lastUsedAt)}`;
     return {
@@ -62,8 +71,11 @@ export function toDevicesView(ways: WaysIn): DevicesView {
     };
   });
   return {
-    ...{ passkeys, devices, assistants, thisDevice, needsProof },
-    isOnePersons: ways.person !== SHARED,
+    ...{ passkeys, assistants, thisDevice, needsProof, isOnePersons },
+    me: toMe(ways.person, ways.face),
+    tastes: isOnePersons ? withQuery(ROUTES.people, { id: ways.person }) : null,
+    here: all.find(({ id }) => id === thisDevice),
+    devices: all.filter(({ id }) => id !== thisDevice),
     hasPasskey: ways.passkeys.some(({ person }) => person === ways.person),
     invitees: ways.people.map((id) => ({
       id,
