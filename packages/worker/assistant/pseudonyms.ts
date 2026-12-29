@@ -9,6 +9,9 @@ export interface Pseudonyms {
   reveal: (id: string) => string | undefined;
 }
 
+/** Before anybody has been listed. */
+export const NOBODY = { people: [], groups: [] };
+
 const escaped = (name: string) => name.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function pseudonyms({ people, groups }: Pick<Household, 'people' | 'groups'>): Pseudonyms {

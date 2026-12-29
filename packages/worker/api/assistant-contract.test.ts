@@ -106,7 +106,16 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await send('cooks-feedback');
   const everything = `/cooks/${client.cook}/record-preview?feedback=true&photos=${id}`;
   await expectKept(await client.ask('GET', everything), 'cooks-record-preview', 'ok');
-  await expectKept(await send('cooks-publish'), 'cooks-publish', 'ok');
+  const { path, body } = contract('cooks-publish').request;
+  const publishing = path.replace(':id', client.cook);
+  await expectKept(await client.ask('POST', publishing, body), 'cooks-publish', 'conflict');
+  const seen = await client.get<{ fingerprint: string }>(
+    'GET',
+    `/cooks/${client.cook}/record-preview`,
+  );
+  const { fingerprint } = seen;
+  const agreed = await client.ask('POST', publishing, { ...(body as object), fingerprint });
+  await expectKept(agreed, 'cooks-publish', 'ok');
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 

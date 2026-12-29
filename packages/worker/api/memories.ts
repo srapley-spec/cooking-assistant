@@ -11,7 +11,7 @@ import { ApiError } from './api-error.ts';
 import * as shapes from './assistant-shapes.ts';
 import { file, json, noContent } from './respond.ts';
 import { route } from './route.ts';
-import { publish } from './shapes.ts';
+import { publishSeen } from './shapes.ts';
 
 const noPhoto = () => new ApiError('not-found', 'There is no such photo.');
 
@@ -134,13 +134,13 @@ const recordRoutes = [
     path: '/cooks/:id/record-preview',
     access: 'device',
     handle: async ({ env, param, request }) =>
-      json({ record: await previewRecord(env, param('id'), choiceIn(request.url)) }),
+      json(await previewRecord(env, param('id'), choiceIn(request.url))),
   }),
   route({
     method: 'POST',
     path: '/cooks/:id/publish',
     access: 'device',
-    shape: publish,
+    shape: publishSeen,
     async handle({ env, param, body, device }) {
       const commit = await publishCook(env, param('id'), body, device.person);
       return json({ id: param('id'), commit }, 201);

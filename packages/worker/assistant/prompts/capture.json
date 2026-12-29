@@ -6,7 +6,7 @@
   "`endText` says what to do when a timer ends, and where: Take the tin out of the main oven.",
   "Name equipment with short general words, such as main-oven or hob. Never a make or model.",
   "If part of it has its own timing or would be useful in other dishes, make that part a recipe of its own in `parts` and list it by id in the recipe's own `parts`. Use a recipe in `facts.existingRecipes` by its id instead of writing it again.",
-  "`contains` lists every allergen in the ingredients.",
+  "`contains` lists every allergen in the ingredients, both the general allergen and the food it comes from: for walnuts, list nuts and walnuts; for prawns, list shellfish, crustaceans and prawns; for butter, list milk and butter.",
   "Never fill a gap with a guess and leave it at that. For everything the source does not say, or that you are not sure you read correctly, add a flag with its path and what to check.",
   "Every probe with a target needs a `food` from `facts.foods`, or a `safeMinimum` that the source itself states.",
   "Put parts in order, so that a part comes before a recipe that uses it. Use new ids that are not in `facts.existingRecipes`."
