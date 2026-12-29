@@ -6,7 +6,7 @@ Not in [the build](slice-1.md): added so that Sam and Laura can use every screen
 
 - `npm run build:preview` writes one HTML file, `packages/preview/dist/index.html`, that asks for nothing from any network.
 - Every screen in it is the site's own, and every answer comes from the Worker's own code running inside the page. Neither has a second version written for this.
-- It opens signed in, with invented recipes and people, a meal cooked yesterday, one planned, a draft to check and a cook under way whose oven and probe report.
+- It opens signed in, with invented recipes and people, a meal cooked yesterday, one planned, a draft to check and a planned meal being cooked now, whose oven and probes report. Every stage of each can be opened from every other.
 - Back goes to the screen before.
 - It says on Home that it is a preview and that changes are forgotten.
 

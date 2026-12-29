@@ -21,7 +21,7 @@
 
 .cook__columns > .step-card {
   position: sticky;
-  top: calc(var(--space-4) + var(--covered-top));
+  top: calc(var(--space-4) + var(--sight-top));
 }
 
 .cook__column {
