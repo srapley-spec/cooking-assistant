@@ -4,7 +4,7 @@ import type { Recipe, Step } from '../types.ts';
 import type { Selection } from './choose.ts';
 
 /** A recipe with more ways of making it than this is refused, not half checked. */
-const MOST_WAYS = 5000;
+const MOST_WAYS = 500;
 
 type Choice = NonNullable<Recipe['choices']>[number];
 
@@ -31,10 +31,13 @@ function waysToMake({ choices = [], steps }: Recipe): Selection[] | undefined {
   return ways;
 }
 
+/** The steps as the planner orders them, so that this cannot disagree with the plan. */
+const madeThisWay = (recipe: Recipe, way: Selection) =>
+  doingsOf({ recipe, path: [recipe.id] }, way, new Map());
+
 /** Whether, made this way, a step waits for one of some others every time it is done. */
 function waitsFor(recipe: Recipe, way: Selection, id: string, others: (step: Step) => boolean) {
-  // The planner's own order, so that this cannot disagree with the plan. Parts are left out.
-  const doings = doingsOf({ recipe, path: [recipe.id] }, way, new Map());
+  const doings = madeThisWay(recipe, way);
   const wanted = doings.filter(({ step }) => step.id !== id && others(step));
   return doings
     .filter(({ step }) => step.id === id)
@@ -48,11 +51,25 @@ export function isSearedBefore(recipe: Recipe, { id }: Step, food: string): bool
   return waysToMake(recipe)?.every((way) => waitsFor(recipe, way, id, hasSeared)) ?? false;
 }
 
-/** How many times a step is done. */
-function timesDone({ steps }: Recipe, id: string): number {
-  const first = steps.find(({ repeat }) => repeat);
-  const isRepeated = first?.id === id || first?.repeat?.with?.includes(id);
-  return isRepeated ? (first?.repeat?.times ?? 1) : 1;
+/** How many times a step is done when the recipe is made this way. */
+const timesDone = (recipe: Recipe, way: Selection, id: string) =>
+  madeThisWay(recipe, way).filter(({ step }) => step.id === id).length;
+
+interface Ids {
+  measured: string;
+  seared: string;
+}
+
+/** Whether, made this way, a step that measures the food relies on its searing as much as before. */
+function reliesAsBefore(before: Recipe, after: Recipe, way: Selection, ids: Ids) {
+  const { measured, seared } = ids;
+  const isIt = ({ id }: Step) => id === seared;
+  const times = (recipe: Recipe, id: string) => timesDone(recipe, way, id);
+  if (!waitsFor(before, way, measured, isIt)) return true;
+  return (
+    waitsFor(after, way, measured, isIt) &&
+    times(after, measured) * times(before, seared) <= times(before, measured) * times(after, seared)
+  );
 }
 
 /**
@@ -65,21 +82,14 @@ export function keepsSearing(was: Step, before: Recipe, after: Recipe): boolean 
   const now = after.steps.find((step) => step.id === id);
   if (!now || JSON.stringify(now.when ?? {}) !== JSON.stringify(when)) return false;
   if (!sears.every((food) => now.sears?.includes(food))) return false;
-  const ways = [waysToMake(before), waysToMake(after)];
-  const isIt = (step: Step) => step.id === id;
   const measuresIt = ({ probes = [] }: Step) =>
     probes.some(({ food }) => food !== undefined && sears.includes(food));
-  return before.steps.filter(measuresIt).every((check) => {
-    const isMadeMore =
-      timesDone(after, check.id) * timesDone(before, id) >
-      timesDone(before, check.id) * timesDone(after, id);
-    return (
-      !isMadeMore &&
-      ways.every((some) =>
-        some?.every(
-          (way) => !waitsFor(before, way, check.id, isIt) || waitsFor(after, way, check.id, isIt),
-        ),
-      )
-    );
-  });
+  const checks = before.steps.filter(measuresIt);
+  return (
+    waysToMake(after)?.every((way) =>
+      checks.every((check) =>
+        reliesAsBefore(before, after, way, { measured: check.id, seared: id }),
+      ),
+    ) ?? false
+  );
 }
