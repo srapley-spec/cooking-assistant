@@ -91,7 +91,7 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 - **Each meal on a day** shows its name, whether it is a menu or a dish, when it is eaten and for how many, the row of six stages with how far each has got, and how much of its food is in the house. Every stage opens from there, reached or not (D191). A meal that no longer works, because a recipe changed after it was planned, says so and its shopping still shows.
 - **Shopping.** One list for every planned meal up to a chosen day (D192). The same food is one line with the total, and under it each meal's share. Amounts in different units are shown side by side and never added. A line is in one of three states: to buy, on the Reminders list, in the house. Sending adds only what is new. Where a later meal needs more of something already sent, the line says how much is on the list and how much is still to add, and only the difference is sent.
 - **In the house is said by a person** (D193): a tick on a line, or one button for a whole shop that moves everything on the Reminders list. The app cannot see a reminder being ticked off.
-- **Spare food.** When a meal is removed, what was ticked as in the house for it is kept in a group of its own. A line that needs the same food in the same unit offers it, and it is never used up without a person saying so.
+- **Spare food.** When a meal is removed, what was ticked as in the house for it is kept in a group of its own. A line that needs the same food in the same unit offers it, and it is never used up without a person saying so. Where somebody eating cannot have something, it is held to the same check as frozen food (D187).
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 

@@ -23,14 +23,17 @@ export const whichMeals = z.union([
   z.object({ plan: text }),
   z.object({ from: z.iso.date(), to: z.iso.date().optional() }),
 ]);
+/** What a person says they have read the packet for. */
+const checked = z.array(text).max(limits.maxShoppingLines).optional();
 export const markShopping = z.object({
   plans,
   mark: z.enum(['have', 'undo-have', 'undo-sent', 'use-spare']),
+  checked,
 });
 export const useFrozenFor = z.object({
   plans,
   thing: text,
-  checked: z.array(text).max(limits.maxShoppingLines).optional(),
+  checked,
 });
 const planLine = z.object({ plan: text, line: text });
 const linesOf = <Line extends z.ZodType>(line: Line) =>

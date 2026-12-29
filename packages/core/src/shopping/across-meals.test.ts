@@ -126,6 +126,33 @@ test('spare food is offered only for the same thing, while some is still to buy'
   expect(offered(line(100, { have: true }))).toBeNull();
 });
 
+test('spare food says what to check for whoever eats at the meals that still need it', () => {
+  const people = [{ id: 'robin', name: 'Robin' }];
+  const eatingWithout = (term: string) => {
+    const needs = [{ id: 'need', who: 'robin', label: 'Need', avoid: [term] }];
+    return { household: { v: 1 as const, people, groups: [], needs, preferences: [] } };
+  };
+  const spare = [{ id: 'butter-g', text: '80 g butter', item: 'butter', unit: 'g', quantity: 80 }];
+  const offer = (term: string) => {
+    const eating = (plans: readonly string[]) =>
+      plans.includes('sunday') ? [eatingWithout(term)] : [];
+    const meals = [saturday(line(2, { have: true })), sunday(line(2))];
+    return shoppingAcross(meals, { spare, eating })[0];
+  };
+  expect(offer('gluten')).toMatchObject({
+    spare: '80 g butter',
+    spareChecks: [{ term: 'gluten' }],
+  });
+  expect(offer('butter')?.spare).toBeNull();
+  const late = [saturday(line(2)), sunday(line(2, { have: true }))];
+  const nobody = shoppingAcross(late, {
+    spare,
+    eating: (plans) => (plans.includes('sunday') ? [eatingWithout('gluten')] : []),
+  });
+  expect(nobody[0]).toMatchObject({ spare: '80 g butter' });
+  expect(nobody[0]).not.toHaveProperty('spareChecks');
+});
+
 test('spare food goes to the first meals that still have some to buy', () => {
   const claims = [
     { plan: 'friday', line: line(100, { have: true }) },

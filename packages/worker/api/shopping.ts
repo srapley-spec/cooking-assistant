@@ -1,4 +1,5 @@
 /** One shopping list for several meals. One meal's own list is with its plan. */
+import type { z } from 'zod';
 import { useFrozen } from '../meals/use-frozen.ts';
 import { shoppingForMeals } from '../meals/shopping.ts';
 import { useSpare } from '../meals/spare.ts';
@@ -10,9 +11,14 @@ import * as shapes from './private-shapes.ts';
 import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
-type Mark = (env: Env, plans: readonly string[], line: string) => Promise<void>;
+type Mark = (
+  env: Env,
+  plans: readonly string[],
+  line: string,
+  checked?: readonly string[],
+) => Promise<void>;
 
-const MARKS = {
+const MARKS: Record<z.infer<typeof shapes.markShopping>['mark'], Mark> = {
   have: (env, plans, line) =>
     setInHouse(
       env,
@@ -21,7 +27,7 @@ const MARKS = {
   'undo-have': undoInHouse,
   'undo-sent': forgetSent,
   'use-spare': useSpare,
-} satisfies Record<string, Mark>;
+};
 
 export const shoppingRoutes = [
   route({
@@ -79,8 +85,8 @@ export const shoppingRoutes = [
     path: '/shopping/:lineId',
     access: 'device',
     shape: shapes.markShopping,
-    async handle({ env, param, body: { plans, mark } }) {
-      await MARKS[mark](env, plans, param('lineId'));
+    async handle({ env, param, body: { plans, mark, checked } }) {
+      await MARKS[mark](env, plans, param('lineId'), checked);
       return noContent();
     },
   }),

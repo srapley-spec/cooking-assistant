@@ -14,6 +14,7 @@ Server side:
 - Sending again adds only what has not been sent. A meal that has grown since adds the difference and says what was sent before.
 - Moving a meal to another day keeps what was said about its food. Removing it keeps the food in the house for it as spare, if it has not been eaten yet, and nothing else.
 - A meal that needs something spare is offered it, uses it only when somebody says so, and buys the rest. Saying it is not there after all makes it spare again.
+- Where somebody eating cannot have something, spare food whose name says it has it is not offered. Anything nobody has checked says so, and takes a second tap once the packet has been read (D187).
 - Everything on the list can be marked as bought at once.
 - A meal that no longer works with its recipes says why, and the others are still listed.
 - Each meal says how many of its things are in the house.
@@ -53,3 +54,6 @@ The number of days and suggestions shown is in `packages/site/src/config/week.js
 - Whether a meal has been eaten is judged by its time, so a meal that was missed leaves nothing spare.
 - If things reached Reminders but saying so here failed, the button that says it is there only while the screen stays open. After that they are offered as new again.
 - A meal moved here leaves choices made for it under Choose, and not saved, out of date. Move says so first.
+- The app knows no more of spare food than what the recipe called it, so plain food has to be checked too. What was checked is not stored, so it is asked again for the next meal.
+- When somebody who cannot have something joins a meal after it took spare food, the shopping list does not warn again about that food.
+- Ticking a line as in the house asks nothing about who is eating. Only what the app itself offers is checked.

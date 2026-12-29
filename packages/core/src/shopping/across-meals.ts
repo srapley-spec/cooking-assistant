@@ -1,4 +1,6 @@
 import type { FrozenOffer } from '../freezer/for-meals.ts';
+import { checksFor, type FrozenCheck } from '../freezer/needs.ts';
+import type { Eating } from '../people/needs.ts';
 import { merge, type Merged } from './merge.ts';
 import { writeAmount } from './quantity.ts';
 import type { ShoppingLine } from './shopping-list.ts';
@@ -55,6 +57,8 @@ export interface LineForMeals extends Merged {
   toSend: string | null;
   /** Spare food in the house that would do for some of what is still to buy, or null. */
   spare: string | null;
+  /** What a person has to check on that spare food first, for somebody eating. Left out when there is nothing. */
+  spareChecks?: FrozenCheck[];
   /** Something in the freezer that would do for some of what is still to buy, or null. */
   frozen?: FrozenOffer | null;
   meals: MealShare[];
@@ -71,6 +75,8 @@ export interface SpareFood extends Portion {
 /** What the house has that nobody has said to use yet. */
 export interface Offers {
   spare?: readonly SpareFood[];
+  /** Who eats at the meals named. Spare food that one of them cannot have is not offered. */
+  eating?: (plans: readonly string[]) => readonly Eating[];
   /** `plans` are the meals that still have it to buy. */
   frozenFor?: (line: ShoppingLine, plans: readonly string[]) => FrozenOffer | null;
 }
@@ -149,9 +155,17 @@ function mergeAll(lines: readonly MealLine[]): Merged | null {
   return first ? merge([first, ...others]) : null;
 }
 
-const offered = (line: MealLine, { spare = [], frozenFor }: Offers, plans: readonly string[]) => ({
-  spare: spare.find(({ id }) => id === line.id)?.text ?? null,
-  frozen: frozenFor?.(line, plans) ?? null,
+/** All that is known of spare food is what a recipe called it, so nothing here can say it is safe. */
+function spareFor(line: MealLine, { spare = [], eating }: Offers, plans: readonly string[]) {
+  const food = spare.find(({ id }) => id === line.id);
+  const checks = food && checksFor({ id: food.id, name: food.item }, eating?.(plans) ?? []);
+  if (!food || !checks) return { spare: null };
+  return { spare: food.text, ...(checks.length > 0 && { spareChecks: checks }) };
+}
+
+const offered = (line: MealLine, offers: Offers, plans: readonly string[]) => ({
+  ...spareFor(line, offers, plans),
+  frozen: offers.frozenFor?.(line, plans) ?? null,
 });
 
 function toLine(id: string, claims: [Claim, ...Claim[]], offers: Offers): LineForMeals {
