@@ -130,11 +130,11 @@ The canonical rules also define a Programme role, a Product role, status issues,
 
 ## 11. Regression contracts
 
-11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md` and `tests/features/`, and proved by tests.
+11.1 The product and safety agreements that future work must not reverse are recorded in `docs/features.md`, and proved by tests.
 
 11.2 No agent reverses one without Sam's say-so. Deferred or dropped scope is a decision, not unfinished work to pick up.
 
-11.3 **Agreed features are registered and the gate protects them.** `docs/features.md` and the files in `tests/features/` list what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
+11.3 **Agreed features are registered and the gate protects them.** The files in `tests/features/` list what Sam or Laura asked for, with the date and the tests that prove it works. The gate fails if a listed test disappears. A pull request that removes a feature or one of its tests carries `Removes feature: <id> — Sam approved <date>`, written only with Sam's say-so.
 
 11.4 A pull request that builds an agreed feature adds its register entry and proving test. A feature without a proving test is listed as such and backfilled.
 
@@ -196,6 +196,6 @@ Applies only when the native shell is built. Code under `ios/`; test builds are 
 
 17.5 Every build pull request says what it builds: `Board: <prototype file>` in its description, and its release note. Its tests draw the real screen against the contract's fixtures, not a stand-in.
 
-17.6 A baselined screen changes only by a recorded decision, written into `docs/decisions.md` before it is drawn or built. A builder who thinks a screen is wrong asks; it doesn't build something else.
+17.6 A baselined screen changes only by a recorded decision, written into `docs/decisions/` before it is drawn or built. A builder who thinks a screen is wrong asks; it doesn't build something else.
 
 17.8 A question about what a screen means goes to Sam (there is no Product role here). Make the smallest call that can be undone, mark it "pending Sam" in the pull request, and move on. A question that is irreversible, or touches safety, money or privacy, waits for him.
