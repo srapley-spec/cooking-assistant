@@ -59,6 +59,10 @@ export const CONFLICT: Answer = {
   json: { v: 1, error: { code: 'conflict', message: 'Someone else changed this first.' } },
 };
 
+/** Everything sent that changes a meal, or starts one. */
+export const mealChanges = ({ changes }: InventedStore): string[] =>
+  changes.filter((change) => /\/(plans|cooks)/.test(change));
+
 const saved = (home: InventedStore) => ({
   v: 1,
   revision: home.revision,
