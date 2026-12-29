@@ -7,8 +7,10 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const plainly = (value: unknown): string =>
-  typeof value === 'string' ? value : JSON.stringify(value);
+function plainly(value: unknown): string {
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
 
 function minutes(value: unknown): string {
   if (isObject(value)) return `${plainly(value['min'])} to ${plainly(value['max'])} minutes`;
@@ -32,6 +34,9 @@ const FIELDS: Readonly<Record<string, (value: unknown, around: unknown) => strin
 
 /** Field names as a person would say them. */
 const LABELS: Readonly<Record<string, string>> = {
+  after: 'starts after',
+  allProbes: 'waits for every probe',
+  when: 'only when',
   activeMinutes: 'hands-on time',
   minutes: 'time',
   maxMinutes: 'longest wait',
@@ -41,29 +46,61 @@ const LABELS: Readonly<Record<string, string>> = {
   serves: 'how many it serves',
 };
 
+/** What leaving a field out means, where that is more than it not being set. */
+const LEFT_OUT: Readonly<Record<string, string>> = { after: 'the step before it, if there is one' };
+
 const labelOf = (key: string): string =>
   LABELS[key] ?? key.replaceAll(/([A-Z])/g, ' $1').toLowerCase();
 
-function wholeItem(value: Json): string {
+/** The words a step or an ingredient is known by, and the fields they already cover. */
+function headlineOf(value: Json): { words: string; covers: string[] } | undefined {
   if (typeof value['text'] === 'string') {
-    const time = value['minutes'] ?? value['activeMinutes'];
-    return time === undefined ? value['text'] : `${value['text']} (${minutes(time)})`;
+    const key = value['minutes'] === undefined ? 'activeMinutes' : 'minutes';
+    const time = value[key];
+    const words = time === undefined ? value['text'] : `${value['text']} (${minutes(time)})`;
+    return { words, covers: ['text', key] };
   }
   const { quantity, unit, amount, item } = value;
-  if (item !== undefined) {
-    return [quantity ?? amount, unit, item].filter(Boolean).map(plainly).join(' ');
-  }
-  return Object.entries(value)
-    .map(([key, inner]) => `${labelOf(key)}: ${describeValue(key, inner, value)}`)
-    .join(', ');
+  if (item === undefined) return undefined;
+  const words = [quantity ?? amount, unit, item].filter(Boolean).map(plainly).join(' ');
+  return { words, covers: ['quantity', 'unit', 'amount', 'item'] };
 }
 
-export function describeValue(key: string, value: unknown, around?: unknown): string {
-  if (value === undefined || value === null) return '';
+const fieldOf = (value: Json, key: string): string =>
+  `${labelOf(key)}: ${describeValue(key, value[key], value, '; ') || 'not set'}`;
+
+/** Everything an item says. A field left out here would be confirmed by somebody who never saw it. */
+function wholeItem(value: Json): string {
+  const headline = headlineOf(value);
+  const rest = Object.keys(value).filter((key) => !headline?.covers.includes(key));
+  const fields = rest.map((key) => fieldOf(value, key));
+  return [...(headline ? [headline.words] : []), ...fields].join(', ') || 'nothing';
+}
+
+export function describeValue(
+  key: string,
+  value: unknown,
+  around?: unknown,
+  separator = '\n',
+): string {
+  if (value === undefined || value === null) return isObject(around) ? (LEFT_OUT[key] ?? '') : '';
   const field = FIELDS[key];
   if (field) return field(value, around);
-  if (Array.isArray(value)) return value.map((item) => describeValue('', item)).join('\n');
+  if (Array.isArray(value)) {
+    return value.map((item) => describeValue('', item)).join(separator) || 'nothing';
+  }
   return isObject(value) ? wholeItem(value) : plainly(value);
+}
+
+/** One side of an item put in, taken out or replaced whole: what it is known by, then what differs. */
+function sideOf(value: Json, other: Json): string {
+  const [mine, theirs] = [headlineOf(value), headlineOf(other)];
+  if (!mine) return wholeItem(value);
+  const differing = [...new Set([...Object.keys(value), ...Object.keys(other)])]
+    .filter((key) => !(mine.covers.includes(key) && (theirs ?? mine).covers.includes(key)))
+    .filter((key) => JSON.stringify(value[key]) !== JSON.stringify(other[key]))
+    .toSorted();
+  return [mine.words, ...differing.map((key) => fieldOf(value, key))].join('\n');
 }
 
 const nameOf = (item: unknown): string | undefined => {
@@ -88,15 +125,19 @@ export function describeChange({ path }: ValueChange, before: Recipe, after: Rec
   const keys = path.split('/');
   const last = keys.at(-1) ?? '';
   const around = keys.slice(0, -1).join('/');
-  const show = (recipe: Recipe) =>
-    describeValue(last, valueAt(recipe, path), around ? valueAt(recipe, around) : recipe);
+  const show = (recipe: Recipe, other: Recipe) => {
+    const value = valueAt(recipe, path);
+    const beside = valueAt(other, path) ?? { id: last };
+    if (!FIELDS[last] && isObject(value) && isObject(beside)) return sideOf(value, beside);
+    return describeValue(last, value, around ? valueAt(recipe, around) : recipe);
+  };
   const step = keys[0] === 'steps' && before.steps.find(({ id }) => id === keys[1]);
   return {
     title: titleOf(before, keys, after),
     target: step
       ? { level: 'step', id: `${before.id}/${step.id}` }
       : { level: 'recipe', id: before.id },
-    before: show(before),
-    after: show(after),
+    before: show(before, after),
+    after: show(after, before),
   };
 }

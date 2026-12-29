@@ -58,7 +58,12 @@
               "sear"
             ]
           }
-        ]
+        ],
+        "dependentRequired": {
+          "holdMinutes": [
+            "minimum"
+          ]
+        }
       }
     },
     "hotHolding": {
