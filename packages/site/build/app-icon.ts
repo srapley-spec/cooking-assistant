@@ -1,4 +1,4 @@
-/** Draws the icon: three cartoon heads over a pot with a heart on it. */
+/** Draws the icon: three cartoon heads round a pot with a heart on it. */
 import { drawHead, type Head, type HeadKind, type Paint } from './icon-heads.ts';
 import type { DesignTokens } from './tokens-to-css.ts';
 
@@ -26,15 +26,16 @@ const INK = { token: 'ink', theme: 'light' } as const;
 
 /** Apple's canvas. The corners are cut by the system, so the drawing fills the square. */
 export const ICON_SIZE = 1024;
-/** Back to front: the small one is in front of the other two. */
+/** Back to front. All three are together above the pot, clear of it, and its lid is on. */
 const PEOPLE: [HeadKind, Head][] = [
-  ['tousled', { x: 236, y: 318, radius: 170 }],
-  ['wavy', { x: 790, y: 318, radius: 166 }],
-  ['hooded', { x: 512, y: 486, radius: 138 }],
+  ['tousled', { x: 196, y: 336, radius: 152 }],
+  ['wavy', { x: 830, y: 336, radius: 148 }],
+  ['hooded', { x: 512, y: 312, radius: 164 }],
 ];
-const POT = { x: 252, y: 628, width: 520, height: 300 };
+const POT = { x: 312, y: 664, width: 400, height: 240 };
+const LID = { overhang: 30, height: 46, gap: 14, knob: 66 };
+const HEART = { x: 512, y: 784, scale: 2.0 };
 const EDGE = { id: 'edge', token: 'ink', width: 9 } as const;
-const HEART = { x: 512, y: 790, scale: 2.7 };
 const HEART_SHAPE = 'M0 34 C-70 -8 -44 -62 0 -30 C44 -62 70 -8 0 34Z';
 /** How bright each of red, green and blue looks (Rec. 709). */
 const BRIGHTNESS = [0.2126, 0.7152, 0.0722] as const;
@@ -66,16 +67,17 @@ function edge(colour: string): string {
   ].join('');
 }
 
-/** An open pot: two handles, the body, and a rim. */
+/** A pot with its lid on: two handles, the body, the lid and its knob. */
 function pot(fill: string): string {
   const { x, y, width, height } = POT;
   const corner = height * 0.42;
   const handle = height * 0.17;
-  const rim = height * 0.16;
+  const lidTop = y - LID.gap - LID.height;
   return [
-    `<rect x="${x - width * 0.14}" y="${y + height * 0.2}" width="${width * 1.28}" height="${handle}" rx="${handle / 2}" fill="${fill}"/>`,
+    `<rect x="${x - width * 0.16}" y="${y + height * 0.16}" width="${width * 1.32}" height="${handle}" rx="${handle / 2}" fill="${fill}"/>`,
     `<path d="M${x} ${y} H${x + width} V${y + height - corner} a${corner} ${corner} 0 0 1 ${-corner} ${corner} H${x + corner} a${corner} ${corner} 0 0 1 ${-corner} ${-corner}Z" fill="${fill}"/>`,
-    `<rect x="${x - width * 0.04}" y="${y - height * 0.07}" width="${width * 1.08}" height="${rim}" rx="${rim / 2}" fill="${fill}"/>`,
+    `<rect x="${x - LID.overhang}" y="${lidTop}" width="${width + 2 * LID.overhang}" height="${LID.height}" rx="${LID.height / 2}" fill="${fill}"/>`,
+    `<rect x="${x + (width - LID.knob) / 2}" y="${lidTop - LID.knob * 0.6}" width="${LID.knob}" height="${LID.knob}" rx="${LID.knob * 0.36}" fill="${fill}"/>`,
   ].join('\n');
 }
 
@@ -86,14 +88,15 @@ export function appIcon(tokens: DesignTokens, appearance: Appearance): string {
     ink: shown(tokenColour(tokens, INK.token, INK.theme)),
   });
   const ground = paint(tokenColour(tokens, PARTS.ground, theme));
+  const person = ([kind, head]: [HeadKind, Head]): string => {
+    const drawn = drawHead(kind, head, paint);
+    return edged ? `<g filter="url(#${EDGE.id})">${drawn}</g>` : drawn;
+  };
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ICON_SIZE} ${ICON_SIZE}">`,
     `<rect width="${ICON_SIZE}" height="${ICON_SIZE}" fill="${ground}"/>`,
     ...(edged ? [edge(paint(tokenColour(tokens, EDGE.token, theme)))] : []),
-    ...PEOPLE.map(([kind, head]) => {
-      const drawn = drawHead(kind, head, paint);
-      return edged ? `<g filter="url(#${EDGE.id})">${drawn}</g>` : drawn;
-    }),
+    ...PEOPLE.map(person),
     pot(paint(tokenColour(tokens, PARTS.pot, theme))),
     `<path transform="translate(${HEART.x} ${HEART.y}) scale(${HEART.scale})" d="${HEART_SHAPE}" fill="${ground}"/>`,
     '</svg>',
