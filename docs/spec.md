@@ -85,7 +85,7 @@ Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tappe
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (planned meals soonest first, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
-**Recipes** opens on every recipe, newest first by the day it was added (D210). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
+**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
 
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
