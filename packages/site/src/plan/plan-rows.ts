@@ -61,7 +61,7 @@ export function toRow(
       text: step.text,
       tags: tagsOf(step, context),
       flag: STEP_FLAGS[status],
-      quiet: status !== 'not-started',
+      quiet: status === 'done' || status === 'skipped',
       changed: step.changed,
       ...(certainty && { certainty }),
     },

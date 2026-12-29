@@ -7,8 +7,7 @@ import { problemText } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { nameOf } from '../meal/name-of.ts';
-import { mealSteps } from '../meal/meal-steps.ts';
-import type { MealStep } from '../components/meal-steps.tsx';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
 import { toShopView, type ShopView } from './shop-view.ts';
 
@@ -22,10 +21,10 @@ export interface ReadyShop {
   id: string;
   title: string;
   view: ShopView;
-  steps: MealStep[];
 }
 
 export interface ShopPage {
+  meal: Meal;
   state: Loaded<ReadyShop>;
   problem: string | null;
   setToBuy: (line: string, toBuy: boolean) => void;
@@ -43,7 +42,6 @@ function toReady({ saved: { plan }, lines, catalogue }: Fetched): ReadyShop {
     id: plan.id,
     title: nameOf(plan, catalogue),
     view: toShopView(lines, plan, catalogue.recipes),
-    steps: mealSteps({ current: 'shop', menu: plan.menu, plan: plan.id }),
   };
 }
 
@@ -85,7 +83,9 @@ export function useShopPage(id: string): ShopPage {
   const start = (): void => {
     if (state.kind === 'ready') startCook(state.value.saved.plan);
   };
+  const menu = state.kind === 'ready' ? state.value.saved.plan.menu : undefined;
   return {
+    meal: useMeal('shop', { plan: id, menu }),
     state: ready,
     problem: problem ?? cook.problem,
     setToBuy,

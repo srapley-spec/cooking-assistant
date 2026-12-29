@@ -1,6 +1,7 @@
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
+import { CookNext } from '../../components/cook-next.tsx';
 import { SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MealSteps } from '../../components/meal-steps.tsx';
@@ -72,10 +73,10 @@ function SendCard({ view, reminders }: { view: ShopView; reminders: Reminders })
 }
 
 function Ready({ ready, page, reminders }: ShopProps & { ready: ReadyShop }) {
-  const { view, title, id, steps } = ready;
+  const { view, title, id } = ready;
   return (
     <Page title="To buy" label={`${title} · shopping`} wide>
-      <MealSteps steps={steps} />
+      <MealSteps meal={page.meal} />
       <p>{`${view.summary} Untick what you already have.`}</p>
       <Notice>{page.problem}</Notice>
       <SideBySide
@@ -83,9 +84,13 @@ function Ready({ ready, page, reminders }: ShopProps & { ready: ReadyShop }) {
         second={
           <>
             <SendCard view={view} reminders={reminders} />
-            <Button kind="primary" disabled={page.starting} onPress={page.start}>
-              Next: start the cook
-            </Button>
+            <CookNext
+              primary
+              meal={page.meal}
+              start="Next: start the cook"
+              disabled={page.starting}
+              onStart={page.start}
+            />
             <LinkButton href={withQuery(ROUTES.plan, { id })}>Back to the plan</LinkButton>
           </>
         }
@@ -101,6 +106,7 @@ export function ShopScreen({ page, reminders }: ShopProps) {
   }
   return (
     <Page title="To buy">
+      <MealSteps meal={page.meal} />
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );
