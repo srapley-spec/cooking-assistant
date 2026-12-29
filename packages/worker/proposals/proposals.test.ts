@@ -118,6 +118,7 @@ const unsafe: [string, Partial<ValueChange>][] = [
   ['changes a place that is not there', { path: 'steps/none/minutes', value: 5 }],
   ['makes the recipe invalid', { path: 'steps/crisp/minutes', value: -5 }],
   ['says it suits a diet', { path: 'diet', value: ['vegan'] }],
+  ['says another step sears a food', { path: 'steps/crisp/sears', value: ['example-bird'] }],
   ['says it contains nothing', { path: 'contains', value: [] }],
   ['is so already', { recipe: 'example-soup', path: 'steps/simmer/minutes', value: 20 }],
   ['is about no recipe', { recipe: 'none' }],
@@ -126,6 +127,24 @@ test.each(unsafe)('a change that %s cannot be proposed', async (_, change) => {
   await expect(propose(env, forMeal(change), origin)).rejects.toMatchObject({ code: 'invalid' });
   await expect(propose(env, forGood(change), origin)).rejects.toMatchObject({ code: 'invalid' });
   expect(await listed()).toEqual([]);
+});
+
+test.each<[string, string, unknown, boolean]>([
+  ['its words', 'text', 'Take it out of the fridge.', false],
+  ['its time', 'minutes', 0.1, false],
+  ['what it waits for', 'after', [], true],
+])('of a step that sears food, an assistant changing %s is judged', async (_, field, value, ok) => {
+  const soup = client.github.json<Recipe>('recipes/example-soup.json');
+  const steps = soup.steps.map((step) =>
+    step.id === 'simmer' ? { ...step, sears: ['example-whole-joint'] } : step,
+  );
+  await client.github.commitElsewhere({
+    'recipes/example-soup.json': JSON.stringify({ ...soup, steps }),
+  });
+  await env.DB.prepare('DELETE FROM data_head').run();
+  const change = forGood({ recipe: 'example-soup', path: `steps/simmer/${field}`, value });
+  if (ok) await expect(propose(env, change, origin)).resolves.toBeDefined();
+  else await expect(propose(env, change, origin)).rejects.toMatchObject({ code: 'invalid' });
 });
 
 /** Puts a probe in the soup that relies on the food table alone, as its author may. */

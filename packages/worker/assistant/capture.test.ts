@@ -97,7 +97,18 @@ test('a food in the safety table needs no flag', async () => {
   expect(flags).toEqual([]);
 });
 
+test('a food that is safe once seared is always flagged, for a person to say it is whole', async () => {
+  const food = 'example-whole-joint';
+  const cooked = probed({ target: 45, food });
+  const sear = { id: 'sear', text: 'Sear it.', kind: 'action', sears: [food] };
+  const { flags } = await captured(answerWith({ ...cooked, steps: [sear, ...cooked.steps] }));
+  expect(flags).toEqual([
+    { path: 'steps/simmer/probes/0', text: expect.stringContaining('not rolled') as string },
+  ]);
+});
+
 test.each([
+  ['a food to sear that nothing sears', probed({ target: 45, food: 'example-whole-joint' })],
   ['a target below the food’s minimum', probed({ target: 60, food: 'example-bird' })],
   ['a target with nothing to say it is safe', probed({ target: 60 })],
   ['the id of a recipe there is already', written],
