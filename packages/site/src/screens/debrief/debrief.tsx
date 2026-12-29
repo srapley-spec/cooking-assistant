@@ -3,7 +3,6 @@ import { LinkButton } from '../../components/button.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
@@ -92,8 +91,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
 
 export function DebriefScreen({ page }: { page: DebriefPage }) {
   return (
-    <Page title="After the meal" current="home" wide>
-      <MealSteps meal={page.meal} />
+    <Page title="After the meal" current="home" wide meal={page.meal}>
       <Notice>{page.debrief.problem}</Notice>
       <LoadedView state={page.debrief.state}>
         {(known) => (

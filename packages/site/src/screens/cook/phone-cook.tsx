@@ -1,5 +1,4 @@
 import { Button } from '../../components/button.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Page } from '../../components/page.tsx';
 import { StepDetails } from '../../components/step-details.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
@@ -83,12 +82,7 @@ function UndoLast({ page }: { page: CookPage }) {
 /** Everything going on, in one column: what is measured, then every timer in order. */
 export function PhoneCook({ view, page }: Props) {
   return (
-    <Page
-      title="The cook"
-      label={[view.clock, page.meal.name].filter(Boolean).join(' · ')}
-      current="cook"
-    >
-      <MealSteps meal={page.meal} />
+    <Page title="The cook" label={view.clock} current="cook" meal={page.meal}>
       <Messages view={view} page={page} />
       <LiveData view={view} page={page} />
       <Timers view={view} page={page} />

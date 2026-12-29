@@ -1,6 +1,5 @@
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
@@ -38,8 +37,7 @@ function NothingOn({ page }: { page: CookPage }) {
 
 export function NoCook({ page }: { page: CookPage }) {
   return (
-    <Page title="The cook" current="cook">
-      {page.isAboutMeal && <MealSteps meal={page.meal} />}
+    <Page title="The cook" current="cook" meal={page.isAboutMeal ? page.meal : undefined}>
       <Notice>{page.problem}</Notice>
       <p>{page.message}</p>
       {page.finished && (
