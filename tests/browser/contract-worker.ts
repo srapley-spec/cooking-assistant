@@ -107,6 +107,8 @@ export class ContractWorker {
 /** Opens the site as a device that has already signed in. */
 export async function signedInWith(page: Page): Promise<ContractWorker> {
   const worker = new ContractWorker();
+  // Nothing saved since the site was built, so the built recipes are the ones shown.
+  worker.answer('library-read', { status: 200, body: { v: 1, recipes: {}, menus: {} } });
   await page.addInitScript(([key, token]) => localStorage.setItem(key, token), [
     TOKEN_KEY,
     'example-token',

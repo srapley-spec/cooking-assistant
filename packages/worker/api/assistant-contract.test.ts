@@ -125,6 +125,10 @@ test('filing a recipe answers as agreed', async () => {
   await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
 });
 
+test('the library as stored now answers as agreed', async () => {
+  await expectKept(await send('library-read'), 'library-read', 'ok');
+});
+
 test('saving recipes and menus answers as agreed', async () => {
   for (const what of ['recipes', 'menus']) {
     await expectKept(await send(`${what}-add`), `${what}-add`, 'ok');

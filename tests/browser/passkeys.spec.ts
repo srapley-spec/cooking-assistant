@@ -1,0 +1,178 @@
+import { expect, test, type Page } from '@playwright/test';
+import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
+import { needsPretendPhone, pretendPhone } from './pretend-phone.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const HOST = 'localhost';
+const USE = 'Use Face ID or Touch ID';
+const CODE = 'Use the household code instead';
+const ADD = 'Add Face ID or Touch ID';
+
+interface Question {
+  v: 1;
+  options: { rpId?: string; rp?: object };
+}
+interface Lists {
+  needsProof: boolean;
+}
+interface Devices {
+  devices: { person: string }[];
+}
+
+/** The agreed answers, with questions for the address these tests run at and a token that can be sent. */
+function answerHere(worker: ContractWorker): void {
+  const signIn = agreed<Question>('passkeys-sign-in-options');
+  signIn.options.rpId = HOST;
+  worker.answer('passkeys-sign-in-options', { status: 200, body: signIn });
+  const add = agreed<Question>('passkeys-options');
+  add.options.rp = { ...add.options.rp, id: HOST };
+  worker.answer('passkeys-options', { status: 200, body: add });
+  for (const name of ['devices-sign-in', 'passkeys-sign-in']) {
+    const body = { ...agreed<object>(name), token: 'example-token' };
+    worker.answer(name, { status: 201, body });
+  }
+}
+
+/** This device is one person's, and signed in just now unless `needsCode`. */
+async function ownDevice(page: Page, needsCode = false): Promise<ContractWorker> {
+  const worker = await signedInWith(page);
+  answerHere(worker);
+  const devices = agreed<Devices>('devices-list');
+  for (const device of devices.devices) device.person = 'sam';
+  worker.answer('devices-list', { status: 200, body: devices });
+  const list = { ...agreed<Lists>('passkeys-list'), needsProof: needsCode };
+  worker.answer('passkeys-list', { status: 200, body: list });
+  return worker;
+}
+
+async function signedOut(page: Page): Promise<ContractWorker> {
+  const worker = await signedInWith(page);
+  await page.addInitScript(`if (location.pathname === '/sign-in/') localStorage.clear();`);
+  answerHere(worker);
+  return worker;
+}
+
+async function typeTheCode(page: Page, person: string): Promise<void> {
+  const instead = page.getByRole('button', { name: CODE });
+  const field = page.getByLabel('Household code');
+  await expect(instead.or(field)).toBeVisible();
+  if (await instead.isVisible()) await instead.click();
+  await field.fill('the household code');
+  await page.getByLabel('Name for this device').fill('Example phone');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: person }).click();
+}
+
+test('a device without passkeys is offered only the code', async ({ page }) => {
+  await signedOut(page);
+  await page.goto('/sign-in/');
+  await expect(page.getByLabel('Household code')).toBeVisible();
+  await expect(page.getByRole('button', { name: USE })).toHaveCount(0);
+  await typeTheCode(page, 'Sam');
+  await expect(page).toHaveURL('/');
+});
+
+test('every way in is listed, and each takes a second press to remove', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto('/people/');
+  await page.getByRole('link', { name: 'Face ID and signed-in devices' }).click();
+  await expect(page.getByText('Sam, from iPhone', { exact: true })).toBeVisible();
+  await expect(page.getByText('assistant.example.test', { exact: true })).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Remove Sam, from iPhone' }).click();
+  expect(worker.sentTo('DELETE', '/passkeys/passkey-1')).toHaveLength(0);
+  await page.getByRole('button', { name: 'Yes, remove this passkey' }).click();
+  await expect.poll(() => worker.sentTo('DELETE', '/passkeys/passkey-1')).toHaveLength(1);
+  await page.getByRole('button', { name: 'Sign out here' }).click();
+  await page.getByRole('button', { name: 'Yes, sign out here' }).click();
+  await expect(page.getByLabel('Household code')).toBeVisible();
+  expect(worker.sentTo('DELETE', '/devices/device-1')).toHaveLength(1);
+});
+
+test.describe('on a device with passkeys', () => {
+  needsPretendPhone();
+
+  test('after the code, one can be set up, and it then signs in by itself', async ({ page }) => {
+    const phone = await pretendPhone(page);
+    const worker = await signedOut(page);
+    await page.goto('/sign-in/');
+    await expect(page.getByRole('button', { name: USE })).toBeVisible();
+    await expectSoundScreen(page);
+    await typeTheCode(page, 'Sam');
+    await expectSoundScreen(page);
+    await page.getByRole('button', { name: 'Set up Face ID or Touch ID' }).click();
+    await expect(page).toHaveURL('/');
+    expect(await phone.passkeys()).toBe(1);
+    expect(worker.sentTo('POST', '/passkeys')).toMatchObject([
+      { response: { type: 'public-key', response: {} } },
+    ]);
+
+    await page.goto('/sign-in/');
+    await page.getByRole('button', { name: USE }).click();
+    await expect(page).toHaveURL('/');
+    expect(worker.sentTo('POST', '/passkeys/sign-in')).toMatchObject([
+      { name: 'Browser', response: { type: 'public-key' } },
+    ]);
+  });
+
+  test('it can be left for later, and a shared device is not asked', async ({ page }) => {
+    const phone = await pretendPhone(page);
+    await signedOut(page);
+    await page.goto('/sign-in/');
+    await typeTheCode(page, 'Sam');
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(page).toHaveURL('/');
+    await page.goto('/sign-in/');
+    await typeTheCode(page, 'Shared');
+    await expect(page).toHaveURL('/');
+    expect(await phone.passkeys()).toBe(0);
+  });
+
+  test('turned down or refused, it says so and the code still works', async ({ page }) => {
+    const phone = await pretendPhone(page);
+    const worker = await signedOut(page);
+    worker.answer('passkeys-sign-in', 'unauthorised');
+    await page.goto('/sign-in/');
+    await typeTheCode(page, 'Sam');
+    await page.getByRole('button', { name: 'Set up Face ID or Touch ID' }).click();
+    await expect(page).toHaveURL('/');
+    await page.goto('/sign-in/');
+    await page.getByRole('button', { name: USE }).click();
+    await expect(page.getByRole('status')).toContainText('does not open this app');
+    await phone.refuse();
+    await page.getByRole('button', { name: USE }).click();
+    await expect(page.getByRole('status')).toContainText('No passkey was used');
+    await typeTheCode(page, 'Shared');
+    await expect(page).toHaveURL('/');
+  });
+});
+
+test.describe('adding a passkey later', () => {
+  needsPretendPhone();
+
+  test('one can be added later, with the code if signing in was a while ago', async ({ page }) => {
+    const phone = await pretendPhone(page);
+    const worker = await ownDevice(page, true);
+    await page.goto('/devices/');
+    await expectSoundScreen(page);
+    worker.answer('passkeys-options', 'wrong-code');
+    await page.getByLabel('Household code, to add your passkey').fill('wrong');
+    await page.getByRole('button', { name: ADD }).click();
+    await expect(page.getByRole('status').first()).toContainText('That code is not right');
+    answerHere(worker);
+    await page.getByRole('button', { name: ADD }).click();
+    await expect.poll(() => phone.passkeys()).toBe(1);
+    expect(worker.sentTo('POST', '/passkeys/options')).toEqual([
+      { code: 'wrong' },
+      { code: 'wrong' },
+    ]);
+  });
+
+  test('just after signing in no code is asked for', async ({ page }) => {
+    const phone = await pretendPhone(page);
+    await ownDevice(page);
+    await page.goto('/devices/');
+    await page.getByRole('button', { name: ADD }).click();
+    await expect.poll(() => phone.passkeys()).toBe(1);
+  });
+});

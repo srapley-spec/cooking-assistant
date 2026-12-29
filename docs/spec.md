@@ -304,7 +304,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 | T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |
 | T6 | Do the probes reach Home Assistant, and is Bluetooth range from the kitchen enough? | A Bluetooth proxy near the kitchen. |
 | T7 | Is the Home Assistant Cloud webhook available on Sam's subscription? | No speaker fallback until another content-free route is found. |
-| T8 | How long does a committed recipe take to appear on the site? | Show confirmed data from the Worker until the site catches up. |
+| T8 | How long does a committed recipe take to appear on the site? | Built whatever the answer (D201): a signed-in device shows what the Worker holds now over what the site was built with. |
 | T9 | Can the app open Claude or ChatGPT with a request already written, for starting a voice conversation about the cook? | The app shows the sentence to say or paste. |
 | T10 | Does one announcement on the kitchen speaker work over music at a set volume, and is the delay tolerable? | Tune `config/alerts.json`, or drop the speaker fallback. |
 
