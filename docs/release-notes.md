@@ -11,7 +11,9 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- The shopping list says when something you need is already in the freezer. Choose Use it, and it is kept there for the meal and not bought again. The freezer list shows which meals each thing is kept for, and Get ideas asks what to cook with it.
+- What you have cooked is private: only people signed in to the app can see it. Saving, filing or changing a recipe no longer publishes the name of whoever did it.
+- Every recipe now says Cooked or Not cooked yet, in the list and on the recipe, and a switch at the top of Recipes shows one or the other. Ending a cook marks its dishes for you, or tap "We've cooked it" on the recipe. A recipe you add starts as Not cooked yet, unless you say you already cook it.
+- The list on Recipes starts higher on a phone. Time of year, allergens and menus, dishes or parts are under More ways to choose.
 - Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
@@ -20,6 +22,7 @@ Nothing has been released. Waiting for the first release:
 - Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
 - On Recipes, the time of year and the other less used choices are behind "More ways to choose", so the recipes start higher up the screen.
 - Keep a list of what is in the freezer. Open it from Week, which says when something in it is past its best. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
+- The shopping list says when something you need is already in the freezer. Choose Use it, and it is kept there for the meal and not bought again. The freezer list shows which meals each thing is kept for, and Get ideas asks what to cook with it.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your picture on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.

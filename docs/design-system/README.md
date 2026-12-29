@@ -84,6 +84,8 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Recipe tile | Photo, kind, title, one line | | `Home.dc.html` |
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
 | Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
+| Cooked mark | "Cooked" with a solid tick on `herb-tint`, or "Not cooked yet" with an open dashed ring and a dashed edge. The shape and the words say it, not the colour alone | cooked, not cooked yet; small in lists, a full line with its button at the top of a recipe | drawn for F32, not in a prototype file |
+| Counted switch | One joined switch for the main choice on a screen, with how many each choice shows | one chosen | drawn for F32, not in a prototype file |
 | Appliance tag | Short equipment name on a sunken ground | | `Timeline.dc.html` |
 | Step row (meal) | Choose, Adjust, Plan, Shop, Cook, After as tappable steps, on the phone and the iPad, staying in reach while the page scrolls | the one being looked at; and for each, done, under way or its number | `Main.dc.html` |
 | Segmented choice, toggle, chip | Standard controls, pill shaped | | `Main.dc.html`, `Library.dc.html` |

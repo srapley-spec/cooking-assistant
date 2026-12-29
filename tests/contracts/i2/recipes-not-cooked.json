@@ -1,0 +1,36 @@
+{
+  "name": "recipes-not-cooked",
+  "request": {
+    "method": "POST",
+    "path": "/recipes/:id/not-cooked",
+    "access": "device",
+    "body": {
+      "recipes": ["example-soup"]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such recipe."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

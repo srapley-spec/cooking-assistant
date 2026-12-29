@@ -107,7 +107,8 @@ test('only a web address is offered as a link, and an example says it is one', (
 
 test('a made-up recipe is shown against what was asked for, not a source', () => {
   const draft = { recipe: { ...recipe, untested: true }, source: { text: 'A soup.' } } as Draft;
-  const { title, notes } = toDraftSource(draft);
+  const { title, notes, maybeCooked } = toDraftSource(draft);
+  expect(maybeCooked).toBe(false);
   expect(title).toBe('You asked for');
   expect(notes).toEqual([expect.stringContaining('nobody has cooked it')]);
 });

@@ -1,3 +1,4 @@
+import { omit, type RecipeMap } from '@cooking-assistant/core';
 import { ROUTES, recipePath, withQuery } from '../routes.ts';
 import type { Catalogue, StoredNow } from './catalogue.ts';
 
@@ -5,11 +6,22 @@ import type { Catalogue, StoredNow } from './catalogue.ts';
 const sameAsBuilt = (now: object, built: object | undefined): boolean =>
   built !== undefined && JSON.stringify(now) === JSON.stringify(built);
 
+/** A file saved before the marks were private can still have one, which is not to be relied on. */
+const marked = (recipes: RecipeMap, notCooked: readonly string[]): RecipeMap =>
+  Object.fromEntries(
+    Object.entries(recipes).map(([id, recipe]) => [
+      id,
+      notCooked.includes(id) ? { ...recipe, untested: true } : omit(recipe, ['untested']),
+    ]),
+  );
+
 /** The built catalogue with what is stored now laid over it. What is stored now wins. */
 export function withStoredNow(built: Catalogue, now: StoredNow): Catalogue {
+  const recipes = { ...built.recipes, ...now.recipes };
   return {
     ...built,
-    recipes: { ...built.recipes, ...now.recipes },
+    recipes: now.notCooked ? marked(recipes, now.notCooked) : recipes,
+    knowsCooked: now.notCooked !== undefined,
     menus: { ...built.menus, ...now.menus },
     categories: now.categories ?? built.categories,
     unbuilt: Object.entries(now.recipes)

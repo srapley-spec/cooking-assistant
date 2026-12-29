@@ -50,7 +50,7 @@ test('several changes are saved in one commit, without the reasons', async () =>
   expect(client.github.head).not.toBe(head);
   expect(saved().ingredients[0]?.quantity).toBe(2);
   expect(saved().steps.find(({ id }) => id === 'simmer')?.minutes).toBe(15);
-  expect(client.github.message()).toBe('Change recipe: Example soup\n\nConfirmed by: shared');
+  expect(client.github.message()).toBe('Change recipe: Example soup');
   expect(await waiting()).toEqual([]);
 });
 

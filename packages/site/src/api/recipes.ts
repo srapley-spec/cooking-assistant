@@ -16,6 +16,15 @@ export const markCooked = (api: Pick<ApiClient, 'ask'>, id: string) =>
     COMMIT_LIMIT_MS,
   );
 
+/** Puts it back on these: the recipe, and any of its parts that lost it at the same time. */
+export const markNotCooked = (api: Pick<ApiClient, 'ask'>, id: string, recipes: string[]) =>
+  api.ask<undefined>(
+    'POST',
+    `/recipes/${encodeURIComponent(id)}/not-cooked`,
+    { recipes },
+    COMMIT_LIMIT_MS,
+  );
+
 /** Puts one entry on a list of what a saved recipe contains or suits, or takes it off. Answers the list. */
 export async function declareRecipe(
   api: Pick<ApiClient, 'ask'>,

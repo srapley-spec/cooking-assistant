@@ -36,7 +36,7 @@ test('filing a recipe again changes where it is filed and nothing else', async (
     timeOfYear: ['Winter'],
   });
   expect(changedSince(before)).toEqual([SOUP]);
-  expect(github.message()).toBe(`File recipe: ${soup.name}\n\nConfirmed by: shared`);
+  expect(github.message()).toBe(`File recipe: ${soup.name}`);
 });
 
 test('filing keeps a change to the recipe that the screen had not seen', async () => {

@@ -1,9 +1,12 @@
 import { useState } from 'preact/hooks';
 import { Card } from '../../components/card.tsx';
 import { Carousel } from '../../components/carousel.tsx';
-import { Button } from '../../components/button.tsx';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
+import { Button } from '../../components/button.tsx';
 import { Choices } from '../../components/choices.tsx';
+import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
+import { CookedLine } from '../../components/cooked-line.tsx';
+import { CountedSwitch } from '../../components/counted-switch.tsx';
 import { Field } from '../../components/field.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -14,7 +17,8 @@ import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { useDetailFits } from '../../components/use-detail-fits.ts';
-import type { CardSlide, RecipesView } from '../../library/recipes-view.ts';
+import type { CardSlide } from '../../library/cards-view.ts';
+import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
 import { readAllergenFilter, writeAllergenFilter } from '../../recipe/allergen-view.ts';
 import { ROUTES } from '../../routes.ts';
@@ -42,6 +46,36 @@ function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView 
       />
       {view.leftOut && <Caption>{view.leftOut}</Caption>}
     </>
+  );
+}
+
+const COOKED = { all: undefined, cooked: true, notYet: false } as const;
+type Kind = keyof typeof COOKED;
+
+interface CookedSwitchProps {
+  page: RecipesPage;
+  counts: NonNullable<RecipesView['cookedCounts']>;
+}
+
+function CookedSwitch({ page, counts }: CookedSwitchProps) {
+  const { filters, change } = page;
+  const choice = (id: Kind) => {
+    const [cooked, number] = [COOKED[id], counts[id]];
+    return {
+      id,
+      label: cooked === undefined ? 'All' : cookedText(cooked),
+      icon: cooked !== undefined && <CookedIcon cooked={cooked} />,
+      count: { number, of: number === 1 ? 'recipe' : 'recipes' },
+    };
+  };
+  const kinds: Kind[] = ['all', 'cooked', 'notYet'];
+  return (
+    <CountedSwitch
+      label="Cooked or not"
+      choices={kinds.map(choice)}
+      selected={kinds.find((id) => COOKED[id] === filters.cooked) ?? 'all'}
+      onSelect={(id) => change({ cooked: COOKED[id], open: undefined })}
+    />
   );
 }
 
@@ -102,6 +136,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
       />
       <Choices
         label="Type of meal"
+        oneLine
         options={view.mealOptions}
         selected={filters.typeOfMeal ?? ''}
         onSelect={(typeOfMeal) => change({ typeOfMeal })}
@@ -114,7 +149,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
 function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   return (
     <>
-      <Caption>{view.counts}</Caption>
+      {view.cookedCounts && <CookedSwitch page={page} counts={view.cookedCounts} />}
       <AddRecipeLink />
       <FilterChoices page={page} view={view} />
       {/* Last, so that it sits on what it changes: the list here, or the cards after it. */}
@@ -131,7 +166,7 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
         <RowsCard key={list.title} {...list} />
       ))}
       <div role="status">
-        {view.isEmpty && <p>Nothing matches. Clear a filter or change the search.</p>}
+        {view.isEmpty && <p>{view.empty}</p>}
       </div>
     </>
   );
@@ -147,9 +182,10 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
+      <CookedLine recipe={recipe} on={page.cooked} />
       <RecipeDetails recipe={recipe} />
       {/* After the recipe, so that a card starts with what there is to cook. */}
-      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
+      <RecipeActions recipe={recipe} filing={page.filing} />
     </>
   );
 }

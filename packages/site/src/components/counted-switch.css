@@ -1,0 +1,49 @@
+.counted-switch {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: calc(var(--radius-md) + var(--space-1));
+  background: var(--color-surface);
+}
+
+.counted-switch__one {
+  --cooked-tick: var(--color-surface);
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  font: var(--type-body-strong);
+  cursor: pointer;
+}
+
+.counted-switch__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.counted-switch__count {
+  color: var(--color-ink-muted);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.counted-switch__one[aria-pressed='true'] {
+  --cooked-tick: var(--color-ink);
+
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.counted-switch__one[aria-pressed='true'] .counted-switch__count {
+  color: inherit;
+}
