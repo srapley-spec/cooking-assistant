@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -13,7 +14,9 @@ import { StepDetails } from '../../components/step-details.tsx';
 import { StepRow, StepRows } from '../../components/step-row.tsx';
 import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
 import { useDetailFits } from '../../components/use-detail-fits.ts';
-import type { PlanGroup, PlanRow, PlanView } from '../../plan/plan-view.ts';
+import type { PlanRow } from '../../plan/plan-rows.ts';
+import type { PlanView } from '../../plan/plan-view.ts';
+import type { PlanBlock } from '../../plan/prep-view.ts';
 import type { PlanPage, ReadyPlan } from '../../plan/use-plan-page.ts';
 import { ROUTES, withQuery } from '../../routes.ts';
 import './plan.css';
@@ -23,15 +26,34 @@ interface PlanProps {
   page: PlanPage;
 }
 
-type DrawRow = (row: PlanRow) => preact.JSX.Element;
+interface GroupsProps extends PlanProps {
+  draw: (row: PlanRow) => preact.JSX.Element;
+}
 
-function Groups({ groups, draw }: { groups: PlanGroup[]; draw: DrawRow }) {
+function Timers({ block, page }: { block: PlanBlock; page: PlanPage }) {
+  if (!block.timers) return null;
+  if (block.timers.kind === 'running') {
+    return <LinkButton href={ROUTES.cook}>Timers are running: open the cook</LinkButton>;
+  }
+  return (
+    <Button disabled={page.saving} onPress={() => page.startPrep(block.id)}>
+      {`Start with timers: ${block.timers.dish}`}
+    </Button>
+  );
+}
+
+function Groups({ ready, page, draw }: GroupsProps) {
   return (
     <>
-      {groups.map(({ label, rows }) => (
+      {ready.view.groups.map(({ label, blocks }) => (
         <section key={label} class="plan__group">
           <SectionTitle>{label}</SectionTitle>
-          <StepRows label={label}>{rows.map(draw)}</StepRows>
+          {blocks.map((block) => (
+            <Fragment key={block.id}>
+              <Timers block={block} page={page} />
+              <StepRows label={label}>{block.rows.map(draw)}</StepRows>
+            </Fragment>
+          ))}
         </section>
       ))}
     </>
@@ -88,7 +110,8 @@ function OneColumn({ ready, page }: PlanProps) {
     <>
       <Notes view={ready.view} />
       <Groups
-        groups={ready.view.groups}
+        ready={ready}
+        page={page}
         draw={(step) => (
           <StepRow
             key={step.row.id}
@@ -119,14 +142,15 @@ function SelectedStep({ step, page }: { step: PlanRow; page: PlanPage }) {
 /** An iPad: the whole meal on the left, the selected step beside it. */
 function TwoColumns({ ready, page }: PlanProps) {
   const [picked, setPicked] = useState<string | null>(null);
-  const rows = ready.view.groups.flatMap((group) => group.rows);
+  const rows = ready.view.groups.flatMap(({ blocks }) => blocks.flatMap((block) => block.rows));
   const selected = rows.find(({ row }) => row.id === picked) ?? rows[0];
   return (
     <ListAndDetail
       even
       list={
         <Groups
-          groups={ready.view.groups}
+          ready={ready}
+          page={page}
           draw={({ row }) => (
             <StepRow
               key={row.id}

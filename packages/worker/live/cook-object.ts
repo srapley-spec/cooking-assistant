@@ -4,7 +4,6 @@ import {
   type CookState,
   type DeviceAlerts,
   type LiveStep,
-  type ProbeCurve,
   type ProbeCurves,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
@@ -104,8 +103,13 @@ export class CookObject extends DurableObject<Env> {
     });
   }
 
-  shift(request: change.ScheduleMove): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.shiftCook(this.#at(record), request, now()));
+  shift(request: change.ScheduleMove): Promise<Outcome<{ state: CookState; moved: string[] }>> {
+    return outcome(async () => {
+      const cook = this.#at(this.#records.running());
+      const record = change.shiftCook(cook, request, now());
+      const moved = change.stepsMoved(cook, cook.asIf(record));
+      return { state: await this.#apply(record), moved };
+    });
   }
 
   addTimer(request: change.NewTimer): Promise<Outcome<{ state: CookState; timer: LiveStep }>> {
@@ -159,7 +163,7 @@ export class CookObject extends DurableObject<Env> {
   curves(): Promise<Outcome<ProbeCurves>> {
     return outcome(() => ({
       v: CONTRACT_VERSION,
-      curves: this.#curves(this.#at(this.#records.read())),
+      curves: probeCurves(this.#at(this.#records.read()), this.#stores.readings, now()),
     }));
   }
 
@@ -167,7 +171,7 @@ export class CookObject extends DurableObject<Env> {
   history(): Promise<Outcome<CookHistory>> {
     return outcome(() => {
       const cook = this.#at(this.#records.read());
-      const probes = this.#curves(cook);
+      const probes = probeCurves(cook, this.#stores.readings, now());
       return { ...lastingPart(cook), probes, announcements: this.#stores.log.all() };
     });
   }
@@ -245,10 +249,6 @@ export class CookObject extends DurableObject<Env> {
 
   #state(record: LiveRecord, cook = this.#at(record)): CookState {
     return buildState(cook, this.#stores, now());
-  }
-
-  #curves(cook: RunningCook): ProbeCurve[] {
-    return probeCurves(cook, this.#stores.readings.thinned.bind(this.#stores.readings), now());
   }
 
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {

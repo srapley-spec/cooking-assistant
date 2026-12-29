@@ -37,16 +37,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - name: Run the checks these paths need
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !contains(env.PR_BODY, 'Mends main:')
         run: npm run check:changed
       - name: Run every check
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || contains(env.PR_BODY, 'Mends main:')
         run: npm run check
 
   # Runs started by the built-in token are only certain to start others through this request.
+  # It runs however the check ended: the merge workflow starts a check that found no machine again.
   after:
     needs: checks
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -56,6 +57,7 @@ jobs:
       WORKFLOWS: repos/${{ github.repository }}/actions/workflows
     steps:
       - name: Deploy what has just passed
+        if: needs.checks.result == 'success'
         run: gh api -X POST "$WORKFLOWS/deploy.yml/dispatches" -f ref=main
       - name: Look for the next pull request to merge
         run: gh api -X POST "$WORKFLOWS/merge-when-green.yml/dispatches" -f ref=main

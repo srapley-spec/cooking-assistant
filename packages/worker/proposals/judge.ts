@@ -14,6 +14,7 @@ import {
   type Recipe,
   type RecipeMap,
   type SavedPlan,
+  type Step,
 } from '@cooking-assistant/core';
 import { recipeProblems } from '../data/documents.ts';
 import type { Library } from '../data/library.ts';
@@ -66,6 +67,21 @@ const skipsChecks = (before: Recipe, after: Recipe): Problem[] =>
     message: 'would no longer wait for a temperature check',
   }));
 
+/**
+ * That a step sears food is a promise that the food is safe, so an assistant may neither make it
+ * nor change how it is kept: the words, the time, the heat. It may only move the step.
+ */
+function changesSearing(before: Recipe, after: Recipe): Problem[] {
+  const allButOrder = (step: Step | undefined) => JSON.stringify({ ...step, after: undefined });
+  return after.steps.flatMap((step) => {
+    const was = before.steps.find(({ id }) => id === step.id);
+    if (!step.sears && !was?.sears) return [];
+    if (allButOrder(was) === allButOrder(step)) return [];
+    const message = 'only a person can change how food is seared, in the recipe itself';
+    return [{ path: `steps/${step.id}`, message }];
+  });
+}
+
 /** Makes the change to one recipe, and stops at the first kind of thing that is wrong with it. */
 function judge(
   change: ValueChange,
@@ -85,6 +101,7 @@ function judge(
   const unsafe = [
     ...losesSafety(before, after),
     ...skipsChecks(before, after),
+    ...changesSearing(before, after),
     ...hiddenWarnings(before, after),
   ];
   const problems = unsafe.length > 0 ? unsafe : problemsWith(after);

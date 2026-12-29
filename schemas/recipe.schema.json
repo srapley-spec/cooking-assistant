@@ -448,6 +448,15 @@
             },
             "description": "Ingredient ids used in this step."
           },
+          "sears": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "description": "The foods this step sears all over, as keys of config/food-safety.json. A probe in a food whose rule is to be seared needs a step before it that does."
+          },
           "when": {
             "$ref": "common.schema.json#/$defs/when"
           },

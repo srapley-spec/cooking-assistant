@@ -24,5 +24,7 @@
     },
   ],
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
+  // Settings that are not secret. The data repository holds the recipes, menus and finished cooks.
+  "vars": { "DATA_REPOSITORY": "srapley-spec/recipes" },
   "observability": { "enabled": true },
 }

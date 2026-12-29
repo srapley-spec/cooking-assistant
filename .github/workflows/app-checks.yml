@@ -37,9 +37,10 @@ jobs:
           bash app/check.sh
 
   # Runs started by the built-in token are only certain to start others through this request.
+  # It runs however the check ended: the merge workflow starts a check that found no machine again.
   after:
     needs: app-checks
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
