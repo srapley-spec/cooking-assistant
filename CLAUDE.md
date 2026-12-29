@@ -37,7 +37,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 
 ## Things only Sam can do
 
-Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; write the app's signing and TestFlight workflow and release builds; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
+Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; start a TestFlight build of the app (the `release-app` workflow); install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
 
 ## Questions already answered
 
