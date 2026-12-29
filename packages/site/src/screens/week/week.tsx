@@ -6,7 +6,7 @@ import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
 import { Page } from '../../components/page.tsx';
-import { Rows } from '../../components/rows.tsx';
+import { LinkRow, Rows, type LinkRowProps } from '../../components/rows.tsx';
 import { Segments } from '../../components/segments.tsx';
 import { Caption, Label } from '../../components/text.tsx';
 import { TitleRow } from '../../components/title-row.tsx';
@@ -22,6 +22,7 @@ interface WeekScreenProps {
   page: WeekPage;
   shows: WeekShows;
   narrow: Narrow;
+  freezer: LinkRowProps;
   shopping: (week: OpenWeek) => ComponentChildren;
 }
 
@@ -137,10 +138,15 @@ const viewsOf = ({ state }: WeekPage) => {
 };
 
 /** What is cooked on which day, and one shopping list for all of it. */
-export function WeekScreen({ page, shows, narrow, shopping }: WeekScreenProps) {
+export function WeekScreen({ page, shows, narrow, freezer, shopping }: WeekScreenProps) {
   return (
     <Page title="This week" label={page.label} current="week" wide>
       {shows !== 'both' && <Segments label="Week" segments={viewsOf(page)} current={shows} />}
+      <Card rows>
+        <Rows>
+          <LinkRow {...freezer} />
+        </Rows>
+      </Card>
       <Notice>{page.problem}</Notice>
       <LoadedView state={page.state}>
         {(week) => {

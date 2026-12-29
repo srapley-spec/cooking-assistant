@@ -12,7 +12,9 @@
   gap: var(--space-3);
 }
 
-/* On a recipe's own page, until a script fills it for somebody signed in. */
-#recipe-actions:empty {
-  display: none;
+/* On a recipe's own page, where a script adds what somebody signed in can do. */
+#recipe-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }

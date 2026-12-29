@@ -10,6 +10,18 @@
   gap: var(--space-2);
 }
 
+/* The padding leaves room for the focus ring, which a scrolling box would cut off. */
+.choices__row--one-line {
+  flex-wrap: nowrap;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  overflow-x: auto;
+}
+
+.choices__row--one-line > .chip {
+  flex: none;
+}
+
 .choices > legend {
   margin-bottom: var(--space-2);
 }

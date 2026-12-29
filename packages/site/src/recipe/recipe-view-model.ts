@@ -1,6 +1,7 @@
 /** What a recipe page shows, worked out once for the app, the generated page and the text copy. */
 import {
   flatten,
+  isMadeUp,
   resolveRecipe,
   otherDiets,
   type Recipe,
@@ -9,8 +10,7 @@ import {
 } from '@cooking-assistant/core';
 import type { IngredientGroup } from '../components/ingredient-list.tsx';
 import type { MethodStage, MethodStep } from '../components/method-list.tsx';
-import type { Flag } from '../components/status-flag.tsx';
-import { certaintyFlag, untestedFlag } from '../format/certainty.ts';
+import { certaintyFlag } from '../format/certainty.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
@@ -29,8 +29,8 @@ export interface RecipeSection {
 export interface RecipeViewModel extends RecipeSection {
   kind: string;
   summary: string | undefined;
-  /** Set until somebody has cooked a made-up recipe. */
-  untested: Flag | undefined;
+  /** The assistant wrote it, rather than reading it somewhere. */
+  madeUp: boolean;
   facts: string[];
   /** Said of every recipe, checked or not. */
   allergens: AllergenTag[];
@@ -159,7 +159,7 @@ export function toRecipeView(
     ...toSection(recipe, linkTo),
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
-    untested: untestedFlag(recipe),
+    madeUp: isMadeUp(recipe),
     facts: [
       `Serves ${recipe.serves}`,
       ...otherDiets(recipe).map(readable),

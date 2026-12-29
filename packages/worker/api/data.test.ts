@@ -24,7 +24,7 @@ test('a new recipe is one commit that says what and who', async () => {
   expect(response.status).toBe(201);
   expect(await response.json()).toMatchObject({ v: 1, id: 'new-soup', commit: github.head });
   expect(github.json<Recipe>('recipes/new-soup.json').name).toBe('New soup');
-  expect(github.message()).toBe('Add recipe: New soup\n\nConfirmed by: shared');
+  expect(github.message()).toBe('Add recipe: New soup');
 });
 
 test('what was just saved is in the library at once, with everything already there', async () => {

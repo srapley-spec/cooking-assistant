@@ -1,9 +1,11 @@
 /** Invented private data, and a signed-in client that can store it. */
 import type { Household } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
 import { expect } from 'vitest';
-import { kitchen, plan } from '../../../tests/fixtures/index.ts';
+import { kitchen, plan, recipes } from '../../../tests/fixtures/index.ts';
 import comingJson from '../../../tests/private-examples/coming.json' with { type: 'json' };
 import householdJson from '../../../tests/private-examples/household.json' with { type: 'json' };
+import { markAll } from '../store/cooked.ts';
 import { call, freshStore, signIn } from './app.ts';
 import { fakeGitHub, type FakeGitHub } from './github.ts';
 
@@ -22,6 +24,14 @@ export interface PrivateClient {
   /** Asks, expects it to work, and gives the answer. */
   get: <T>(method: string, path: string, body?: unknown) => Promise<T>;
 }
+
+/** Which recipes nobody has cooked, as the screens are told. */
+export const notCooked = async ({ get }: Pick<PrivateClient, 'get'>): Promise<string[]> =>
+  (await get<{ notCooked: string[] }>('GET', '/library')).notCooked;
+
+/** Every invented recipe has been cooked, for a test about those that have not. */
+export const allCooked = (): Promise<void> =>
+  markAll(env, new Map(Object.keys(recipes).map((id) => [id, true])));
 
 export async function privateClient(): Promise<PrivateClient> {
   const github = await fakeGitHub();

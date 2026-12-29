@@ -15,6 +15,8 @@ export interface Filter {
   text?: string | undefined;
   typeOfMeal?: string | undefined;
   timeOfYear?: string | undefined;
+  /** Only recipes somebody here has cooked, or only those nobody has. */
+  cooked?: boolean | undefined;
 }
 
 export interface ListedMenu {
@@ -91,6 +93,12 @@ function isSuited(recipe: Recipe, recipes: RecipeMap, { allergen: wanted }: Filt
   return !!allergen && allergenInDish(recipe, recipes, allergen).status === wanted.status;
 }
 
+/** A recipe is cooked unless it says that nobody has cooked it yet. */
+export const isCooked = ({ untested }: Pick<Recipe, 'untested'>): boolean => !untested;
+
+const isAsCooked = (recipe: Recipe, { cooked }: Filter): boolean =>
+  cooked === undefined || isCooked(recipe) === cooked;
+
 function listMenu(menu: Menu, recipes: RecipeMap, filter: Filter): ListedMenu | undefined {
   // A menu cannot be free of anything: only the dishes on it can.
   const isMatch =
@@ -101,13 +109,14 @@ function listMenu(menu: Menu, recipes: RecipeMap, filter: Filter): ListedMenu | 
       .flatMap((id) => lookup(recipes, id) ?? [])
       .filter(
         (dish) =>
-          isMatch ||
-          (isIn([menu, dish], filter) &&
-            hasText(textsOf(dish, recipes), filter) &&
-            isSuited(dish, recipes, filter)),
+          isAsCooked(dish, filter) &&
+          (isMatch ||
+            (isIn([menu, dish], filter) &&
+              hasText(textsOf(dish, recipes), filter) &&
+              isSuited(dish, recipes, filter))),
       ),
   }));
-  if (isMatch) return { menu, isMatch, courses };
+  if (isMatch && filter.cooked === undefined) return { menu, isMatch, courses };
   const found = courses.filter(({ dishes }) => dishes.length > 0);
   return found.length > 0 ? { menu, isMatch, courses: found } : undefined;
 }
@@ -126,7 +135,8 @@ export function browse(library: Library, filter: Filter = {}): Listing {
         (recipe) =>
           isIn([recipe], filter) &&
           hasText(textsOf(recipe, recipes), filter) &&
-          isSuited(recipe, recipes, filter),
+          isSuited(recipe, recipes, filter) &&
+          isAsCooked(recipe, filter),
       )
       .sort(order);
   const { parts, dishes, looseDishes } = sortRecipes(library);

@@ -1,6 +1,7 @@
 /** Days and shopping are two views on a phone, and side by side where there is room for both. */
 import { useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
+import { useFreezerLink } from '../freezer/freezer-link.ts';
 import { useQuery } from '../query.ts';
 import { WeekScreen } from '../screens/week/week.tsx';
 import { WeekShoppingView } from '../screens/week/week-shopping.tsx';
@@ -14,6 +15,7 @@ function Shopping({ week, page, scope }: { week: OpenWeek; page: WeekPage; scope
 
 export function WeekRoute() {
   const page = useWeekPage();
+  const freezer = useFreezerLink(page.today);
   const fits = useDetailFits();
   const wanted = useQuery('view') === 'shopping' ? 'shopping' : 'days';
   const [to, setTo] = useState<string | null>(null);
@@ -24,6 +26,7 @@ export function WeekRoute() {
       page={page}
       shows={fits ? 'both' : wanted}
       narrow={fits ? { only, setOnly } : null}
+      freezer={freezer}
       shopping={(week) => <Shopping week={week} page={page} scope={scope} />}
     />
   );

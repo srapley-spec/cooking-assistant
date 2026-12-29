@@ -152,8 +152,8 @@ const recordRoutes = [
     path: '/cooks/:id/publish',
     access: 'device',
     shape: publishSeen,
-    async handle({ env, param, body, device }) {
-      const commit = await publishCook(env, param('id'), body, device.person);
+    async handle({ env, param, body }) {
+      const commit = await publishCook(env, param('id'), body);
       return json({ id: param('id'), commit }, 201);
     },
   }),

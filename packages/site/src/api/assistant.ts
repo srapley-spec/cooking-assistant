@@ -61,7 +61,12 @@ export const getDraft = (api: Asker, id: string): Promise<Draft> =>
   api.ask('GET', at('drafts', id));
 
 /** Saves the recipe as checked. Answers with the recipe's id. */
-export async function confirmDraft(api: Asker, id: string, draft: DraftContent): Promise<string> {
+export async function confirmDraft(
+  api: Asker,
+  id: string,
+  /** `cooked` is the person's word that they cook it already. */
+  draft: DraftContent & { cooked: boolean },
+): Promise<string> {
   const saved = await api.ask<{ id: string }>(
     'POST',
     at('drafts', id, 'confirm'),

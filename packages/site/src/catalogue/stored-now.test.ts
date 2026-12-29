@@ -36,6 +36,24 @@ test('the lists as stored now win, because a name may have been added to them', 
   expect(withStoredNow(built, { ...now, categories }).categories).toBe(categories);
 });
 
+test('which are not cooked comes only from the server, and says nothing of the page built', () => {
+  const marked: Catalogue = {
+    ...built,
+    recipes: { ...built.recipes, [stew.id]: { ...stew, untested: true } },
+  };
+  const uncookedIn = ({ recipes: all }: Catalogue) =>
+    Object.values(all).flatMap(({ id, untested }) => (untested ? [id] : []));
+  const signedIn = withStoredNow(built, { recipes: {}, menus: {}, notCooked: [soup.id] });
+  expect([signedIn.knowsCooked, uncookedIn(signedIn)]).toEqual([true, [soup.id]]);
+  // Its own page is still the one to open.
+  expect(signedIn.unbuilt).toEqual([]);
+  // A mark left in a public file from before is not believed.
+  const { recipes: all } = marked;
+  const cooked = withStoredNow(marked, { recipes: all, menus: {}, notCooked: [] });
+  expect(uncookedIn(cooked)).toEqual([]);
+  expect(withStoredNow(built, now).knowsCooked).toBe(false);
+});
+
 test('a recipe saved or changed since the build opens inside Recipes, the rest on their own pages', () => {
   const linkTo = recipeLinks(withStoredNow(built, now));
   expect(linkTo(fresh.id)).toBe('/recipes/?open=new-soup');
