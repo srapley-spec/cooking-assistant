@@ -59,7 +59,7 @@ export function readFilters(query: string): Filters {
   };
 }
 
-/** The layout is always written once chosen, so that a link opens as it was sent. */
+/** A layout is named only by a link that asks for one. What is chosen is kept by the device. */
 export const recipesPath = ({
   view,
   layout,
