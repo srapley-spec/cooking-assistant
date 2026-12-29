@@ -1,7 +1,7 @@
 /** Changing one saved recipe for good, with the assistant's help or by saying who can eat it. */
 import {
   adaptRecipes,
-  withClaimsStillTrue,
+  withChecksStillTrue,
   type Declaration,
   type DeclaredList,
   type Proposal,
@@ -18,11 +18,14 @@ import { useSaving } from '../loading/use-saving.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { useServices } from '../services.ts';
 
+/** What was checked for an allergen has a button of its own, not a list. */
+export type ListedOnScreen = Exclude<DeclaredList, 'checkedFree'>;
+
 export interface OpenRecipe {
   /** Null when there is no such recipe. */
   shown: RecipeViewModel | null;
   /** What this recipe itself says, or null where it says nothing, which is not an empty list. What its parts say is on their own pages. */
-  declared: Record<DeclaredList, string[] | null>;
+  declared: Record<ListedOnScreen, string[] | null>;
   recipe: Recipe | undefined;
 }
 
@@ -41,7 +44,7 @@ export function withChanges(recipes: RecipeMap, saved: Proposal[]): RecipeMap {
   const changes = saved.flatMap(({ change }) => (change ? [{ ...change, reason: '' }] : []));
   const { recipes: changed } = adaptRecipes(recipes, changes);
   return Object.fromEntries(
-    Object.entries(changed).map(([id, recipe]) => [id, withClaimsStillTrue(recipes[id], recipe)]),
+    Object.entries(changed).map(([id, recipe]) => [id, withChecksStillTrue(recipes[id], recipe)]),
   );
 }
 

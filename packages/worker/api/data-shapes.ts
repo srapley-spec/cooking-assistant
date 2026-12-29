@@ -8,7 +8,7 @@ const names = z.array(text).max(50);
 
 /** One entry, not the list: a screen's copy of the list may be old. */
 export const declaration = z.object({
-  list: z.enum(['contains', 'diet']),
+  list: z.enum(['contains', 'diet', 'checkedFree']),
   entry: text,
   on: z.boolean(),
 });

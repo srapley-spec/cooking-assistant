@@ -22,13 +22,13 @@ test('a recipe nobody has checked says so, until a person has checked it', async
 
   worker.answer('recipes-declare', {
     status: 201,
-    body: { ...agreed<object>('recipes-declare'), entries: ['gluten-free'] },
+    body: { ...agreed<object>('recipes-declare'), entries: ['gluten'] },
   });
   await allergens.getByRole('button', { name: 'Yes, it is gluten-free' }).click();
   await expect(allergens.getByRole('button', { name: /^Not checked after all/ })).toBeVisible();
   await expect(page.getByText('Not checked for gluten')).toHaveCount(0);
   expect(worker.sentTo('PUT', DECLARED)).toEqual([
-    { list: 'diet', entry: 'gluten-free', on: true },
+    { list: 'checkedFree', entry: 'gluten', on: true },
   ]);
 });
 
@@ -78,6 +78,6 @@ test('a draft is checked before it is saved, and again if an ingredient is added
   await expect
     .poll(() => worker.sentTo('POST', `/drafts/${draft.id}/confirm`))
     .toEqual([
-      expect.objectContaining({ recipe: expect.objectContaining({ diet: ['gluten-free'] }) }),
+      expect.objectContaining({ recipe: expect.objectContaining({ checkedFree: ['gluten'] }) }),
     ]);
 });

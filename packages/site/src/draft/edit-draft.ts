@@ -1,6 +1,6 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
 import {
-  withoutClaims,
+  withoutChecks,
   withoutIngredient,
   withValueAt,
   type DraftContent,
@@ -70,22 +70,22 @@ const changeRecipe = (content: DraftContent, where: Where, to: (recipe: Recipe) 
 
 /** Whatever was said to be free of an allergen was said of the ingredients as they were. */
 export const uncheckedAgain = ({ recipe, parts }: DraftContent): DraftContent => ({
-  recipe: withoutClaims(recipe),
-  parts: parts.map(withoutClaims),
+  recipe: withoutChecks(recipe),
+  parts: parts.map(withoutChecks),
 });
 
 export const recipeAt = ({ recipe, parts }: DraftContent, where: Where): Recipe | undefined =>
   where === 'recipe' ? recipe : parts[Number(where.slice('parts/'.length))];
 
-export const declaredFree = (
+export const checkedFor = (
   content: DraftContent,
   where: Where,
-  free: string,
+  allergen: string,
   on: boolean,
 ): DraftContent =>
   changeRecipe(content, where, (recipe) => {
-    const others = (recipe.diet ?? []).filter((entry) => entry !== free);
-    return { ...recipe, diet: on ? [...others, free] : others };
+    const others = (recipe.checkedFree ?? []).filter((id) => id !== allergen);
+    return { ...recipe, checkedFree: on ? [...others, allergen] : others };
   });
 
 export const addIngredient = (content: DraftContent, where: Where, item: string): DraftContent =>
@@ -95,7 +95,7 @@ export const addIngredient = (content: DraftContent, where: Where, item: string)
       recipe.ingredients.map((one) => one.id),
     );
     return {
-      ...withoutClaims(recipe),
+      ...withoutChecks(recipe),
       ingredients: [...recipe.ingredients, { id, item: item.trim() }],
     };
   });

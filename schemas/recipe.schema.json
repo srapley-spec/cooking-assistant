@@ -94,6 +94,14 @@
       },
       "description": "Allergens and anything a need could rule out."
     },
+    "checkedFree": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "description": "Allergens a person says this recipe is free of, having read the packets, by id in packages/core/src/data/allergens.json. Never written by an assistant or an import: what a source claims goes in diet."
+    },
     "equipment": {
       "type": "array",
       "items": {

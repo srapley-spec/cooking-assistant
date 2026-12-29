@@ -643,6 +643,12 @@ export interface Recipe {
    */
   contains?: string[];
   /**
+   * Allergens a person says this recipe is free of, having read the packets, by id in packages/core/src/data/allergens.json. Never written by an assistant or an import: what a source claims goes in diet.
+   *
+   * Items: Lower-case words joined by hyphens.
+   */
+  checkedFree?: string[];
+  /**
    * Short generic names, for example main-oven, steamer. Never a make or model.
    */
   equipment?: string[];

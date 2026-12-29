@@ -6,15 +6,15 @@ import { Caption, Label } from './text.tsx';
 import { SureButton } from './sure-button.tsx';
 
 interface OnDeclare {
-  onDeclare: (free: string, on: boolean) => void;
+  onDeclare: (allergen: string, on: boolean) => void;
   disabled?: boolean | undefined;
 }
 
 function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCheck }) {
-  const { free, isFree, canDeclare } = check;
+  const { id, free, isFree, canDeclare } = check;
   if (isFree) {
     return (
-      <Button disabled={disabled} onPress={() => onDeclare(free, false)}>
+      <Button disabled={disabled} onPress={() => onDeclare(id, false)}>
         {`Not checked after all: ${free}`}
       </Button>
     );
@@ -28,7 +28,7 @@ function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCh
       yes={`Yes, it is ${free}`}
       no="Not yet"
       disabled={disabled}
-      onSure={() => onDeclare(free, true)}
+      onSure={() => onDeclare(id, true)}
     >
       {`I’ve checked: it is ${free}`}
     </SureButton>

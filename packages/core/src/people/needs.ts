@@ -2,7 +2,7 @@ import {
   allergenFor,
   allergenInRecipe,
   isOnlyParts,
-  withClaimsStillTrue,
+  withChecksStillTrue,
   type Allergen,
 } from '../allergens/allergens.ts';
 import { lookup } from '../lookup.ts';
@@ -121,7 +121,7 @@ export function brokenNeeds(input: NeedsInput): BrokenNeed[] {
   const { plan } = input;
   const adapted = adaptRecipes(input.recipes, plan.adaptations ?? []).recipes;
   const recipes = recipesIn(plan, adapted).map((recipe) =>
-    withClaimsStillTrue(lookup(input.recipes, recipe.id), recipe),
+    withChecksStillTrue(lookup(input.recipes, recipe.id), recipe),
   );
   return needsThatCount(input).flatMap((need) =>
     recipes.flatMap((recipe) =>

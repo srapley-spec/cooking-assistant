@@ -96,7 +96,7 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
       />
       <AllergenChecks
         recipe={editor.recipeAt(where)}
-        onDeclare={(free, on) => editor.declareFree(where, free, on)}
+        onDeclare={(allergen, on) => editor.declareFree(where, allergen, on)}
       />
       <Label>Method</Label>
       <Card rows>

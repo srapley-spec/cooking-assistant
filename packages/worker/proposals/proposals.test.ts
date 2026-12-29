@@ -216,7 +216,7 @@ test('a new ingredient for somebody who needs it checked is allowed, unless it h
     coming: { ids: ['robin'], others: 0 },
   });
   await client.github.commitElsewhere({
-    [ROAST]: JSON.stringify({ ...roast(), diet: ['gluten-free'] }),
+    [ROAST]: JSON.stringify({ ...roast(), checkedFree: ['gluten'] }),
   });
   await env.DB.prepare('DELETE FROM data_head').run();
   const adding = (item: string) =>

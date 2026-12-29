@@ -2,7 +2,7 @@
 import {
   flatten,
   resolveRecipe,
-  withoutClaims,
+  otherDiets,
   type Recipe,
   type RecipeMap,
   type Step,
@@ -151,7 +151,7 @@ export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewMode
     summary: recipe.summary,
     facts: [
       `Serves ${recipe.serves}`,
-      ...(withoutClaims(recipe).diet ?? []).map(readable),
+      ...otherDiets(recipe).map(readable),
       ...(recipe.equipment ?? []).map(readable),
     ],
     allergens: toAllergenTags(recipe, recipes),

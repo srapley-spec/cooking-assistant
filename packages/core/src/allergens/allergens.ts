@@ -4,6 +4,7 @@
  * foods each is found in, is data.
  */
 import written from '../data/allergens.json' with { type: 'json' };
+import { omit } from '../lookup.ts';
 import { flatten, resolveRecipe } from '../meal/resolve.ts';
 import { isSame, names } from '../people/words.ts';
 import type { Recipe, RecipeMap } from '../types.ts';
@@ -12,7 +13,7 @@ export interface Allergen {
   id: string;
   /** As it reads in a sentence: "contains gluten". */
   name: string;
-  /** What a recipe lists in `diet` once a person has checked it. */
+  /** How a recipe claims it in `diet`. A claim is never shown as something checked. */
   free: string;
   /** Foods that have it, unless they say they are free of it. */
   contains: string[];
@@ -31,6 +32,8 @@ export interface AllergenFinding {
   status: AllergenStatus;
   /** What it is in, or what to look at first. Empty when no word gives a reason. */
   foods: string[];
+  /** The recipe says it is free of it, and nobody has checked. */
+  isClaimed: boolean;
 }
 
 export interface DishFinding extends AllergenFinding {
@@ -105,9 +108,15 @@ export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFi
     ),
   ];
   const has = found('contains');
-  if (has.length > 0) return { status: 'contains', foods: has };
-  if (claimsFree(recipe, allergen) || isOnlyParts(recipe)) return { status: 'free', foods: [] };
-  return { status: 'unchecked', foods: found('unchecked') };
+  if (has.length > 0) return { status: 'contains', foods: has, isClaimed: false };
+  if (recipe.checkedFree?.includes(allergen.id) || isOnlyParts(recipe)) {
+    return { status: 'free', foods: [], isClaimed: false };
+  }
+  return {
+    status: 'unchecked',
+    foods: found('unchecked'),
+    isClaimed: claimsFree(recipe, allergen),
+  };
 }
 
 /** The dish with everything in it, however deep. It is free only if every part of it is. */
@@ -128,10 +137,11 @@ export function allergenInDish(
     having('contains').length > 0
       ? (['contains', having('contains')] as const)
       : (['unchecked', having('unchecked')] as const);
-  if (those.length === 0) return { status: 'free', foods: [], parts: [] };
+  if (those.length === 0) return { status: 'free', foods: [], isClaimed: false, parts: [] };
   return {
     status,
     foods: [...new Set(those.flatMap(({ foods }) => foods))],
+    isClaimed: those.some(({ isClaimed }) => isClaimed),
     parts: having('unchecked').flatMap((one) => (one.recipe === recipe ? [] : [one.recipe.name])),
   };
 }
@@ -140,18 +150,19 @@ export function allergenInDish(
 export const allergenFor = (term: string): Allergen | undefined =>
   ALLERGENS.find(({ name, free }) => isSame(term, free) || names(term, name));
 
+/** For whatever was not said by a person: a draft an assistant wrote, or a recipe since changed. */
+export const withoutChecks = <T extends Recipe>(recipe: T): Omit<T, 'checkedFree'> =>
+  omit(recipe, ['checkedFree']);
+
 /** What was checked was the ingredients as they were. With a new one, nobody has checked it. */
-export function withClaimsStillTrue(before: Recipe | undefined, after: Recipe): Recipe {
+export function withChecksStillTrue(before: Recipe | undefined, after: Recipe): Recipe {
   if (!before) return after;
   const foodsOf = ({ ingredients }: Recipe) =>
     ingredients.map(({ item, note = '', pack = '' }) => [item, note, pack].join('\n'));
   const known = foodsOf(before);
-  return foodsOf(after).every((food) => known.includes(food)) ? after : withoutClaims(after);
+  return foodsOf(after).every((food) => known.includes(food)) ? after : withoutChecks(after);
 }
 
-/** What nobody has checked yet, for a recipe an assistant wrote: it may not say what is safe. */
-export function withoutClaims<T extends Recipe>(recipe: T): T {
-  if (!recipe.diet) return recipe;
-  const isClaim = (entry: string) => ALLERGENS.some(({ free }) => isSame(entry, free));
-  return { ...recipe, diet: recipe.diet.filter((entry) => !isClaim(entry)) };
-}
+/** The diets a recipe says it suits, but for claims about an allergen: those have their own tag. */
+export const otherDiets = ({ diet = [] }: Recipe): string[] =>
+  diet.filter((entry) => !ALLERGENS.some(({ free }) => isSame(entry, free)));

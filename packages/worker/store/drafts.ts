@@ -1,5 +1,5 @@
 import {
-  withoutClaims,
+  withoutChecks,
   type DraftContent,
   type DraftFlag,
   type DraftSummary,
@@ -29,12 +29,12 @@ interface Row {
 
 type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 
-/** Every draft is written by an assistant, so what it says is free of an allergen is not kept. */
+/** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
   const { flags, source, isExample } = draft;
-  const recipe = withoutClaims(draft.recipe);
-  const parts = draft.parts.map(withoutClaims);
+  const recipe = withoutChecks(draft.recipe);
+  const parts = draft.parts.map(withoutChecks);
   await env.DB.prepare(
     `INSERT INTO drafts (id, created_at, example, content, link, text, image_type, image)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

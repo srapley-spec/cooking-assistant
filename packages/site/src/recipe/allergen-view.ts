@@ -41,15 +41,19 @@ const toFlag = (status: AllergenStatus, allergen: Allergen): Flag => ({
 });
 
 /** Why it is said, or what to look at first. */
-function reasonFor({ status, foods }: AllergenFinding, parts: string[] = []): string {
+function reasonFor(
+  { status, foods, isClaimed }: AllergenFinding,
+  { free }: Allergen,
+  parts: string[] = [],
+): string {
   if (status === 'free') {
     return 'Somebody has checked the ingredients. Brands differ, so read the packets you use, and keep it apart from other food.';
   }
   if (status === 'contains') return `It is in: ${inWords(foods)}.`;
   return [
-    foods.length > 0
-      ? `Read the packet for: ${inWords(foods)}.`
-      : 'Nothing in it stands out, but nobody has checked.',
+    isClaimed && `The recipe says it is ${free}, but nobody has checked.`,
+    foods.length > 0 && `Read the packet for: ${inWords(foods)}.`,
+    !isClaimed && foods.length === 0 && 'Nothing in it stands out, but nobody has checked.',
     parts.length > 0 && `Parts to check: ${inWords(parts)}.`,
   ]
     .filter(Boolean)
@@ -62,7 +66,7 @@ export const toAllergenTags = (recipe: Recipe, recipes: RecipeMap): AllergenTag[
     return {
       ...{ id: allergen.id, free: allergen.free, isFree: found.status === 'free' },
       flag: toFlag(found.status, allergen),
-      detail: reasonFor(found, found.parts),
+      detail: reasonFor(found, allergen, found.parts),
     };
   });
 
@@ -88,7 +92,7 @@ export const toAllergenChecks = (recipe: Recipe | undefined): AllergenCheck[] =>
           isFree: found.status === 'free',
           canDeclare: found.status === 'unchecked',
           flag: toFlag(found.status, allergen),
-          detail: reasonFor(found),
+          detail: reasonFor(found, allergen),
         };
       });
 

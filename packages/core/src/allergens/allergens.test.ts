@@ -8,8 +8,9 @@ import {
   allergenInDish,
   allergenInRecipe,
   ALLERGENS,
-  withClaimsStillTrue,
-  withoutClaims,
+  withChecksStillTrue,
+  withoutChecks,
+  otherDiets,
 } from './allergens.ts';
 
 const gluten = allergenFor('gluten');
@@ -25,7 +26,8 @@ const made = (items: string[], over: Partial<Recipe> = {}): Recipe => ({
   steps: [],
   ...over,
 });
-const FREE = { diet: ['gluten-free'] };
+const FREE = { checkedFree: ['gluten'] };
+const CLAIMED = { diet: ['gluten-free'] };
 const statusOf = (items: string[], over?: Partial<Recipe>) =>
   allergenInRecipe(made(items, over), gluten).status;
 
@@ -43,7 +45,16 @@ test('nothing is free of it until a person says so, even with nothing suspicious
   expect(statusOf(['leeks'], { contains: [] })).toBe('unchecked');
   expect(statusOf(['leeks'], { contains: ['milk'], diet: ['vegan'] })).toBe('unchecked');
   expect(statusOf(['leeks'], FREE)).toBe('free');
-  expect(statusOf(['leeks'], { diet: ['Gluten free'] })).toBe('free');
+});
+
+test('a claim that came with the recipe is told apart from a check', () => {
+  for (const diet of [['gluten-free'], ['vegan', 'Gluten free']]) {
+    expect(allergenInRecipe(made(['leeks'], { diet }), gluten)).toEqual({
+      ...{ status: 'unchecked', foods: [], isClaimed: true },
+    });
+  }
+  const both = made(['leeks'], { ...CLAIMED, ...FREE });
+  expect(allergenInRecipe(both, gluten)).toMatchObject({ status: 'free', isClaimed: false });
 });
 
 test.each([
@@ -62,7 +73,11 @@ test.each([
   ...['gluten-free flour', 'gluten free plain flour', 'flour (gluten-free)', 'flour, gluten-free'],
   ...['curry powder', 'kale', 'gluten-free breadcrumbs'],
 ])('"%s" gives no reason to think it has gluten', (item) => {
-  expect(allergenInRecipe(made([item]), gluten)).toEqual({ status: 'unchecked', foods: [] });
+  expect(allergenInRecipe(made([item]), gluten)).toEqual({
+    status: 'unchecked',
+    foods: [],
+    isClaimed: false,
+  });
   expect(statusOf([item], FREE)).toBe('free');
 });
 
@@ -70,7 +85,11 @@ test.each([
   ...['porridge oats', 'oat flour', 'soy sauce', 'vegetable stock cube', 'sausages'],
   ...['malt vinegar', 'baking powder', 'gravy granules', 'packet stuffing'],
 ])('the packet of "%s" has to be read, and a person can then say it is free', (item) => {
-  expect(allergenInRecipe(made([item]), gluten)).toEqual({ status: 'unchecked', foods: [item] });
+  expect(allergenInRecipe(made([item]), gluten)).toEqual({
+    status: 'unchecked',
+    foods: [item],
+    isClaimed: false,
+  });
   expect(statusOf([item], FREE)).toBe('free');
 });
 
@@ -84,6 +103,7 @@ test('what a recipe says it contains counts, and so does a note on an ingredient
   expect(allergenInRecipe(made([], thickened), gluten)).toEqual({
     status: 'contains',
     foods: ['butter (rubbed with flour)'],
+    isClaimed: false,
   });
 });
 
@@ -97,7 +117,7 @@ test('a dish is only as free as every part of it, however deep', () => {
     made(items, { id: 'inner', name: 'Inner', ...over });
   expect(dish(inner(['butter'], FREE)).status).toBe('free');
   expect(dish(inner(['stock']))).toEqual({
-    ...{ status: 'unchecked', foods: ['stock'], parts: ['Inner'] },
+    ...{ status: 'unchecked', foods: ['stock'], isClaimed: false, parts: ['Inner'] },
   });
   expect(dish(inner(['flour'], FREE))).toMatchObject({ status: 'contains', foods: ['flour'] });
 });
@@ -129,6 +149,7 @@ test('a need for it is met only by a recipe a person has checked', () => {
     expect(kinds(made(['leeks'], { contains: ['milk'], diet: ['vegan'] }), need)).toEqual([
       'not-recorded',
     ]);
+    expect(kinds(made(['leeks'], CLAIMED), need)).toEqual(['not-recorded']);
     expect(kinds(made(['flour'], FREE), need)).toEqual(['contains']);
     expect(kinds(made(['leeks'], FREE), need)).toEqual([]);
     const stock = { id: 'stock', item: 'stock cube' };
@@ -137,23 +158,32 @@ test('a need for it is met only by a recipe a person has checked', () => {
   }
 });
 
-test('a claim an assistant made is taken off, and nothing else is', () => {
-  expect(withoutClaims(made([], { diet: ['vegan', 'Gluten free'] })).diet).toEqual(['vegan']);
-  expect(withoutClaims(made([]))).toEqual(made([]));
+test('an assistant can neither give a check nor take one, whatever it changes', () => {
+  const recipes = { invented: made(['leeks']) };
+  const change = { recipe: 'invented', path: 'checkedFree', value: ['gluten'], reason: '' };
+  const { recipes: after, errors } = adaptRecipes(recipes, [change]);
+  expect(errors).toHaveLength(1);
+  expect(after).toEqual(recipes);
+});
+
+test('a claim is not shown among the diets, and is left out of no other list', () => {
+  expect(otherDiets(made([], { diet: ['vegan', 'Gluten free'] }))).toEqual(['vegan']);
+  expect(otherDiets(made([]))).toEqual([]);
+  expect(withoutChecks(made([], FREE))).toEqual(made([]));
 });
 
 test('a new ingredient means nobody has checked it, and taking one out does not', () => {
   const was = made(['leeks', 'salt'], FREE);
-  const diet = (path: string, value: unknown) => {
+  const checked = (path: string, value: unknown) => {
     const changes = [{ recipe: 'invented', path, value, reason: '' }];
     const { invented = was } = adaptRecipes({ invented: was }, changes).recipes;
-    return withClaimsStillTrue(was, invented).diet;
+    return withChecksStillTrue(was, invented).checkedFree;
   };
-  expect(diet('ingredients/new', { id: 'new', item: 'stock cube' })).toEqual([]);
-  expect(diet('ingredients/item-0/item', 'soy sauce')).toEqual([]);
-  expect(diet('ingredients/item-0/note', 'in soy sauce')).toEqual([]);
-  expect(diet('ingredients/item-0/quantity', 3)).toEqual(['gluten-free']);
-  expect(diet('ingredients/item-0', null)).toEqual(['gluten-free']);
+  expect(checked('ingredients/new', { id: 'new', item: 'stock cube' })).toBeUndefined();
+  expect(checked('ingredients/item-0/item', 'soy sauce')).toBeUndefined();
+  expect(checked('ingredients/item-0/note', 'in soy sauce')).toBeUndefined();
+  expect(checked('ingredients/item-0/quantity', 3)).toEqual(['gluten']);
+  expect(checked('ingredients/item-0', null)).toEqual(['gluten']);
 });
 
 test('recipes can be found by whether somebody has checked them', () => {

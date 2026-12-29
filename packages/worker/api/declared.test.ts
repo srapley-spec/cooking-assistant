@@ -52,6 +52,14 @@ test('the same thing is listed once, however it is written', async () => {
   expect(github.json<Recipe>(SOUP).contains).toEqual(['celery', 'milk']);
 });
 
+test('a person says they have checked for an allergen, and can take it back', async () => {
+  const checked = { list: 'checkedFree', entry: 'gluten' };
+  expect((await declare({ ...checked, on: true })).status).toBe(201);
+  expect(github.json<Recipe>(SOUP)).toEqual({ ...soup, checkedFree: ['gluten'] });
+  expect((await declare({ ...checked, on: false })).status).toBe(201);
+  expect(github.json<Recipe>(SOUP).checkedFree).toEqual([]);
+});
+
 test('nothing said, or about no recipe, is refused', async () => {
   const { head } = github;
   expect((await declare({})).status).toBe(422);

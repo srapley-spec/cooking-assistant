@@ -1,11 +1,10 @@
-import type { DeclaredList } from '@cooking-assistant/core';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Card } from '../../components/card.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
-import type { ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
+import type { ListedOnScreen, ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
 
 interface Wording {
   title: string;
@@ -16,7 +15,7 @@ interface Wording {
   warning: (entry: string) => string;
 }
 
-const WORDING: Record<DeclaredList, Wording> = {
+const WORDING: Record<ListedOnScreen, Wording> = {
   contains: {
     title: 'It contains',
     unsaid:
@@ -36,7 +35,7 @@ const WORDING: Record<DeclaredList, Wording> = {
 };
 
 interface DeclaredCardProps {
-  list: DeclaredList;
+  list: ListedOnScreen;
   entries: string[] | null;
   page: Pick<ChangePage, 'declare' | 'saving'>;
 }
@@ -90,7 +89,7 @@ export function WhoCanEatIt({
       <AllergenChecks
         recipe={recipe}
         disabled={page.saving}
-        onDeclare={(entry, on) => void page.declare({ list: 'diet', entry, on })}
+        onDeclare={(entry, on) => void page.declare({ list: 'checkedFree', entry, on })}
       />
       <DeclaredCard list="contains" entries={declared.contains} page={page} />
       <DeclaredCard list="diet" entries={declared.diet} page={page} />

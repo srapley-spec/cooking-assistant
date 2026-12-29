@@ -11,7 +11,8 @@ const example = (id: string): Recipe => {
   return recipe;
 };
 const soup = example('example-soup');
-const checked = { ...soup, diet: ['vegan', 'gluten-free'] };
+const claimed = { ...soup, diet: ['vegan', 'gluten-free'] };
+const checked = { ...claimed, checkedFree: ['gluten'] };
 
 test('the card, its text copy and its markup agree on what is known', () => {
   const unsaid = renderRecipe(soup, recipes);
@@ -26,7 +27,16 @@ test('the card, its text copy and its markup agree on what is known', () => {
   expect(said.markup).toContain('VeganDiet');
 });
 
-test('a claim an ingredient goes against is not passed on, on the page or to other readers', () => {
+test('a claim nobody has checked is said to be one, and not passed on', () => {
+  const { body, text, markup } = renderRecipe(claimed, recipes);
+  for (const page of [body, text]) {
+    expect(page).toContain('Not checked for gluten');
+    expect(page).toContain('The recipe says it is gluten-free, but nobody has checked.');
+  }
+  expect(markup).not.toContain('GlutenFreeDiet');
+});
+
+test('a check an ingredient goes against is not passed on, on the page or to other readers', () => {
   const ingredients = [...soup.ingredients, { id: 'flour', item: 'plain flour' }];
   const { text, markup } = renderRecipe({ ...checked, ingredients }, recipes);
   expect(text).toContain('Contains gluten. It is in: plain flour.');
@@ -35,7 +45,7 @@ test('a claim an ingredient goes against is not passed on, on the page or to oth
 });
 
 test('a dish names the parts nobody has checked', () => {
-  const roast = { ...example('example-roast'), diet: ['gluten-free'] };
+  const roast = { ...example('example-roast'), checkedFree: ['gluten'] };
   const [tag] = toAllergenTags(roast, recipes);
   expect(tag).toMatchObject({ isFree: false, flag: { text: 'Not checked for gluten' } });
   expect(tag?.detail).toContain(`Parts to check: ${example('example-butter').name}.`);

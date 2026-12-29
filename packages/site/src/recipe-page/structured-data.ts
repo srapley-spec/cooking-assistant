@@ -1,5 +1,5 @@
 /** schema.org Recipe markup, for the HomeView's cooking mode and any other reader (interface I11). */
-import { withoutClaims, type Recipe } from '@cooking-assistant/core';
+import { otherDiets, type Recipe } from '@cooking-assistant/core';
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
 
 type Instruction = HowToStep | HowToSection;
@@ -60,9 +60,9 @@ export function toMarkup(recipe: Recipe, view: RecipeViewModel): RecipeMarkup {
     description: view.summary,
     recipeYield: `${recipe.serves} servings`,
     recipeCategory: recipe.typeOfMeal,
-    // A diet the recipe claims for an allergen counts only if all of the dish bears it out.
-    suitableForDiet: recipe.diet && [
-      ...(withoutClaims(recipe).diet ?? []).flatMap((diet) => DIETS[diet] ?? []),
+    // That it is free of an allergen is passed on only once a person has checked all of the dish.
+    suitableForDiet: (recipe.diet ?? recipe.checkedFree) && [
+      ...otherDiets(recipe).flatMap((diet) => DIETS[diet] ?? []),
       ...view.allergens.flatMap(({ free, isFree }) => (isFree ? (DIETS[free] ?? []) : [])),
     ],
     recipeIngredient: [...view.parts, view].flatMap(({ groups }) =>

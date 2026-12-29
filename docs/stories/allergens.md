@@ -12,7 +12,7 @@ Status: built, awaiting independent review. Tested with invented recipes in Chro
 - A dish is gluten-free only if everything in it is, however deep the parts go. It names the parts nobody has checked.
 - Foods whose packet has to be read, such as stock, soy sauce, sausages and oats, are named beside "Not checked".
 - A new or changed ingredient puts the recipe back to "Not checked", whoever changed it through a proposal, a draft or an adjusted meal.
-- An assistant's word is not kept: a draft it wrote never arrives gluten-free, even when the source says so.
+- What a source, an import or an assistant says is a claim, kept in `diet`. It shows as "Not checked for gluten", with "The recipe says it is gluten-free, but nobody has checked". A person's check is a field of its own, `checkedFree`, which no assistant can write.
 - Recipes can be filtered to those that are gluten-free, or to those nobody has checked. The first also says how many are not checked.
 - A person in People who has to avoid gluten, or needs food to be gluten-free, is flagged on every meal that has a recipe nobody has checked.
 - Another allergen is added by adding one entry to `packages/core/src/data/allergens.json`. No code changes.
@@ -30,5 +30,6 @@ The lists put those sources into the words recipes use, and add everyday foods m
 - The app cannot know the brand somebody buys, what a packet says today, or whether crumbs from other food got in. The card says so.
 - It reads ingredients and notes on them, not the words of the method. "Dust with flour" in a step is missed if flour is not an ingredient.
 - A person who says a recipe is gluten-free is believed, except where an ingredient plainly says otherwise.
-- A whole recipe saved through `PUT /recipes/:id` keeps what it says it suits. No screen sends one.
+- A whole recipe saved through `PUT /recipes/:id` keeps the check it is sent with. No screen sends one.
+- A check is saved against the recipe as it is stored at that moment. If somebody else changed an ingredient seconds before, the person checking may not have seen it.
 - The other allergens food businesses must declare are not on the list yet. For those the older, looser matching in `private-plans.md` still applies.

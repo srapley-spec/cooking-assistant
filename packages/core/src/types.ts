@@ -34,7 +34,7 @@ export type Need = Household['needs'][number];
 export type Minutes = NonNullable<Step['minutes']>;
 
 /** The lists in which a recipe says who can eat it. */
-export type DeclaredList = 'contains' | 'diet';
+export type DeclaredList = 'contains' | 'diet' | 'checkedFree';
 
 /** One entry a person puts on one of those lists, or takes off it. */
 export interface Declaration {

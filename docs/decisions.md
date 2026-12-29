@@ -153,6 +153,7 @@ See `docs/spec.md` section 14: confirmation that preferences are private; one he
 | D351 | A new or changed ingredient takes a recipe back to "Not checked". | What a person checked was the recipe as it was. The cost is checking again after a small change of wording. | Proposed by Claude |
 | D352 | For an allergen on the list, a need is met only by a recipe a person has checked. An empty `contains` list is not enough. This is stricter than D101 for those allergens. | The assistant writes `contains` when it reads a recipe, so an empty list may be only its opinion. | Proposed by Claude |
 | D353 | The allergens and the foods they are found in are a data file in this repository, not in the data repository. | They are general knowledge with sources, a mistake in them could hurt somebody, and here every change is reviewed and tested. | Proposed by Claude |
+| D354 | What a person has checked is kept apart from what a recipe claims: `checkedFree` beside `diet`. A claim that came with a recipe is never shown as checked. | A source or an import may be right about the recipe and still say nothing of the packets in the cupboard. The cost is one more field, and that every recipe saved before this starts as "Not checked". | Proposed by Claude |
 
 ## Added 29 Dec 2026: meals across days, and seeing where you are
 

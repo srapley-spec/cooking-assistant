@@ -4,7 +4,8 @@ import type { Problem } from '../problem.ts';
 import type { Adaptation, Ingredient, Recipe, RecipeMap } from '../types.ts';
 import { withoutIngredient } from './without-ingredient.ts';
 
-const FIXED_FIELDS = new Set(['id', 'v', 'source']);
+/** `checkedFree` is a person's word about the packets, so no change made for them can give it. */
+const FIXED_FIELDS = new Set(['id', 'v', 'source', 'checkedFree']);
 
 export interface Adapted {
   recipes: RecipeMap;
