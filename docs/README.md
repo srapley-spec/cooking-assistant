@@ -9,6 +9,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | What changed on the way to the spec, and what was learned about the platforms (background; do not build from it) | `design-history.md` |
 | The pipeline, the toolchain, and the settings only Sam can make | `stories/pipeline.md` |
 | The build, in order | `stories/slice-1.md` |
+| The iPhone and iPad app | `stories/app-frame.md` and `../app/README.md` |
 | How a person uses it, stage by stage | `user-journey.md` |
 | Every interface, internal and external, with payloads | `interfaces.md` |
 | How a plan becomes a timeline | `timeline.md` |

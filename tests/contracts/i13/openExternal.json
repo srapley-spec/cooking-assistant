@@ -1,0 +1,43 @@
+{
+  "name": "openExternal",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "openExternal",
+    "params": {
+      "url": "https://example.com/"
+    }
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "opened": true
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "invalid": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "invalid",
+        "message": "That address cannot be opened."
+      }
+    },
+    "notInstalled": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "opened": false
+      }
+    }
+  }
+}
