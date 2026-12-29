@@ -6,6 +6,7 @@ import capture from './capture.json';
 import changeRecipe from './change-recipe.json';
 import common from './common.json';
 import debrief from './debrief.json';
+import ideas from './ideas.json';
 import invent from './invent.json';
 import preference from './preference.json';
 
@@ -17,6 +18,7 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   'change-recipe': written(changeRecipe),
   capture: written(capture),
   debrief: written(debrief),
+  ideas: written(ideas),
   invent: written(invent),
   preference: written(preference),
 };

@@ -48,7 +48,7 @@ export const claudeModel: Model = {
         {
           model: config.model,
           max_tokens: request.maxOutputTokens,
-          output_config: { effort: config.effort as 'medium' },
+          output_config: { effort: request.effort as 'medium' },
           system: systemFor(request),
           messages: [{ role: 'user', content: contentFor(request) }],
         },

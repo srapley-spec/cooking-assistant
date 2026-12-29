@@ -11,6 +11,7 @@ Nothing has been released. Waiting for the first release:
 **Changes**
 
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
+- Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
@@ -34,7 +35,7 @@ Nothing has been released. Waiting for the first release:
 - With nothing cooking you can start a made-up meal, to hear how timers and alerts work.
 - Add a recipe by taking or choosing photos of it, or by pasting a link. A recipe that runs over several pages can have up to six photos. You can also describe one in words. It comes back as a draft to check and correct before you save it, beside the photos it was read from, which open full size.
 - Ask for changes to a meal, and accept or reject each one after seeing everything that would differ, before and after.
-- Change any saved recipe from its card: say what you want, such as less sugar, look at each change before and after, and save them together. Say what a recipe contains or who it suits on the same screen.
+- Change any saved recipe from its card: say what you want, such as less sugar, look at each change before and after, and save them to that recipe or as a new one. Say what a recipe contains or who it suits on the same screen.
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.

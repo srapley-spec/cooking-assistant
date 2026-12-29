@@ -55,11 +55,12 @@ test.each([
   'capture',
   'capture-photos',
   'debrief',
+  'ideas',
   'invent',
   'preference',
   'ask-step',
 ])('asking the assistant to %s answers as agreed', async (job) => {
-  if (job === 'invent') {
+  if (job === 'invent' || job === 'ideas') {
     await client.ask('PUT', '/private/people', { revision: 0, household });
   }
   if (job === 'capture') {
@@ -105,6 +106,11 @@ test('proposals answer as agreed', async () => {
   const together = async (ids: string[]) => client.ask('POST', path, { ids });
   await expectKept(await together([await newProposal(30)]), 'proposals-accept-together', 'ok');
   await expectKept(await together([first]), 'proposals-accept-together', 'conflict');
+  const asNew = contract('proposals-accept-as-new').request;
+  const add = async (ids: string[]) =>
+    client.ask('POST', asNew.path, { ...(asNew.body as object), recipe: 'example-roast', ids });
+  await expectKept(await add([await newProposal(35)]), 'proposals-accept-as-new', 'ok');
+  await expectKept(await add([first]), 'proposals-accept-as-new', 'conflict');
 });
 
 test('hearts, feedback and notes answer as agreed', async () => {

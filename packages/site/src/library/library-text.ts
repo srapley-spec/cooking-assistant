@@ -8,6 +8,7 @@ import {
   type Recipe,
 } from '@cooking-assistant/core';
 import type { TileProps } from '../components/shelf.tsx';
+import { untestedFlag } from '../format/certainty.ts';
 import { formatClock, formatDay } from '../format/time.ts';
 import { count, inWords } from '../format/words.ts';
 import { recipePath, ROUTES, withQuery } from '../routes.ts';
@@ -37,7 +38,7 @@ export const recipeTile = (recipe: Recipe, linkTo = recipePath): TileProps => ({
   href: linkTo(recipe.id),
   kind: 'Recipe',
   title: recipe.name,
-  detail: tagsText(recipe) || (recipe.summary ?? ''),
+  detail: untestedFlag(recipe)?.text ?? (tagsText(recipe) || (recipe.summary ?? '')),
 });
 
 export const menuTile = (menu: Menu): TileProps => ({
