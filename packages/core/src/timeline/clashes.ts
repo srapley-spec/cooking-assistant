@@ -128,32 +128,46 @@ const equipmentMode: Finder = ({ rows, kitchen }) =>
     ];
   });
 
+type Between = (row: Row, next: readonly Row[]) => Clash[];
+
+const dueAt = ({ step }: Row) => (step.dueBy === undefined ? Infinity : toMs(step.dueBy));
+
+/** It ends after it is due, or after something that waits for it has started. */
+const tooLate: Between = (row, next) => {
+  const { step, end } = row;
+  const late = next.filter(({ start }) => start < end);
+  const minutes = msToMinutes(end - Math.min(dueAt(row), ...late.map(({ start }) => start)));
+  const base = { severity: 'clash', stepIds: idsOf([row, ...late]), minutes } as const;
+  if (late.length > 0) {
+    const message = `${quoted(late)} starts before ${quoted([row])} is finished`;
+    return [{ ...base, kind: 'out-of-order', message }];
+  }
+  if (end <= dueAt(row)) return [];
+  const message = `“${step.text}” finishes ${spell(minutes)} late`;
+  return [{ ...base, kind: 'late', message }];
+};
+
+/**
+ * It ends before what follows it starts, or before it is due if nothing does. A wait that is
+ * meant is a hold in the recipe, so any other is reported.
+ */
+const tooSoon: Between = (row, next) => {
+  const { step, end } = row;
+  const starts = next.map(({ start }) => start);
+  const needed = starts.length > 0 ? Math.min(...starts) : dueAt(row);
+  if (needed === Infinity || needed <= end) return [];
+  const minutes = msToMinutes(needed - end);
+  const severity = step.kind === 'action' ? 'warning' : 'clash';
+  const message = `“${step.text}” finishes ${spell(minutes)} before it is needed`;
+  return [{ kind: 'gap', severity, stepIds: [step.id], minutes, message }];
+};
+
 /** Compares when each step ends with when the first thing after it needs it to. */
 const between: Finder = ({ rows }) =>
-  rows.flatMap((row): Clash[] => {
-    const { step, end } = row;
-    const next = rows.filter((other) => other.step.after.includes(step.id));
-    const starts = next.map(({ start }) => start);
-    const due = step.dueBy === undefined ? Infinity : toMs(step.dueBy);
-    const needed = Math.min(due, ...starts);
-    if (needed === Infinity || needed === end) return [];
-    const minutes = Math.abs(msToMinutes(needed - end));
-    if (needed > end) {
-      const severity = step.kind === 'action' ? 'warning' : 'clash';
-      const message = `${quoted([row])} finishes ${spell(minutes)} before it is needed`;
-      return [{ kind: 'gap', severity, stepIds: [step.id], minutes, message }];
-    }
-    const late = next.filter(({ start }) => start < end);
-    const base = { severity: 'clash', stepIds: idsOf([row, ...late]), minutes } as const;
-    return late.length > 0
-      ? [
-          {
-            ...base,
-            kind: 'out-of-order',
-            message: `${quoted(late)} starts before ${quoted([row])} is finished`,
-          },
-        ]
-      : [{ ...base, kind: 'late', message: `${quoted([row])} finishes ${spell(minutes)} late` }];
+  rows.flatMap((row) => {
+    const next = rows.filter((other) => other.step.after.includes(row.step.id));
+    const late = tooLate(row, next);
+    return late.length > 0 ? late : tooSoon(row, next);
   });
 
 const holds: Finder = ({ rows }) =>

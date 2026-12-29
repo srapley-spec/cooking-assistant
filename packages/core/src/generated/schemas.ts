@@ -125,9 +125,9 @@ export interface CookRecord {
     id: string;
     name: string;
     /**
-     * ISO 8601 with an offset.
+     * Left out only when a meal was written up afterwards and nobody knows.
      */
-    plannedServeAt: string;
+    plannedServeAt?: string;
     /**
      * ISO 8601 with an offset.
      */
