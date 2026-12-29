@@ -17,7 +17,7 @@ export interface MealSoFar {
   isBroken?: boolean | undefined;
 }
 
-const STAGES: { stage: MealStage; name: string }[] = [
+export const STAGES: { stage: MealStage; name: string }[] = [
   { stage: 'choose', name: 'Choose' },
   { stage: 'adjust', name: 'Adjust' },
   { stage: 'plan', name: 'Plan' },
@@ -49,6 +49,10 @@ function shopProgress({ total, sent, have }: BuyingProgress): MealStep['progress
   if (total > 0 && have === total) return 'done';
   return sent + have > 0 ? 'under-way' : null;
 }
+
+/** Shopping can be left out, so it counts only once some of it has been dealt with. */
+export const hasShopped = ({ shopping }: Pick<MealSoFar, 'shopping'>): boolean =>
+  shopping !== undefined && shopProgress(shopping) !== null;
 
 function cookProgress({ cook }: MealSoFar): MealStep['progress'] {
   if (!cook) return null;

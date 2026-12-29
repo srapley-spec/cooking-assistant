@@ -133,8 +133,8 @@ const shoppingOf = ({ have }: InventedStore) => ({
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
 });
 
-const placeOf = ({ plan: { id, menu }, cook }: InventedStore) => ({
-  ...{ v: 1, plan: id, menu, name: 'Example lunch' },
+const placeOf = ({ plan: { id, menu, date }, cook }: InventedStore) => ({
+  ...{ v: 1, plan: id, menu, date, name: 'Example lunch' },
   cook,
 });
 

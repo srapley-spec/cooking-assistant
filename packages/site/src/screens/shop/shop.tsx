@@ -2,7 +2,6 @@ import { LinkButton } from '../../components/button.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
 import { SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -14,8 +13,7 @@ function Ready({ ready, page }: { ready: ReadyShop; page: ShopPage }) {
   const { view, title, id, summary, problems } = ready;
   const { buying } = page;
   return (
-    <Page title="To buy" label={`${title} · shopping`} wide>
-      <MealSteps meal={page.meal} />
+    <Page title="To buy" label={`${title} · shopping`} wide meal={page.meal}>
       <p>{`${summary} Tick what is in the house.`}</p>
       <Messages title="This meal has no list" tone="planned" lines={problems} />
       <Notice>{page.problem}</Notice>
@@ -46,8 +44,7 @@ function Ready({ ready, page }: { ready: ReadyShop; page: ShopPage }) {
 export function ShopScreen({ page }: { page: ShopPage }) {
   if (page.state.kind === 'ready') return <Ready ready={page.state.value} page={page} />;
   return (
-    <Page title="To buy">
-      <MealSteps meal={page.meal} />
+    <Page title="To buy" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );

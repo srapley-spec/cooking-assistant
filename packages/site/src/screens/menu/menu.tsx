@@ -7,7 +7,6 @@ import { Field } from '../../components/field.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -180,8 +179,7 @@ function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
   const view = toMenuView(menu, draft, catalogue.recipes);
   const target = whatToHeart(menu);
   return (
-    <Page title={view.title} label={view.label} current="recipes" wide>
-      <MealSteps meal={page.meal} />
+    <Page title={view.title} label={view.label} current="recipes" wide meal={page.meal}>
       <Notice>{page.notice}</Notice>
       {view.summary && <p>{view.summary}</p>}
       {page.signedIn && target && <HeartsFor target={target} name={menu.name} />}
@@ -202,8 +200,7 @@ function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
 export function MenuScreen({ page }: { page: MenuPage }) {
   if (page.state.kind === 'ready') return <Ready open={page.state.value} page={page} />;
   return (
-    <Page title="Menu" current="recipes">
-      <MealSteps meal={page.meal} />
+    <Page title="Menu" current="recipes" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );

@@ -66,6 +66,8 @@ export interface MealPlace {
   menu: string | null;
   /** Empty when neither the plan nor its menu has a name. */
   name: string;
+  /** The day it is eaten. Null with no plan to say. */
+  date: string | null;
   cook: MealCook | null;
 }
 

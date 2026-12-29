@@ -1,5 +1,5 @@
 /** Which meal a plan or a cook belongs to, so that any screen of a meal can lead to the others. */
-import type { ListedPlan, MealCook, MealPlace } from '@cooking-assistant/core';
+import type { ListedPlan, MealCook, MealPlace, Plan } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nameOf } from '../cooks/meal.ts';
 import { copiedLibrary } from '../data/library.ts';
@@ -34,11 +34,23 @@ export async function plansWithCooks(env: Env): Promise<ListedPlan[]> {
   );
 }
 
+const placed = (
+  plan: Plan | null,
+  menus: Parameters<typeof nameOf>[1],
+  cook: MealCook | null,
+): MealPlace => ({
+  plan: plan?.id ?? null,
+  menu: plan?.menu ?? null,
+  name: nameOf(plan, menus) ?? '',
+  date: plan?.date ?? null,
+  cook,
+});
+
 export async function placeOfPlan(env: Env, id: string): Promise<MealPlace> {
   const { plan } = await requirePlan(env, id);
   const { menus } = await copiedLibrary(env);
   const cook = await toMealCook(env, await cookOfPlan(env, id));
-  return { plan: id, menu: plan.menu ?? null, name: nameOf(plan, menus) ?? '', cook };
+  return placed(plan, menus, cook);
 }
 
 export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
@@ -48,10 +60,5 @@ export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
   const plan = saved?.plan ?? null;
   const { menus } = await copiedLibrary(env);
   const cook = await toMealCook(env, found);
-  return {
-    plan: plan?.id ?? null,
-    menu: plan?.menu ?? null,
-    name: nameOf(plan, menus) ?? '',
-    cook,
-  };
+  return placed(plan, menus, cook);
 }

@@ -1,0 +1,41 @@
+{
+  "name": "plans-meal-dated",
+  "request": {
+    "method": "GET",
+    "path": "/plans/:id/meal",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "plan": "example-lunch-2031-01-05-1",
+        "menu": "example-lunch",
+        "name": "Example lunch",
+        "date": "2031-01-05",
+        "cook": null
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
