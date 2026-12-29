@@ -64,7 +64,7 @@ export interface LiveStep {
 
 export interface CookStep extends LiveStep {
   status: StepStatus;
-  /** Its time rests on a probe that has not reached its target, so it will move. */
+  /** Its start or its end rests on a probe that has not reached its target, so it will move. */
   estimated: boolean;
   marked?: MarkRecord;
   /** Present until a person confirms or undoes what the assistant did. */

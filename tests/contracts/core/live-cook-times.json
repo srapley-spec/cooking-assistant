@@ -15,7 +15,7 @@
       "name": "nothing has happened, so everything is as planned",
       "now": "01:00",
       "moved": {},
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "the forecast is late, and the rest gives up its spare time",
@@ -30,7 +30,7 @@
         "roast": ["02:00", "22:00"],
         "rest": ["22:00", "27:00"]
       },
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "the forecast is so late that the meal is",
@@ -47,7 +47,7 @@
         "serve": ["32:00", "34:00"]
       },
       "behindMinutes": 4,
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "the forecast is early, and the rest stretches",
@@ -61,7 +61,7 @@
         "roast": ["02:00", "08:40"],
         "rest": ["08:40", "26:00"]
       },
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "it is past its time and not climbing",
@@ -77,7 +77,7 @@
         "serve": ["31:00", "33:00"]
       },
       "behindMinutes": 3,
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "it has gone quiet, long past its time",
@@ -93,7 +93,7 @@
         "serve": ["46:00", "48:00"]
       },
       "behindMinutes": 18,
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
     },
     {
       "name": "it reached its target early, further than the rest can stretch",
@@ -200,7 +200,23 @@
       ],
       "why": "A reading can be dated ahead by a fast clock. These would forecast 22:00.",
       "moved": {},
-      "estimated": ["roast"]
+      "estimated": ["rest", "roast"]
+    },
+    {
+      "name": "time lost to a late step is won back when the next one is cut short",
+      "now": "26:00",
+      "reached": {
+        "roast": "24:00"
+      },
+      "marks": {
+        "rest": ["done", "26:00"]
+      },
+      "why": "With 5 minutes of rest, serving would have waited until 29:00. The rest ended at 26:00, so it is back at 28:00.",
+      "moved": {
+        "roast": ["02:00", "24:00"],
+        "rest": ["24:00", "26:00"]
+      },
+      "estimated": []
     }
   ]
 }

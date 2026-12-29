@@ -39,13 +39,13 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 7. **Absorb the gaps in holds.** Moving a step earlier opens a gap before its dependant. If a hold sits between them, stretch the hold up to `maxMinutes`. Any gap left, and any hold stretched past its maximum, is reported as a clash with the reason.
 8. **Check people.** Count overlapping `action` steps. More than the number of cooks in the plan (default 2) at once is reported as a warning, not moved.
 9. **Morning and day-before steps** are listed first, unscheduled, as a prep list.
-10. **Output** the steps in time order, each with start, end, kind, equipment, setting, the alert text, whether it was changed by an adaptation, and whether its time is an estimate (probe steps and anything after them until the next hold).
+10. **Output** the steps in time order, each with start, end, kind, equipment, setting, the alert text, whether it was changed by an adaptation, and whether its time is an estimate (probe steps and anything after them, up to and including the next hold, which starts when the probe says).
 
 `findClashes` returns what steps 6 to 8 could not resolve. The planner never drops a step and never shortens a duration to make things fit.
 
 ## While cooking
 
-- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves.
+- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short.
 - A probe step's end is replaced by the forecast in the same way, once there is one. The method, and how it did on the recorded curves, is in `docs/forecast.md`.
 - Nothing re-timed is stored. `cookTimes` works the times out from the plan, the marks in the order they happened, and the readings, so taking back a mark puts everything back.
 - A probe step under way has not ended, so once its expected end has passed it is always a minute away.

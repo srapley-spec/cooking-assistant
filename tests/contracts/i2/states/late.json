@@ -144,7 +144,7 @@
       },
       "maxMinutes": 20,
       "status": "not-started",
-      "estimated": false
+      "estimated": true
     },
     {
       "id": "example-roast/serve",
