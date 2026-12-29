@@ -13,19 +13,21 @@ export interface Change {
 }
 
 /**
- * Commits one change. `prepare` checks it against everything stored at this moment, and is asked
+ * Commits one change. The message is public and says who confirmed it, unless `by` is null.
+ * `prepare` checks it against everything stored at this moment, and is asked
  * again if another commit gets in first, so nothing is ever checked against old data.
  */
 export async function save(
   env: Env,
-  by: string,
+  by: string | null,
   prepare: (library: Library) => Change | Promise<Change>,
 ): Promise<string> {
+  const confirmed = by === null ? '' : `\n\nConfirmed by: ${by}`;
   for (let attempt = 0; attempt < config.saveAttempts; attempt += 1) {
     const head = await matchRepository(env);
     const { summary, files } = await prepare(await copiedLibrary(env));
     try {
-      const commit = await addCommit(env, head, files, `${summary}\n\nConfirmed by: ${by}`);
+      const commit = await addCommit(env, head, files, `${summary}${confirmed}`);
       await keepCommitted(env, commit, files);
       return commit;
     } catch (thrown) {

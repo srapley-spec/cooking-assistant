@@ -64,18 +64,21 @@ interface Marking {
   filesIn: (books: Library) => NewFile[];
 }
 
-/** Saying what is so already changes nothing, and makes no commit. */
-async function mark(env: Env, by: string, { said, id, filesIn }: Marking): Promise<void> {
+/**
+ * Saying what is so already changes nothing, and makes no commit. The commit is public, so it does
+ * not say who cooked.
+ */
+async function mark(env: Env, { said, id, filesIn }: Marking): Promise<void> {
   const now = await library(env);
   const recipe = storedIn(now, id);
   if (!recipe) throw new ApiError('not-found', 'There is no such recipe.');
   if (filesIn(now).length === 0) return;
-  await save(env, by, (books) => ({ summary: `${said}: ${recipe.name}`, files: filesIn(books) }));
+  await save(env, null, (books) => ({ summary: `${said}: ${recipe.name}`, files: filesIn(books) }));
 }
 
 /** Whoever cooked a dish has cooked its parts too. */
-export const markCooked = (env: Env, id: string, by: string): Promise<void> =>
-  mark(env, by, {
+export const markCooked = (env: Env, id: string): Promise<void> =>
+  mark(env, {
     id,
     said: 'Cooked for the first time',
     filesIn: (books) => nowCooked(books, inside(books, id)),
@@ -89,14 +92,13 @@ export async function markNotCooked(
   env: Env,
   id: string,
   recipes: readonly string[],
-  by: string,
 ): Promise<void> {
   const now = await library(env);
   const known = inside(now, id);
   if (storedIn(now, id) && recipes.some((one) => !known.includes(one))) {
     throw new ApiError('invalid', 'One of these is not this recipe or a part of it.');
   }
-  await mark(env, by, {
+  await mark(env, {
     id,
     said: 'Not cooked yet',
     filesIn: (books) => nowUntested(books, [id, ...recipes.filter((one) => one !== id)]),

@@ -22,10 +22,10 @@ const ask = async (path: string, body?: unknown) =>
 const stored = (id: string) => github.json<Recipe>(`recipes/${id}.json`);
 const untested = (...ids: string[]) => ids.map((id) => stored(id).untested === true);
 
-test('a recipe can go back to not cooked yet, and nothing else about it changes', async () => {
+test('a recipe can go back to not cooked yet, nothing else about it changes, and who said so is not public', async () => {
   expect(await ask(`${SOUP}/not-cooked`)).toBe(204);
   expect(stored(SOUP)).toEqual({ ...recipes[SOUP], untested: true });
-  expect(github.message()).toBe(`Not cooked yet: ${stored(SOUP).name}\n\nConfirmed by: shared`);
+  expect(github.message()).toBe(`Not cooked yet: ${stored(SOUP).name}`);
 });
 
 test('undoing puts the mark back on what lost it, and leaves a part cooked before as it was', async () => {

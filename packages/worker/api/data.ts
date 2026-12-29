@@ -105,8 +105,8 @@ export const dataRoutes = [
     method: 'POST',
     path: '/recipes/:id/cooked',
     access: 'device',
-    async handle({ env, param, device }) {
-      await markCooked(env, param('id'), device.person);
+    async handle({ env, param }) {
+      await markCooked(env, param('id'));
       return noContent();
     },
   }),
@@ -115,8 +115,8 @@ export const dataRoutes = [
     path: '/recipes/:id/not-cooked',
     access: 'device',
     shape: notCooked,
-    async handle({ env, body, param, device }) {
-      await markNotCooked(env, param('id'), body.recipes, device.person);
+    async handle({ env, body, param }) {
+      await markNotCooked(env, param('id'), body.recipes);
       return noContent();
     },
   }),

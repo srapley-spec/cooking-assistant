@@ -18,7 +18,6 @@ import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
-import { recipesOfSteps } from './first-time.ts';
 import { cookedHere, cookedMeal, nameOf } from './meal.ts';
 import { cookRecord, photoFile } from './record.ts';
 
@@ -48,9 +47,12 @@ export async function previewRecord(
   throw new ApiError('invalid', 'This cannot be published as it is.', errors);
 }
 
-/** The recipes somebody did a step of. */
-const cookedIn = ({ steps }: CookRecord): string[] =>
-  recipesOfSteps(steps.filter(({ status }) => status === 'done').map(({ id }) => id));
+/** The recipes somebody did a step of. A step is named by the recipes it was reached through. */
+const cookedIn = ({ steps }: CookRecord): string[] => [
+  ...new Set(
+    steps.filter(({ status }) => status === 'done').flatMap(({ id }) => id.split('/').slice(0, -1)),
+  ),
+];
 
 async function photoFiles(env: Env, record: CookRecord, ids: string[]) {
   const wanted = ids.filter((id) => record.photos?.some(({ file }) => file === photoFile(id)));

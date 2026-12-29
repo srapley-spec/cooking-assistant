@@ -18,13 +18,15 @@ import type {
   UnpublishedCook,
 } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
-import { COMMIT_LIMIT_MS, type ApiClient } from './client.ts';
+import type { ApiClient } from './client.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
 
 /** A model reading a whole web page or photo is slow, and the server may ask it twice. */
 const MODEL_LIMIT_MS = 300_000;
 const PHOTO_LIMIT_MS = 60_000;
+/** What is saved for good is committed to GitHub first. */
+export const COMMIT_LIMIT_MS = 60_000;
 
 /** Who uses this device, and who else could be speaking. */
 export interface DeviceOwner {
