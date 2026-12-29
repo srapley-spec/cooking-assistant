@@ -88,9 +88,11 @@ function judge(
     ...hiddenWarnings(before, after),
   ];
   const problems = unsafe.length > 0 ? unsafe : problemsWith(after);
-  return problems.length > 0
-    ? { ok: false, errors: problems }
-    : { ok: true, was, after, shown: describeChange(change, before, after) };
+  if (problems.length > 0) return { ok: false, errors: problems };
+  const shown = describeChange(change, before, after);
+  if (shown.before === shown.after)
+    return refuse('it would read as no change to whoever confirms it');
+  return { ok: true, was, after, shown };
 }
 
 /** A change to the recipe itself, for good. */
