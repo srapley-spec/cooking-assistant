@@ -31,7 +31,7 @@ afterEach(() => vi.useRealTimers());
 const list = async () =>
   (await call('GET', '/passkeys', { token })).json<{
     passkeys: { id: string; person: string }[];
-    addNeedsCode: boolean;
+    needsProof: boolean;
   }>();
 
 test('a passkey signs a new device in as the person it belongs to', async () => {
@@ -143,9 +143,9 @@ test('a shared device has no passkey of its own', async () => {
 });
 
 test('a device signed in a while ago needs the household code to add one', async () => {
-  expect((await list()).addNeedsCode).toBe(false);
+  expect((await list()).needsProof).toBe(false);
   later(config.freshSignInMinutes);
-  expect((await list()).addNeedsCode).toBe(true);
+  expect((await list()).needsProof).toBe(true);
   expect((await askToAdd(token)).status).toBe(409);
   // Not 401, which would sign the device out.
   expect((await askToAdd(token, { code: 'wrong' })).status).toBe(422);

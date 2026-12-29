@@ -1,0 +1,30 @@
+# Story: meals across days, and one shopping list for them
+
+Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on saturday and y on sunday which should then link back to food being bought." (Spelling corrected.)
+
+Status: the server side is built, awaiting independent review. The screens are not started; they follow the updated prototype.
+
+## Done when
+
+Server side:
+
+- Meals on different days share one list. The same thing in the same unit is one line, which says how much each meal needs.
+- The list can be for a run of days, everything from a day on, or one meal.
+- Each line is still to buy, sent, or in the house, for each meal and for all of them together.
+- Sending again adds only what has not been sent. A meal that has grown since adds the difference and says what was sent before.
+- Moving a meal to another day keeps what was said about its food. Removing it leaves nothing behind.
+- A meal that no longer works with its recipes says why, and the others are still listed.
+- Each meal says how many of its things are in the house.
+
+Screens:
+
+- Meals can be seen by day, added from a menu or a single dish, moved to another day, and removed.
+- The shopping list for one meal and the list for all of them show the same states.
+- From any of these screens it is clear where you are, and any stage of any meal can be opened.
+
+## Not in this story
+
+- Reading Reminders back. The app does not see what was ticked off there, so "in the house" is ticked in the app.
+- Taking anything out of Reminders when a meal shrinks or is removed (D182).
+- Having the assistant suggest meals for the week.
+- Joining amounts in different units: 100 g of butter and 1 tbsp stay two lines.

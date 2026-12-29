@@ -1,19 +1,68 @@
-import { shoppingList, type PlanShopping } from '@cooking-assistant/core';
+import {
+  buyingProgress,
+  shoppingAcross,
+  shoppingList,
+  type MealLine,
+  type MealsShopping,
+  type Plan,
+  type PlanShopping,
+  type Problem,
+} from '@cooking-assistant/core';
 import { refuseProblems } from '../api/refuse.ts';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { linesInHouse } from '../store/shopping.ts';
+import { plansBetween, type DayRange } from '../store/plans.ts';
+import { saidOfShopping } from '../store/shopping.ts';
 import { requirePlan } from './plans.ts';
+
+/** One plan's own list. With problems it has no lines. */
+interface WorkedList {
+  plan: string;
+  problems: Problem[];
+  lines: MealLine[];
+}
+
+/** What each plan needs as it is now, with what has been said about it. */
+async function listsFor(env: Env, plans: readonly Plan[]): Promise<WorkedList[]> {
+  const { recipes, foodSafety } = await library(env);
+  const said = await saidOfShopping(
+    env,
+    plans.map(({ id }) => id),
+  );
+  return plans.map((plan) => {
+    const list = shoppingList(plan, recipes, { foodSafety });
+    if (!list.ok) return { plan: plan.id, problems: list.errors, lines: [] };
+    const about = said.get(plan.id);
+    const lines = list.lines.map((line) => ({
+      ...line,
+      have: about?.have.has(line.id) ?? false,
+      sent: about?.sent.get(line.id) ?? null,
+    }));
+    return { plan: plan.id, problems: [], lines };
+  });
+}
 
 /** One merged list for the plan as it is now, with what someone has already said they have. */
 export async function shoppingFor(env: Env, planId: string): Promise<PlanShopping> {
   const { plan } = await requirePlan(env, planId);
-  const { recipes, foodSafety } = await library(env);
-  const list = shoppingList(plan, recipes, { foodSafety });
-  if (!list.ok) {
-    refuseProblems('This plan no longer works with its recipes.', list.errors);
-    return { lines: [] };
-  }
-  const have = await linesInHouse(env, planId);
-  return { lines: list.lines.map((line) => ({ ...line, have: have.has(line.id) })) };
+  const [list] = await listsFor(env, [plan]);
+  refuseProblems('This plan no longer works with its recipes.', list?.problems ?? []);
+  return { lines: list?.lines ?? [] };
+}
+
+/** One list for one meal, or for every meal on some days. */
+export type WhichMeals = { plan: string } | DayRange;
+
+/** One list for them all. A meal that no longer works says so, and the others are still listed. */
+export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<MealsShopping> {
+  const saved =
+    'plan' in which ? [await requirePlan(env, which.plan)] : await plansBetween(env, which);
+  const lists = await listsFor(
+    env,
+    saved.map(({ plan }) => plan),
+  );
+  return {
+    meals: lists.map(({ plan, problems, lines }) => ({ plan, problems, ...buyingProgress(lines) })),
+    lines: shoppingAcross(lists),
+  };
 }

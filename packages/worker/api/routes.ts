@@ -8,6 +8,7 @@ import { houseRoutes } from './house.ts';
 import { householdRoutes } from './household.ts';
 import { planRoutes } from './plans.ts';
 import { memoryRoutes } from './memories.ts';
+import { shoppingRoutes } from './shopping.ts';
 import { passkeyRoutes } from './passkeys.ts';
 import type { Route } from './route.ts';
 
@@ -21,6 +22,7 @@ export const ROUTES: Route[] = [
   ...houseRoutes,
   ...householdRoutes,
   ...planRoutes,
+  ...shoppingRoutes,
   ...dataRoutes,
   ...assistantRoutes,
   ...memoryRoutes,

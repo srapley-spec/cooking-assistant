@@ -21,6 +21,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The first piece of work | `stories/slice-1.md` |
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
 | The menu, plan, shopping, people and kitchen screens | `stories/meal-screens.md` |
+| Meals across days, and one shopping list for them | `stories/meals-across-days.md` |
 | The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |

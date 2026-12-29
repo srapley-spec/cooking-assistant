@@ -36,7 +36,7 @@ export const passkeyRoutes = [
     path: '/passkeys',
     access: 'device',
     handle: async ({ env, device }) =>
-      json({ passkeys: await listPasskeys(env), addNeedsCode: !(await isFresh(env, device)) }),
+      json({ passkeys: await listPasskeys(env), needsProof: !(await isFresh(env, device)) }),
   }),
   route({
     method: 'POST',

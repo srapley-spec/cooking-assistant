@@ -1,6 +1,7 @@
 /** Which probe is in what, and whether it has got there. */
 import {
-  forecast,
+  forecastArrival,
+  hasArrived,
   holdSafety,
   isBeingHeld,
   neededBy,
@@ -30,10 +31,7 @@ export function noticeTargets(
     const { probes = [] } = step;
     const waiting = !step.reachedAt && !marks[step.id] && !isAfter(step.start, now);
     if (!waiting || probes.length === 0) return step;
-    const reached = ({ number, target }: StepProbe) => {
-      const latest = curves(number, step.start).at(-1);
-      return latest !== undefined && latest.value >= target;
-    };
+    const reached = (probe: StepProbe) => hasArrived(curves(probe.number, step.start), probe);
     const done = step.allProbes ? probes.every(reached) : probes.some(reached);
     return done ? { ...step, reachedAt: now } : step;
   });
@@ -46,7 +44,7 @@ function forecastFor(
   { readings, stale, now }: { readings: Point[]; stale: boolean; now: string },
 ): ProbeState['forecast'] {
   if (step.kind !== 'probe' || step.reachedAt || marks[step.id]) return null;
-  const found = forecast(readings, probe.target);
+  const found = forecastArrival(readings, probe);
   // Away from home a temperature is typed in now and then, so an old one is still worth using.
   const isUsable = !stale || (mode === 'away' && found !== null && isAfter(found.eta, now));
   return found && isUsable ? { ...found, eta: later(found.eta, 0) } : null;
@@ -72,6 +70,7 @@ function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): P
     number: probe.number,
     label: probe.label,
     target: probe.target,
+    ...(probe.hold && { hold: probe.hold }),
     stepId: step.id,
     value: latest?.value ?? null,
     at: latest?.at ?? null,
