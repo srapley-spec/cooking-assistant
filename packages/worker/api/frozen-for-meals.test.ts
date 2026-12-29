@@ -123,6 +123,20 @@ test('of two people keeping the same thing at once, one is told to load it again
   expect((await frozen())?.keptFor).toHaveLength(1);
 });
 
+test('another kind of the same food is neither offered nor kept', async () => {
+  await freeze(6);
+  const line = 'gluten-free-leeks-count';
+  const change = {
+    ...{ recipe: 'example-soup', path: 'ingredients/leeks/item' },
+    ...{ value: 'gluten-free leeks', reason: 'Invented' },
+  };
+  const day = '2031-01-07';
+  const safe = await meals.add({ ...soupAlone(day), adaptations: [change] });
+  expect(await meals.line(line)).toMatchObject({ item: 'gluten-free leeks', frozen: null });
+  expect((await keep([safe], line)).status).toBe(409);
+  expect((await frozen())?.keptFor ?? []).toEqual([]);
+});
+
 test('what is gone, or is something else, cannot be kept', async () => {
   await freeze(6);
   expect((await keep(undefined, 'stock-ml')).status).toBe(409);

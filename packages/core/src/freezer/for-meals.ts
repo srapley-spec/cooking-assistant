@@ -1,9 +1,10 @@
 /** Meals using what is in the freezer instead of buying it. */
 import { writeQuantity } from '../shopping/quantity.ts';
 import type { Portion } from '../shopping/across-meals.ts';
-import { says } from '../people/words.ts';
+import plain from '../data/plain-words.json' with { type: 'json' };
+import { says, saysOnly } from '../people/words.ts';
 import { useFirst } from './keeping.ts';
-import { isCooking, isNamedBy } from './recipes-using.ts';
+import { isCooking } from './recipes-using.ts';
 import type { FrozenAmount, StoredFrozenThing } from './types.ts';
 
 /** What a meal is keeping of something frozen, for one line of its shopping. */
@@ -86,9 +87,13 @@ function toOffer(
   return { thing: id, text, isMeasured: false };
 }
 
-/** Whether something frozen is what the line asks for, by the words of both. */
+/**
+ * Whether something frozen is what the line asks for, by the words of both. Any word it has no
+ * place for refuses it: bread is not gluten-free bread, nor milk oat milk. A miss costs a purchase,
+ * and the wrong one could make somebody ill.
+ */
 export const isFor = ({ item }: Asked, thing: StoredFrozenThing): boolean =>
-  isCooking(thing) && isNamedBy(item, thing);
+  isCooking(thing) && saysOnly(item, thing.name, plain.words);
 
 /** The one to use first of all that would do, or null. */
 export function frozenFor(

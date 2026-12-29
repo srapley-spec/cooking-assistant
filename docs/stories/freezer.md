@@ -25,6 +25,8 @@ Built here:
 ## Limits
 
 - Recipes are found by the words of their ingredients, so one that says it another way, such as "stock" for chicken stock, is missed.
+- Only something whose name says exactly what the line asks for is offered, apart from words such as "frozen" and "chopped" (`packages/core/src/data/plain-words.json`). Bread is never offered for gluten-free bread, nor milk for oat milk. So "Mince" is missed for beef mince: name things in full.
+- Where a recipe says only "sausages" and relies on the packet being gluten-free, ordinary sausages are offered. The app does not know what is in either, so read the packet, as when buying.
 - A photo and a spoken list have never been read by a real model, and the screens have not been used on a real phone or iPad.
 - When part of something kept for a meal is taken out early, the app offers less of the rest than there is until that meal is over. It cannot tell whether what was taken was the meal's own.
 - Something kept for part of a line is let go by ticking the line and unticking it again. There is no button of its own for that.

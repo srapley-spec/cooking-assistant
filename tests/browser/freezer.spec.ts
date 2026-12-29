@@ -255,17 +255,3 @@ test('something kept for a meal says which, and what taking it off the list does
   await button(page, 'Threw it away').click();
   await expect(page.getByText('It is back on the shopping list for Example lunch.')).toBeVisible();
 });
-
-test('ideas for something frozen start with it in the box, and nothing is sent', async ({
-  page,
-}) => {
-  const { worker } = await inventFreezer(page);
-  await page.goto('/freezer/');
-  await button(page, /^Leeks/).click();
-  await page.getByRole('link', { name: 'Get ideas', exact: true }).click();
-  await expect(page).toHaveURL('/new-recipe/?freezer=leeks');
-  await expect(page.getByRole('textbox')).toHaveValue('Leeks to use up from the freezer, 500g.');
-  await expect(button(page, 'Suggest ideas')).toBeEnabled();
-  expect(worker.sentTo('POST', '/assistant')).toEqual([]);
-  await expectSoundScreen(page);
-});

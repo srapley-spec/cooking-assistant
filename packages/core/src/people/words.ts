@@ -78,5 +78,12 @@ export function says(text: string, term: string): boolean {
   );
 }
 
+/** Whether the text says the term and nothing besides, other than the words given as harmless. */
+export function saysOnly(text: string, term: string, harmless: readonly string[]): boolean {
+  if (!says(text, term)) return false;
+  const known = new Set([term, ...harmless].flatMap(wordsOf));
+  return wordsOf(text).every((word) => known.has(word));
+}
+
 export const isSame = (one: string, other: string): boolean =>
   wordsOf(one).join(' ') === wordsOf(other).join(' ');

@@ -12,7 +12,7 @@ import { recipeLinks } from '../catalogue/stored-now.ts';
 import type { LinkRowProps } from '../components/rows.tsx';
 import type { Flag } from '../components/status-flag.tsx';
 import { recipesShown } from '../config/freezer.json';
-import { formatQuantity } from '../format/quantity.ts';
+import { formatIngredient } from '../format/quantity.ts';
 import { count } from '../format/words.ts';
 import { amountText } from './amounts.ts';
 import { GROUPS, keepingFlags, whenText, whyText } from './frozen-text.ts';
@@ -106,10 +106,12 @@ function toDetails(
   const linkTo = recipeLinks(catalogue);
   const recipes = recipesUsing(thing, catalogue.recipes)
     .slice(0, recipesShown)
-    .map(({ recipe, ingredient }): LinkRowProps => {
-      const needs = formatQuantity(ingredient);
-      return { href: linkTo(recipe.id), title: recipe.name, detail: needs && `Needs ${needs}` };
-    });
+    .map(({ recipe, ingredient }): LinkRowProps => ({
+      href: linkTo(recipe.id),
+      title: recipe.name,
+      // In the recipe's own words, because it may want another kind, such as gluten-free.
+      detail: `Needs ${formatIngredient(ingredient)}`,
+    }));
   return {
     ...toRow({ thing, keeping }, { ...looking, order: 'use-first' }),
     thing,

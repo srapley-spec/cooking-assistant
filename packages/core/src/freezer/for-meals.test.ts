@@ -46,20 +46,57 @@ const offer = (things: StoredFrozenThing[], all: KeptFrozen[] = [], line: object
 
 test('the one to use first is offered, and the next once a meal keeps all of it', () => {
   const day = (on: string) => ({ kind: 'meat', frozen: { from: on, to: on } });
-  const fresh = thing('fresh', { name: 'Mince', amount: amount(500, 'g'), ...day('2030-12-20') });
-  const old = thing('old', { name: 'Mince', amount: amount(1, 'pack'), ...day('2030-08-02') });
-  expect(offer([fresh, old])).toEqual({ thing: 'old', text: 'Mince, 1 pack', isMeasured: false });
+  const fresh = thing('fresh', {
+    name: 'Beef mince',
+    amount: amount(500, 'g'),
+    ...day('2030-12-20'),
+  });
+  const old = thing('old', { name: 'Beef mince', amount: amount(1, 'pack'), ...day('2030-08-02') });
+  expect(offer([fresh, old])).toEqual({
+    thing: 'old',
+    text: 'Beef mince, 1 pack',
+    isMeasured: false,
+  });
   expect(offer([fresh, old], [kept(null, 'g', 'old')])).toEqual({
-    ...{ thing: 'fresh', text: 'Mince, 500 g', isMeasured: true },
+    ...{ thing: 'fresh', text: 'Beef mince, 500 g', isMeasured: true },
   });
   expect(offer([fresh, old], [kept(null, 'g', 'old'), kept(500, 'g', 'fresh')])).toBeNull();
 });
 
 test('only something to cook with, named by the line, is offered', () => {
-  expect(offer([thing('Mince')])).toMatchObject({ text: 'Mince' });
+  expect(offer([thing('Beef mince')])).toMatchObject({ text: 'Beef mince' });
   expect(offer([thing('Lamb mince')])).toBeNull();
-  expect(offer([thing('Mince', { unsure: true })])).toBeNull();
-  expect(offer([thing('Mince', { kind: 'cooked-meal' })])).toBeNull();
+  expect(offer([thing('Beef mince', { unsure: true })])).toBeNull();
+  expect(offer([thing('Beef mince', { kind: 'cooked-meal' })])).toBeNull();
+});
+
+test.each([
+  ['gluten-free bread', 'Bread'],
+  ['bread (gluten-free)', 'Bread'],
+  ['bread, free from gluten', 'Bread'],
+  ['GF bread', 'Bread'],
+  ['gluten-free puff pastry', 'Puff pastry'],
+  ['gluten free sausages', 'Sausages'],
+  ['vegetarian sausages', 'Sausages'],
+  ['dairy-free butter', 'Butter'],
+  ['nut-free pesto', 'Pesto'],
+  ['oat milk', 'Milk'],
+  ['rice noodles', 'Noodles'],
+  ['chicken stock', 'Chicken'],
+  ['lemon juice', 'Lemon'],
+  ['bread', 'Gluten-free bread'],
+])('%s is not offered %s', (item, name) => {
+  expect(offer([thing(name, { amount: amount(500, 'g') })], [], { item })).toBeNull();
+});
+
+test.each([
+  ['gluten-free bread', 'Gluten-free bread'],
+  ['bread, sliced', 'Bread'],
+  ['frozen peas', 'Peas'],
+  ['boneless, skinless chicken thighs', 'Chicken thighs'],
+  ['leeks, trimmed and finely sliced', 'Leek'],
+])('%s is offered %s', (item, name) => {
+  expect(offer([thing(name)], [], { item })).toMatchObject({ thing: name });
 });
 
 test('a line keeps the sum of what it takes, and all of something is always enough', () => {
