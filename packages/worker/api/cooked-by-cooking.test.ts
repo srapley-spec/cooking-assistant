@@ -2,6 +2,7 @@
 import type { CookState, Debrief } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cooking, planned, type CookedClient } from '../test/cooked.ts';
+import type { PrivateClient } from '../test/private.ts';
 
 const SIMMER = encodeURIComponent('example-soup/simmer');
 const MIX = encodeURIComponent('example-roast/example-butter/mix');
@@ -16,10 +17,10 @@ beforeEach(async () => {
 
 afterEach(() => vi.useRealTimers());
 
-const isUntested = (id: string, { github } = client) =>
+const isUntested = (id: string, { github }: PrivateClient = client) =>
   github.json<{ untested?: true }>(`recipes/${id}.json`).untested === true;
 
-async function nobodyHasCooked(ids: string[], { ask } = client) {
+async function nobodyHasCooked(ids: string[], { ask }: PrivateClient = client) {
   for (const id of ids) await ask('POST', `/recipes/${id}/not-cooked`);
 }
 
