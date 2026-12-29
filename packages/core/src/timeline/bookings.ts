@@ -26,6 +26,11 @@ export class Bookings {
     return this.#slots.get(id);
   }
 
+  /** Every moment at which something ends. */
+  ends(): number[] {
+    return [...new Set([...this.#slots.values()].map(({ end }) => end))];
+  }
+
   place(node: Booked, slot: Slot): void {
     this.#nodes.set(node.id, node);
     this.#slots.set(node.id, slot);

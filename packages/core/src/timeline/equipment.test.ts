@@ -46,6 +46,31 @@ describe('a busy oven', () => {
 describe('what a gap cannot be closed with', () => {
   const busy = recipe('a', [oven('bake', 20)]);
 
+  test('a hold stretches until its oven is wanted differently, and the rest is reported', () => {
+    const wide = (id: string, minutes: number, temperature: number, more: Partial<Step> = {}) =>
+      timer(id, minutes, { equipment: 'main-oven', setting: { temperature }, ...more });
+    const prepare: Step = {
+      id: 'prepare',
+      text: 'prepare',
+      kind: 'action',
+      activeMinutes: 5,
+      anchor: { to: 'serve', offsetMinutes: 40 },
+    };
+    const steps = [prepare, wide('keep', 5, 180, { kind: 'hold' })];
+    const other = recipe('b', [
+      wide('grill', 10, 230, { anchor: { to: 'serve', offsetMinutes: 20 } }),
+    ]);
+    const timeline = served([recipe('c', steps), other]);
+    expect(times(timeline)).toMatchObject({
+      'c/prepare': ['11:15:00', '11:20:00'],
+      'b/grill': ['11:30:00', '11:40:00'],
+      'c/keep': ['11:40:00', '12:00:00'],
+    });
+    expect(findClashes(timeline.steps, kitchen)).toMatchObject([
+      { kind: 'gap', severity: 'warning', stepIds: ['c/prepare'], minutes: 20 },
+    ]);
+  });
+
   test('a hold does not start before everything it waits for', () => {
     const steps = [
       oven('roast', 30),

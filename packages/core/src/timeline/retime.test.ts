@@ -106,7 +106,7 @@ describe('early', () => {
     expect(endBake(rows, '11:00')).toMatchObject({ 'd/bake': ['11:00:00', '11:00:00'] });
   });
 
-  test('a step is not brought forward into a busy oven', () => {
+  test('a step is brought forward only until its oven is busy', () => {
     const oven: Partial<Step> = { equipment: 'small-oven' };
     const rest: Step = { id: 'rest', text: 'rest', kind: 'hold', minutes: 5 };
     const timeline = served([
@@ -121,11 +121,11 @@ describe('early', () => {
       stepId: 'a/chill',
       at: '2031-01-05T11:30:00+01:00',
     });
-    expect(early).toEqual(
-      timeline.steps.map((step) =>
-        step.id === 'a/chill' ? { ...step, end: '2031-01-05T11:30:00+01:00' } : step,
-      ),
-    );
+    expect(changes(timeline.steps, early)).toEqual({
+      'a/chill': ['11:25:00', '11:30:00'],
+      'a/bake': ['11:35:00', '11:45:00'],
+      'a/rest': ['11:45:00', '12:00:00'],
+    });
   });
 });
 

@@ -39,27 +39,50 @@ function waitRoom<S extends Stretchy>(step: S, line: Line<S>, moving: ReadonlySe
   return slotOf(step, line).start - Math.max(-Infinity, ...ends);
 }
 
-/** How much earlier a step can start, up to `by`, with a hold taking up all of it. */
-function slack<S extends Stretchy>(
+/** How much longer a hold can last. */
+const spare = ({ maxMinutes = Infinity }: Stretchy, { start, end }: Slot) =>
+  minutesToMs(maxMinutes) - (end - start);
+
+/** Whether a step can start this much earlier, with a hold taking up all of it. */
+function canMove<S extends Stretchy>(
   step: S,
   by: number,
   line: Line<S>,
   moving: ReadonlySet<string>,
-): number {
-  const { start, end } = slotOf(step, line);
-  const most = Math.min(by, waitRoom(step, line, moving));
-  if (most <= 0) return 0;
+): boolean {
+  const slot = slotOf(step, line);
+  const start = slot.start - by;
+  if (by > waitRoom(step, line, moving)) return false;
   if (step.kind === 'hold') {
-    const longest = minutesToMs(step.maxMinutes ?? Infinity);
-    const stretch = Math.min(most, longest - (end - start));
-    return line.bookings.fits(step, { start: start - stretch, end }, moving) ? stretch : 0;
+    return by <= spare(step, slot) && line.bookings.fits(step, { start, end: slot.end }, moving);
   }
   const { steps, gap } = soonest(step, line);
-  if (line.isPinned(step) || steps.length === 0 || gap > 0) return 0;
+  if (line.isPinned(step) || steps.length === 0 || gap > 0) return false;
   const also = new Set([...moving, step.id]);
-  const shift = Math.min(most, ...steps.map((next) => slack(next, most, line, also)));
-  const slot = { start: start - shift, end: end - shift };
-  return line.bookings.fits(step, slot, moving) ? shift : 0;
+  return (
+    line.bookings.fits(step, { start, end: slot.end - by }, moving) &&
+    steps.every((next) => canMove(next, by, line, also))
+  );
+}
+
+/** The steps that move together: these, and what follows them as far as the next hold. */
+function movingWith<S extends Stretchy>(steps: readonly S[], line: Line<S>): S[] {
+  return steps.flatMap((step) =>
+    step.kind === 'hold' ? [step] : [step, ...movingWith(soonest(step, line).steps, line)],
+  );
+}
+
+/** The distances worth trying: where a step would meet the end of another, or a hold reach its limit. */
+function distances<S extends Stretchy>(steps: readonly S[], gap: number, line: Line<S>): number[] {
+  const ends = line.bookings.ends();
+  const found = movingWith(steps, line).flatMap((step) => {
+    const slot = slotOf(step, line);
+    const limit = step.kind === 'hold' ? [spare(step, slot)] : [];
+    return [...limit, ...ends.map((end) => slot.start - end)];
+  });
+  return [...new Set([gap, ...found])]
+    .filter((by) => by > 0 && by <= gap)
+    .sort((one, other) => other - one);
 }
 
 function bringForward<S extends Stretchy>(step: S, by: number, line: Line<S>): void {
@@ -81,6 +104,8 @@ export function closeGap<S extends Stretchy>(step: S, line: Line<S>): void {
   const { steps, gap } = soonest(step, line);
   if (gap <= 0) return;
   const moving = new Set([step.id]);
-  const by = Math.min(gap, ...steps.map((next) => slack(next, gap, line, moving)));
-  if (by > 0) for (const next of steps) bringForward(next, by, line);
+  const by = distances(steps, gap, line).find((distance) =>
+    steps.every((next) => canMove(next, distance, line, moving)),
+  );
+  if (by !== undefined) for (const next of steps) bringForward(next, by, line);
 }

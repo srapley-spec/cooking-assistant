@@ -95,3 +95,8 @@ test('a kitchen uses each name once, including the names a piece stands in for',
 test('a cook record has each step once', () => {
   expect(validateCook({ ...cook, steps: [...cook.steps, ...cook.steps] }).errors).toHaveLength(2);
 });
+
+test('a cook written up afterwards can have a course whose time nobody knows', () => {
+  const courses = [{ id: 'c', name: 'C' }];
+  expect(validateCook({ ...cook, courses }).errors).toEqual([]);
+});

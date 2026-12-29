@@ -85,8 +85,7 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "name",
-          "plannedServeAt"
+          "name"
         ],
         "properties": {
           "id": {
@@ -97,7 +96,8 @@
             "minLength": 1
           },
           "plannedServeAt": {
-            "$ref": "common.schema.json#/$defs/dateTime"
+            "$ref": "common.schema.json#/$defs/dateTime",
+            "description": "Left out only when a meal was written up afterwards and nobody knows."
           },
           "servedAt": {
             "$ref": "common.schema.json#/$defs/dateTime"

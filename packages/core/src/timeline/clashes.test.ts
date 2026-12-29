@@ -82,6 +82,17 @@ test('a gap is a clash after a timer and only a warning after an action', () => 
   expect(gap('action')).toMatchObject([{ kind: 'gap', severity: 'warning', minutes: 10 }]);
 });
 
+test('a step that ends when it is due still has a gap after it', () => {
+  const first = row('a', '10:00', '10:30', { dueBy: at('10:30') });
+  const next = (more: Partial<TimelineStep>) =>
+    row('b', '10:40', '10:50', { after: ['a'], ...more });
+  expect(findClashes([first, next({})], kitchen)).toMatchObject([
+    { kind: 'gap', stepIds: ['a'], minutes: 10 },
+  ]);
+  expect(kinds([first, next({ dueBy: at('10:50') })])).toEqual(['gap']);
+  expect(kinds([row('a', '10:00', '10:30', { dueBy: at('10:35') })])).toEqual(['gap']);
+});
+
 test('a step that starts too soon, or ends too late, is a clash', () => {
   const early = row('b', '10:20', '10:50', { after: ['a'] });
   expect(findClashes([row('a', '10:00', '10:30'), early], kitchen)).toMatchObject([
