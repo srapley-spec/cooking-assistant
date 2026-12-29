@@ -33,6 +33,10 @@ const sooner = suggestion({
 
 const waiting = (worker: ContractWorker, proposals: Proposal[]) =>
   worker.answer('proposals-list', { status: 200, body: { v: 1, proposals } });
+const listing = (entries: string[]) => ({
+  status: 201,
+  body: { ...agreed<object>('recipes-declare'), entries },
+});
 const save = (page: Page) => page.getByRole('button', { name: /^Save th/ });
 const leeks = (page: Page) => page.getByRole('listitem').filter({ hasText: /^\d ?leeks/ });
 
@@ -105,21 +109,29 @@ test('a made-up change cannot be saved', async ({ page }) => {
   await expect(save(page)).toBeDisabled();
 });
 
-test('what it contains is added in one tap, and taken off only after being asked', async ({
+test('one thing it contains is added at a time, and taken off only after being asked', async ({
   page,
 }) => {
   const worker = await opened(page, []);
   const contains = page.getByRole('region', { name: 'It contains' });
+  await expect(contains.getByText(/^This recipe does not say/)).toBeVisible();
+  worker.answer('recipes-declare', listing(['nuts', 'celery']));
   await contains.getByRole('textbox').fill('celery');
   await contains.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByText('Contains celery.')).toBeVisible();
+  await expect(page.getByText('Contains nuts and celery.')).toBeVisible();
   await contains.getByRole('button', { name: 'Take off celery' }).click();
   await expect(contains.getByText(/only once you have checked every ingredient/)).toBeVisible();
   await expectSoundScreen(page);
-  expect(worker.sentTo('PUT', DECLARED)).toEqual([{ contains: ['celery'] }]);
+  expect(worker.sentTo('PUT', DECLARED)).toEqual([{ list: 'contains', entry: 'celery', on: true }]);
+  worker.answer('recipes-declare', listing([]));
   await contains.getByRole('button', { name: 'Take off celery' }).click();
-  await expect(page.getByText('Contains celery.')).toHaveCount(0);
-  expect(worker.sentTo('PUT', DECLARED).at(-1)).toEqual({ contains: [] });
+  await expect(page.getByText(/^Contains/)).toHaveCount(0);
+  await expect(contains.getByText('It says there is nothing to look out for.')).toBeVisible();
+  expect(worker.sentTo('PUT', DECLARED).at(-1)).toEqual({
+    list: 'contains',
+    entry: 'celery',
+    on: false,
+  });
 });
 
 test('an address about no recipe says so', async ({ page }) => {

@@ -8,8 +8,8 @@
   "Changes are made in the order you give them, so add an ingredient before a step that uses it.",
   "The person sees each change as before and after, and can turn any of them down. `reason` is one short sentence saying why, and what it does to the dish if that matters, such as a denser crumb.",
   "Prefer changing the recipe itself to changing a part that other dishes use.",
-  "If a change brings in something people avoid, and the recipe has a `contains` list, add it there. Never take anything out of `contains` and never add to `diet`: only the person can, after checking the packets. Do not say that the recipe is now free of anything.",
-  "Never add, change or remove a probe, a `safeMinimum` or `sears`. If the person wants different meat, fish or eggs in a recipe that has them, change nothing and say in `answer` that it needs a recipe written for that food, because the temperatures would be wrong.",
+  "If a change brings in something people avoid, and the recipe has a `contains` list, add it there. If a change means the recipe no longer suits something in `diet`, such as meat in a vegetarian one, take that out of `diet` in the same answer, for this recipe and for any dish in `facts.recipes` it is part of. Never take anything out of `contains` and never add to `diet`: only the person can, after checking the packets. Do not say that the recipe is now free of anything.",
+  "Never add, change or remove a probe, a `safeMinimum` or `sears`. If the person wants different meat, fish or eggs in a recipe that has them, change nothing and say in `answer` that it needs a recipe written for that food, because the temperatures would be wrong. If they add meat, fish or eggs to a recipe with no temperature check, say in `reason` that nothing in it checks when they are cooked.",
   "Do not put anything about a person in a recipe: saved recipes are public.",
   "If nothing needs to change, or it cannot be done well, propose nothing and say why in `answer`.",
   "`facts.recipeFormat` says what every field may hold. A value you set must fit it."

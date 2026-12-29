@@ -1,47 +1,75 @@
 /** What to look at before accepting a change to a recipe, worked out here and not by the assistant. */
 import {
+  adaptRecipes,
   checksSafety,
   usedIn,
-  valueAt,
-  type Ingredient,
   type Recipe,
   type RecipeMap,
 } from '@cooking-assistant/core';
 import type { Change, RecipeChange, ValueChange } from './types.ts';
 
-const inWords = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const inWords = (words: string[]) => list.format(words);
+
+const dishesWith = (id: string, recipes: RecipeMap): string[] =>
+  usedIn({ recipes, menus: {} })[id]?.recipes ?? [];
 
 /** Dishes that have this recipe as a part, besides the one it was asked for on. */
 function otherDishes({ recipe, askedOf }: RecipeChange, recipes: RecipeMap): string[] {
-  const dishes = usedIn({ recipes, menus: {} })[recipe]?.recipes ?? [];
-  const names = dishes.filter((id) => id !== askedOf).flatMap((id) => recipes[id]?.name ?? []);
-  return names.length > 0
-    ? [`It is part of ${inWords.format(names)}, so it changes there too.`]
+  const dishes = dishesWith(recipe, recipes).filter((id) => id !== askedOf);
+  const names = dishes.flatMap((id) => recipes[id]?.name ?? []);
+  return names.length > 0 ? [`It is part of ${inWords(names)}, so it changes there too.`] : [];
+}
+
+/** The recipe, then every dish it is inside, however deep: what goes into one goes into all. */
+function withEveryDish(id: string, recipes: RecipeMap): Recipe[] {
+  const found = new Set([id]);
+  for (const one of found) dishesWith(one, recipes).forEach((dish) => found.add(dish));
+  return [...found].flatMap((one) => recipes[one] ?? []);
+}
+
+const foodsIn = ({ ingredients, parts = [] }: Recipe, recipes: RecipeMap): string[] => [
+  ...ingredients.map(({ item }) => item),
+  ...parts.map(({ recipe }) => recipes[recipe]?.name ?? recipe),
+];
+
+/** Every food in the recipe after the change that was not in it before, wherever it was put in. */
+function newFoods({ recipe: id, path, value }: ValueChange, recipes: RecipeMap): string[] {
+  const { recipes: adapted } = adaptRecipes(recipes, [{ recipe: id, path, value, reason: '' }]);
+  const [before, after] = [recipes[id], adapted[id]];
+  if (!before || !after) return [];
+  const known = foodsIn(before, recipes);
+  return foodsIn(after, recipes).filter((food) => !known.includes(food));
+}
+
+/** Whether somebody can eat it is judged from these lists, and a new food can make them untrue. */
+function declarations({ name, diet = [], contains }: Recipe, foods: string): string[] {
+  const says = [
+    ...(diet.length > 0 ? [`it suits ${inWords(diet)}`] : []),
+    ...(contains ? [`it contains ${inWords(contains) || 'nothing to look out for'}`] : []),
+  ];
+  return says.length > 0
+    ? [`${name} says ${inWords(says)}. Check that is still true with ${foods}.`]
     : [];
 }
 
-/** What the ingredient at this path would be, if the change makes it something else. */
-function newFood({ path, value }: ValueChange, recipe: Recipe): string | undefined {
-  const [list, id, field] = path.split('/');
-  if (list !== 'ingredients' || id === undefined) return undefined;
-  const after = field === undefined ? (value as Ingredient | null)?.item : value;
-  const isItem = field === undefined || field === 'item';
-  const before = valueAt(recipe, `ingredients/${id}/item`);
-  return isItem && typeof after === 'string' && after !== before ? after : undefined;
-}
+const isChecked = ({ steps }: Recipe) =>
+  steps.some((step) => checksSafety(step) || step.sears?.length);
 
 /** A temperature is right for the food it was written for, and stays when the food is swapped. */
-function temperatureChecks(change: ValueChange, recipe: Recipe | undefined): string[] {
-  if (!recipe?.steps.some((step) => checksSafety(step) || step.sears?.length)) return [];
-  const food = newFood(change, recipe);
-  return food === undefined
-    ? []
-    : [
-        `The temperature checks in this recipe stay as they are. If ${food} takes the place of meat, fish or eggs, make sure they are right for it.`,
-      ];
-}
+const temperatures = (recipe: Recipe | undefined, foods: string): string =>
+  recipe && isChecked(recipe)
+    ? `The temperature checks in this recipe stay as they are. If ${foods} takes the place of meat, fish or eggs, make sure they are right for it.`
+    : `Nothing in this recipe checks a temperature. If this puts in meat, fish or eggs (${foods}), you have to check yourself that it is cooked through.`;
 
 export function cautionsFor(change: Change, recipes: RecipeMap): string[] {
-  if (change.kind !== 'recipe') return [];
-  return [...otherDishes(change, recipes), ...temperatureChecks(change, recipes[change.recipe])];
+  if (change.kind !== 'recipe' && change.kind !== 'meal') return [];
+  const dishes = change.kind === 'recipe' ? otherDishes(change, recipes) : [];
+  const added = newFoods(change, recipes);
+  if (added.length === 0) return dishes;
+  const foods = inWords(added);
+  const declared = withEveryDish(change.recipe, recipes).flatMap((recipe) =>
+    declarations(recipe, foods),
+  );
+  return [...dishes, ...declared, temperatures(recipes[change.recipe], foods)];
 }

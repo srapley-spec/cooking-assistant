@@ -11,7 +11,9 @@ Status: built, awaiting independent review. Tested against a scripted stand-in f
 - Nothing is saved before that button. The recipe drawn on the screen follows as soon as it is saved.
 - Asking again takes the place of what was suggested and not saved.
 - A change that lowers, removes or goes round a safe minimum is refused, both when it is suggested and when it is saved.
-- A change to a part names the other dishes it would change. A new food in a recipe with temperature checks says to look at them.
+- A change to a part names the other dishes it would change.
+- A change that brings in a new food names it and what each dish it goes into says it contains and suits, and asks whether that is still true. It also says to look at the temperature checks, or that there are none. A change for one meal says the same.
+- Adding or taking off one allergy entry never loses another that the screen had not seen. A recipe that has never said what it contains is shown differently from one that says there is nothing.
 - The assistant can add to what a recipe contains. Only a person can take something off, or say that it suits a diet, and taking off a warning asks them to check the ingredients first.
 
 ## Choices made here
@@ -22,6 +24,6 @@ Status: built, awaiting independent review. Tested against a scripted stand-in f
 ## Known limits
 
 - A cooking time in a recipe with no temperature check can be shortened. The person sees it before saving, but nothing else stops it.
-- The assistant is told not to swap one meat for another where there are temperature checks. The Worker cannot tell that a swap was one, so it warns about any new food in such a recipe.
+- The assistant is told not to swap one meat for another where there are temperature checks. The Worker cannot tell meat from anything else, so it warns about every new food. It sees a food only as an ingredient or a part, not in the words of a step.
 - A person can type only into the box and the allergy lists. There is no screen for editing a saved recipe line by line.
 - A recipe's own page is written when the site is built, so it shows the old version until the next build.

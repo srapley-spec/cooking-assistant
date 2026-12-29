@@ -1,12 +1,15 @@
+import type { DeclaredList } from '@cooking-assistant/core';
 import { AddLine } from '../../components/add-line.tsx';
 import { Card } from '../../components/card.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
-import type { ChangePage, DeclaredList, OpenRecipe } from '../../change/use-change-page.ts';
+import type { ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
 
 interface Wording {
   title: string;
+  /** While the recipe has no list, and when the list is empty. */
+  unsaid: string;
   none: string;
   add: string;
   warning: (entry: string) => string;
@@ -15,13 +18,16 @@ interface Wording {
 const WORDING: Record<DeclaredList, Wording> = {
   contains: {
     title: 'It contains',
-    none: 'Nothing is listed.',
+    unsaid:
+      'This recipe does not say. Once you add one thing, the list counts as complete, so add everything somebody might have to avoid.',
+    none: 'It says there is nothing to look out for.',
     add: 'Something else it contains, such as nuts',
     warning: (entry) =>
       `Take ${entry} off only once you have checked every ingredient, and the packets.`,
   },
   diet: {
     title: 'It suits',
+    unsaid: 'No diet is listed.',
     none: 'No diet is listed.',
     add: 'A diet it suits, such as gluten-free. Check every ingredient first',
     warning: (entry) => `This recipe will no longer be listed as ${entry}.`,
@@ -30,17 +36,18 @@ const WORDING: Record<DeclaredList, Wording> = {
 
 interface DeclaredCardProps {
   list: DeclaredList;
-  entries: string[];
+  entries: string[] | null;
   page: Pick<ChangePage, 'declare' | 'saving'>;
 }
 
 function DeclaredCard({ list, entries, page: { declare, saving } }: DeclaredCardProps) {
-  const { title, none, add, warning } = WORDING[list];
+  const { title, unsaid, none, add, warning } = WORDING[list];
+  const listed = entries ?? [];
   return (
     <section aria-label={title}>
       <Label>{title}</Label>
-      {entries.length === 0 && <p>{none}</p>}
-      {entries.map((entry) => (
+      {listed.length === 0 && <p>{entries ? none : unsaid}</p>}
+      {listed.map((entry) => (
         <div key={entry}>
           <p>{entry}</p>
           <SureButton
@@ -48,12 +55,7 @@ function DeclaredCard({ list, entries, page: { declare, saving } }: DeclaredCard
             yes={`Take off ${entry}`}
             no="Keep it"
             disabled={saving}
-            onSure={() =>
-              void declare(
-                list,
-                entries.filter((one) => one !== entry),
-              )
-            }
+            onSure={() => void declare({ list, entry, on: false })}
           >
             {`Take off ${entry}`}
           </SureButton>
@@ -63,7 +65,7 @@ function DeclaredCard({ list, entries, page: { declare, saving } }: DeclaredCard
         label={add}
         action="Add"
         disabled={saving}
-        onAdd={(entry) => entries.includes(entry) || declare(list, [...entries, entry])}
+        onAdd={(entry) => declare({ list, entry, on: true })}
       />
     </section>
   );

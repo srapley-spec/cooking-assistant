@@ -6,10 +6,10 @@ import {
   recipeChange,
   type Saving,
 } from '../data/documents.ts';
-import type { Library } from '../data/library.ts';
+import { copiedLibrary, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
 import { ApiError } from './api-error.ts';
-import { declared, document, filing } from './data-shapes.ts';
+import { declaration, document, filing } from './data-shapes.ts';
 import { json } from './respond.ts';
 import { route } from './route.ts';
 
@@ -65,11 +65,12 @@ const declaredRoute = route({
   method: 'PUT',
   path: '/recipes/:id/declared',
   access: 'device',
-  shape: declared,
+  shape: declaration,
   async handle({ env, body, param, device }) {
     const id = param('id');
     const commit = await save(env, device.person, (library) => declaredChange(library, id, body));
-    return json({ id, commit }, 201);
+    const { recipes } = await copiedLibrary(env);
+    return json({ id, commit, entries: recipes[id]?.[body.list] ?? [] }, 201);
   },
 });
 

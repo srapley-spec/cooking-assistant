@@ -5,8 +5,9 @@
     "path": "/recipes/:id/declared",
     "access": "device",
     "body": {
-      "contains": ["celery"],
-      "diet": ["vegetarian"]
+      "list": "contains",
+      "entry": "celery",
+      "on": true
     }
   },
   "responses": {
@@ -15,7 +16,8 @@
       "body": {
         "v": 1,
         "id": "example-soup",
-        "commit": "0123abc"
+        "commit": "0123abc",
+        "entries": ["celery"]
       }
     },
     "invalid": {

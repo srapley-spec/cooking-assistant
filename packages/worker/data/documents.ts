@@ -6,7 +6,7 @@ import {
   under,
   validateMenu,
   validateRecipe,
-  type Declared,
+  type Declaration,
   type Filing,
   type Menu,
   type Problem,
@@ -92,9 +92,18 @@ function stored({ recipes }: Library, id: string): Recipe {
   return recipe;
 }
 
-/** Changes what a stored recipe says about who can eat it. A list that is not sent stays as it is. */
-export function declaredChange(library: Library, id: string, declared: Declared): Change {
-  const recipe = { ...stored(library, id), ...declared };
+const isSame = (one: string, other: string) =>
+  one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
+
+/** Puts one entry on a list of what a stored recipe contains or suits, or takes one off. */
+export function declaredChange(library: Library, id: string, declared: Declaration): Change {
+  const { list, entry, on } = declared;
+  const before = stored(library, id);
+  const entries = before[list] ?? [];
+  const isThere = entries.some((one) => isSame(one, entry));
+  if (!on && !isThere) throw noSuch('entry');
+  const added = isThere ? entries : [...entries, entry];
+  const recipe = { ...before, [list]: on ? added : entries.filter((one) => !isSame(one, entry)) };
   refuseProblems('The recipe cannot say that.', recipeProblems([{ at: '', recipe }], library));
   return {
     summary: `Change what recipe contains or suits: ${recipe.name}`,

@@ -151,16 +151,61 @@ test('a part says which other dishes would change with it', async () => {
   ]);
 });
 
+const cautionsOn = async (one: object, recipe: string) =>
+  (await ask(answering(one), recipe)).proposals?.[0]?.cautions?.join('\n') ?? '';
+
 test('a food put in place of another says to look at the temperature checks', async () => {
   const [first] = saved(ROAST).ingredients;
   const at = `ingredients/${first?.id ?? ''}`;
-  const cautionsOn = async (one: object) =>
-    (await ask(answering(one), ROAST)).proposals?.[0]?.cautions?.join() ?? '';
-  expect(await cautionsOn(change(`${at}/item`, 'pheasant', ROAST))).toContain('If pheasant takes');
-  expect(await cautionsOn(change(at, { ...first, item: 'duck' }, ROAST))).toContain('If duck');
-  expect(await cautionsOn(change(`${at}/note`, 'Large.', ROAST))).not.toContain('temperature');
-  const { proposals } = await ask(answering(change('ingredients/leeks/item', 'onions')));
-  expect(proposals?.[0]).not.toHaveProperty('cautions');
+  const swapped = change(at, { ...first, item: 'duck' }, ROAST);
+  expect(await cautionsOn(change(`${at}/item`, 'pheasant', ROAST), ROAST)).toContain('If pheasant');
+  expect(await cautionsOn(swapped, ROAST)).toContain('stay as they are. If duck');
+  expect(await cautionsOn(change(`${at}/note`, 'Large.', ROAST), ROAST)).toBe('');
+});
+
+const chicken = { id: 'chicken', item: 'chicken thighs', quantity: 4 };
+test.each<[string, (soup: Recipe) => object]>([
+  ['one more ingredient', () => change('ingredients/chicken', chicken)],
+  ['the whole list', ({ ingredients }) => change('ingredients', [...ingredients, chicken])],
+])(
+  'a new food in %s says what may no longer be true, and that nothing checks it',
+  async (_, add) => {
+    await commitRecipe({ ...saved(), diet: ['vegetarian', 'gluten-free'], contains: ['milk'] });
+    const cautions = await cautionsOn(add(saved()), SOUP);
+    expect(cautions).toContain(
+      'Example soup says it suits vegetarian and gluten-free and it contains milk. Check that is still true with chicken thighs.',
+    );
+    expect(cautions).toContain('Nothing in this recipe checks a temperature.');
+  },
+);
+
+test('a new food in a part asks about every dish it is in, and so does a new part', async () => {
+  await commitRecipe({ ...saved(ROAST), diet: ['gluten-free'] });
+  const nuts = change('ingredients/nuts', { id: 'nuts', item: 'walnuts' }, BUTTER);
+  const isAsked = `${saved(ROAST).name} says it suits gluten-free`;
+  expect(await cautionsOn(nuts, ROAST)).toContain(isAsked);
+  await commitRecipe({ ...saved(), diet: ['vegan'] });
+  const part = change('parts', [{ recipe: BUTTER }]);
+  expect(await cautionsOn(part, SOUP)).toContain(`still true with ${saved(BUTTER).name}`);
+});
+
+test('a change for one meal says the same about a new food', async () => {
+  await commitRecipe({ ...saved(), diet: ['vegetarian'] });
+  const { reason, ...added } = change('ingredients/chicken', chicken);
+  await propose(env, { kind: 'meal', plan: client.plan, ...added }, { reason, from: 'app' });
+  const about = `/proposals?plan=${client.plan}`;
+  const { proposals } = await client.get<{ proposals: Proposal[] }>('GET', about);
+  expect(proposals.at(-1)?.cautions?.join()).toContain('suits vegetarian');
+});
+
+test('the assistant can take off a diet that is no longer true', async () => {
+  await commitRecipe({ ...saved(), diet: ['vegetarian', 'gluten-free'] });
+  const ids = await suggested([
+    change('ingredients/chicken', chicken),
+    change('diet', ['gluten-free']),
+  ]);
+  expect((await together(ids)).status).toBe(204);
+  expect(saved().diet).toEqual(['gluten-free']);
 });
 
 test('asking again takes the place of what was suggested here, and of nothing else', async () => {

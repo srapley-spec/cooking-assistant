@@ -12,9 +12,8 @@ import type { StoredProposal } from '../store/proposals.ts';
 import { cautionsFor } from './cautions.ts';
 import { asText, recipesForMeal } from './judge.ts';
 
-function toProposal(stored: StoredProposal, status: ProposalStatus, written: RecipeMap): Proposal {
+function toProposal(stored: StoredProposal, status: ProposalStatus, cautions: string[]): Proposal {
   const { id, change, shown, reason, from, at, isExample } = stored;
-  const cautions = status === 'waiting' ? cautionsFor(change, written) : [];
   const common = { id, status, kind: change.kind, ...shown, reason, from, at };
   return {
     ...common,
@@ -36,11 +35,14 @@ async function recipesFor(env: Env, { change }: StoredProposal, written: RecipeM
   return saved ? recipesForMeal(saved.plan, written) : {};
 }
 
-async function statusNow(env: Env, stored: StoredProposal, written: RecipeMap) {
+async function show(env: Env, stored: StoredProposal, written: RecipeMap): Promise<Proposal> {
   const { change, status, was } = stored;
-  if (status !== 'waiting' || !('path' in change)) return status;
-  const recipe = (await recipesFor(env, stored, written))[change.recipe];
-  return recipe && asText(valueAt(recipe, change.path)) === was ? status : 'out-of-date';
+  if (status !== 'waiting' || !('path' in change)) return toProposal(stored, status, []);
+  const recipes = await recipesFor(env, stored, written);
+  const recipe = recipes[change.recipe];
+  return recipe && asText(valueAt(recipe, change.path)) === was
+    ? toProposal(stored, status, cautionsFor(change, recipes))
+    : toProposal(stored, 'out-of-date', []);
 }
 
 export async function showProposals(env: Env, stored: StoredProposal[]): Promise<Proposal[]> {
@@ -48,7 +50,5 @@ export async function showProposals(env: Env, stored: StoredProposal[]): Promise
     ({ status, change }) => status === 'waiting' && 'path' in change,
   );
   const written = isAboutRecipes ? (await library(env)).recipes : {};
-  return Promise.all(
-    stored.map(async (one) => toProposal(one, await statusNow(env, one, written), written)),
-  );
+  return Promise.all(stored.map((one) => show(env, one, written)));
 }

@@ -1,7 +1,8 @@
 /** Changing one saved recipe for good, with the assistant's help or by saying who can eat it. */
 import {
   adaptRecipes,
-  type Declared,
+  type Declaration,
+  type DeclaredList,
   type Proposal,
   type Recipe,
   type RecipeMap,
@@ -16,13 +17,11 @@ import { useSaving } from '../loading/use-saving.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { useServices } from '../services.ts';
 
-export type DeclaredList = keyof Declared;
-
 export interface OpenRecipe {
   /** Null when there is no such recipe. */
   shown: RecipeViewModel | null;
-  /** What this recipe itself says. What its parts say is on their own pages. */
-  declared: Record<DeclaredList, string[]>;
+  /** What this recipe itself says, or null where it says nothing, which is not an empty list. What its parts say is on their own pages. */
+  declared: Record<DeclaredList, string[] | null>;
 }
 
 export interface ChangePage {
@@ -32,7 +31,7 @@ export interface ChangePage {
   saving: boolean;
   problem: string | null;
   /** Answers whether it was saved. */
-  declare: (list: DeclaredList, entries: string[]) => Promise<boolean>;
+  declare: (declared: Declaration) => Promise<boolean>;
 }
 
 /** The recipes once these changes are saved, so that the screen shows what the person now has. */
@@ -45,7 +44,7 @@ const toOpen = ({ recipes }: Catalogue, id: string): OpenRecipe => {
   const recipe: Recipe | undefined = Object.hasOwn(recipes, id) ? recipes[id] : undefined;
   return {
     shown: recipe ? toRecipeView(recipe, recipes) : null,
-    declared: { contains: recipe?.contains ?? [], diet: recipe?.diet ?? [] },
+    declared: { contains: recipe?.contains ?? null, diet: recipe?.diet ?? null },
   };
 };
 
@@ -63,13 +62,16 @@ export function useChangePage(id: string): ChangePage {
     onReply: proposals.loading.reload,
   });
 
-  const declare = (list: DeclaredList, entries: string[]) =>
+  const declare = (declared: Declaration) =>
     run(async () => {
-      await declareRecipe(api, id, { [list]: entries });
+      const entries = await declareRecipe(api, id, declared);
       change((was) => {
         const recipe = was.recipes[id];
         if (!recipe) return was;
-        return { ...was, recipes: { ...was.recipes, [id]: { ...recipe, [list]: entries } } };
+        return {
+          ...was,
+          recipes: { ...was.recipes, [id]: { ...recipe, [declared.list]: entries } },
+        };
       });
     });
 
