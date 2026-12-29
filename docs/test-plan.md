@@ -89,7 +89,7 @@ Targets are **Proposed** starting points; change them with evidence.
 | N9 | Resilience | Worker restart mid-cook loses nothing; a duplicate or out-of-order reading does not corrupt a curve; the live connection reconnects | Integration tests that restart the cook object and replay readings out of order |
 | N10 | Offline | See F12 | Browser test with the network off |
 | N11 | Accessibility | Text contrast at least 4.5 to 1 in light and dark; targets at least 44px, and 64px on cook screens; every control has a name; status never by colour alone; works at 200% text size | axe in browser tests; a token contrast check; target-size assertions |
-| N12 | Layout | No horizontal scroll and no clipped text at the three sizes, in light and dark | Browser screenshots compared per screen |
+| N12 | Layout | No horizontal scroll and no clipped text at the three sizes, in light and dark. Nothing sits under the clock, the camera or the line at the foot of an iPhone or iPad, at the top or scrolled | Browser screenshots compared per screen; `tests/browser/covered-edges.spec.ts` covers the edges as a phone does |
 | N13 | Cost | The model spending cap holds; usage is logged per job | Integration test that the call after the cap is refused |
 | N14 | Load on the house | Ingest is rate limited and batches; nothing here queries Home Assistant | Contract test on I4; review |
 | N15 | Code structure | No source file over 300 lines (Proposed number); no logic in `packages/site/src/screens/`; no recipe or equipment name in code; `packages/core/` imports nothing with side effects | Lint rules and a custom check in CI |

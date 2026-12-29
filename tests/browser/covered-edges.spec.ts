@@ -1,0 +1,82 @@
+/** The clock, the camera and the line at the foot of an iPhone or iPad cover the edges of the page. */
+import { expect, test, type Page } from '@playwright/test';
+import { inventCook, inventWorker, signIn } from './invented-cook.ts';
+import { inventHousehold } from './invented-home.ts';
+
+const CLOCK = 59;
+const FOOT = 34;
+const FIRST_STEP = inventCook().steps[0]?.text ?? '';
+
+// Only Chromium can pretend that part of the screen is covered.
+test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can cover the edges.');
+
+async function coverEdges(page: Page): Promise<void> {
+  const tools = await page.context().newCDPSession(page);
+  await tools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, bottom: FOOT } });
+}
+
+/** How much taller the page is than the screen. */
+const spare = (page: Page): Promise<number> =>
+  page.locator('html').evaluate(({ clientHeight, scrollHeight }) => scrollHeight - clientHeight);
+
+/** Whether anything but the plain strip, or the sidebar's own colour, is behind the clock. */
+const behindClock = (page: Page): Promise<string[]> =>
+  page.evaluate(`[0.1, 0.5, 0.9].flatMap((across) =>
+    [1, ${CLOCK / 2}, ${CLOCK - 1}].map(
+      (down) => document.elementFromPoint(innerWidth * across, down)?.closest('body *')?.className ?? '',
+    ),
+  ).filter((name) => name !== '' && name !== 'navigation')`);
+
+for (const path of ['/', '/recipes/', '/recipes/example-roast', '/add/', '/people/', '/kitchen/']) {
+  test(`${path} starts below the clock and scrolls behind a plain strip`, async ({ page }) => {
+    await inventHousehold(page);
+    await page.goto(path);
+    const title = page.getByRole('heading', { level: 1 });
+    const uncovered = await title.boundingBox();
+    await coverEdges(page);
+    await expect
+      .poll(async () => (await title.boundingBox())?.y)
+      .toBeCloseTo((uncovered?.y ?? 0) + CLOCK, 0);
+    expect(await behindClock(page)).toEqual([]);
+    await page.evaluate('scrollTo(0, 300)');
+    expect(await behindClock(page)).toEqual([]);
+  });
+}
+
+test('the main links are clear of both covered edges', async ({ page }) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  await coverEdges(page);
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
+  await expect
+    .poll(async () => (await links.first().boundingBox())?.y ?? 0)
+    .toBeGreaterThanOrEqual(CLOCK);
+  const height = page.viewportSize()?.height ?? 0;
+  for (const link of await links.filter({ visible: true }).all()) {
+    const box = await link.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height - FOOT);
+  }
+});
+
+for (const path of ['/cook/', '/now/']) {
+  test(`the live cook at ${path} is clear of the clock, at the top and scrolled`, async ({
+    page,
+  }) => {
+    await inventWorker(page);
+    await page.goto(path);
+    await signIn(page);
+    await expect(page.getByText(FIRST_STEP).first()).toBeVisible();
+    const before = await spare(page);
+    const title = page.getByRole('heading', { level: 1 });
+    const uncovered = await title.boundingBox();
+    await coverEdges(page);
+    await expect
+      .poll(async () => (await title.boundingBox())?.y)
+      .toBeCloseTo((uncovered?.y ?? 0) + CLOCK, 0);
+    expect(await behindClock(page)).toEqual([]);
+    if (before === 0 && test.info().project.name.endsWith('ipad'))
+      expect(await spare(page)).toBe(0);
+    await page.evaluate('scrollTo(0, 300)');
+    expect(await behindClock(page)).toEqual([]);
+  });
+}

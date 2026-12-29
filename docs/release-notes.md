@@ -4,6 +4,10 @@ One line per fix or change, in the words of the person using the app, newest fir
 
 Nothing has been released. Waiting for the first release:
 
+**Fixes**
+
+- In the iPhone and iPad app every screen starts below the clock, and what you scroll no longer shows behind it. The bar at the bottom sits a little lower.
+
 **Changes**
 
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
