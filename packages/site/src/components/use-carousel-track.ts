@@ -24,14 +24,22 @@ function show(track: HTMLElement, at: number, behavior: ScrollBehavior): void {
   track.scrollTo({ left, behavior: prefersStill() ? 'instant' : behavior });
 }
 
+/** As tall as one slide, which is also as much of any other slide as is drawn. */
+function fit(track: HTMLElement, at: number): void {
+  const slide = track.children[at];
+  if (slide) track.style.setProperty('--carousel-height', `${slide.clientHeight}px`);
+}
+
 /**
  * The track hides what is taller than it, but a browser can still scroll it down to bring a field
  * into view, which cuts off the top of the slide for good. It is put back, and the page is moved
  * by as much instead, so that whatever was being brought into view still is, whoever asked.
  */
-function keepLevel(track: HTMLElement | null): void {
+function keepLevel(track: HTMLElement | null, current: number): void {
   const down = track?.scrollTop ?? 0;
   if (!track || down === 0) return;
+  /** First as tall as its slide is now, or the page may have no room yet to move by as much. */
+  fit(track, current);
   track.scrollTop = 0;
   scrollBy({ top: down, behavior: 'instant' });
 }
@@ -47,15 +55,24 @@ interface Following {
 
 type Track = RefObject<HTMLDivElement | null>;
 
+/**
+ * The slide the track has been sent to and has not reached. On a slow device it can pause on the
+ * way for longer than a swipe takes to settle, and where it paused is not where anybody stopped.
+ */
+type Aim = RefObject<number | null>;
+
 /** Follows a move asked for from outside: a button, another search, a slide named in the address. */
-function useShown(track: Track, { current, order }: Following): void {
+function useShown(track: Track, aim: Aim, { current, order }: Following): void {
   const drawn = useRef(false);
   useLayoutEffect(() => {
     const { current: element } = track;
     if (!element) return;
-    if (nearest(element) !== current) show(element, current, drawn.current ? 'smooth' : 'instant');
+    if (nearest(element) !== current) {
+      aim.current = current;
+      show(element, current, drawn.current ? 'smooth' : 'instant');
+    }
     drawn.current = true;
-  }, [track, current, order]);
+  }, [track, aim, current, order]);
 }
 
 /** As tall as the slide being looked at, and no taller, whatever it turns out to hold. */
@@ -64,9 +81,8 @@ function useHeightOfCurrent(track: Track, { current, order }: Following): void {
     const { current: element } = track;
     const slide = element?.children[current];
     if (!element || !slide) return undefined;
-    const fit = () => element.style.setProperty('--carousel-height', `${slide.clientHeight}px`);
-    fit();
-    const watcher = new ResizeObserver(fit);
+    fit(element, current);
+    const watcher = new ResizeObserver(() => fit(element, current));
     watcher.observe(slide);
     return () => watcher.disconnect();
   }, [track, current, order]);
@@ -104,7 +120,7 @@ function useTopOnMove(whole: RefObject<HTMLElement | null>, current: number): vo
  * A swipe passes over slides on its way. Only where it comes to rest counts, and it has not come
  * to rest while a finger is still on it, however long the finger holds still.
  */
-function useRest(track: Track, { current, onMove }: Following) {
+function useRest(track: Track, aim: Aim, { current, onMove }: Following) {
   const settled = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   const latest = useRef({ current, onMove });
@@ -114,22 +130,30 @@ function useRest(track: Track, { current, onMove }: Following) {
     const { current: element } = track;
     if (!element || held.current) return;
     const at = nearest(element);
+    if (aim.current !== null && at !== aim.current) return;
+    aim.current = null;
     if (at !== latest.current.current) latest.current.onMove(at);
   };
   const wait = () => {
     clearTimeout(settled.current);
     settled.current = setTimeout(report, SETTLES_AFTER_MS);
   };
+  /** A hand on the track takes over from wherever it was being sent. */
+  const takeOver = () => {
+    aim.current = null;
+  };
   const hold = (down: boolean) => () => {
     held.current = down;
-    if (!down) wait();
+    if (down) takeOver();
+    else wait();
   };
   const onScroll = () => {
-    keepLevel(track.current);
+    keepLevel(track.current, latest.current.current);
     wait();
   };
   return {
     onScroll,
+    onWheel: takeOver,
     onTouchStart: hold(true),
     onTouchEnd: hold(false),
     onTouchCancel: hold(false),
@@ -144,9 +168,10 @@ function useRest(track: Track, { current, onMove }: Following) {
 export function useCarouselTrack(following: Following) {
   const whole = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  useShown(track, following);
+  const aim = useRef<number | null>(null);
+  useShown(track, aim, following);
   useHeightOfCurrent(track, following);
   useTopOnMove(whole, following.current);
   useArrival(whole, following.arrives);
-  return { whole, track, handlers: useRest(track, following) };
+  return { whole, track, handlers: useRest(track, aim, following) };
 }
