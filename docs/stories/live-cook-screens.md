@@ -21,6 +21,10 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - **Last time's curve** behind this one. The plot can draw it, but nothing supplies it yet.
 - The hand-off to a voice assistant (item 17), and the debrief itself (item 19). A finished cook links to it, but only on a page that was open when the cook ended.
 
+## Limits
+
+- With no signal, marking a step done before a late forecast leaves the later steps on that forecast. The Worker goes back to the plan instead. Until the signal returns, those times and their alerts can differ by several minutes (the reviewer measured up to 9), and one state from the Worker puts them right.
+
 ## Choices made here, pending Sam
 
 - Decisions D130 to D133 in [decisions.md](../decisions.md).

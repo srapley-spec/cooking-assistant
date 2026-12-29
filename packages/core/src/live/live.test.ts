@@ -79,13 +79,23 @@ describe('pendingAlerts', () => {
     expect(left).toMatchObject({ id: both?.id, text: 'Do b.', stepIds: ['b'] });
     expect(pendingAlerts(steps, { a: done, b: done }, TIMINGS)).toEqual([]);
   });
+});
 
+describe('which alerts are the same one', () => {
   test('a step moved to another time is a new alert', () => {
     const id = (end: string) => pendingAlerts([step('a', { end })], {}, TIMINGS)[0]?.id;
     expect(id(at(20))).not.toBe(id(at(21)));
     expect(id(at(20))).toMatch(/^a-[0-9a-f]{16}$/);
   });
 
+  test('the same moment written another way is the same alert', () => {
+    const id = (end: string) => pendingAlerts([step('a', { end })], {}, TIMINGS)[0]?.id;
+    expect(id('2027-01-03T12:27:00+00:00')).toBe(id('2027-01-03T12:27:00.000Z'));
+    expect(id('2027-01-03T13:27:00+01:00')).toBe(id('2027-01-03T12:27:00.000Z'));
+  });
+});
+
+describe('what pendingAlerts leaves out or adds', () => {
   test('a timer that nothing hands over to is announced when it starts, and not chased', () => {
     const planned = { recipeId: 'example' };
     const steps = [

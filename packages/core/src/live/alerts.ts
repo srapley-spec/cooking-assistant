@@ -53,7 +53,9 @@ const nameOf = ({ step, confirmable }: Moment) => (confirmable ? step.id : `${st
 
 /** A step moved to another time is a new alert, so a device does not take it for the old one. */
 export function alertId(names: string[], at: string): string {
-  return `a-${shortHash([at, ...names].join('\n'))}`;
+  // One moment can be written in several ways, and a device and the Worker may differ.
+  const moment = new Date(at).toISOString();
+  return `a-${shortHash([moment, ...names].join('\n'))}`;
 }
 
 function joinSentences(moments: Moment[]): string {
