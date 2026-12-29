@@ -6,12 +6,14 @@ import { useAskPage } from '../ask/use-ask-page.ts';
 import { useDebriefPage } from '../debrief/use-debrief-page.ts';
 import { useDraftPage } from '../draft/use-draft-page.ts';
 import { useDraftsPage } from '../draft/use-drafts-page.ts';
+import { useNewRecipePage } from '../new-recipe/use-new-recipe-page.ts';
 import { Add } from '../screens/add/add.tsx';
 import { Adjust } from '../screens/adjust/adjust.tsx';
 import { Ask } from '../screens/ask/ask.tsx';
 import { DebriefScreen } from '../screens/debrief/debrief.tsx';
 import { DraftScreen } from '../screens/drafts/draft.tsx';
 import { Drafts } from '../screens/drafts/drafts.tsx';
+import { NewRecipe } from '../screens/new-recipe/new-recipe.tsx';
 import { fromAddress } from '../session/address.tsx';
 import { signedIn } from '../session/signed-in.tsx';
 
@@ -33,6 +35,7 @@ function aboutStep(valueOf: (name: string) => string | undefined): About | undef
 }
 
 export const AddScreen = signedIn(() => <Add page={useAddPage()} />);
+export const NewRecipeScreen = signedIn(() => <NewRecipe page={useNewRecipePage()} />);
 export const DraftsRoute = signedIn(
   fromAddress((valueOf) => ({ id: valueOf('id') }), DraftsScreen),
 );

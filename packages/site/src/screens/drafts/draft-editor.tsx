@@ -12,10 +12,10 @@ import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
 
-function Source({ source: { link, text, notes } }: { source: DraftSource }) {
+function Source({ source: { title, link, text, notes } }: { source: DraftSource }) {
   return (
     <Card tone="accent">
-      <Label>Check it against</Label>
+      <Label>{title}</Label>
       {link && (
         <a class="text-link" href={link} target="_blank" rel="noreferrer">
           The page it came from

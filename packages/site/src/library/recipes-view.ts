@@ -4,6 +4,7 @@ import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { Option } from '../components/choices.tsx';
 import type { MenuCardProps } from '../components/menu-card.tsx';
 import type { LinkRowProps } from '../components/rows.tsx';
+import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { recipePath } from '../routes.ts';
@@ -58,6 +59,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     href: recipePath(recipe.id),
     title: recipe.name,
     detail: [
+      untestedFlag(recipe)?.text,
       tagsText(recipe),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
       saysWhatItIsIn ? usedText(recipe) : '',

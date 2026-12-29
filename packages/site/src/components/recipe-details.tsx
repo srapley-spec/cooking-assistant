@@ -3,7 +3,7 @@ import { Card } from './card.tsx';
 import { IngredientList } from './ingredient-list.tsx';
 import { MethodList } from './method-list.tsx';
 import './recipe-details.css';
-import { TagRow } from './status-flag.tsx';
+import { StatusFlag, TagRow } from './status-flag.tsx';
 import { Caption, Label, SectionTitle } from './text.tsx';
 
 function IngredientsAndMethod({ groups, stages }: Pick<RecipeSection, 'groups' | 'stages'>) {
@@ -85,6 +85,11 @@ function Source({ source }: Pick<RecipeViewModel, 'source'>) {
 export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
   return (
     <div class="recipe">
+      {recipe.untested && (
+        <p>
+          <StatusFlag {...recipe.untested} />
+        </p>
+      )}
       {recipe.summary && <p>{recipe.summary}</p>}
       <TagRow tags={recipe.facts} />
       {recipe.contains && (

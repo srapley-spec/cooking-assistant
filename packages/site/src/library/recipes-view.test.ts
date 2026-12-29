@@ -19,6 +19,18 @@ const anyOpen = (over: Partial<Filters>) =>
     { openRecipe: undefined, folds: {}, fold: () => undefined },
   ).menus.map(({ courses }) => courses.some(({ open }) => open));
 
+test('a made-up recipe nobody has cooked says so in the list, before anything else', () => {
+  const { 'example-soup': soup } = recipes;
+  if (!soup) throw new Error('the example has a soup');
+  const { rows } = toRecipesView(
+    { ...catalogue, recipes: { ...recipes, [soup.id]: { ...soup, untested: true } } },
+    { view: 'dishes' },
+    { openRecipe: undefined, folds: {}, fold: () => undefined },
+  );
+  const marked = rows.rows.filter(({ detail }) => detail?.startsWith('Not cooked yet'));
+  expect(marked.map(({ title }) => title)).toEqual([soup.name]);
+});
+
 test('with several menus courses start folded, and a search opens what it found', () => {
   expect(anyOpen({})).toEqual([false, false]);
   expect(anyOpen({ text: 'leeks' })).toEqual([true, true]);

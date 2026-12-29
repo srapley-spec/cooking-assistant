@@ -123,17 +123,21 @@ export function toDraftView(
 }
 
 export interface DraftSource {
+  title: string;
   link: string | undefined;
   text: string | undefined;
   /** Said plainly, so a made-up recipe is never mistaken for a real one. */
   notes: string[];
 }
 
+const MADE_UP =
+  'Claude made this recipe up, and nobody has cooked it. Read it through before you save it.';
 const MISREAD = 'The assistant can misread a quantity. Nothing is saved until you save it.';
 const EXAMPLE = 'This is an example, because no assistant is connected to the app yet.';
 
-export const toDraftSource = ({ source, example }: Draft): DraftSource => ({
+export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource => ({
+  title: recipe.untested ? 'You asked for' : 'Check it against',
   link: webAddress(source?.link),
   text: source?.text,
-  notes: example ? [EXAMPLE, MISREAD] : [MISREAD],
+  notes: [...(example ? [EXAMPLE] : []), recipe.untested ? MADE_UP : MISREAD],
 });

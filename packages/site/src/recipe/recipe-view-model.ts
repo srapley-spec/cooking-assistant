@@ -8,7 +8,8 @@ import {
 } from '@cooking-assistant/core';
 import type { IngredientGroup } from '../components/ingredient-list.tsx';
 import type { MethodStage, MethodStep } from '../components/method-list.tsx';
-import { certaintyFlag } from '../format/certainty.ts';
+import type { Flag } from '../components/status-flag.tsx';
+import { certaintyFlag, untestedFlag } from '../format/certainty.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
@@ -26,6 +27,8 @@ export interface RecipeSection {
 export interface RecipeViewModel extends RecipeSection {
   kind: string;
   summary: string | undefined;
+  /** Set until somebody has cooked a made-up recipe. */
+  untested: Flag | undefined;
   facts: string[];
   contains: string | undefined;
   choices: { label: string; options: { label: string; detail: string | undefined }[] }[];
@@ -145,6 +148,7 @@ export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewMode
     ...toSection(recipe),
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
+    untested: untestedFlag(recipe),
     facts: [
       `Serves ${recipe.serves}`,
       ...(recipe.diet ?? []).map(readable),

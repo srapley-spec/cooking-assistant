@@ -6,6 +6,7 @@ import {
   AskScreen,
   DebriefRoute,
   DraftsRoute,
+  NewRecipeScreen,
 } from './assistant/screens.tsx';
 import { useNowPage } from './cook/use-now-page.ts';
 import { useWide } from './cook/use-wide.ts';
@@ -74,6 +75,7 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
   adjust: AdjustScreen,
   add: AddScreen,
+  newRecipe: NewRecipeScreen,
   drafts: DraftsRoute,
   proposals: DraftsRoute,
   ask: AskScreen,

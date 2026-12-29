@@ -12,6 +12,7 @@ export const ROUTES = {
   people: '/people/',
   kitchen: '/kitchen/',
   add: '/add/',
+  newRecipe: '/new-recipe/',
   drafts: '/drafts/',
   ask: '/ask/',
   proposals: '/proposals/',
