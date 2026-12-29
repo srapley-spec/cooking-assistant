@@ -136,6 +136,12 @@ test.each<[string, Partial<ProbeState>, string]>([
   expect(tile?.meaning).toContain(meaning);
 });
 
+test('what is done beforehand says so, and that the meal is still to come', () => {
+  expect(stepsOf(live({ prepOnly: true, courses: [] })).serving).toBe('Prep');
+  const over = toNowView(live({ prepOnly: true, finished: true }), 0);
+  expect(over).toMatchObject({ text: 'This prep has finished.' });
+});
+
 test('every way of having no steps has its own words', () => {
   const none = (link: LiveCook['link']) => toNowView({ link, cook: null, heardAt: 0 });
   expect(none('idle')).toMatchObject({ text: 'Nothing is cooking.' });

@@ -120,3 +120,15 @@ test('the device stays signed in when the page is opened again', async ({ page }
   await page.reload();
   await expect(page.getByText(first)).toBeVisible();
 });
+
+test('after signing in, Back goes to the page before it and not to the code again', async ({
+  page,
+}) => {
+  await inventWorker(page);
+  await page.goto('/recipes/');
+  await page.goto('/sign-in/');
+  await signIn(page);
+  await expect(page).toHaveURL('/');
+  await page.goBack();
+  await expect(page).toHaveURL('/recipes/');
+});

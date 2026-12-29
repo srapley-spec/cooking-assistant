@@ -9,15 +9,19 @@
     "tools/config/merge.json",
     "tools/lib/globs.ts",
     "tools/lib/config.ts",
+    "tools/lib/trailers.ts",
     "docs/review-paths.json"
   ],
+  "startsPerCommit": 12,
   "requiredChecks": [
     {
       "name": "checks",
+      "workflow": "checks.yml",
       "paths": ["**"]
     },
     {
       "name": "app-checks",
+      "workflow": "app-checks.yml",
       "paths": ["app/**", "tests/contracts/**"]
     }
   ],

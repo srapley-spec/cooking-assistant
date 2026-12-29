@@ -294,7 +294,7 @@ Provider, model and cap are not chosen (spec section 14). Until they are, a stan
 
 ## 7. I7: GitHub
 
-Confirmed data lives in a **separate public data repository** (D61, Sam: "recipes should sit in a data repo. yes."), not in this one. Its name is the setting `DATA_REPOSITORY` (`owner/name`). The Worker commits to it through GitHub's Git database API, which can put a recipe and its parts in one commit, with a token limited to that repository's contents, so the token cannot touch code, workflows or anything that deploys.
+Confirmed data lives in a **separate public data repository** (D61, Sam: "recipes should sit in a data repo. yes."), not in this one. It is [srapley-spec/recipes](https://github.com/srapley-spec/recipes), named by the setting `DATA_REPOSITORY` (`owner/name`) in `packages/worker/wrangler.jsonc`. The Worker commits to it through GitHub's Git database API, which can put a recipe and its parts in one commit, with a token limited to that repository's contents, so the token cannot touch code, workflows or anything that deploys.
 
 - One commit per confirmed item, with a message saying what and who. A proposal's reason is left out of it, because it can repeat something private.
 - The branch is never forced. If somebody else committed first, the change is checked again on top of theirs and tried again.
