@@ -68,6 +68,13 @@ function useArrival(whole: RefObject<HTMLElement | null>, arrives: Following['ar
   }, [whole]);
 }
 
+/**
+ * How much of the top of the screen the page says is covered, by the clock on a phone for one.
+ * Scrolling something into view stops short of it by itself; knowing whether to scroll does not.
+ */
+const coveredTop = (): number =>
+  Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+
 /** Somebody part of the way down one slide starts the next at its top. */
 function useTopOnMove(whole: RefObject<HTMLElement | null>, current: number): void {
   const before = useRef(current);
@@ -75,7 +82,9 @@ function useTopOnMove(whole: RefObject<HTMLElement | null>, current: number): vo
     const moved = before.current !== current;
     before.current = current;
     const { current: element } = whole;
-    if (moved && element && element.getBoundingClientRect().top < 0) element.scrollIntoView();
+    if (moved && element && element.getBoundingClientRect().top < coveredTop()) {
+      element.scrollIntoView();
+    }
   }, [whole, current]);
 }
 

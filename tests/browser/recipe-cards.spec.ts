@@ -234,3 +234,21 @@ test('choosing Cards brings them to the top of the screen, and opening on them d
   await expect(cards(page)).toBeAttached();
   expect(await page.evaluate('window.scrollY')).toBe(0);
 });
+
+test('where the top of the screen is covered, a move brings the buttons out from under it', async ({
+  page,
+}) => {
+  const covered = 59;
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: 320 });
+  await page.goto('/recipes/?as=cards');
+  await page.addStyleTag({ content: `html { scroll-padding-top: ${covered}px; }` });
+  const total = Object.keys(recipes).length;
+  await expect(place(page)).toHaveText(`1 of ${total}`);
+  // The carousel's top is on the screen, but under what covers it.
+  await page.evaluate(`scrollBy(0, ${(await fit(page)).top - covered / 2})`);
+  await expect.poll(async () => (await fit(page)).top).toBeLessThan(covered);
+  await swipe(page, 0.8);
+  await expect(place(page)).toHaveText(`2 of ${total}`);
+  await expect.poll(async () => (await fit(page)).top).toBeGreaterThanOrEqual(covered);
+});
