@@ -43,7 +43,13 @@ function ChangeIt({ page }: { page: ChangePage }) {
   );
 }
 
-function OpenToChange({ page, open: { shown, declared } }: { page: ChangePage; open: OpenRecipe }) {
+function OpenToChange({
+  page,
+  open: { shown, declared, recipe },
+}: {
+  page: ChangePage;
+  open: OpenRecipe;
+}) {
   if (!shown) return <p>This recipe is not here any more.</p>;
   return (
     <SideBySide
@@ -55,7 +61,7 @@ function OpenToChange({ page, open: { shown, declared } }: { page: ChangePage; o
             <RecipeDetails recipe={shown} />
             <LinkButton href={openInRecipes(shown.id)}>Open the recipe</LinkButton>
           </Section>
-          <WhoCanEatIt page={page} declared={declared} />
+          <WhoCanEatIt page={page} declared={declared} recipe={recipe} />
         </>
       }
     />

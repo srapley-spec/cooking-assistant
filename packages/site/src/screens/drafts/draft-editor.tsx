@@ -1,4 +1,5 @@
 import type { Categories, Draft } from '@cooking-assistant/core';
+import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -6,13 +7,14 @@ import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
 
-function Source({ source: { link, text, notes } }: { source: DraftSource }) {
+function Source({ source: { link, text, images, notes } }: { source: DraftSource }) {
   return (
     <Card tone="accent">
       <Label>Check it against</Label>
@@ -22,6 +24,7 @@ function Source({ source: { link, text, notes } }: { source: DraftSource }) {
         </a>
       )}
       {text && <p>{text}</p>}
+      {images.length > 0 && <ReadablePhotos images={images} />}
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}
@@ -92,6 +95,10 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
           editor.add(where, item);
           return true;
         }}
+      />
+      <AllergenChecks
+        recipe={editor.recipeAt(where)}
+        onDeclare={(allergen, on, foods) => editor.declareFree(where, allergen, on, foods)}
       />
       <Label>Method</Label>
       <Card rows>

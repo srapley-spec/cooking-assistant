@@ -5,6 +5,7 @@ import {
   resolveRecipe,
   type Recipe,
   type RecipeMap,
+  withChecksStillTrue,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { today } from '../assistant/new-recipes.ts';
@@ -39,11 +40,15 @@ async function changeMeal(env: Env, change: MealChange, { was, reason }: StoredP
 
 type Agreed = Pick<StoredProposal, 'was'> & { change: RecipeChange };
 
-/** The recipes as these changes leave them, each checked again after the ones before it. */
+/**
+ * The recipes as these changes leave them, each judged again after the ones before it. What a person
+ * checked in the packets is kept only where it is still true.
+ */
 function changedBy(agreed: Agreed[], books: Library): Recipe[] {
   const judge = inTurn(books);
   const after = agreed.map(({ change, was }) => stillGood(judge(change), was).after);
-  return [...new Map(after.map((recipe) => [recipe.id, recipe])).values()];
+  const changed = [...new Map(after.map((recipe) => [recipe.id, recipe])).values()];
+  return changed.map((recipe) => withChecksStillTrue(books.recipes[recipe.id], recipe));
 }
 
 /**

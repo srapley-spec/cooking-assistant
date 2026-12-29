@@ -176,6 +176,19 @@ test('a question about a step of a part, or of one batch, finds it', async () =>
   expect(toldTo(model, 1).facts).toMatchObject({ step: { id: batched?.id } });
 });
 
+test('a question about a step is told what is known of allergens, not what is claimed', async () => {
+  const claims = { ...recipes['example-roast'], diet: ['gluten-free'], checkedFree: ['gluten'] };
+  const file = { 'recipes/example-roast.json': JSON.stringify(claims) };
+  await client.github.commitElsewhere(file);
+  await env.DB.prepare('DELETE FROM data_head').run();
+  const model = scriptedModel({ answer: 'Nobody has checked.' });
+  await ask(model, 'example-roast/crisp');
+  const { recipe } = toldTo(model).facts as { recipe: object };
+  // The butter that is part of it has not been checked.
+  expect(recipe).toMatchObject({ diet: [], allergens: [{ status: 'unchecked' }] });
+  expect(recipe).not.toHaveProperty('checkedFree');
+});
+
 test('a question about no step is not found, and the model is not asked', async () => {
   const model = scriptedModel();
   await expect(ask(model, 'example-roast/none')).rejects.toMatchObject({ code: 'not-found' });

@@ -100,6 +100,14 @@ test('a changed part goes with the new recipe, and the dishes that share it keep
   );
 });
 
+test('what a person checked in the packets does not go with a changed recipe', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  const flour = change('ingredients/flour', { id: 'flour', item: 'flour' });
+  expect((await asNew(await suggested([flour]), 'Thick soup')).status).toBe(201);
+  expect(saved('thick-soup')).not.toHaveProperty('checkedFree');
+  expect(saved().checkedFree).toEqual(['gluten']);
+});
+
 test('a name that is taken, nothing, or private is refused, and the changes still wait', async () => {
   const ids = await suggested([fewer]);
   const { head } = client.github;
@@ -253,6 +261,23 @@ test('the assistant can take off a diet that is no longer true', async () => {
   ]);
   expect((await together(ids)).status).toBe(204);
   expect(saved().diet).toEqual(['gluten-free']);
+});
+
+test('a new ingredient means nobody has checked it is gluten-free, and another change does not', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  await together(await suggested([fewer]));
+  expect(saved().checkedFree).toEqual(['gluten']);
+  await together(await suggested([change('ingredients/herbs', { id: 'herbs', item: 'parsley' })]));
+  expect(saved()).not.toHaveProperty('checkedFree');
+});
+
+test('a step that brings in flour means nobody has checked it is gluten-free', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  const [step] = saved().steps;
+  const text = 'Toss it all in seasoned wheat flour';
+  await together(await suggested([change(`steps/${step?.id}/text`, text)]));
+  expect(saved().steps[0]?.text).toBe(text);
+  expect(saved()).not.toHaveProperty('checkedFree');
 });
 
 test('asking again takes the place of what was suggested here, and of nothing else', async () => {

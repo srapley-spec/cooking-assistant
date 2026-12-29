@@ -19,7 +19,7 @@ Status: built and merged; saving as a new recipe is awaiting independent review.
 
 ## Choices made here
 
-- The recipe itself changes, unless the person saves a new one (D330, D334). A new one keeps where the first came from, and says in its source note what it was changed from. It has the same filing, and no hearts. The earlier version stays in the data repository's history, and the app has no button to go back to it.
+- The recipe itself changes, unless the person saves a new one (D330, D334). A new one keeps where the first came from, and says in its source note what it was changed from. It has the same filing, and no hearts. A gluten check somebody made goes with it only where nothing they read has changed. The earlier version stays in the data repository's history, and the app has no button to go back to it.
 - The changes use the same proposals as the debrief and the voice connector, so they also wait under "Proposed changes" on Home.
 
 ## Known limits

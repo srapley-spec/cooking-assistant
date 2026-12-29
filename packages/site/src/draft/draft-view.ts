@@ -3,6 +3,7 @@ import {
   valueAt,
   type Draft,
   type DraftContent,
+  type JpegImage,
   type Problem,
   type Recipe,
 } from '@cooking-assistant/core';
@@ -125,6 +126,8 @@ export function toDraftView(
 export interface DraftSource {
   link: string | undefined;
   text: string | undefined;
+  /** Every photo it was read from, in reading order. */
+  images: JpegImage[];
   /** Said plainly, so a made-up recipe is never mistaken for a real one. */
   notes: string[];
 }
@@ -135,5 +138,6 @@ const EXAMPLE = 'This is an example, because no assistant is connected to the ap
 export const toDraftSource = ({ source, example }: Draft): DraftSource => ({
   link: webAddress(source?.link),
   text: source?.text,
+  images: source?.images ?? [],
   notes: example ? [EXAMPLE, MISREAD] : [MISREAD],
 });

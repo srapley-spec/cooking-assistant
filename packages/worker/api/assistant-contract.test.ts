@@ -1,5 +1,6 @@
 /** The assistant and what comes after a meal, against the examples the screens are built from. */
 import { env } from 'cloudflare:workers';
+import { whatIsChecked } from '@cooking-assistant/core';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import config from '../config/assistant.json';
@@ -184,6 +185,18 @@ test.each(['recipes-change', 'menus-change'])(
     await expectKept(response, name, 'not-found');
   },
 );
+
+test('saying a recipe was checked is answered as agreed', async () => {
+  const name = 'recipes-mark-checked';
+  const { method, path, body } = contract(name).request;
+  const say = (change: object) =>
+    client.ask(method, path.replace(':id', 'example-soup'), { ...(body as object), ...change });
+  const { 'example-soup': soup } = recipes;
+  if (!soup) throw new Error('There is no such example');
+  await expectKept(await say({}), name, 'conflict');
+  await expectKept(await say({ entry: 'moonlight' }), name, 'invalid');
+  await expectKept(await say({ seen: whatIsChecked(soup) }), name, 'ok');
+});
 
 test('what a recipe contains and suits is changed as agreed', async () => {
   await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
