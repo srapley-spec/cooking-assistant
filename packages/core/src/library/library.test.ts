@@ -54,6 +54,26 @@ describe('browse', () => {
     expect(browse(library, { text: 'nothing like it' }).menus).toEqual([]);
   });
 
+  test('a menu with nothing on it yet is still listed, and an empty course kept', () => {
+    const empty = { ...menu, courses: [{ id: 'c', name: 'C', dishes: [] }] };
+    expect(browse(libraryOf([], [empty])).menus[0]?.courses).toHaveLength(1);
+  });
+
+  test('recipes saved as parts of each other can still be searched', () => {
+    const one = loose('one', { parts: [{ recipe: 'two' }] });
+    const two = loose('two', { parts: [{ recipe: 'one' }] });
+    expect(ids(browse(libraryOf([one, two]), { text: 'two' }).parts)).toEqual(['one', 'two']);
+  });
+
+  test('a dish on a menu counts as being for its kind of meal and time of year', () => {
+    const [found] = browse(library, { text: 'leeks', timeOfYear: 'Winter' }).menus;
+    expect(found?.courses).toHaveLength(1);
+    expect(ids(browse(library, { typeOfMeal: 'Breakfast' }).dishes)).toEqual(['toast']);
+    expect(browse(library, { typeOfMeal: 'Breakfast' }).menus).toEqual([]);
+  });
+});
+
+describe('finding a recipe by where it is from or how it is filed', () => {
   const pie = loose('pie', {
     name: 'Plain pie',
     typeOfMeal: ['Supper'],
@@ -96,37 +116,19 @@ describe('browse', () => {
     expect(browse(libraryOf([], [feast]), { text: 'feast' }).menus[0]?.isMatch).toBe(true);
     expect(browse(library, { text: 'leeks' }).menus[0]?.isMatch).toBe(false);
   });
+});
 
-  test('every recipe is listed once, newest first, then by name, with undated ones last', () => {
-    const from = (id: string, captured?: string) =>
-      loose(id, { source: { title: 'T', ...(captured && { captured }) } });
-    const some = [from('undated'), from('b', '2031-01-02'), from('old', '2030-12-31')];
-    const all = Object.fromEntries(
-      [...some, from('a', '2031-01-02'), from('new', '2031-01-10')].map((item) => [item.id, item]),
-    );
-    const courses = [{ id: 'c', name: 'C', dishes: ['b'] }];
-    const listing = browse({ recipes: all, menus: { m: { ...menu, id: 'm', courses } } });
-    expect(ids(listing.recipes)).toEqual(['new', 'a', 'b', 'old', 'undated']);
-    expect(ids(browse(library).recipes)).toContain('example-butter');
-  });
-
-  test('a menu with nothing on it yet is still listed, and an empty course kept', () => {
-    const empty = { ...menu, courses: [{ id: 'c', name: 'C', dishes: [] }] };
-    expect(browse(libraryOf([], [empty])).menus[0]?.courses).toHaveLength(1);
-  });
-
-  test('recipes saved as parts of each other can still be searched', () => {
-    const one = loose('one', { parts: [{ recipe: 'two' }] });
-    const two = loose('two', { parts: [{ recipe: 'one' }] });
-    expect(ids(browse(libraryOf([one, two]), { text: 'two' }).parts)).toEqual(['one', 'two']);
-  });
-
-  test('a dish on a menu counts as being for its kind of meal and time of year', () => {
-    const [found] = browse(library, { text: 'leeks', timeOfYear: 'Winter' }).menus;
-    expect(found?.courses).toHaveLength(1);
-    expect(ids(browse(library, { typeOfMeal: 'Breakfast' }).dishes)).toEqual(['toast']);
-    expect(browse(library, { typeOfMeal: 'Breakfast' }).menus).toEqual([]);
-  });
+test('every recipe is listed once, newest first, then by name, with undated ones last', () => {
+  const from = (id: string, captured?: string) =>
+    loose(id, { source: { title: 'T', ...(captured && { captured }) } });
+  const some = [from('undated'), from('b', '2031-01-02'), from('old', '2030-12-31')];
+  const all = Object.fromEntries(
+    [...some, from('a', '2031-01-02'), from('new', '2031-01-10')].map((item) => [item.id, item]),
+  );
+  const courses = [{ id: 'c', name: 'C', dishes: ['b'] }];
+  const listing = browse({ recipes: all, menus: { m: { ...menu, id: 'm', courses } } });
+  expect(ids(listing.recipes)).toEqual(['new', 'a', 'b', 'old', 'undated']);
+  expect(ids(browse(library).recipes)).toContain('example-butter');
 });
 
 describe('up next', () => {
