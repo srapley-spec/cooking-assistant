@@ -125,10 +125,16 @@ const idOf = (name: string): string =>
   Object.values(recipes).find((recipe) => recipe.name === name)?.id ?? '';
 const cards = (page: Page) => page.getByRole('region', { name: 'Recipes as cards' });
 const place = (page: Page) => cards(page).getByRole('status');
-const track = (page: Page) => cards(page).locator('.carousel__track');
+const TRACK = '.carousel__track';
+const track = (page: Page) => cards(page).locator(TRACK);
 /** A swipe: the track is moved by part of its width and left to come to rest. */
 const swipe = (page: Page, widths: number) =>
-  track(page).evaluate(`(element) => element.scrollBy({ left: element.clientWidth * ${widths} })`);
+  page.evaluate(
+    `(() => {
+      const element = document.querySelector('${TRACK}');
+      element.scrollBy({ left: element.clientWidth * ${widths} });
+    })()`,
+  );
 const cardFor = (page: Page, name: string) =>
   cards(page).getByRole('group', { name: new RegExp(`: ${name}$`) });
 
@@ -162,10 +168,10 @@ test('a swipe that comes to rest on another card moves to it, and the last has n
   await page.goto('/recipes/?as=cards');
   const total = Object.keys(recipes).length;
   await expect(place(page)).toHaveText(`1 of ${total}`);
-  await swipe(page, 0.8);
-  await expect(place(page)).toHaveText(`2 of ${total}`);
-  await swipe(page, total);
-  await expect(place(page)).toHaveText(`${total} of ${total}`);
+  for (let at = 2; at <= total; at += 1) {
+    await swipe(page, 0.8);
+    await expect(place(page)).toHaveText(`${at} of ${total}`);
+  }
   await expect(cards(page).getByRole('button', { name: 'Next' })).toBeDisabled();
   await track(page).press('ArrowRight');
   await expect(place(page)).toHaveText(`${total} of ${total}`);
