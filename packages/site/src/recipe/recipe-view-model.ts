@@ -2,6 +2,7 @@
 import {
   flatten,
   resolveRecipe,
+  withoutClaims,
   type Recipe,
   type RecipeMap,
   type Step,
@@ -12,6 +13,7 @@ import { certaintyFlag } from '../format/certainty.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { toAllergenTags, type AllergenTag } from './allergen-view.ts';
 import { recipePath } from '../routes.ts';
 
 export interface RecipeSection {
@@ -27,6 +29,8 @@ export interface RecipeViewModel extends RecipeSection {
   kind: string;
   summary: string | undefined;
   facts: string[];
+  /** Said of every recipe, checked or not. */
+  allergens: AllergenTag[];
   contains: string | undefined;
   choices: { label: string; options: { label: string; detail: string | undefined }[] }[];
   parts: RecipeSection[];
@@ -147,9 +151,10 @@ export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewMode
     summary: recipe.summary,
     facts: [
       `Serves ${recipe.serves}`,
-      ...(recipe.diet ?? []).map(readable),
+      ...(withoutClaims(recipe).diet ?? []).map(readable),
       ...(recipe.equipment ?? []).map(readable),
     ],
+    allergens: toAllergenTags(recipe, recipes),
     contains: contains.length > 0 ? `Contains ${inWords(contains)}.` : undefined,
     choices: [recipe, ...inside].flatMap((one) =>
       (one.choices ?? []).map(({ label, options }) => ({

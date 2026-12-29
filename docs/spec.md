@@ -99,7 +99,7 @@ A meal's own Shop stage is the same list narrowed to that meal, with the same ti
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
-**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
+**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal, time of year and allergen.
 
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
@@ -112,6 +112,8 @@ Section 4.0 says what adding must be for the person doing it; this section says 
 People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.
 
 **Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
+
+**Allergen tags** (D350 to D353, feature F28). Every recipe says it is free of an allergen, has it, or has not been checked, starting with gluten. Only a person can say it is free. The list of allergens is data. See `docs/stories/allergens.md`.
 
 Proposed: all of this is private, stored behind the Worker, never in the repo.
 

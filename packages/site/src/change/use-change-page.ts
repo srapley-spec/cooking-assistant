@@ -1,6 +1,7 @@
 /** Changing one saved recipe for good, with the assistant's help or by saying who can eat it. */
 import {
   adaptRecipes,
+  withClaimsStillTrue,
   type Declaration,
   type DeclaredList,
   type Proposal,
@@ -22,6 +23,7 @@ export interface OpenRecipe {
   shown: RecipeViewModel | null;
   /** What this recipe itself says, or null where it says nothing, which is not an empty list. What its parts say is on their own pages. */
   declared: Record<DeclaredList, string[] | null>;
+  recipe: Recipe | undefined;
 }
 
 export interface ChangePage {
@@ -37,13 +39,17 @@ export interface ChangePage {
 /** The recipes once these changes are saved, so that the screen shows what the person now has. */
 export function withChanges(recipes: RecipeMap, saved: Proposal[]): RecipeMap {
   const changes = saved.flatMap(({ change }) => (change ? [{ ...change, reason: '' }] : []));
-  return adaptRecipes(recipes, changes).recipes;
+  const { recipes: changed } = adaptRecipes(recipes, changes);
+  return Object.fromEntries(
+    Object.entries(changed).map(([id, recipe]) => [id, withClaimsStillTrue(recipes[id], recipe)]),
+  );
 }
 
 const toOpen = ({ recipes }: Catalogue, id: string): OpenRecipe => {
   const recipe: Recipe | undefined = Object.hasOwn(recipes, id) ? recipes[id] : undefined;
   return {
     shown: recipe ? toRecipeView(recipe, recipes) : null,
+    recipe,
     declared: { contains: recipe?.contains ?? null, diet: recipe?.diet ?? null },
   };
 };

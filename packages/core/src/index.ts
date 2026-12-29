@@ -1,3 +1,4 @@
+export * from './allergens/allergens.ts';
 export * from './api-error.ts';
 export type * from './api/private.ts';
 export type * from './assistant/types.ts';

@@ -1,5 +1,6 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
 import {
+  withoutClaims,
   withoutIngredient,
   withValueAt,
   type DraftContent,
@@ -67,13 +68,36 @@ const changeRecipe = (content: DraftContent, where: Where, to: (recipe: Recipe) 
   return { ...content, parts: content.parts.map((part, i) => (i === at ? to(part) : part)) };
 };
 
+/** Whatever was said to be free of an allergen was said of the ingredients as they were. */
+export const uncheckedAgain = ({ recipe, parts }: DraftContent): DraftContent => ({
+  recipe: withoutClaims(recipe),
+  parts: parts.map(withoutClaims),
+});
+
+export const recipeAt = ({ recipe, parts }: DraftContent, where: Where): Recipe | undefined =>
+  where === 'recipe' ? recipe : parts[Number(where.slice('parts/'.length))];
+
+export const declaredFree = (
+  content: DraftContent,
+  where: Where,
+  free: string,
+  on: boolean,
+): DraftContent =>
+  changeRecipe(content, where, (recipe) => {
+    const others = (recipe.diet ?? []).filter((entry) => entry !== free);
+    return { ...recipe, diet: on ? [...others, free] : others };
+  });
+
 export const addIngredient = (content: DraftContent, where: Where, item: string): DraftContent =>
   changeRecipe(content, where, (recipe) => {
     const id = idFrom(
       item,
       recipe.ingredients.map((one) => one.id),
     );
-    return { ...recipe, ingredients: [...recipe.ingredients, { id, item: item.trim() }] };
+    return {
+      ...withoutClaims(recipe),
+      ingredients: [...recipe.ingredients, { id, item: item.trim() }],
+    };
   });
 
 export const removeIngredient = (content: DraftContent, where: Where, id: string): DraftContent =>

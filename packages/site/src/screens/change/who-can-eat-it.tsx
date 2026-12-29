@@ -1,4 +1,5 @@
 import type { DeclaredList } from '@cooking-assistant/core';
+import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Card } from '../../components/card.tsx';
 import { Notice } from '../../components/notice.tsx';
@@ -29,7 +30,7 @@ const WORDING: Record<DeclaredList, Wording> = {
     title: 'It suits',
     unsaid: 'No diet is listed.',
     none: 'No diet is listed.',
-    add: 'A diet it suits, such as gluten-free. Check every ingredient first',
+    add: 'A diet it suits, such as vegetarian. Check every ingredient first',
     warning: (entry) => `This recipe will no longer be listed as ${entry}.`,
   },
 };
@@ -75,8 +76,10 @@ function DeclaredCard({ list, entries, page: { declare, saving } }: DeclaredCard
 export function WhoCanEatIt({
   page,
   declared,
+  recipe,
 }: {
   page: ChangePage;
+  recipe: OpenRecipe['recipe'];
   declared: OpenRecipe['declared'];
 }) {
   return (
@@ -84,6 +87,11 @@ export function WhoCanEatIt({
       <CardTitle>Allergies and diets</CardTitle>
       <Caption>Only you can say a recipe is free of something. The assistant cannot.</Caption>
       <Notice>{page.problem}</Notice>
+      <AllergenChecks
+        recipe={recipe}
+        disabled={page.saving}
+        onDeclare={(entry, on) => void page.declare({ list: 'diet', entry, on })}
+      />
       <DeclaredCard list="contains" entries={declared.contains} page={page} />
       <DeclaredCard list="diet" entries={declared.diet} page={page} />
     </Card>

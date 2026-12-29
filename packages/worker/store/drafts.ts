@@ -1,4 +1,10 @@
-import type { DraftContent, DraftFlag, DraftSummary, JpegImage } from '@cooking-assistant/core';
+import {
+  withoutClaims,
+  type DraftContent,
+  type DraftFlag,
+  type DraftSummary,
+  type JpegImage,
+} from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
 
 /** What the draft was read from, so a person can check one against the other. */
@@ -23,9 +29,12 @@ interface Row {
 
 type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 
+/** Every draft is written by an assistant, so what it says is free of an allergen is not kept. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
-  const { recipe, parts, flags, source, isExample } = draft;
+  const { flags, source, isExample } = draft;
+  const recipe = withoutClaims(draft.recipe);
+  const parts = draft.parts.map(withoutClaims);
   await env.DB.prepare(
     `INSERT INTO drafts (id, created_at, example, content, link, text, image_type, image)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

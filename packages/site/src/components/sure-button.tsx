@@ -11,7 +11,7 @@ interface SureButtonProps {
   yes: string;
   no: string;
   onSure: () => void;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 /** For something that cannot be undone: it takes a second tap, in another place. */

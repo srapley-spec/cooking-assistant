@@ -27,6 +27,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | Changing a saved recipe with the assistant | `stories/change-recipe.md` |
+| Allergen tags: free of it, has it, or not checked | `stories/allergens.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |

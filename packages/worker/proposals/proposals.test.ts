@@ -208,6 +208,23 @@ test('a change that would harm somebody who is eating is refused, without saying
   expect(JSON.stringify(details)).not.toMatch(/robin/i);
 });
 
+test('a new ingredient for somebody who needs it checked is allowed, unless it has gluten', async () => {
+  const needs = [{ id: 'need', who: 'robin', label: 'Need', diet: ['gluten-free'] }];
+  await client.get('PUT', '/private/people', { revision: 0, household: { ...household, needs } });
+  await client.get('PUT', `/plans/${client.plan}/coming`, {
+    revision: 1,
+    coming: { ids: ['robin'], others: 0 },
+  });
+  await client.github.commitElsewhere({
+    [ROAST]: JSON.stringify({ ...roast(), diet: ['gluten-free'] }),
+  });
+  await env.DB.prepare('DELETE FROM data_head').run();
+  const adding = (item: string) =>
+    propose(env, forMeal({ path: 'ingredients/new', value: { id: 'new', item } }), origin);
+  await expect(adding('parsley')).resolves.toHaveLength(1);
+  await expect(adding('plain flour')).rejects.toMatchObject({ code: 'invalid' });
+});
+
 test('feedback said aloud waits, then is kept as said', async () => {
   const target = { level: 'recipe', id: 'example-soup' } as const;
   const ids = [

@@ -26,6 +26,7 @@ Nothing has been released. Waiting for the first release:
 - Recipes opens on every recipe, newest first. It can also show menus with their courses and dishes, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
 - Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
 - Give a recipe a heart, or change where it is filed, from its card. Add a new type of meal or time of year as you file it. A recipe you add arrives with a suggestion of where to file it.
+- Every recipe now says "Gluten-free", "Contains gluten" or "Not checked for gluten". Only you can say one is gluten-free, once you have read the packets. Recipes can be filtered to the gluten-free ones, or to those still to check.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.

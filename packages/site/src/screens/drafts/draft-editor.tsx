@@ -1,4 +1,5 @@
 import type { Categories, Draft } from '@cooking-assistant/core';
+import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -92,6 +93,10 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
           editor.add(where, item);
           return true;
         }}
+      />
+      <AllergenChecks
+        recipe={editor.recipeAt(where)}
+        onDeclare={(free, on) => editor.declareFree(where, free, on)}
       />
       <Label>Method</Label>
       <Card rows>
