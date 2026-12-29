@@ -9,7 +9,13 @@ export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './
 export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
 export { comingProblems } from './people/eaters.ts';
-export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
+export {
+  brokenNeeds,
+  isNeedKnown,
+  type BrokenNeed,
+  type NeedKind,
+  type NeedsInput,
+} from './people/needs.ts';
 export {
   countComing,
   countMissing,

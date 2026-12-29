@@ -1,5 +1,5 @@
 /** What the people screen says about everyone, and what can be asked about their tastes. */
-import type { Household, RecipeMap } from '@cooking-assistant/core';
+import { isNeedKnown, type Household, type RecipeMap } from '@cooking-assistant/core';
 import type { Option } from '../components/choices.tsx';
 import type { OpenRow } from '../components/open-rows.tsx';
 import type { Said } from '../components/said-list.tsx';
@@ -98,6 +98,8 @@ function saidOf(likes: Likes, tastes: readonly Taste[], recipes: RecipeMap): Sai
   });
 }
 
+const UNKNOWN_NEED = 'No recipe names this yet. Check the spelling, or it will never warn.';
+
 export function toWhoView(
   household: Household,
   id: string,
@@ -115,7 +117,11 @@ export function toWhoView(
     name: who.name,
     needs: needs
       .filter((need) => need.who === id)
-      .map((need) => ({ id: need.id, text: need.label, detail: undefined })),
+      .map((need) => ({
+        id: need.id,
+        text: need.label,
+        detail: isNeedKnown(need, recipes) ? undefined : UNKNOWN_NEED,
+      })),
     preferences: saidOf(likes, tastes, recipes),
     tastes: tastes.map((taste) => ({
       ...taste,

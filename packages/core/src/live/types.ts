@@ -4,7 +4,7 @@ import type { Duration } from '../minutes.ts';
 import type { Forecast } from '../probes/forecast.ts';
 import type { HoldSafety } from '../probes/hold-safety.ts';
 import type { Clash } from '../timeline/clashes.ts';
-import type { Setting, StepKind } from '../types.ts';
+import type { AlertTimings, Setting, StepKind } from '../types.ts';
 
 export type CookMode = 'home' | 'away';
 export type Mark = 'done' | 'skipped';
@@ -104,6 +104,8 @@ export interface AlertState {
   id: string;
   text: string;
   due: string;
+  /** The steps it is for, without those already marked. */
+  stepIds: string[];
   /** What said it aloud first: a device, or the kitchen speaker. */
   spokenBy: string | null;
 }
@@ -145,6 +147,8 @@ export interface CookState {
   rules: OverdueRule & {
     /** The lowest temperature for food kept hot. Null when nobody has set one: say so. */
     hotHolding: { minimum: number } | null;
+    /** How alerts are put together, so that a device makes the same ones with the same ids. */
+    alerts: Pick<AlertTimings, 'mergeWindowSeconds'> & { title: string };
   };
 }
 

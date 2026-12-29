@@ -6,13 +6,16 @@ import {
   choicesIn,
   countsFor,
   dishesChosen,
+  missingFrom,
   draftOf,
   newDraft,
   toPlan,
   withChoice,
   withDish,
   withServeAt,
+  type MealDraft,
 } from './meal-draft.ts';
+import { toMenuView } from './menu-view.ts';
 
 const NOW = Date.parse('2031-01-03T10:00:00Z');
 const CARROTS = 'example-steamed-carrots';
@@ -73,10 +76,62 @@ test('choices in a dish left out are neither asked nor saved', () => {
   expect(toPlan(menu, draft, recipes).choices).toEqual({});
 });
 
+test('a cleared day or time is asked for, and only for what is being cooked', () => {
+  expect(missingFrom(menu, fresh)).toBeNull();
+  expect(missingFrom(menu, { ...fresh, date: '' })).toBe('Choose the day.');
+  const untimed = withServeAt(fresh, 'main', '');
+  expect(missingFrom(menu, untimed)).toBe('Choose when to eat: Main.');
+  const main = menu.courses.find(({ id }) => id === 'main')?.dishes ?? [];
+  const without = main.reduce((draft, dish) => withDish(draft, dish, false), untimed);
+  expect(missingFrom(menu, without)).toBeNull();
+  const none = menu.courses.flatMap(({ dishes }) => dishes);
+  expect(missingFrom(menu, { ...fresh, leftOut: none })).toBe('Choose at least one dish.');
+});
+
 test('each course keeps its own time', () => {
   const made = toPlan(menu, withServeAt(fresh, 'main', '20:15'), recipes);
   expect(made.courses[1]?.serveAt).toContain('T20:15:00');
   expect(made.courses[0]?.serveAt).not.toContain('T20:15:00');
+});
+
+test('a course after midnight stays on its own night, however it came to be there', () => {
+  const local = (date: string, time: string) => new Date(`${date}T${time}`).toISOString();
+  const [starter, main] = plan.courses;
+  if (!starter || !main) throw new Error('the invented plan has two courses');
+  const late = {
+    ...plan,
+    courses: [
+      { ...starter, serveAt: local('2031-01-05', '23:30') },
+      { ...main, serveAt: local('2031-01-06', '00:15') },
+    ],
+  };
+  const afterMidnight = Date.parse(local('2031-01-06', '00:15'));
+  const mainOf = (made: Omit<Plan, 'id'>) => Date.parse(made.courses[1]?.serveAt ?? '');
+  const reopened = draftOf({ ...saved, plan: late }, menu, NOW);
+  expect(mainOf(toPlan(menu, reopened, recipes, late))).toBe(afterMidnight);
+  const cleared = withServeAt(draftOf(saved, menu, NOW), 'main', '');
+  const retyped = withServeAt(cleared, 'main', '00:15');
+  expect(mainOf(toPlan(menu, retyped, recipes, plan))).toBe(afterMidnight);
+  const typed = withServeAt(draftOf(saved, menu, NOW), 'main', '00:15');
+  expect(mainOf(toPlan(menu, typed, recipes, plan))).toBe(afterMidnight);
+  const earlier = withServeAt(reopened, 'main', '23:45');
+  expect(mainOf(toPlan(menu, earlier, recipes, late))).toBe(
+    Date.parse(local('2031-01-05', '23:45')),
+  );
+});
+
+test('a course after midnight shows its day, and shows none while the meal has no day', () => {
+  const late = withServeAt(draftOf(saved, menu, NOW), 'main', '00:15');
+  const days = (draft: MealDraft) => toMenuView(menu, draft, recipes).courses.map(({ day }) => day);
+  expect(days(late)).toEqual([null, 'Monday 6 January']);
+  expect(days({ ...late, date: '' })).toEqual([null, null]);
+});
+
+test('the recipes a meal was pinned to stay pinned when it is saved again', () => {
+  const pinned = { ...plan, pins: { 'example-soup': 'abc123' } };
+  expect(
+    toPlan(menu, draftOf({ ...saved, plan: pinned }, menu, NOW), recipes, pinned).pins,
+  ).toEqual(pinned.pins);
 });
 
 test('moving a meal moves every course and timed row, and past midnight the date', () => {

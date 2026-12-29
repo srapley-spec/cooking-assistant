@@ -2,7 +2,7 @@ import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { eatersOf, isAbout } from './eaters.ts';
 import { recipesIn } from './recipes-in.ts';
-import { isSame, names } from './words.ts';
+import { isSame, mayBe, names } from './words.ts';
 
 /**
  * `contains`: the recipe says so. `mentions`: an ingredient names it, though the recipe does not
@@ -39,8 +39,10 @@ const isOnlyParts = ({ ingredients, parts = [] }: Recipe) =>
 
 function avoidFinding(recipe: Recipe, term: string, who: string): Finding[] {
   const { name, contains, ingredients } = recipe;
-  if (contains?.some((entry) => names(entry, term))) {
-    return [{ kind: 'contains', term, message: `${name} contains ${term}. ${who} can’t have it.` }];
+  const declared = contains?.find((entry) => mayBe(entry, term));
+  if (declared !== undefined) {
+    const message = `${name} contains ${declared}. ${who} can’t have ${term}.`;
+    return [{ kind: 'contains', term, message }];
   }
   const used = ingredients.find(({ item, note = '' }) => names(item, term) || names(note, term));
   if (used) {
@@ -62,6 +64,21 @@ function dietFinding(recipe: Recipe, term: string, who: string): Finding[] {
   const message = `${name} doesn’t say whether it is ${term}. ${who} needs it to be, so check.`;
   return [{ kind: 'not-recorded', term, message }];
 }
+
+/**
+ * Whether any recipe says anything about what a need names. One that is misspelt matches nothing,
+ * so it would never warn anybody.
+ */
+export const isNeedKnown = ({ avoid = [], diet = [] }: Need, recipes: RecipeMap): boolean => {
+  const all = Object.values(recipes);
+  const isFound = (term: string) =>
+    all.some((recipe) =>
+      avoidFinding(recipe, term, '').some(({ kind }) => kind !== 'not-recorded'),
+    );
+  const isListed = (term: string) =>
+    all.some((recipe) => recipe.diet?.some((entry) => isSame(entry, term)));
+  return avoid.every(isFound) && diet.every(isListed);
+};
 
 const findingsFor = (recipe: Recipe, { avoid = [], diet = [] }: Need, who: string): Finding[] => [
   ...avoid.flatMap((term) => avoidFinding(recipe, term, who)),

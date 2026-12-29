@@ -12,7 +12,9 @@ describe('what may be answered from this device', () => {
   ])('%s %s is %s', (method, path, policy) => {
     expect(policyFor(method, path)).toBe(policy);
   });
+});
 
+describe('how a request is answered', () => {
   const kept = (...paths: string[]) => ({
     match: (path: string) =>
       Promise.resolve(paths.includes(path) ? new Response(`kept ${path}`) : undefined),
@@ -20,30 +22,54 @@ describe('what may be answered from this device', () => {
   const online = () => Promise.resolve(new Response('fresh'));
   const offline = () => Promise.reject(new TypeError('no network'));
 
+  const forever = () => new Promise<void>(() => undefined);
+  const outOfPatience = () => Promise.resolve();
+
+  test('a network that hangs is not waited for when the page is kept', async () => {
+    const hung = () => new Promise<Response>(() => undefined);
+    const page = { kept: kept('/cook/'), ask: hung, wait: outOfPatience };
+    expect(await (await answer('network-first', '/cook/', page)).text()).toBe('kept /cook/');
+  });
+
+  test('a slow network is still waited for when nothing is kept', async () => {
+    const slow = () =>
+      new Promise<Response>((done) => setTimeout(() => done(new Response('slow')), 5));
+    const page = { kept: kept(), ask: slow, wait: outOfPatience };
+    expect(await (await answer('network-first', '/cook/', page)).text()).toBe('slow');
+  });
+
   test('a page is fresh when it can be, and kept when it cannot', async () => {
     const pages = kept('/cook/');
     expect(
-      await (await answer('network-first', '/cook/', { kept: pages, ask: online })).text(),
+      await (
+        await answer('network-first', '/cook/', { kept: pages, ask: online, wait: forever })
+      ).text(),
     ).toBe('fresh');
     expect(
-      await (await answer('network-first', '/cook/', { kept: pages, ask: offline })).text(),
+      await (
+        await answer('network-first', '/cook/', { kept: pages, ask: offline, wait: forever })
+      ).text(),
     ).toBe('kept /cook/');
   });
 
   test('an address without its slash finds its page', async () => {
-    const found = await answer('network-first', '/cook', { kept: kept('/cook/'), ask: offline });
+    const found = await answer('network-first', '/cook', {
+      kept: kept('/cook/'),
+      ask: offline,
+      wait: forever,
+    });
     expect(await found.text()).toBe('kept /cook/');
   });
 
   test('something never kept fails as it would have', async () => {
     await expect(
-      answer('network-first', '/elsewhere', { kept: kept(), ask: offline }),
+      answer('network-first', '/elsewhere', { kept: kept(), ask: offline, wait: forever }),
     ).rejects.toThrow('no network');
   });
 
   test('a file that cannot change is not asked for again', async () => {
     const ask = vi.fn(online);
-    await answer('kept-first', '/assets/a.js', { kept: kept('/assets/a.js'), ask });
+    await answer('kept-first', '/assets/a.js', { kept: kept('/assets/a.js'), ask, wait: forever });
     expect(ask).not.toHaveBeenCalled();
   });
 });

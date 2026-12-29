@@ -44,6 +44,10 @@ test('the last meal can be talked over for two days', () => {
   expect(home({}, 3).private.carryOn).toBeNull();
 });
 
+test('a meal dated later than today is not offered as if it had been eaten', () => {
+  expect(home({}, -1).private.carryOn).toBeNull();
+});
+
 test('a plan is named by itself, then its menu, then what is in it', () => {
   const without: Plan = { ...plan };
   delete without.menu;

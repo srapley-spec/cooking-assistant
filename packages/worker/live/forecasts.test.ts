@@ -1,5 +1,5 @@
 /** What the probes say reaches the cook: forecasts, new times, alerts and food kept hot. */
-import type { CookState } from '@cooking-assistant/core';
+import { carryAlerts, type CookState, type Marks } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from './outcome.ts';
@@ -13,6 +13,7 @@ const states = import.meta.glob<CookState>('../../../tests/contracts/i2/states/*
   eager: true,
 });
 
+const HEAT = 'example-roast/heat';
 const ROAST = 'example-roast/roast';
 const REST = 'example-roast/rest';
 const SERVE = 'example-roast/serve';
@@ -60,6 +61,21 @@ test('a late probe is forecast, moves what waits for it, and says how late the m
   expect(state).toMatchObject({ behindMinutes: 4, shiftMinutes: 0, problems: [] });
 });
 
+test('a device that works the alerts out for itself gets the same ones, with the same ids', async () => {
+  const worksOut = (state: CookState) => {
+    const marks = state.steps.flatMap(({ id, marked }) => (marked ? [[id, marked]] : []));
+    return carryAlerts(state, state.steps, Object.fromEntries(marks) as Marks);
+  };
+  await client.post('/timers', { text: 'Turn the example bread', minutes: 14 });
+  await mark(HEAT, { mark: 'done' });
+  for (const minutes of [0, 5, 12, 20]) {
+    await until(minutes);
+    const state = await client.state();
+    expect(state.alerts.length).toBeGreaterThan(0);
+    expect(worksOut(state)).toEqual(state.alerts);
+  }
+});
+
 test('running late then moves the meal once, not twice', async () => {
   await runLate();
   const state = await (await client.post('/shift', { minutes: 10 })).json<CookState>();
@@ -76,6 +92,37 @@ test('what waits for a late probe starts when it gets there', async () => {
   expect(step(await client.state(), REST)?.status).toBe('not-started');
   await reads(31, 60);
   expect(step(await client.state(), REST)).toMatchObject({ status: 'under-way', start: at(31) });
+});
+
+test('a probe that has got there gives no forecast, even if it cools again', async () => {
+  await runLate();
+  await reads(27, 60);
+  expect((await client.state()).probes[0]?.forecast).toBeNull();
+  await reads(28, 59);
+  expect((await client.state()).probes[0]).toMatchObject({ value: 59, forecast: null });
+});
+
+test('a probe whose step someone has ended gives no forecast', async () => {
+  await runLate();
+  expect((await client.state()).probes[0]?.forecast).not.toBeNull();
+  await mark(ROAST, { mark: 'done' });
+  expect((await client.state()).probes[0]?.forecast).toBeNull();
+});
+
+test('a probe step starts when it really does, not when it was planned to', async () => {
+  await client.put(`/timers/${encodeURIComponent(HEAT)}`, { minutes: 10 });
+  await reads(3, 61);
+  expect(step(await client.state(), ROAST)).toMatchObject({ status: 'not-started', start: at(10) });
+  await reads(11, 20);
+  expect(step(await client.state(), ROAST)?.status).toBe('under-way');
+});
+
+test('nothing in a cook moves once it has ended', async () => {
+  await runLate();
+  await client.post('/finish');
+  await until(40);
+  const { steps } = unwrap(await cookObject(env, client.cook).history());
+  expect(steps.find(({ id }) => id === ROAST)?.end).toBe(at(27));
 });
 
 test('a probe that goes quiet gives no forecast, and its check comes when it was planned to end', async () => {

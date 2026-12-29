@@ -37,7 +37,10 @@ export function noticeFor(
   return cook.degraded ? 'No readings from the kitchen. Check temperatures by hand.' : null;
 }
 
-export const servingText = ({ prepOnly, courses }: CookState): string =>
-  prepOnly
-    ? 'Before the meal'
-    : courses.map(({ name, serveAt }) => `${name} at ${formatClock(serveAt)}`).join(' · ');
+/** A cook that is only prep, the day before or that morning, has nothing to serve. */
+export const isMeal = ({ prepOnly }: CookState): boolean => !prepOnly;
+
+export const servingText = (cook: CookState): string =>
+  isMeal(cook)
+    ? cook.courses.map(({ name, serveAt }) => `${name} at ${formatClock(serveAt)}`).join(' · ')
+    : 'Prep';

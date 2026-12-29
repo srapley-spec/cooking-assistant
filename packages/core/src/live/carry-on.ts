@@ -2,6 +2,7 @@
 import genericKitchen from '../generic-kitchen.ts';
 import { omit } from '../lookup.ts';
 import { endStepAt } from '../timeline/retime.ts';
+import { carryAlerts } from './carry-alerts.ts';
 import { isWaitingForProbe } from './step-status.ts';
 import type { CookState, CookStep, MarkRecord, Marks } from './types.ts';
 import { isHeldUp, statusAmong } from './waiting.ts';
@@ -54,6 +55,7 @@ export function carryOn(state: CookState, now: string, own: LocalMark[] = []): C
     ...state,
     now,
     steps,
+    alerts: own.length > 0 ? carryAlerts(state, steps, marks) : state.alerts,
     unconfirmed: steps.filter(({ status }) => status === 'overdue-unconfirmed').map(({ id }) => id),
   };
 }

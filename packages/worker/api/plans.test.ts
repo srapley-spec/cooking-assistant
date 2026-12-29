@@ -76,6 +76,23 @@ const roastTarget = (value: number) => ({
   ],
 });
 
+const checkedAt = (target: number) => ({
+  adaptations: [
+    {
+      ...{ recipe: 'example-roast', path: 'steps/crisp/probes', reason: 'Invented' },
+      value: [{ place: 'middle', target, food: 'example-bird' }],
+    },
+  ],
+});
+
+test('a food is held to the food-safety table when a plan names it', async () => {
+  expect((await change(checkedAt(69))).status).toBe(422);
+  expect((await change(checkedAt(70))).status).toBe(200);
+  // Without the table neither could be worked out, because the food could not be checked.
+  expect((await client.ask('GET', `${at}/shopping`)).status).toBe(200);
+  expect((await client.ask('GET', `${at}/timeline`)).status).toBe(200);
+});
+
 test.each<[string, object, string]>([
   [
     'a dish that does not exist',

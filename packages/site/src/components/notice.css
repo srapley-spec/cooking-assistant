@@ -2,3 +2,10 @@
 .notice:empty {
   position: absolute;
 }
+
+/* It answers a button that may be far down the page, so it stays in sight. */
+.page > .notice:not(:empty) {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 1;
+}

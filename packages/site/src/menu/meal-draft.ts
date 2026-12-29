@@ -9,7 +9,14 @@ import type {
   SavedPlan,
 } from '@cooking-assistant/core';
 import meal from '../config/meal.json';
-import { addDeviceMinutes, dateOf, timeOf, zonedTime } from '../format/time.ts';
+import {
+  addDays,
+  addDeviceMinutes,
+  dateOf,
+  daysBetween,
+  timeOf,
+  zonedTime,
+} from '../format/time.ts';
 
 export interface MealDraft {
   kitchen: Plan['kitchen'];
@@ -20,12 +27,21 @@ export interface MealDraft {
   coming: Coming | null;
   /** When each course is eaten, by its id, as `18:30`. */
   serveAt: Readonly<Record<string, string>>;
+  /** Courses eaten after midnight, by id: how many days after the meal's own day. */
+  daysLater: Readonly<Record<string, number>>;
   /** Dishes not being made this time. */
   leftOut: readonly string[];
   choices: Choices;
 }
 
 const without = <T>(items: readonly T[], item: T): T[] => items.filter((one) => one !== item);
+
+/** When each course is eaten, kept as the clock says it and the day it falls on. */
+function timesOf(date: string, courses: readonly { id: string; serveAt: string }[]) {
+  const by = <T>(value: (serveAt: string) => T): Record<string, T> =>
+    Object.fromEntries(courses.map(({ id, serveAt }) => [id, value(serveAt)]));
+  return { serveAt: by(timeOf), daysLater: by((at) => daysBetween(date, dateOf(at))) };
+}
 
 export function newDraft(menu: Menu, now: number): MealDraft {
   const date = dateOf(now);
@@ -35,11 +51,12 @@ export function newDraft(menu: Menu, now: number): MealDraft {
     date,
     headCount: meal.people,
     coming: null,
-    serveAt: Object.fromEntries(
-      menu.courses.map(({ id }, index) => [
+    ...timesOf(
+      date,
+      menu.courses.map(({ id }, index) => ({
         id,
-        timeOf(addDeviceMinutes(first, index * meal.minutesBetweenCourses)),
-      ]),
+        serveAt: addDeviceMinutes(first, index * meal.minutesBetweenCourses),
+      })),
     ),
     leftOut: [],
     choices: {},
@@ -49,13 +66,15 @@ export function newDraft(menu: Menu, now: number): MealDraft {
 /** Opens a saved plan again. A course left out of it entirely keeps its usual time. */
 export function draftOf({ plan, coming }: SavedPlan, menu: Menu, now: number): MealDraft {
   const cooked = plan.courses.flatMap(({ dishes }) => dishes);
-  const times = plan.courses.map(({ id, serveAt }) => [id, timeOf(serveAt)] as const);
+  const usual = newDraft(menu, now);
+  const saved = timesOf(plan.date, plan.courses);
   return {
     kitchen: plan.kitchen,
     date: plan.date,
     headCount: plan.headCount,
     coming,
-    serveAt: { ...newDraft(menu, now).serveAt, ...Object.fromEntries(times) },
+    serveAt: { ...usual.serveAt, ...saved.serveAt },
+    daysLater: { ...usual.daysLater, ...saved.daysLater },
     leftOut: menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !cooked.includes(id)),
     choices: plan.choices ?? {},
   };
@@ -66,10 +85,18 @@ export const withDish = (draft: MealDraft, dish: string, included: boolean): Mea
   leftOut: included ? without(draft.leftOut, dish) : [...without(draft.leftOut, dish), dish],
 });
 
-export const withServeAt = (draft: MealDraft, course: string, time: string): MealDraft => ({
-  ...draft,
-  serveAt: { ...draft.serveAt, [course]: time },
-});
+const isAtNight = (time: string | undefined): boolean =>
+  time !== undefined && time < meal.nightEndsAt;
+
+/** A quarter past midnight is the end of that evening's meal, not the start of its day. */
+export function withServeAt(draft: MealDraft, course: string, time: string): MealDraft {
+  const days = isAtNight(draft.serveAt[course]) ? (draft.daysLater[course] ?? 0) : 1;
+  return {
+    ...draft,
+    serveAt: { ...draft.serveAt, [course]: time },
+    daysLater: { ...draft.daysLater, [course]: isAtNight(time) ? days : 0 },
+  };
+}
 
 export function withChoice(
   draft: MealDraft,
@@ -79,6 +106,17 @@ export function withChoice(
 ): MealDraft {
   const others = draft.choices[recipe] ?? {};
   return { ...draft, choices: { ...draft.choices, [recipe]: { ...others, [choice]: chosen } } };
+}
+
+/** The device's own picker can clear a day or a time, and a meal needs both. */
+export function missingFrom(menu: Menu, draft: MealDraft): string | null {
+  const cooked = menu.courses.filter(({ dishes }) =>
+    dishes.some((dish) => !draft.leftOut.includes(dish)),
+  );
+  if (cooked.length === 0) return 'Choose at least one dish.';
+  if (draft.date === '') return 'Choose the day.';
+  const untimed = cooked.filter(({ id }) => !draft.serveAt[id]).map(({ name }) => name);
+  return untimed.length === 0 ? null : `Choose when to eat: ${untimed.join(', ')}.`;
 }
 
 /** How many people have each option. Whoever is not counted elsewhere has the first. */
@@ -191,7 +229,10 @@ export function toPlan(
     .map(({ id, name, dishes }) => ({
       id,
       name,
-      serveAt: zonedTime(draft.date, draft.serveAt[id] ?? meal.firstCourseAt),
+      serveAt: zonedTime(
+        addDays(draft.date, draft.daysLater[id] ?? 0),
+        draft.serveAt[id] ?? meal.firstCourseAt,
+      ),
       dishes: dishes.filter((dish) => !draft.leftOut.includes(dish)),
     }))
     .filter(({ dishes }) => dishes.length > 0);

@@ -104,10 +104,10 @@ function WhereAndWhen({ open, change }: MealProps) {
       <Label>When to eat</Label>
       {courses
         .filter(({ dishes }) => dishes.some(({ included }) => included))
-        .map(({ id, name, serveAt }) => (
+        .map(({ id, name, serveAt, day }) => (
           <Field
             key={id}
-            label={name}
+            label={day === null ? name : `${name}, on ${day}`}
             pick="time"
             value={serveAt}
             onInput={(time) => change(withServeAt(draft, id, time))}
@@ -117,11 +117,11 @@ function WhereAndWhen({ open, change }: MealProps) {
   );
 }
 
-function Next({ page, canPlan }: { page: MenuPage; canPlan: boolean }) {
-  const waiting = page.saving || !canPlan;
+function Next({ page, missing }: { page: MenuPage; missing: string | null }) {
+  const waiting = page.saving || missing !== null;
   return (
     <>
-      <Notice>{page.problem}</Notice>
+      <Notice>{missing ?? page.problem}</Notice>
       <Button kind="primary" disabled={waiting} onPress={() => page.next('adjust')}>
         Next: adjust this meal
       </Button>
@@ -139,7 +139,7 @@ function Meal({ open, page }: { open: OpenMenu; page: MenuPage }) {
       <WhereAndWhen open={open} change={change} />
       <WhoIsComing open={open} change={change} />
       <MealChoices open={open} change={change} />
-      <Next page={page} canPlan={open.canPlan} />
+      <Next page={page} missing={open.missing} />
     </>
   );
 }

@@ -90,6 +90,28 @@ describe('marks made on this device', () => {
     await marks.send(() => undefined);
     expect(markStep.mock.calls.map(([, , as]) => as)).toEqual(['done', 'undo']);
   });
+});
+
+describe('sending marks', () => {
+  test.each(['unavailable', 'rate-limited', 'offline'] as const)(
+    'one the Worker answers with "%s" is kept for another try',
+    async (code) => {
+      const { openPage, refuse } = invent();
+      refuse(code);
+      const { marks } = openPage().local;
+      marks.add(mark('a'));
+      expect(await marks.send(() => undefined)).toEqual([]);
+      expect(marks.marks.value).toEqual([mark('a')]);
+    },
+  );
+
+  test('two sends at once send each mark once', async () => {
+    const { markStep, openPage } = invent();
+    const { marks } = openPage().local;
+    marks.add(mark('a'));
+    await Promise.all([marks.send(() => undefined), marks.send(() => undefined)]);
+    expect(markStep).toHaveBeenCalledTimes(1);
+  });
 
   test('marks are only shown on the cook they were made in', () => {
     const { marks } = invent().openPage().local;

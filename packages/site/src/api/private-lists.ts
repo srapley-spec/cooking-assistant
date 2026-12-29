@@ -1,19 +1,9 @@
 /** The two private lists: the people, and what the kitchen has. */
-import type {
-  Household,
-  Kitchen,
-  Revision,
-  SavedHousehold,
-  SavedKitchen,
-} from '@cooking-assistant/core';
+import type { Household, Kitchen, SavedHousehold, SavedKitchen } from '@cooking-assistant/core';
+import type { Revised } from '../loading/edit-queue.ts';
 import type { ApiClient } from './client.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
-
-export interface Revised<T> {
-  revision: Revision;
-  value: T;
-}
 
 /** A list kept whole: read, changed, and saved against the version it was read at. */
 export interface PrivateList<T> {

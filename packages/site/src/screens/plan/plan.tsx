@@ -60,11 +60,19 @@ function Groups({ ready, page, draw }: GroupsProps) {
   );
 }
 
-function Notes({ view }: { view: PlanView }) {
+/** What could hurt someone, and what will not work. Before everything else on every screen. */
+function First({ view }: { view: PlanView }) {
   return (
     <>
       <Messages title="Check before serving" tone="safety" lines={view.needs} />
       <Messages title="This plan does not work yet" tone="planned" lines={view.clashes} />
+    </>
+  );
+}
+
+function Notes({ view }: { view: PlanView }) {
+  return (
+    <>
       <Messages title="Worth knowing" tone="plain" lines={view.warnings} />
       {view.changed && <Messages title="Adjusted" tone="planned" lines={[view.changed]} />}
     </>
@@ -171,6 +179,7 @@ function Ready({ ready, page }: PlanProps) {
       <MealSteps steps={ready.steps} />
       <Notice>{page.problem}</Notice>
       {ready.view.courses && <Caption>{ready.view.courses}</Caption>}
+      <First view={ready.view} />
       <Layout ready={ready} page={page} />
     </Page>
   );

@@ -65,7 +65,11 @@ export const inventCook = (): CookState => ({
   alerts: [],
   speaker: { on: true },
   changes: [],
-  rules: { overdueAfterMinutes: 2, hotHolding: { minimum: 50 } },
+  rules: {
+    overdueAfterMinutes: 2,
+    hotHolding: { minimum: 50 },
+    alerts: { title: 'Time to act', mergeWindowSeconds: 30 },
+  },
 });
 
 export interface InventedWorker {

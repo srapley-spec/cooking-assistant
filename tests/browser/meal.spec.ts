@@ -31,7 +31,6 @@ test('a menu can be read without signing in, and planning asks for it without lo
 test('naming who is coming counts how everyone likes things', async ({ page }) => {
   const home = await inventStore(page);
   await page.goto(`${MENU}&plan=${PLAN}`);
-  await page.getByRole('button', { name: 'Next: adjust this meal' }).click();
   await signIn(page);
   await page.getByRole('button', { name: 'Robin' }).click();
   await page.getByRole('button', { name: 'Hill walkers' }).click();
@@ -109,6 +108,31 @@ test('what is under way beforehand leads to the cook, and is not offered again',
   await signIn(page);
   await expect(page.getByRole('link', { name: 'Timers are running: open the cook' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Start with timers: .*puddings/ })).toHaveCount(0);
+});
+
+test('a planned meal is opened only once signed in, so that nothing is saved over it', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await signIn(page);
+  const { headCount, date } = home.plan;
+  await page.getByRole('switch', { name: 'Example soup' }).click();
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await page.waitForURL(/\/plan\//);
+  expect(home.plan).toMatchObject({ headCount, date });
+});
+
+test('a meal with its day cleared cannot be planned, and says what is missing', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await signIn(page);
+  await page.getByLabel('Day', { exact: true }).fill('');
+  await expect(page.getByText('Choose the day.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /build the plan/ })).toBeDisabled();
+  expect(home.changes.filter((change) => change.includes('/plans'))).toEqual([]);
 });
 
 test('running late moves when the meal is eaten', async ({ page }) => {

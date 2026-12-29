@@ -5,6 +5,7 @@ import { CookConnection, type LiveCook } from '../live/cook-connection.ts';
 import { useDeviceClock, useServices, useStore } from '../services.ts';
 import { asOfNow } from './as-of-now.ts';
 import { useAlerts } from './use-alerts.ts';
+import { useCookActive } from './use-cook-active.ts';
 
 type MarkedStep = Pick<CookStep, 'id' | 'text'>;
 
@@ -18,16 +19,21 @@ export interface LiveCookControl {
   mark: (step: MarkedStep, as: Mark | 'undo') => void;
   /** The step this device marked last, which it can take back. */
   lastDone: MarkedStep | null;
-  /** Any other change. It needs the Worker, because doing it twice is not harmless. */
-  change: (work: (cook: string) => Promise<CookState>) => void;
+  /**
+   * Any other change. It needs the Worker, because doing it twice is not harmless. Answers whether
+   * it was saved.
+   */
+  change: (work: (cook: string) => Promise<CookState>) => Promise<boolean>;
   start: (plan: string, mode: CookMode) => void;
 }
 
 const PROBLEMS: Partial<Record<FailureCode, string>> = {
+  // The answer was lost, not always the change. Doing it again could move the meal twice.
+  offline: 'That may or may not have been saved. Check what is shown here before trying again.',
   invalid: 'That was not accepted. Check what you typed.',
   conflict: 'Something else changed first. Look again before you try once more.',
 };
-const NOT_SAVED = 'That was not saved. Check the connection and try again.';
+const NOT_SAVED = 'That was not saved. Try again.';
 const REFUSED = 'That step has changed since. It was not marked.';
 
 function problemWith(error: unknown): string {
@@ -55,19 +61,22 @@ function useConnection() {
 function useSaving() {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  async function save(work: () => Promise<void>): Promise<void> {
-    if (saving) return;
+  /** Answers whether it was saved. */
+  async function save(work: () => Promise<void>): Promise<boolean> {
+    if (saving) return false;
     setSaving(true);
     try {
       await work();
       setProblem(null);
+      return true;
     } catch (error) {
       setProblem(problemWith(error));
+      return false;
     } finally {
       setSaving(false);
     }
   }
-  return { saving, problem, setProblem, save: (work: () => Promise<void>) => void save(work) };
+  return { saving, problem, setProblem, save };
 }
 
 /** This device's own marks: shown at once, sent when there is a connection to send them on. */
@@ -106,7 +115,7 @@ const recipesIn = (cook: CookState | null): string =>
 
 /** The cook in progress and what can be done to it, for every screen that shows one. */
 export function useLiveCook(): LiveCookControl {
-  const { api, offline, platform } = useServices();
+  const { api, offline } = useServices();
   const connection = useConnection();
   const heard = useStore(connection.state);
   const deviceNow = useDeviceClock();
@@ -116,11 +125,7 @@ export function useLiveCook(): LiveCookControl {
   const live = useMemo(() => asOfNow(heard, deviceNow, local), [heard, deviceNow, local]);
   const { cook } = live;
   useAlerts(cook);
-
-  const cooking = cook !== null && !cook.finished;
-  useEffect(() => {
-    void platform.setCookActive(cooking);
-  }, [platform, cooking]);
+  useCookActive(heard);
 
   const recipes = recipesIn(cook);
   useEffect(() => {
@@ -136,11 +141,10 @@ export function useLiveCook(): LiveCookControl {
     mark: (step, as) => {
       if (cook) add(step, as, cook.now);
     },
-    change: (work) => {
-      if (cook) save(async () => connection.accept(await work(cook.id)));
-    },
+    change: async (work) =>
+      cook !== null && save(async () => connection.accept(await work(cook.id))),
     start: (plan, mode) =>
-      save(async () => {
+      void save(async () => {
         await api.startCook(plan, mode);
         connection.start();
       }),

@@ -4,7 +4,6 @@ import {
   type ApiErrorCode,
   type CookMode,
   type CookState,
-  type DeviceAlert,
   type Mark,
   type ProbeCurve,
   type ProbeCurves,
@@ -117,15 +116,6 @@ export class ApiClient {
 
   async curves(cook: string): Promise<ProbeCurve[]> {
     return (await this.ask<ProbeCurves>('GET', `${cookPath(cook)}/curves`)).curves;
-  }
-
-  /** The alerts still to come, ready for the device to schedule. */
-  async deviceAlerts(): Promise<DeviceAlert[]> {
-    const answer = await this.ask<{ alerts: DeviceAlert[] } | undefined>(
-      'GET',
-      '/cooks/active/alerts',
-    );
-    return answer?.alerts ?? [];
   }
 
   reportSpoken(cook: string, alertId: string, device: string): Promise<void> {

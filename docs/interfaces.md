@@ -118,13 +118,13 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
-The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal: when a step is overdue, the lowest temperature for food kept hot, and the title and merge window of alerts). An alert's `stepIds` are the steps it is for that nobody has marked. A device that has marks the Worker does not have yet works its alerts out again with `carryOn` in core, which gives the same ids. `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
 
 **Forecasts and re-timing** (D160 to D164, Proposed).
 
 - A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a time that rests on a probe short of its target: show it as approximate.
-- `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
-- `behindMinutes` is how late the meal will be if nobody moves it. After "running late" it counts from the new time.
+- `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. It is also `null` once the probe has reached its target or someone has marked the step. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
+- `behindMinutes` is how late the meal will be if nobody moves it. A step already marked does not count. After "running late" it counts from the new time.
 - `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out.
 - `probes[].holdSafety` is for food resting or kept warm, until someone says that is over. `dropped` is the warning. `never-hot` is not one. It is `null` when `rules.hotHolding` is `null`, which means nobody has set the lowest temperature: the screen has to say so.
 - Examples: `late.json` and `food-cooling.json` in `tests/contracts/i2/states/`.
@@ -148,9 +148,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/speaker` | `{ on }` | state |
 | `GET /cooks/unpublished` | | `{ cooks: [{ id, name?, finishedAt }] }`, newest first: cooks that have ended and have no public record yet. An invented example, or a cook whose plan was deleted, is left out |
 | `GET /cooks/:id/debrief` | | `{ cook, feedback, photos, gaps }`: what the debrief screen shows. `cook.dishes` is in the order of the meal |
-| `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record }`: the public record exactly as it would be committed, or `422` with what must not be public |
-| `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id] }` | 201 `{ id, commit }`. `409` until the cook is finished, or if it has no plan. Can be sent again: the record is replaced |
-| `POST /cooks/:id/finish` | `{ publish? }`, the same ticks | `{ cook }`. Ends the cook. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
+| `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record, fingerprint }`: the public record exactly as it would be committed, and what to send back to publish it, or `422` with what must not be public |
+| `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id], fingerprint }`, from the preview | 201 `{ id, commit }`. `409` until the cook is finished, if it has no plan, or if the record is no longer what was previewed: look again first. Can be sent again: the record is replaced |
+| `POST /cooks/:id/finish` | `{ publish? }`, the same as publishing | `{ cook }`. Ends the cook. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
 | `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
 | `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
@@ -280,7 +280,7 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - One prompt template per `job`, stored as data in `packages/worker/assistant/prompts/`, not in code.
 - The model is asked for structured output matching a schema per job (a draft recipe; a list of proposals; an answer). Output that fails the schema, or that the core library or a safety rule refuses, is sent back once with what was wrong, then returned as an error. It is never shown as if it were valid.
 - Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
-- The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: needs are sent without whose they are, and for `preference` names in the person's words are swapped for made-up ones. In the other jobs the person's own words are sent as typed.
+- The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
@@ -303,7 +303,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 
 Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 
-- **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`). These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
+- **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`), from the alerts in the live state. These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
 - **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
@@ -326,7 +326,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 
@@ -347,7 +347,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notify.schedule` | `{ replaceAll: true, items: [{ id, at, title, body }] }` | `{ scheduled: n }` |
 | `notify.register` | | `{ deviceToken, environment }` for `POST /push/register` |
 | `speak` | `{ id, text }` | `{ spoke: true }` when finished |
-| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake |
+| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears pending alerts, so it is sent only once the Worker has said that nothing is cooking |
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied` |
 | `openExternal` | `{ url }` | Opens another app (Claude, ChatGPT) or Safari |
 | `session.set` | `{ token }` or `{ token: null }` | Stores or clears the sign-in token in the Keychain |

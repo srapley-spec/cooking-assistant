@@ -92,7 +92,7 @@ export function EquipmentDetails({ open, page }: DetailsProps) {
     <>
       <SectionTitle>{open.words.label}</SectionTitle>
       <InAPlan open={open} page={page} />
-      <Words open={open} page={page} />
+      <Words key={page.reading} open={open} page={page} />
       <Card label="Remove">
         <ConfirmButton
           sure={`Yes, remove ${open.words.label}`}

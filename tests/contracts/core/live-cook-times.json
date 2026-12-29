@@ -174,6 +174,33 @@
       "reached": {
         "roast": "18:00"
       }
+    },
+    {
+      "name": "a done step is not late, however late it was done",
+      "now": "36:00",
+      "marks": {
+        "serve": ["done", "35:00"]
+      },
+      "why": "It was due at 30:00, but there is nothing left to be late for.",
+      "moved": {
+        "serve": ["28:00", "35:00"]
+      },
+      "estimated": [],
+      "reached": {
+        "roast": "18:00"
+      }
+    },
+    {
+      "name": "a probe step that has not started is not forecast",
+      "now": "01:00",
+      "readings": [
+        ["02:00", 20],
+        ["06:00", 28],
+        ["10:00", 36]
+      ],
+      "why": "A reading can be dated ahead by a fast clock. These would forecast 22:00.",
+      "moved": {},
+      "estimated": ["roast"]
     }
   ]
 }

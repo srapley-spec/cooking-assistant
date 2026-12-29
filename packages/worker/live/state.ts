@@ -11,6 +11,7 @@ import {
 } from '@cooking-assistant/core';
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
+import wording from '../config/wording.json';
 import type { AlertLog } from './alert-log.ts';
 import { cookAlerts, isForeseen } from './cook-alerts.ts';
 import { isOpen } from './announcements.ts';
@@ -59,7 +60,10 @@ function alertStates(cook: RunningCook, { readings, log }: Stores, now: string):
   return cookAlerts(cook, readings)
     .filter((alert) => isForeseen(alert, now))
     .filter((alert) => alert.chaseText !== null || isAfter(alert.at, now) || isOpen(alert, now))
-    .map(({ id, text, at }) => ({ id, text, due: at, spokenBy: log.spokenBy(id) }));
+    .map(({ id, text, at, stepIds }) => ({
+      ...{ id, text, stepIds, due: at },
+      spokenBy: log.spokenBy(id),
+    }));
 }
 
 export function buildState(cook: RunningCook, stores: Stores, now: string): CookState {
@@ -90,6 +94,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     rules: {
       overdueAfterMinutes: live.overdueAfterMinutes,
       hotHolding: record.hotHolding && { minimum: record.hotHolding.minimum },
+      alerts: { title: wording.alertTitle, mergeWindowSeconds: timings.mergeWindowSeconds },
     },
   };
 }

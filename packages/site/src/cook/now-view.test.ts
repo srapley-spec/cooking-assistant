@@ -54,7 +54,11 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     alerts: [],
     speaker: { on: true },
     changes: [],
-    rules: { overdueAfterMinutes: 2, hotHolding: null },
+    rules: {
+      overdueAfterMinutes: 2,
+      hotHolding: null,
+      alerts: { title: 'Time to act', mergeWindowSeconds: 30 },
+    },
     ...cook,
   },
 });
@@ -78,9 +82,25 @@ test('a timer counts to its end, and a probe step’s end is marked as a guess',
     live({ steps: [step({ kind: 'probe', status: 'under-way', estimated: true })] }),
   ).current;
   expect(roast?.clock).toMatch(/^~/);
+});
+
+test('a step that waits for a probe is never given an exact time', () => {
+  const joint = step({ id: 'joint', kind: 'probe', status: 'under-way', estimated: true });
   const later = { start: '2027-01-03T14:10:00Z', status: 'not-started' } as const;
-  const coming = stepsOf(live({ steps: [step({ kind: 'probe', estimated: true, ...later })] }));
-  expect(coming.next?.clock).toMatch(/^\d/);
+  const carve = step({ id: 'carve', after: ['joint'], estimated: true, ...later });
+  const view = stepsOf(live({ steps: [joint, carve] }));
+  expect(view.next?.clock).toMatch(/^~/);
+  expect(view.quiet).toMatch(/^Nothing to do until ~/);
+  const sure = stepsOf(live({ steps: [step(later)] }));
+  expect(sure.quiet).toMatch(/^Nothing to do until \d/);
+});
+
+test('food kept hot that has cooled too far is said before anything else about the probe', () => {
+  const message = '49°C is below the 50°C that food kept hot must stay at';
+  const holdSafety = { state: 'dropped', since: '2027-01-03T13:50:00Z', message } as const;
+  const [tile] = stepsOf(live({ probes: [probe({ holdSafety, stale: true })] })).probes;
+  expect(tile).toMatchObject({ unsafe: true });
+  expect(tile?.meaning).toContain(message);
 });
 
 test('a timer that has not begun shows when to begin it, not when it ends', () => {
@@ -111,7 +131,7 @@ test.each<[string, Partial<ProbeState>, string]>([
 });
 
 test('what is done beforehand says so, and that the meal is still to come', () => {
-  expect(stepsOf(live({ prepOnly: true, courses: [] })).serving).toBe('Before the meal');
+  expect(stepsOf(live({ prepOnly: true, courses: [] })).serving).toBe('Prep');
   const over = toNowView(live({ prepOnly: true, finished: true }), 0);
   expect(over).toMatchObject({ text: 'Everything started beforehand is done.' });
 });
