@@ -15,5 +15,6 @@
   "maxImageCharacters": 1400000,
   "maxRequestBytes": 8500000,
   "page": { "maxBytes": 3000000, "maxCharacters": 30000, "timeoutSeconds": 15 },
-  "maxProposals": 20
+  "maxProposals": 20,
+  "dietsWithoutMeat": ["vegetarian", "vegan"]
 }

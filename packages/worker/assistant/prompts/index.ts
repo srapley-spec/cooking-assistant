@@ -5,6 +5,7 @@ import askStep from './ask-step.json';
 import capture from './capture.json';
 import common from './common.json';
 import debrief from './debrief.json';
+import invent from './invent.json';
 import preference from './preference.json';
 
 const written = (own: string[]) => [...own, ...common].join('\n');
@@ -14,5 +15,6 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   'ask-step': written(askStep),
   capture: written(capture),
   debrief: written(debrief),
+  invent: written(invent),
   preference: written(preference),
 };

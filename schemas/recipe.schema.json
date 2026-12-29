@@ -57,6 +57,10 @@
         }
       }
     },
+    "untested": {
+      "const": true,
+      "description": "Made up by the assistant, and nobody has cooked it yet. The app sets it on a new recipe and takes it away once the recipe has been cooked. An assistant can do neither."
+    },
     "serves": {
       "type": "number",
       "minimum": 1,

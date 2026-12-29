@@ -8,12 +8,16 @@ export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
+export { omit } from './lookup.ts';
 export * from './minutes.ts';
-export { comingProblems } from './people/eaters.ts';
+export { comingProblems, eatersOf } from './people/eaters.ts';
 export {
   brokenNeeds,
   isNeedKnown,
+  needsBrokenBy,
+  needsThatCount,
   type BrokenNeed,
+  type Eating,
   type NeedKind,
   type NeedsInput,
 } from './people/needs.ts';
