@@ -3,15 +3,23 @@ import { env } from 'cloudflare:workers';
 import type { Proposal, Recipe } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { propose } from '../proposals/propose.ts';
+import {
+  answering,
+  ask,
+  BUTTER,
+  change,
+  commitTo,
+  fewer,
+  ROAST,
+  savedIn,
+  sooner,
+  SOUP,
+  suggested,
+  waitingOn,
+} from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
-import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
-import rules from '../../../tools/config/privacy.json';
-import { runJob } from './run.ts';
-
-const SOUP = 'example-soup';
-const ROAST = 'example-roast';
-const BUTTER = 'example-butter';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -20,30 +28,10 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-const change = (path: string, value: unknown, recipe = SOUP) => ({
-  ...{ recipe, path, value },
-  reason: 'As asked.',
-});
-const ask = (model: ScriptedModel, recipe = SOUP) =>
-  runJob(env, model, { job: 'change-recipe', text: 'Fewer leeks.', context: { recipe } }, 'sam');
-/** The one answer, given twice: once more after it is refused. */
-const answering = (...changes: object[]) => scriptedModel({ changes }, { changes });
-
-async function suggested(changes: object[], recipe = SOUP): Promise<string[]> {
-  const { proposals = [] } = await ask(answering(...changes), recipe);
-  return proposals.map(({ id }) => id);
-}
+const waiting = (recipe?: string) => waitingOn(client, recipe);
+const saved = (id?: string) => savedIn(client, id);
+const commitRecipe = (recipe: Recipe) => commitTo(client, recipe);
 const together = (ids: string[]) => client.ask('POST', '/proposals/accept', { ids });
-const waiting = async (recipe = SOUP) =>
-  (await client.get<{ proposals: Proposal[] }>('GET', `/proposals?recipe=${recipe}`)).proposals;
-const saved = (id = SOUP) => client.github.json<Recipe>(`recipes/${id}.json`);
-const commitRecipe = async (recipe: Recipe) => {
-  await client.github.commitElsewhere({ [`recipes/${recipe.id}.json`]: JSON.stringify(recipe) });
-  await env.DB.prepare('DELETE FROM data_head').run();
-};
-
-const fewer = change('ingredients/leeks/quantity', 2);
-const sooner = change('steps/simmer/minutes', 15);
 
 test('a change is suggested before and after, and the recipe stays as it is', async () => {
   const before = saved();
@@ -64,60 +52,6 @@ test('several changes are saved in one commit, without the reasons', async () =>
   expect(saved().steps.find(({ id }) => id === 'simmer')?.minutes).toBe(15);
   expect(client.github.message()).toBe('Change recipe: Example soup\n\nConfirmed by: shared');
   expect(await waiting()).toEqual([]);
-});
-
-const asNew = (ids: string[], name: string, recipe = SOUP) =>
-  client.ask('POST', '/proposals/accept-as-new', { ids, recipe, name });
-
-test('the changed recipe can be saved as a new one, and the stored one is left alone', async () => {
-  const before = saved();
-  const ids = await suggested([fewer, sooner]);
-  const response = await asNew(ids, ' Light soup ');
-  expect(response.status).toBe(201);
-  expect(await response.json()).toMatchObject({ id: 'light-soup' });
-  expect(saved()).toEqual(before);
-  const { source, ...added } = saved('light-soup');
-  expect(added).toMatchObject({ id: 'light-soup', name: 'Light soup', serves: before.serves });
-  expect(added.ingredients[0]?.quantity).toBe(2);
-  expect(source).toMatchObject({ title: before.source.title });
-  expect(source.note).toMatch(/Changed from Example soup\.$/);
-  expect(client.github.message()).toBe('Add recipe: Light soup\n\nConfirmed by: shared');
-  expect(await waiting()).toEqual([]);
-});
-
-test('a changed part goes with the new recipe, and the dishes that share it keep theirs', async () => {
-  const [roast, butter] = [saved(ROAST), saved(BUTTER)];
-  const less = change('ingredients/butter/quantity', 50, BUTTER);
-  const response = await asNew(await suggested([less], ROAST), 'Lean roast', ROAST);
-  expect(response.status).toBe(201);
-  expect([saved(ROAST), saved(BUTTER)]).toEqual([roast, butter]);
-  const part = 'example-herb-butter-lean-roast';
-  expect(saved(part).ingredients[0]?.quantity).toBe(50);
-  expect(saved('lean-roast').parts).toEqual([{ recipe: part }]);
-  expect(saved('lean-roast').steps[0]?.after).toEqual([`${part}/mix`]);
-  expect(saved('lean-roast').steps.find(({ id }) => id === 'roast')?.probes).toEqual(
-    roast.steps.find(({ id }) => id === 'roast')?.probes,
-  );
-});
-
-test('what a person checked in the packets does not go with a changed recipe', async () => {
-  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
-  const flour = change('ingredients/flour', { id: 'flour', item: 'flour' });
-  expect((await asNew(await suggested([flour]), 'Thick soup')).status).toBe(201);
-  expect(saved('thick-soup')).not.toHaveProperty('checkedFree');
-  expect(saved().checkedFree).toEqual(['gluten']);
-});
-
-test('a name that is taken, nothing, or private is refused, and the changes still wait', async () => {
-  const ids = await suggested([fewer]);
-  const { head } = client.github;
-  expect((await asNew(ids, 'example SOUP')).status).toBe(409);
-  expect((await asNew(ids, '  ')).status).toBe(422);
-  expect((await asNew(ids, `Soup in a ${rules.equipmentMakes[0] ?? ''}`)).status).toBe(422);
-  expect((await asNew(ids, 'Other', 'none')).status).toBe(404);
-  expect((await asNew(ids, 'Other', ROAST)).status).toBe(422);
-  expect(client.github.head).toBe(head);
-  expect(await waiting()).toHaveLength(1);
 });
 
 test('what was turned down is left out of what is saved', async () => {
