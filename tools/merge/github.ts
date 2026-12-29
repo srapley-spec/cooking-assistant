@@ -15,6 +15,12 @@ const MERGEABLE_WAIT_MS = 2000;
 type Fetch = typeof fetch;
 type Wait = (milliseconds: number) => Promise<unknown>;
 
+export interface WorkflowRun {
+  conclusion: string | null;
+  /** When it last began, so a run started again counts from then. */
+  startedAt: string;
+}
+
 interface PullResponse {
   number: number;
   title: string;
@@ -49,7 +55,8 @@ export class GitHub {
   }
 
   async #call<T>(method: string, path: string, body?: object): Promise<T> {
-    const response = await this.#fetch(`${this.#api}/repos/${this.repository}/${path}`, {
+    const place = [this.#api, 'repos', this.repository, path].filter(Boolean).join('/');
+    const response = await this.#fetch(place, {
       method,
       headers: {
         accept: 'application/vnd.github+json',
@@ -153,9 +160,10 @@ export class GitHub {
     return asked;
   }
 
-  async checks(commit: string): Promise<CheckRun[]> {
+  /** GitHub leaves out what a re-run replaced, unless asked for `all`. */
+  async checks(commit: string, attempts: 'latest' | 'all' = 'latest'): Promise<CheckRun[]> {
     const runs = await this.#all(
-      `commits/${encodeURIComponent(commit)}/check-runs`,
+      `commits/${encodeURIComponent(commit)}/check-runs?filter=${attempts}`,
       (page: { check_runs: (CheckRun & { app: { slug: string } | null })[] }) => page.check_runs,
     );
     return runs.filter(({ app }) => app?.slug === ACTIONS_APP);
@@ -174,6 +182,22 @@ export class GitHub {
 
   async startWorkflow(workflow: string, ref: string): Promise<void> {
     await this.#call('POST', `actions/workflows/${workflow}/dispatches`, { ref });
+  }
+
+  /** When anybody last pushed to this repository, by GitHub's own clock. */
+  async lastPush(): Promise<string> {
+    const { pushed_at } = await this.#call<{ pushed_at: string }>('GET', '');
+    return pushed_at;
+  }
+
+  async newestRuns(workflow: string): Promise<WorkflowRun[]> {
+    const { workflow_runs } = await this.#call<{
+      workflow_runs: { conclusion: string | null; run_started_at: string }[];
+    }>('GET', `actions/workflows/${workflow}/runs?per_page=${PAGE_SIZE}`);
+    return workflow_runs.map(({ conclusion, run_started_at }) => ({
+      conclusion,
+      startedAt: run_started_at,
+    }));
   }
 
   /** Shown on the pull request beside its checks. */

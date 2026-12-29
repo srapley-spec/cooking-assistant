@@ -36,6 +36,29 @@ Everything is organised as menu, course, dish, part (D39). A menu is always show
 | 13 | **Refine** | Accept or reject each proposed change. | An accepted change is saved to the master recipe with its reason. | Sam decides on the lower removal temperature. |
 | 14 | **Next time** | Open the menu again. | Stage 4, with this year's feedback, timings and probe curves behind the new cook. | Christmas 2027 starts from what 2026 taught. |
 
+## Planning the week (added 29 Dec 2026)
+
+Sam: "we're cooking x on saturday and y on sunday which should then link back to food being bought". Proposed, D190 to D194.
+
+| What you do | What you see | Example (invented) |
+|---|---|---|
+| Open **Week**. | Seven days from today, each with its meals or "Nothing planned", then anything later. | Saturday: fish pie. Sunday: a roast. |
+| Tap **Add a meal** on a day and pick a menu or a dish. | The meal on that day, at its first stage. Who is coming and when you eat are set in Choose. | A stew added to Monday. |
+| Look at a meal. | Its six stages with how far each has got, and "4 of 14 in the house". Any stage opens, reached or not. | The roast: plan built, shopping under way. |
+| Move or remove a meal. | Moved, it keeps its plan and what was bought. Removed, what was ticked as in the house is kept as spare. | Fish pie moved to Friday. |
+| Open **Shopping**. | One list for every meal up to the day you choose. The same food is one line with the total and each meal's share. | Potatoes 2.5 kg: fish pie 1 kg, roast 1.5 kg. |
+| Send to Reminders. | Only what is new goes. Where a later meal needs more, the difference is added. | "On the list: 1 kg. Still to add: 1.5 kg more." |
+| Come back from the shop. | One button moves everything on the list to "in the house". Or tick a line. | 10 lines in the house in one tap. |
+
+## Finding your way (added 29 Dec 2026)
+
+Sam: "we need to be able to see where you are and go to any step because it isn't necessarily a one way process". Two things are the same on every screen (D191, D194).
+
+- **The bar**: Home, Recipes, Add, Week, Cook. It shows which part of the app you are in, and Add is always marked. Kitchen, People and devices are at the foot of Home.
+- **The meal header**, on every screen of a meal: back to Week, the day and the meal, the six stages, and a sentence such as "You are looking at Plan. This meal has got as far as Shop." Any stage opens in any order, and looking ahead starts nothing.
+
+Week is the map for more than one meal: every meal on it carries the same six stages.
+
 ## Away from home
 
 Choosing "Somewhere else" at stage 4 gives a generic kitchen: one ordinary oven and no steam. The assistant is told the equipment is unknown. Probe timers become "check the temperature" prompts where you type the reading. Oven checks are dropped. Alerts come from the phone only and nothing is sent to the house. A cook that is already loaded keeps running on patchy signal. The cook record is marked as away.

@@ -49,7 +49,7 @@ The prototype draws every phone screen, and on iPad the kitchen display, Home an
 ## Needs Sam
 
 - The settings and secrets in `pipeline.md`.
-- A model provider, key and monthly cap before item 14. Until then the assistant returns a fixed example behind the same interface.
+- The model's key before item 14 (provider and cap: D110). Until then the assistant returns a fixed example behind the same interface.
 - The app's signing and TestFlight workflow, the Apple settings in `pipeline.md`, and a TestFlight build whenever the frame changes.
 - Installing the app on each device and typing the household code into each, and into the HomeView.
 - The Home Assistant side: a local integration for the probes and the automation that pushes readings.

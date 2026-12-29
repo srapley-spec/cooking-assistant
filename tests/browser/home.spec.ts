@@ -18,6 +18,8 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
   await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
+  await expect(page.getByText(/^Signed in/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -40,6 +42,8 @@ test('without signing in it shows only what is public', async ({ page }) => {
   await expect(page.getByText('Waiting for you')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Favourites' })).toHaveCount(0);
   await expectSoundScreen(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Household code')).toBeVisible();
 });
 
 test('one request failing hides nothing else, and is admitted', async ({ page }) => {
@@ -77,4 +81,24 @@ test('adding a recipe comes straight after the search, before anything about a m
   expect(adding).toBeLessThan(cooking);
   await add.click();
   await expect(page).toHaveURL('/add/');
+});
+
+test('adding a recipe is in the bar, and the kitchen and people are at the foot of Home', async ({
+  page,
+}) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  await expect(bar.getByRole('link').first()).toHaveText('Home');
+  const setUp = page.getByRole('region', { name: 'Set up' });
+  await expect(setUp.getByRole('link', { name: /^Kitchen/ })).toHaveAttribute('href', '/kitchen/');
+  await expect(setUp.getByRole('link', { name: /^People/ })).toHaveAttribute('href', '/people/');
+  await bar.getByRole('link', { name: 'Add a recipe' }).click();
+  await expect(page).toHaveURL('/add/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a recipe');
+  await expect(bar.getByRole('link', { name: 'Add a recipe' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expectSoundScreen(page);
 });

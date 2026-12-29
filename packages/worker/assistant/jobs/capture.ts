@@ -14,6 +14,7 @@ import { library, type Library } from '../../data/library.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel, type Judged } from '../ask.ts';
 import type { Job } from '../job.ts';
+import { RECIPE_FORMAT } from '../recipe-format.ts';
 
 const recipeLike = z.looseObject({ id: z.string(), name: z.string() });
 const answerShape = z.object({
@@ -90,6 +91,7 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
     image,
     facts: {
       page,
+      recipeFormat: RECIPE_FORMAT,
       existingRecipes: Object.values(books.recipes).map(({ id, name }) => ({ id, name })),
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
