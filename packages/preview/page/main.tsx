@@ -4,7 +4,7 @@ import { render } from 'preact';
 import type { SignedIn } from '../../site/src/api/client.ts';
 import { createPlatform } from '../../site/src/platform/index.ts';
 import { ROUTES } from '../../site/src/routes.ts';
-import { createServices } from '../../site/src/start.tsx';
+import { createServices } from '../../site/src/create-services.ts';
 import '../../site/src/styles/index.ts';
 import invented from '../invented.json' with { type: 'json' };
 import { followLinks, pageAddress } from './address.ts';

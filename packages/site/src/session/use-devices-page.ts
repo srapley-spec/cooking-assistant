@@ -5,6 +5,8 @@ import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';
 import { toDevicesView, type DevicesView, type RemovableRow } from './devices-view.ts';
+import { useInviting, type Inviting } from './use-inviting.ts';
+import { useShowing, type Showing } from './use-showing.ts';
 import { usePasskeysHere } from './use-passkeys-here.ts';
 
 /** Here a refusal has several reasons, and the Worker says which. */
@@ -14,8 +16,11 @@ export interface DevicesPage {
   state: Loaded<DevicesView>;
   busy: boolean;
   problem: string | null;
-  /** Answers whether it was added. Null where this device cannot have one. */
-  add: ((code?: string) => Promise<boolean>) | null;
+  showing: Showing;
+  /** Null where this device cannot have a passkey. */
+  add: (() => void) | null;
+  /** Null on a shared device, which can invite nobody. */
+  inviting: Inviting | null;
   remove: (row: RemovableRow) => void;
 }
 
@@ -43,10 +48,18 @@ export function useDevicesPage(): DevicesPage {
     const thisDevice = state.kind === 'ready' ? state.value.thisDevice : null;
     if (kind === 'devices' && id === thisDevice) session.end();
   };
-  const canAdd = here && state.kind === 'ready' && state.value.isOnePersons;
+  const view = state.kind === 'ready' ? state.value : undefined;
+  const showing = useShowing(ask, platform.passkeys, here, view);
+  const inviting = useInviting(ask, change, showing.shown);
+  const isOnePersons = view?.isOnePersons === true;
+  // Somebody who can show a passkey here already has one here.
+  const canAdd = here && isOnePersons && showing.by !== 'passkey';
+  const add = async () => addPasskey(ask, platform.passkeys, await showing.shown());
   return {
     ...{ state, busy, problem: problem ?? loading.problem },
-    add: canAdd ? (code) => change(() => addPasskey(ask, platform.passkeys, code)) : null,
+    showing,
+    add: canAdd ? () => void change(add) : null,
+    inviting: isOnePersons ? inviting : null,
     remove: (row) => void change(() => remove(row)),
   };
 }

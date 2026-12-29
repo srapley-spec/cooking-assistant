@@ -120,8 +120,14 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 
+test('filing a recipe answers as agreed', async () => {
+  await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
+  await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
+});
+
 test('the library as stored now answers as agreed', async () => {
   await expectKept(await send('library-read'), 'library-read', 'ok');
+  await expectKept(await send('library-with-lists'), 'library-with-lists', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {

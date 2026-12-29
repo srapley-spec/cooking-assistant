@@ -1,6 +1,6 @@
 /** Passkeys and signed-in devices, as the Worker keeps them (docs/interfaces.md section 2). */
 import { valueOf } from '../platform/index.ts';
-import type { Passkeys, PasskeyQuestion } from '../platform/passkeys.ts';
+import type { PasskeyAnswer, Passkeys, PasskeyQuestion } from '../platform/passkeys.ts';
 
 /** A request, already as somebody or as nobody. */
 export type Ask = <T>(method: string, path: string, body?: object) => Promise<T>;
@@ -35,36 +35,55 @@ export interface WaysIn {
   devices: SignedInDevice[];
   thisDevice: string;
   connectors: Connector[];
+  /** Whose this device is, and everyone it could be. */
+  person: string;
+  people: string[];
 }
 
 interface Question {
   options: PasskeyQuestion;
 }
 
+/** What shows that the device's person is there, when it signed in a while ago. */
+export interface Shown {
+  code?: string;
+  proof?: PasskeyAnswer;
+}
+
+/** A device let in, and whose it is. */
+export interface LetIn {
+  token: string;
+  person: string;
+}
+
 /** `ask` is as the device that is adding it. */
-export async function addPasskey(ask: Ask, passkeys: Passkeys, code?: string): Promise<void> {
-  const { options } = await ask<Question>('POST', '/passkeys/options', { ...(code && { code }) });
+export async function addPasskey(ask: Ask, passkeys: Passkeys, shown: Shown = {}): Promise<void> {
+  const { options } = await ask<Question>('POST', '/passkeys/options', shown);
   await ask('POST', '/passkeys', { response: valueOf(await passkeys.create(options)) });
 }
 
-/** The new device's token. */
+export async function answerWithPasskey(ask: Ask, passkeys: Passkeys): Promise<PasskeyAnswer> {
+  const { options } = await ask<Question>('POST', '/passkeys/sign-in/options');
+  return valueOf(await passkeys.use(options));
+}
+
 export async function signInWithPasskey(
   ask: Ask,
   passkeys: Passkeys,
   name: string,
-): Promise<string> {
-  const { options } = await ask<Question>('POST', '/passkeys/sign-in/options');
-  const response = valueOf(await passkeys.use(options));
-  return (await ask<{ token: string }>('POST', '/passkeys/sign-in', { name, response })).token;
+): Promise<LetIn> {
+  const response = await answerWithPasskey(ask, passkeys);
+  return ask('POST', '/passkeys/sign-in', { name, response });
 }
 
 export async function waysIn(ask: Ask): Promise<WaysIn> {
-  const [passkeys, devices, connectors] = await Promise.all([
+  const [passkeys, devices, connectors, { person, people }] = await Promise.all([
     ask<Pick<WaysIn, 'passkeys' | 'needsProof'>>('GET', '/passkeys'),
     ask<Pick<WaysIn, 'devices' | 'thisDevice'>>('GET', '/devices'),
     ask<Pick<WaysIn, 'connectors'>>('GET', '/connectors'),
+    ask<Pick<WaysIn, 'person' | 'people'>>('GET', '/devices/me'),
   ]);
-  return { ...passkeys, ...devices, ...connectors };
+  return { ...passkeys, ...devices, ...connectors, person, people };
 }
 
 export type WayIn = 'passkeys' | 'devices' | 'connectors';

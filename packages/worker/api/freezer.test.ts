@@ -37,6 +37,13 @@ test('a drawer sent twice is saved once, and does not undo a later change', asyn
   expect(things[0]).toMatchObject({ revision: 2, amount: { quantity: 250 } });
 });
 
+test('a drawer sent again does not bring back what has been used up since', async () => {
+  await add();
+  await leave('used');
+  expect((await add()).status).toBe(201);
+  expect(await list()).toEqual([{ ...tub, revision: 1 }]);
+});
+
 test('something half used is changed, and a change made from an old copy is refused', async () => {
   await add();
   await expectKept(await change({ revision: 1, thing: less }), 'freezer-change', 'ok');
