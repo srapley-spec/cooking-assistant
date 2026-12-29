@@ -15,15 +15,14 @@ button,input{font:inherit}
 button{cursor:pointer}
 </style>
 </helmet>
-<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3980px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 4160px; box-sizing: border-box; padding: 24px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<dc-import name="MealNav" current="plan" reached="after" hint-size="100%,144px"></dc-import>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<a href="Adjust.dc.html" style="font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: none; align-self: flex-start">Back to adjust</a>
 <div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">CHRISTMAS DINNER · THE PLAN</div>
 <h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">Eat at {{serve}}</h1>
 <div style="font-size: 15px; line-height: 22px; color: #5C5346">Built from 25 December 2026, as cooked. A time with ~ is approximate. This prototype is shown at 13:03. Tap a step to open it.</div>
 </div>
 
-<div style="display: flex; gap: 6px"><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 6px 2px">✓ Choose</div><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #DDEDE3; color: #1F1A14; border-radius: 8px; padding: 6px 2px">✓ Adjust</div><div style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #1F1A14; color: #FFFFFF; border-radius: 8px; padding: 6px 2px">Plan</div><a href="Shop.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Shop</a><a href="Live.dc.html" style="flex: 1; text-align: center; font-size: 12px; line-height: 16px; font-weight: 600; background: #F1EBE0; color: #1F1A14; border-radius: 8px; padding: 6px 2px; text-decoration: none">Cook</a></div>
 
 <div style="background: #F6E9C8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
 <div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #8A5A00">ADJUSTED FOR THIS MEAL · 2 CHANGES</div>
@@ -96,9 +95,10 @@ button{cursor:pointer}
 <a href="Dish.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 17px; font-weight: 600; text-decoration: none">Open the roast cockerel</a>
 <div style="font-size: 13px; line-height: 18px; color: #5C5346">Every step is complete in the app, so a simple recipe never needs the assistant. The record does not say which oven the parsnips and the stuffing used, so those rows say "Oven".</div>
 </div>
+<div style="position: sticky; bottom: 12px"><dc-import name="TabBar" current="none" hint-size="100%,62px"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":4160}}'>
 class Component extends DCLogic {
 constructor(props) {
 super(props);
