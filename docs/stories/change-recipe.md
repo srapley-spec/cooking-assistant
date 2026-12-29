@@ -16,7 +16,7 @@ Status: built, awaiting independent review. Tested against a scripted stand-in f
 
 ## Choices made here
 
-- The recipe itself changes; no copy is made (D220). The earlier version stays in the data repository's history, and the app has no button to go back to it.
+- The recipe itself changes; no copy is made (D330). The earlier version stays in the data repository's history, and the app has no button to go back to it.
 - The changes use the same proposals as the debrief and the voice connector, so they also wait under "Proposed changes" on Home.
 
 ## Known limits
