@@ -55,13 +55,54 @@ describe('skipping the step that sears a food', () => {
   ])('is no problem for %s', (_, other) => {
     expect(warnings([sear, load, other], { sear: 'skipped' })).toEqual([]);
   });
+});
 
-  test('is a problem for the batch it belongs to, though another batch was seared', () => {
-    const batch = (number: number) => [
-      { ...sear, id: `sear.${number}` },
-      { ...roast, id: `roast.${number}`, after: [`sear.${number}`] },
-    ];
-    const found = warnings([...batch(1), ...batch(2)], { 'sear.1': 'skipped', 'sear.2': 'done' });
-    expect(found.map(({ stepIds }) => stepIds)).toEqual([['sear.1', 'roast.1']]);
+describe('batches, one after another', () => {
+  // As the planner lays them out: each batch waits for the one before.
+  const batches = (chain: LiveStep[]) =>
+    chain.map((one, index) => ({
+      ...one,
+      after: chain
+        .slice(0, index)
+        .slice(-1)
+        .map(({ id }) => id),
+    }));
+  const [sear1, sear2] = [1, 2].map((number) => ({ ...sear, id: `sear.${number}` })) as [
+    LiveStep,
+    LiveStep,
+  ];
+  const [roast1, roast2] = [1, 2].map((number) => ({ ...roast, id: `roast.${number}` })) as [
+    LiveStep,
+    LiveStep,
+  ];
+  const found = (chain: LiveStep[], marks: Record<string, Mark>) =>
+    warnings(batches(chain), marks).map(({ stepIds }) => stepIds);
+  const each = [sear1, roast1, sear2, roast2];
+
+  test('a batch that was seared does not rely on the one before', () => {
+    expect(found(each, { 'sear.1': 'skipped' })).toEqual([['sear.1', 'roast.1']]);
+    expect(found(each, { 'sear.2': 'skipped' })).toEqual([['sear.2', 'roast.2']]);
+    expect(found(each, { 'sear.1': 'skipped', 'roast.1': 'skipped' })).toEqual([]);
+  });
+
+  test('a batch that was not seared either is a problem too', () => {
+    const both = { 'sear.1': 'skipped', 'sear.2': 'skipped' } as const;
+    expect(found(each, both)).toEqual([
+      ['sear.1', 'roast.1', 'roast.2'],
+      ['sear.2', 'roast.2'],
+    ]);
+  });
+
+  test('searing another food makes no difference', () => {
+    const other = { ...sear2, sears: ['example-bird'] };
+    const marks = { 'sear.1': 'skipped' } as const;
+    expect(found([sear1, roast1, other, roast2], marks)).toEqual([
+      ['sear.1', 'roast.1', 'roast.2'],
+    ]);
+  });
+
+  test('pieces seared one by one and then cooked together all have to be seared', () => {
+    const together = [sear1, sear2, roast];
+    expect(found(together, { 'sear.1': 'skipped' })).toEqual([['sear.1', 'roast']]);
   });
 });

@@ -1,19 +1,41 @@
 import { findClashes, type Clash } from '../timeline/clashes.ts';
 import type { Kitchen } from '../types.ts';
-import { allFollowing } from './following.ts';
+import { followersOf } from '../timeline/node.ts';
 import type { LiveStep, Marks } from './types.ts';
+
+type IsSkipped = (step: LiveStep) => boolean;
+
+/**
+ * The steps that count on one step's searing: those in its food that wait for it, directly or not.
+ * Once one has, a step that sears the food again starts afresh, as each batch does. Before that it
+ * may be searing another piece, so what follows still counts on the first.
+ */
+function relyingOn(sear: LiveStep, steps: readonly LiveStep[], isSkipped: IsSkipped): LiveStep[] {
+  const followers = followersOf(steps);
+  const isSameFood = (id: string) => sear.sears?.includes(id) === true;
+  const isUse = ({ foods = [] }: LiveStep) => foods.some(isSameFood);
+  const isAfresh = (step: LiveStep) => !isSkipped(step) && step.sears?.some(isSameFood);
+  // Each step after the sear, once for before the food was used and once for after.
+  const seen = new Set<string>();
+  const follow = (from: LiveStep, wasUsed: boolean): LiveStep[] =>
+    (followers.get(from.id) ?? []).flatMap((step) => {
+      const key = `${step.id} ${wasUsed}`;
+      if (seen.has(key) || (wasUsed && isAfresh(step))) return [];
+      seen.add(key);
+      return [step, ...follow(step, wasUsed || isUse(step))];
+    });
+  const reached = new Set(follow(sear, false));
+  return steps.filter((step) => reached.has(step) && isUse(step) && !isSkipped(step));
+}
 
 /**
  * Food that relies on being seared, when the step that sears it was skipped. Unlike the others, it
  * is about a step someone has marked, and it stays until the mark is taken back.
  */
 export function notSeared(steps: readonly LiveStep[], marks: Marks): Clash[] {
-  const isSkipped = ({ id }: LiveStep) => marks[id]?.mark === 'skipped';
+  const isSkipped: IsSkipped = ({ id }) => marks[id]?.mark === 'skipped';
   return steps.filter(isSkipped).flatMap((sear): Clash[] => {
-    const later = allFollowing([sear.id], steps);
-    const reliesOnIt = (step: LiveStep) =>
-      later.has(step.id) && !isSkipped(step) && step.foods?.some((id) => sear.sears?.includes(id));
-    const relying = steps.filter(reliesOnIt);
+    const relying = relyingOn(sear, steps, isSkipped);
     if (relying.length === 0) return [];
     const names = relying.map(({ text }) => `“${text}”`).join(', ');
     return [
