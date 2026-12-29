@@ -1,4 +1,5 @@
 import type { AddPage } from '../../add/use-add-page.ts';
+import { Button } from '../../components/button.tsx';
 import { Field } from '../../components/field.tsx';
 import { PhotoPages } from '../../components/photo-pages.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
@@ -8,7 +9,14 @@ import { Caption } from '../../components/text.tsx';
 function Photos({ photos }: Pick<AddPage, 'photos'>) {
   return (
     <>
-      <PhotoPages pages={photos.pages} remove={photos.remove} />
+      <PhotoPages
+        pages={photos.pages}
+        action={({ id }, name) => (
+          <Button label={`Remove ${name}`} onPress={() => photos.remove(id)}>
+            Remove
+          </Button>
+        )}
+      />
       {photos.hasRoom && (
         <PhotoPicker several onPick={photos.add} disabled={photos.preparing}>
           Add another page
