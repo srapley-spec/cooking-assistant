@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as z from 'zod';
+import config from '../config/assistant.json';
 import { freshStore } from '../test/app.ts';
 import { TEST_BINDINGS } from '../test/bindings.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
@@ -78,7 +79,10 @@ test('no secret is ever sent', async () => {
 
 test('once the cap is reached the model is not asked', async () => {
   const entry = await reserve(env, 'adjust', { inputTokens: 1, outputTokens: 1 });
-  await env.DB.prepare('UPDATE model_usage SET cost_micros = 1 WHERE id = ?').bind(entry).run();
+  const all = config.monthlyCap * 1_000_000;
+  await env.DB.prepare('UPDATE model_usage SET cost_micros = ? WHERE id = ?')
+    .bind(all, entry)
+    .run();
   const model = scriptedModel({ minutes: 5 });
   await expect(ask(model)).rejects.toMatchObject({ code: 'cap-reached' });
   expect(model.asked).toHaveLength(0);

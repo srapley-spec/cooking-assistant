@@ -26,4 +26,4 @@ The screens for build items 14 and 18 of `slice-1.md`. Status: built, awaiting i
 
 ## Needs Sam
 
-The model provider, key and monthly cap, before any reply is real.
+The model's key, before any reply is real.

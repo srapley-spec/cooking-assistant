@@ -55,7 +55,7 @@ A new decision is added here before it is built (development rule 17.6). A decis
 
 ## Decisions not yet made
 
-See `docs/spec.md` section 14: the model provider, key and cap; confirmation that preferences are private; one heart each or shared; the starting category lists. And section 13 for everything that depends on an untested device behaviour.
+See `docs/spec.md` section 14: confirmation that preferences are private; one heart each or shared; the starting category lists. And section 13 for everything that depends on an untested device behaviour.
 
 ## Added 28 Dec 2026, after the independent review
 
@@ -112,6 +112,7 @@ See `docs/spec.md` section 14: the model provider, key and cap; confirmation tha
 | D107 | Each request to the model is counted at the most it could cost before it is sent. | Otherwise several sent together could pass the cap. The cost is that the last few pennies of a month may go unused. | Proposed by Claude |
 | D108 | The Worker keeps a copy of the data repository in its database and commits through GitHub's Git database API. | The copy makes reading quick and possible while GitHub is down. The API can save a recipe and its parts in one commit. | Proposed by Claude |
 | D109 | While no model is connected, made-up drafts and proposals cannot be saved. | A made-up recipe would be committed in public. | Proposed by Claude |
+| D110 | The in-app assistant uses Claude Opus 5.6, through Anthropic's API, with a cap of $30 a month. | Estimated from published prices at about $15 in a busy month, going by guessed numbers of requests. A second provider would be one more adapter. No model has been compared on real recipes. Anthropic's published terms for this model require it to keep requests for 30 days. | Decided by Sam, 29 Dec 2026 |
 | D120 | Before a cook starts, "Running late" moves the times the plan is eaten. Steps for the day before and that morning are marked done or skipped on the plan; timed steps are marked in the cook. | A cook holds only the timed steps, so early ones would have nowhere to be recorded. | Proposed by Claude |
 | D121 | The shopping list is grouped by dish, with what several dishes share first. | The prototype groups by aisle, but no recipe records one, and guessing it would be a hard-coded list. | Proposed by Claude |
 | D122 | Recipes that do not say whether they suit someone are gathered into one line for each need, every recipe named. | One line each hid the meals that are known to be unsafe. None can be dismissed. | Proposed by Claude |

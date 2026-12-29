@@ -1,5 +1,6 @@
 /** The one interface to a model provider (docs/interfaces.md section 6). */
 import type { AssistantJob, JpegImage } from '@cooking-assistant/core';
+import { claudeModel } from '../adapters/claude.ts';
 import config from '../config/assistant.json';
 import type { Env } from '../env.ts';
 import { exampleModel } from './example-model.ts';
@@ -29,9 +30,11 @@ export interface Model {
 }
 
 /** Add a provider here, and name it in config/assistant.json. Nothing else changes. */
-const PROVIDERS: Readonly<Record<string, Model>> = { example: exampleModel };
+const PROVIDERS: Readonly<Record<string, Model>> = { claude: claudeModel };
 
-export function configuredModel(): Model {
+/** Until there is a key, every answer is a made-up example that cannot be saved. */
+export function configuredModel(env: Env): Model {
+  if (!env.MODEL_API_KEY) return exampleModel;
   const model = PROVIDERS[config.provider];
   if (!model) throw new Error(`No model provider is called ${config.provider}`);
   return model;
