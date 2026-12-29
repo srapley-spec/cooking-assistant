@@ -2,7 +2,7 @@
 
 Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away."
 
-Status: the list and the order to use things in are built on the server and in the core. The screens are built as Sam agreed them on 29 Dec 2026, at `/freezer/` and `/freezer/add/`. Week links to them. Feature F30, decisions D400 to D405.
+Status: the list and the order to use things in are built on the server and in the core. The screens are built as Sam agreed them on 29 Dec 2026, at `/freezer/` and `/freezer/add/`. Week links to them. Feature F30, decisions D400 to D407.
 
 ## Done when
 
@@ -22,13 +22,15 @@ Built here:
 Still to come:
 
 - After the household's own recipes, ideas for new ones that use it.
-- The shopping list offers what is already frozen, and uses it only when a person says so.
-- Something kept for a planned meal says so, and is free again when the meal is removed.
+- The shopping list offers what is already frozen, and uses it only when a person says so. Built on the server, not on the screens.
+- Something kept for a planned meal says so, and is free again when the meal is removed. Built on the server, not on the screens.
 
 ## Limits
 
 - Recipes are found by the words of their ingredients, so one that says it another way, such as "stock" for chicken stock, is missed.
 - A photo and a spoken list have never been read by a real model, and the screens have not been used on a real phone or iPad.
+- When part of something kept for a meal is taken out early, the app offers less of the rest than there is until that meal is over. It cannot tell whether what was taken was the meal's own.
+- Something kept for a meal and then used is still counted for that meal, even if it was used for something else.
 - The app trusts the date and place it is given. It does not know the freezer's temperature.
 - It says nothing about food frozen after its use-by date.
 - It does not check what is in the freezer against what someone cannot eat. A tub's contents are only what somebody called it.

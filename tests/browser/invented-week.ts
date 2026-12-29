@@ -67,6 +67,7 @@ export class InventedWeek {
       have: this.have.has(`${plan.id}/${line.id}`),
       sent: this.sent.get(`${plan.id}/${line.id}`) ?? null,
       held: null,
+      frozen: null,
     }));
   }
 
@@ -84,7 +85,7 @@ export class InventedWeek {
           : [],
         ...buyingProgress(lines),
       })),
-      lines: shoppingAcross(meals, this.spare),
+      lines: shoppingAcross(meals, { spare: this.spare }),
       spare: this.spare,
     };
   }

@@ -11,7 +11,7 @@ import { forDishes, forMeals, toBuyCount, toShoppingView } from './shop-view.ts'
 
 const worked = shoppingList(plan, recipes);
 const lunch: MealLine[] = worked.ok
-  ? worked.lines.map((line) => ({ ...line, have: false, sent: null, held: null }))
+  ? worked.lines.map((line) => ({ ...line, have: false, sent: null, held: null, frozen: null }))
   : [];
 const leeks = lunch.find(({ id }) => id === 'leeks-count');
 if (!leeks) throw new Error('the invented lunch needs leeks');
@@ -20,7 +20,7 @@ const listOf = (meals: Record<string, MealLine[]>, spare: SpareFood[] = []): Mea
   meals: [],
   lines: shoppingAcross(
     Object.entries(meals).map(([id, lines]) => ({ plan: id, lines })),
-    spare,
+    { spare },
   ),
   spare,
 });

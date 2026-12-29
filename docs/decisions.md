@@ -208,6 +208,8 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | D403 | The app speaks of age in the freezer as quality, never safety, and never says to throw something away for its age. | Both sources say food kept frozen stays safe. Calling it unsafe would cause the waste this is meant to stop. | Proposed by Claude |
 | D404 | What leaves the freezer is kept with why: used, thrown away, or listed by mistake. | Saying so can be taken back, and what gets thrown away can be counted later. | Proposed by Claude |
 | D405 | The first inventory is spoken or typed, one drawer at a time. A photo is the second way in. | A photo cannot see under the top layer or into a tub with no label, which is where forgotten food sits. | Sam chose it, 29 Dec 2026 |
+| D406 | The shopping list offers what is in the freezer, and a meal keeps it only when a person says so. It stays in the freezer, marked as kept, until somebody says it was used. Unticking the line, or removing the meal, frees it, and it never becomes spare food. | The app cannot see whether it is still there or still wanted. Food in the freezer was not bought for the meal, so counting it as spare would list it twice. | Proposed by Claude |
+| D407 | Frozen food is set against a line only in the same unit, or kilos against grams and litres against millilitres. For anything else, such as "1 big bag", a person says whether it is enough, and the meal then keeps all of it. | Most of a freezer is in bags and tubs. Guessing their weight could leave a meal short. | Proposed by Claude |
 
 ## Added 29 Dec 2026: releasing the iPhone app
 

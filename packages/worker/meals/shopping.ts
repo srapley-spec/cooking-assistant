@@ -1,8 +1,10 @@
 import {
   buyingProgress,
   isInHouse,
+  keptFor,
   shoppingAcross,
   shoppingList,
+  type Claim,
   type MealLine,
   type MealsShopping,
   type Plan,
@@ -15,7 +17,9 @@ import type { Env } from '../env.ts';
 import { cooksOfPlans } from '../store/cooks.ts';
 import { plansBetween, type DayRange } from '../store/plans.ts';
 import { saidOfShopping } from '../store/shopping.ts';
+import { listKept } from '../store/freezer-kept.ts';
 import { listSpare } from '../store/spare-food.ts';
+import { offersFromFreezer } from './frozen.ts';
 import { requirePlan } from './plans.ts';
 
 /** One plan's own list. With problems it has no lines. */
@@ -27,23 +31,45 @@ interface WorkedList {
 
 /** What each plan needs as it is now, with what has been said about it. */
 export async function listsFor(env: Env, plans: readonly Plan[]): Promise<WorkedList[]> {
-  const { recipes, foodSafety } = await library(env);
-  const said = await saidOfShopping(
-    env,
-    plans.map(({ id }) => id),
-  );
+  const ids = plans.map(({ id }) => id);
+  const [{ recipes, foodSafety }, said, kept] = await Promise.all([
+    library(env),
+    saidOfShopping(env, ids),
+    listKept(env),
+  ]);
   return plans.map((plan) => {
     const list = shoppingList(plan, recipes, { foodSafety });
     if (!list.ok) return { plan: plan.id, problems: list.errors, lines: [] };
     const about = said.get(plan.id);
+    const own = kept.filter((one) => one.plan === plan.id);
     const lines = list.lines.map((line) => ({
       ...line,
       have: about?.have.has(line.id) ?? false,
       sent: about?.sent.get(line.id) ?? null,
       held: about?.held.get(line.id) ?? null,
+      frozen: keptFor(
+        line,
+        own.filter((one) => one.line === line.id),
+      ),
     }));
     return { plan: plan.id, problems: [], lines };
   });
+}
+
+/** What each of these meals wants of one line, in the order named. */
+export async function claimsOn(
+  env: Env,
+  planIds: readonly string[],
+  lineId: string,
+): Promise<Claim[]> {
+  const saved = await Promise.all(planIds.map((id) => requirePlan(env, id)));
+  const lists = await listsFor(
+    env,
+    saved.map(({ plan }) => plan),
+  );
+  return lists.flatMap(({ plan, lines }) =>
+    lines.filter(({ id }) => id === lineId).map((line) => ({ plan, line })),
+  );
 }
 
 /** One merged list for the plan as it is now, with what someone has already said they have. */
@@ -68,10 +94,14 @@ export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<Mea
   const saved =
     'plan' in which ? [await requirePlan(env, which.plan)] : await plansToShopFor(env, which);
   const plans = saved.map(({ plan }) => plan);
-  const [lists, spare] = await Promise.all([listsFor(env, plans), listSpare(env)]);
+  const [lists, spare, frozenOffer] = await Promise.all([
+    listsFor(env, plans),
+    listSpare(env),
+    offersFromFreezer(env),
+  ]);
   return {
     meals: lists.map(({ plan, problems, lines }) => ({ plan, problems, ...buyingProgress(lines) })),
-    lines: shoppingAcross(lists, spare),
+    lines: shoppingAcross(lists, { spare, frozenFor: frozenOffer }),
     spare,
   };
 }
