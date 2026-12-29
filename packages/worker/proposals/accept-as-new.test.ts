@@ -15,7 +15,7 @@ import {
   waitingOn,
 } from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
-import { notCooked } from '../test/private.ts';
+import { allCooked, notCooked } from '../test/private.ts';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -31,6 +31,7 @@ const asNew = (ids: string[], name: string, recipe = SOUP) =>
   client.ask('POST', '/proposals/accept-as-new', { ids, recipe, name });
 
 test('the changed recipe can be saved as a new one, and the stored one is left alone', async () => {
+  await allCooked();
   const before = saved();
   const ids = await suggested([fewer, sooner]);
   const response = await asNew(ids, ' Light soup ');

@@ -3,7 +3,7 @@ import type { CookState } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cooking, planned } from '../test/cooked.ts';
-import { notCooked, type PrivateClient } from '../test/private.ts';
+import { allCooked, notCooked, type PrivateClient } from '../test/private.ts';
 
 const SIMMER = encodeURIComponent('example-soup/simmer');
 const MIX = encodeURIComponent('example-roast/example-butter/mix');
@@ -11,7 +11,9 @@ const BATTER = encodeURIComponent('example-batch-puddings/batter');
 
 afterEach(() => vi.useRealTimers());
 
+/** These, and no others. */
 async function nobodyHasCooked({ ask }: PrivateClient, ...ids: string[]) {
+  await allCooked();
   for (const id of ids) await ask('POST', `/recipes/${id}/not-cooked`);
 }
 

@@ -1,4 +1,5 @@
 /** The Worker's own copy of the data repository's text files, and how it is kept up to date. */
+import type { CookRecord } from '@cooking-assistant/core';
 import {
   listFiles,
   readHead,
@@ -10,6 +11,8 @@ import {
 import { ApiError } from '../api/api-error.ts';
 import config from '../config/data-repository.json';
 import type { Env } from '../env.ts';
+
+type RecordedStep = Pick<CookRecord['steps'][number], 'id' | 'status'>;
 
 export interface CopiedFile extends StoredFile {
   /** A commit at which the file had this content. */
@@ -33,6 +36,17 @@ export async function copiedFile(env: Env, path: string): Promise<CopiedFile | n
   return env.DB.prepare(`SELECT ${COLUMNS} FROM data_files WHERE path = ?`)
     .bind(path)
     .first<CopiedFile>();
+}
+
+/** The steps in the cook records, picked out by the database because the records are long. */
+export async function recordedSteps(env: Env): Promise<RecordedStep[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT json_extract(step.value, '$.id') AS id, json_extract(step.value, '$.status') AS status
+     FROM data_files AS file,
+       json_each(CASE WHEN json_valid(file.content) THEN file.content ELSE '{}' END, '$.steps') AS step
+     WHERE file.path LIKE 'cooks/%'`,
+  ).all<RecordedStep>();
+  return results;
 }
 
 async function copiedNames(env: Env): Promise<StoredFile[]> {

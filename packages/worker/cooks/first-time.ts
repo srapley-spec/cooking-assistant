@@ -2,7 +2,8 @@
 import { setCooked } from '../data/untested.ts';
 import type { Env } from '../env.ts';
 import type { CookHistory } from '../live/record.ts';
-import { cookedHere, recipesTo } from './meal.ts';
+import { cookedHere } from './meal.ts';
+import { recipesTo } from './step-path.ts';
 
 /** What was done beforehand carries its own mark, and counts as much as the rest. */
 const doneSteps = ({ prep, steps, marks }: CookHistory): string[] =>

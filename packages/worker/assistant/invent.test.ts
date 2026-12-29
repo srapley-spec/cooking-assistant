@@ -6,13 +6,20 @@ import { recipes } from '../../../tests/fixtures/index.ts';
 import { library } from '../data/library.ts';
 import { judgeRecipeChange } from '../proposals/judge.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import { household, notCooked, privateClient, type PrivateClient } from '../test/private.ts';
+import {
+  allCooked,
+  household,
+  notCooked,
+  privateClient,
+  type PrivateClient,
+} from '../test/private.ts';
 import { runJob } from './run.ts';
 
 let client: PrivateClient;
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   client = await privateClient();
+  await allCooked();
 });
 
 const { 'example-soup': written = {} as Recipe, 'example-butter': butter = {} as Recipe } = recipes;

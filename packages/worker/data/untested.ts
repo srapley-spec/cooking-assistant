@@ -13,8 +13,10 @@ import {
 } from '@cooking-assistant/core';
 import type { NewFile } from '../adapters/github.ts';
 import { ApiError } from '../api/api-error.ts';
+import { recipesTo } from '../cooks/step-path.ts';
 import type { Env } from '../env.ts';
-import { cookedMarks, markAll, type CookedMarks } from '../store/cooked.ts';
+import { cookedMarks, markAll } from '../store/cooked.ts';
+import { recordedSteps } from './copy.ts';
 import { copiedLibrary, library } from './library.ts';
 
 /** Every new recipe starts like this, whatever a screen or an assistant sends. */
@@ -39,15 +41,24 @@ export function asSaved<T extends object>(draft: DraftContent, { recipe, parts, 
   return { recipe: mark(recipe), parts: parts.map((part) => mark(part)) };
 }
 
-/** One saved before the marks were private, and not marked since, still says so itself. */
-const isCookedIn = (marks: CookedMarks, { id, untested }: Recipe): boolean =>
-  marks.get(id) ?? !untested;
+/**
+ * Whether each has been cooked. One never marked here was saved before the marks were private. It
+ * may still say in its public file that nobody has cooked it. If it says nothing, it has been cooked
+ * if a cook record has it, and otherwise nobody has said so.
+ */
+async function whetherCooked(env: Env): Promise<(recipe: Recipe) => boolean> {
+  const [marks, steps] = await Promise.all([cookedMarks(env), recordedSteps(env)]);
+  const recorded = new Set(
+    steps.filter(({ status }) => status !== 'skipped').flatMap(({ id }) => recipesTo(id)),
+  );
+  return ({ id, untested }) => marks.get(id) ?? (!untested && recorded.has(id));
+}
 
 /** The ids of the recipes nobody here has cooked yet. */
 export async function notCookedIn(env: Env, recipes: RecipeMap): Promise<string[]> {
-  const marks = await cookedMarks(env);
+  const isCooked = await whetherCooked(env);
   return Object.values(recipes)
-    .filter((recipe) => !isCookedIn(marks, recipe))
+    .filter((recipe) => !isCooked(recipe))
     .map(({ id }) => id);
 }
 
@@ -58,13 +69,13 @@ const RECIPE_FILE = /^recipes\/.*\.json$/;
  * there is already keeps the mark it has, whatever was sent.
  */
 export async function keptApart(env: Env, files: NewFile[], stored: RecipeMap) {
-  const before = await cookedMarks(env);
+  const isCooked = await whetherCooked(env);
   const marks = new Map<string, boolean>();
   const publicFiles = files.map((file) => {
     if (!RECIPE_FILE.test(file.path) || typeof file.content !== 'string') return file;
     const recipe = JSON.parse(file.content) as Recipe;
     const known = Object.hasOwn(stored, recipe.id) ? stored[recipe.id] : undefined;
-    marks.set(recipe.id, known ? isCookedIn(before, known) : !recipe.untested);
+    marks.set(recipe.id, known ? isCooked(known) : !recipe.untested);
     return { ...file, content: `${JSON.stringify(asCooked(recipe), null, 2)}\n` };
   });
   return { files: publicFiles, marks };

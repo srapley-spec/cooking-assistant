@@ -2,8 +2,8 @@
 import type { Recipe } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test } from 'vitest';
-import { recipes } from '../../../tests/fixtures/index.ts';
-import { notCooked, privateClient, type PrivateClient } from '../test/private.ts';
+import { cook as lunch, recipes } from '../../../tests/fixtures/index.ts';
+import { allCooked, notCooked, privateClient, type PrivateClient } from '../test/private.ts';
 
 const ROAST = 'example-roast';
 const BUTTER = 'example-butter';
@@ -12,16 +12,23 @@ const SOUP = 'example-soup';
 let client: PrivateClient;
 beforeEach(async () => {
   client = await privateClient();
+  await allCooked();
 });
 
 const ask = async (path: string, body?: unknown) =>
   (await client.ask('POST', `/recipes/${path}`, body)).status;
 const stored = (id: string) => client.github.json<Recipe>(`recipes/${id}.json`);
-/** As a recipe was saved while the mark was still in its public file. */
-const publiclyUntested = (id: string) =>
-  client.github.commitElsewhere({
-    [`recipes/${id}.json`]: JSON.stringify({ ...recipes[id], untested: true }),
-  });
+/** As things were before the marks were private: nothing is known here, only what these files say. */
+async function before(files: Record<string, object>) {
+  const written = Object.entries(files).map(([path, file]) => [path, JSON.stringify(file)]);
+  await client.github.commitElsewhere(Object.fromEntries(written) as Record<string, string>);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM cooked'),
+    env.DB.prepare('DELETE FROM data_head'),
+  ]);
+}
+const record = { [`cooks/${lunch.id}.json`]: lunch };
+const untestedSoup = { [`recipes/${SOUP}.json`]: { ...recipes[SOUP], untested: true } };
 
 test('a recipe can be marked either way, and nothing about it is public', async () => {
   const { head } = client.github;
@@ -70,17 +77,24 @@ test('changing a recipe keeps its mark, whatever is sent', async () => {
 });
 
 test('a mark made in public before still counts, and the next save takes it out of the file', async () => {
-  await publiclyUntested(SOUP);
-  await env.DB.prepare('DELETE FROM data_head').run();
-  expect(await notCooked(client)).toEqual([SOUP]);
+  await before({ ...record, ...untestedSoup });
+  expect(await notCooked(client)).toContain(SOUP);
   await client.ask('PUT', `/recipes/${SOUP}/filing`, { typeOfMeal: ['Lunch'], timeOfYear: [] });
   expect(stored(SOUP)).not.toHaveProperty('untested');
-  expect(await notCooked(client)).toEqual([SOUP]);
+  expect(await notCooked(client)).toContain(SOUP);
 });
 
 test('one marked in public before can be marked as cooked', async () => {
-  await publiclyUntested(SOUP);
-  await env.DB.prepare('DELETE FROM data_head').run();
+  await before(untestedSoup);
   await ask(`${SOUP}/cooked`);
-  expect(await notCooked(client)).toEqual([]);
+  expect(await notCooked(client)).not.toContain(SOUP);
+});
+
+test('one saved before the marks has been cooked only if a cook record has it', async () => {
+  await before({ ...record, 'cooks/broken.json': {} });
+  const others = Object.keys(recipes).filter((id) => id !== SOUP);
+  expect((await notCooked(client)).toSorted()).toEqual(others.toSorted());
+  // Saving it keeps what the record says of it.
+  await client.ask('PUT', `/recipes/${SOUP}/filing`, { typeOfMeal: ['Lunch'], timeOfYear: [] });
+  expect(await notCooked(client)).not.toContain(SOUP);
 });
