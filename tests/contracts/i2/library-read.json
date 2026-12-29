@@ -26,15 +26,6 @@
             "name": "Example lunch",
             "courses": []
           }
-        },
-        "categories": {
-          "v": 1,
-          "typeOfMeal": ["Lunch"],
-          "timeOfYear": [
-            {
-              "name": "Winter"
-            }
-          ]
         }
       }
     },
