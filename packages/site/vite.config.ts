@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { faces } from './build/faces-plugin.ts';
 import { icon } from './build/icon-plugin.ts';
 import { offline } from './build/offline-plugin.ts';
 import { pages, RECIPE_SCRIPT } from './build/pages-plugin.ts';
@@ -17,6 +18,7 @@ export default defineConfig({
   plugins: [
     siteName(site.name),
     designTokens(here(site.tokens)),
+    faces(here(site.tokens)),
     icon(here(site.tokens), here(site.touchIcon)),
     pages(dataFolder, site.name),
     offline(),

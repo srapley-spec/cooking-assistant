@@ -1,8 +1,11 @@
+import type { ComponentChildren } from 'preact';
 import './choices.css';
 
 export interface Option<Id extends string = string> {
   id: Id;
   label: string;
+  /** Drawn before the label. */
+  picture?: ComponentChildren;
 }
 
 interface ChipsProps<Id extends string> {
@@ -10,9 +13,10 @@ interface ChipsProps<Id extends string> {
   options: readonly Option<Id>[];
   isOn: (id: Id) => boolean;
   onPress: (id: Id) => void;
+  disabled?: boolean | undefined;
 }
 
-function Chips<Id extends string>({ label, options, isOn, onPress }: ChipsProps<Id>) {
+function Chips<Id extends string>({ label, options, isOn, onPress, disabled }: ChipsProps<Id>) {
   return (
     <fieldset class="choices">
       <legend class="label">{label}</legend>
@@ -23,8 +27,10 @@ function Chips<Id extends string>({ label, options, isOn, onPress }: ChipsProps<
             type="button"
             class="chip"
             aria-pressed={isOn(option.id)}
+            disabled={disabled}
             onClick={() => onPress(option.id)}
           >
+            {option.picture && <span class="chip__picture">{option.picture}</span>}
             {option.label}
           </button>
         ))}
@@ -39,6 +45,8 @@ interface ChoicesProps<Id extends string> {
   /** Nothing is on while this is none of them. */
   selected: Id | null;
   onSelect: (id: Id) => void;
+  /** While a choice is being saved, so that a second one is not lost. */
+  disabled?: boolean;
 }
 
 /** A row of chips where at most one is on. */
@@ -47,12 +55,18 @@ export function Choices<Id extends string>({
   options,
   selected,
   onSelect,
+  disabled,
 }: ChoicesProps<Id>) {
   const isOn = (id: Id) => id === selected;
-  return <Chips label={label} options={options} isOn={isOn} onPress={onSelect} />;
+  return (
+    <Chips label={label} options={options} isOn={isOn} onPress={onSelect} disabled={disabled} />
+  );
 }
 
-interface ManyChoicesProps extends Omit<ChoicesProps<string>, 'selected' | 'onSelect'> {
+interface ManyChoicesProps extends Omit<
+  ChoicesProps<string>,
+  'selected' | 'onSelect' | 'disabled'
+> {
   selected: readonly string[];
   onToggle: (id: string, on: boolean) => void;
 }

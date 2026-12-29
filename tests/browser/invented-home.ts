@@ -40,12 +40,14 @@ export const inventCategories = (page: Page): Promise<unknown> =>
 
 export interface InventedHousehold {
   cooking: boolean;
+  /** The device is one person's, who has chosen a face. */
+  face: boolean;
   /** Paths that answer with a failure. */
   broken: string[];
 }
 
 export async function inventHousehold(page: Page, signedIn = true): Promise<InventedHousehold> {
-  const household: InventedHousehold = { cooking: false, broken: [] };
+  const household: InventedHousehold = { cooking: false, face: false, broken: [] };
   await page.clock.setFixedTime(TODAY);
   if (signedIn) {
     await page.addInitScript(() => localStorage.setItem('device-token', 'example-token'));
@@ -56,6 +58,9 @@ export async function inventHousehold(page: Page, signedIn = true): Promise<Inve
     if (household.broken.includes(path)) return route.abort();
     if (path === '/cooks/active') {
       return route.fulfill(household.cooking ? { json: { v: 1, id: cook.id } } : { status: 204 });
+    }
+    if (path === '/devices/me' && household.face) {
+      return route.fulfill({ json: recorded('devices-me-with-face') });
     }
     return route.fulfill({ json: ANSWERS[path] });
   });

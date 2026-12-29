@@ -14,6 +14,7 @@ Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status:
 | A person can see and remove passkeys and devices in one place | `tests/browser/passkeys.spec.ts`, `packages/site/src/session/devices-view.test.ts` |
 | A device with no passkeys, such as an older browser, is offered only typing: a number from a signed-in phone, or the code | `tests/browser/passkeys.spec.ts` |
 | Where there are passkeys, they are offered first and typing is one press away | the same |
+| One page, opened from the picture on Home, has the person's picture, their options, Face ID, inviting, and signing out | `tests/browser/passkeys.spec.ts`, `tests/browser/home.spec.ts` |
 
 ## What is known about each device
 

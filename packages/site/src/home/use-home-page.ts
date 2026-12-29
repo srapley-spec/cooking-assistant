@@ -8,6 +8,7 @@ import { toHomeView, type HomeView } from './home-view.ts';
 
 export interface HomePage {
   today: string;
+  signedIn: boolean;
   view: Loaded<HomeView>;
   text: string;
   setText: (text: string) => void;
@@ -29,6 +30,7 @@ export function useHomePage(): HomePage {
 
   return {
     today: formatDay(Date.now()),
+    signedIn,
     view: useLoaded(load).state,
     text,
     setText,

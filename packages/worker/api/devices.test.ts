@@ -95,3 +95,22 @@ test('a household code too short to be safe lets nobody in', async () => {
     Object.assign(env, { HOUSEHOLD_CODE: TEST_BINDINGS.HOUSEHOLD_CODE });
   }
 });
+
+test('a face belongs to the person, on every device of theirs, and can be changed', async () => {
+  const phone = await signIn('Phone');
+  const tablet = await signIn('Tablet');
+  const faceOn = async ({ token }: { token: string }) =>
+    (await (await call('GET', '/devices/me', { token })).json<{ face?: string }>()).face;
+  const choose = (face: string) =>
+    call('PUT', '/devices/me/face', { token: phone.token, body: { face } });
+
+  expect((await choose('wavy')).status).toBe(409);
+  await call('PUT', '/devices/me', { token: phone.token, body: { person: 'laura' } });
+  expect(await faceOn(phone)).toBeUndefined();
+  for (const face of ['wavy', 'hooded']) expect((await choose(face)).status).toBe(204);
+  expect((await choose('nobody')).status).toBe(422);
+  expect(await faceOn(phone)).toBe('hooded');
+  expect(await faceOn(tablet)).toBeUndefined();
+  await call('PUT', '/devices/me', { token: tablet.token, body: { person: 'laura' } });
+  expect(await faceOn(tablet)).toBe('hooded');
+});
