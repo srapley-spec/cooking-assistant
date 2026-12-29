@@ -3,6 +3,7 @@ import { TEST_BINDINGS } from '../test/bindings.ts';
 import { call, fakeOutside, freshStore, house, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
 import { CONTRACTS, contract, expectKept } from '../test/contracts.ts';
+import { fakeGitHub } from '../test/github.ts';
 import { ROUTES } from './routes.ts';
 
 let client: Client;
@@ -133,6 +134,8 @@ test.each(examplesOf('invalid').filter(takesBody))(
 test.each(examplesOf('not-found').filter((name) => name.startsWith('cooks-')))(
   '%s on a cook or step that does not exist answers as agreed',
   async (name) => {
+    // A cook the app never ran is looked for among the public records.
+    await fakeGitHub();
     await expectKept(await send(name, { ':id': 'made-up' }), name, 'not-found');
   },
 );

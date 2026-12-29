@@ -114,6 +114,10 @@ What is built, and what is still to come, is in `docs/stories/freezer.md`.
 
 **Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal, time of year and allergen.
 
+The type of meal is always in view; the time of year, allergens and what to show (every recipe, by menu, dishes, parts) are behind "More ways to choose", which starts open when one of them is already chosen and cannot be put away while one is (D361).
+
+**A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
+
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)

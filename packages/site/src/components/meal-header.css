@@ -26,3 +26,10 @@
   gap: var(--space-1);
   margin-top: calc(var(--space-1) - var(--page-gap));
 }
+
+/* Room for two lines on a phone or an upright iPad, so that the page does not move when the server answers. */
+@media (max-width: 900px) {
+  .meal-header__where .caption:first-child {
+    min-height: 2lh;
+  }
+}

@@ -63,6 +63,27 @@ test('each screen of a meal says which meal it is, which stage, and how far it h
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
 });
 
+test('how far a meal has got is not claimed before the server answers, and the page stays put', async ({
+  page,
+}) => {
+  await inventWeek(page);
+  const server = Promise.withResolvers<undefined>();
+  await page.route('**/plans/*/meal', async (route) => {
+    await server.promise;
+    await route.fallback();
+  });
+  await page.goto(`/shop/?id=${LUNCH}`);
+  await signIn(page);
+  await expect(page.getByRole('link', { name: 'Back to the plan' })).toBeVisible();
+  await expect(page.getByText(/^You are on Shop\. Tap any stage/)).toBeVisible();
+  await expect(page.getByText(/got as far as|is planned/)).toHaveCount(0);
+  const title = page.getByRole('heading', { level: 1 });
+  const before = await title.boundingBox();
+  server.resolve(undefined);
+  await expect(page.getByText(/This meal is planned\./)).toBeVisible();
+  expect((await title.boundingBox())?.y).toBe(before?.y);
+});
+
 test('when who is coming is not saved, the choices stay with the meal that was', async ({
   page,
 }) => {

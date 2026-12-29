@@ -2,6 +2,7 @@
 import type { ListedPlan, MealCook, MealPlace, Plan } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nameOf } from '../cooks/meal.ts';
+import { recordedCook } from '../cooks/recorded.ts';
 import { copiedLibrary } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import {
@@ -53,9 +54,20 @@ export async function placeOfPlan(env: Env, id: string): Promise<MealPlace> {
   return placed(plan, menus, cook);
 }
 
+/** A meal written up without being cooked in the app has a record, and no plan. */
+async function placeOfRecord(env: Env, id: string): Promise<MealPlace> {
+  const record = await recordedCook(env, id);
+  if (!record) throw new ApiError('not-found', 'There is no such cook.');
+  const { menus } = await copiedLibrary(env);
+  return {
+    ...{ plan: null, menu: record.menu ?? null, date: record.date },
+    ...{ name: nameOf(record, menus) ?? '', cook: { id, state: 'finished' } },
+  };
+}
+
 export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
   const found = await cookStatus(env, id);
-  if (!found) throw new ApiError('not-found', 'There is no such cook.');
+  if (!found) return placeOfRecord(env, id);
   const saved = found.plan === null ? null : await getPlan(env, found.plan);
   const plan = saved?.plan ?? null;
   const { menus } = await copiedLibrary(env);
