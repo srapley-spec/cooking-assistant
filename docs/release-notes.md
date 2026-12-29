@@ -6,8 +6,12 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
+- Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
+- One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
 - Home has a Sign in button until the device is signed in, and then says who it is signed in as.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
+- In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
 - The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there, or started with timers in one tap.
 - The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.
@@ -25,4 +29,5 @@ Nothing has been released. Waiting for the first release:
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.

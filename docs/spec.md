@@ -175,7 +175,7 @@ The full design is in `docs/interfaces.md` section 2.
 | Action | Who |
 |---|---|
 | Read recipes, menus, finished cook records | Anyone |
-| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). |
+| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). Sam or Laura can add a passkey, and then sign in another device with Face ID or Touch ID instead of the code (Sam, 29 Dec 2026). The code stays, as the first way in and the way back in. |
 | The voice connector | Its own sign-in, one per person, approved with the household code. It can read and change the live cook and save drafts and proposals. It cannot confirm a draft, delete anything, read a secret, or reach Home Assistant. |
 | Home Assistant | A separate secret held in Home Assistant, valid for exactly four requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken. |
 
@@ -304,7 +304,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 | T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |
 | T6 | Do the probes reach Home Assistant, and is Bluetooth range from the kitchen enough? | A Bluetooth proxy near the kitchen. |
 | T7 | Is the Home Assistant Cloud webhook available on Sam's subscription? | No speaker fallback until another content-free route is found. |
-| T8 | How long does a committed recipe take to appear on the site? | Show confirmed data from the Worker until the site catches up. |
+| T8 | How long does a committed recipe take to appear on the site? | Built whatever the answer (D201): a signed-in device shows what the Worker holds now over what the site was built with. |
 | T9 | Can the app open Claude or ChatGPT with a request already written, for starting a voice conversation about the cook? | The app shows the sentence to say or paste. |
 | T10 | Does one announcement on the kitchen speaker work over music at a set volume, and is the delay tolerable? | Tune `config/alerts.json`, or drop the speaker fallback. |
 
