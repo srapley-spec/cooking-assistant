@@ -139,6 +139,7 @@ See `docs/spec.md` section 14: confirmation that preferences are private; one he
 | D181 | The app remembers how much of each thing was sent to Reminders for each meal, and next time sends only what is missing. | Meals are planned a few at a time, so the list is sent more than once, and the whole of it would be added again. The app cannot see what is ticked off in Reminders, so "in the house" is still ticked in the app. | Proposed by Claude |
 | D182 | A meal that shrinks after its food was sent changes nothing in Reminders. | The app only adds reminders. Buying too much is a smaller fault than taking away something a person may have edited. | Proposed by Claude |
 | D183 | When a meal still to come is removed, what was ticked as in the house for it is kept as spare food, by item and amount. A later meal is offered it, and uses it only when a person says so. | Otherwise it is bought twice or wasted. The app cannot know that it is still good or still there. | Proposed by Claude |
+| D220 | This repository looks for new data on a schedule. The data repository does not ask for a rebuild. | Asking would need a token that can start workflows here, kept in a repository meant to hold only data. Looking needs none. The cost is a delay of ten minutes or more, which the Worker's own copy covers. | Proposed by Claude |
 
 ## Added 29 Dec 2026: meals across days, and seeing where you are
 
