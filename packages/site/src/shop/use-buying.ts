@@ -42,6 +42,8 @@ export interface Buying {
 
 interface Said {
   problem: string | null;
+  /** Something said is not in the list shown yet. */
+  saving: boolean;
   /** Ticks being saved, by line. */
   ticks: Record<string, boolean>;
   say: (work: () => Promise<unknown>, done?: () => void) => void;
@@ -52,6 +54,7 @@ interface Said {
 function useSaying(refresh: () => Promise<void>): Said {
   const [problem, setProblem] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
   const queue = useRef(Promise.resolve());
   const waiting = useRef(0);
 
@@ -65,6 +68,7 @@ function useSaying(refresh: () => Promise<void>): Said {
 
   function say(work: () => Promise<unknown>, done?: () => void): void {
     setProblem(null);
+    setSaving(true);
     waiting.current += 1;
     queue.current = queue.current.then(async () => {
       await attempt(async () => {
@@ -76,13 +80,15 @@ function useSaying(refresh: () => Promise<void>): Said {
       // Nothing more is waiting, so what the Worker has now is how it was left.
       await attempt(refresh);
       // Something ticked meanwhile is not in that answer yet, so it stays as it was ticked.
-      if (waiting.current === 0) setTicks({});
+      if (waiting.current > 0) return;
+      setTicks({});
+      setSaving(false);
     });
   }
 
   const tick = (line: string, inHouse: boolean): void =>
     setTicks((before) => ({ ...before, [line]: inHouse }));
-  return { problem, ticks, say, tick };
+  return { problem, saving, ticks, say, tick };
 }
 
 interface ListOptions {
@@ -152,11 +158,12 @@ function useSending(say: Said['say']) {
 export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying {
   const { api } = useServices();
   const { state, problem: notFresh, refresh, isCurrent } = useList(which, options);
-  const { problem, ticks, say, tick } = useSaying(refresh);
+  const { problem, saving, ticks, say, tick } = useSaying(refresh);
   const sending = useSending(say);
   return {
     ...sending,
-    canSend: sending.canSend && isCurrent,
+    // The list says what is missing, so it has to be how things were left.
+    canSend: sending.canSend && isCurrent && !saving,
     state,
     problem: problem ?? notFresh,
     isTicked: ({ id, inHouse }) => ticks[id] ?? inHouse,

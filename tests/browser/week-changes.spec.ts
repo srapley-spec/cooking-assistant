@@ -90,6 +90,19 @@ test('a second tick stays while the list is still coming back from the first', a
   await expect(butter).toBeChecked();
 });
 
+test('nothing is sent until what was just ticked is saved', async ({ page }) => {
+  await openWeek(page, '/week/?view=shopping');
+  const send = page.getByRole('button', { name: /to Reminders$/ });
+  await expect(send).toBeEnabled();
+  const saving = await hold(page, 'PUT', /\/shopping\//);
+  await page.getByRole('checkbox', { name: /leeks/ }).click();
+  await saving.asked;
+  await expect(send).toBeDisabled();
+  saving.release();
+  await expect(send).toHaveText('Add 10 new to Reminders');
+  await expect(send).toBeEnabled();
+});
+
 test('undo goes away once somebody else has changed the meal', async ({ page }) => {
   const week = await openWeek(page);
   await addSoup(page);
