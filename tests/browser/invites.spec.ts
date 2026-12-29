@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
+import { agreed, signedInWith, signedOutWith, type ContractWorker } from './contract-worker.ts';
 import { needsPretendPhone, pretendPhone } from './pretend-phone.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -18,15 +18,6 @@ async function samsPhone(page: Page, needsProof = false): Promise<ContractWorker
       rpId: 'localhost',
     },
   });
-  return worker;
-}
-
-/** Signed out, and staying so until something here signs in. */
-async function newDevice(page: Page): Promise<ContractWorker> {
-  const worker = await signedInWith(page);
-  await page.addInitScript(
-    `if (['/join/', '/sign-in/'].includes(location.pathname)) localStorage.clear();`,
-  );
   return worker;
 }
 
@@ -71,7 +62,7 @@ test('a shared device is not offered inviting', async ({ page }) => {
 });
 
 test('a link asks before it is used, then signs in and goes Home', async ({ page }) => {
-  const worker = await newDevice(page);
+  const worker = await signedOutWith(page);
   await page.goto('/join/#example-secret');
   await expect(page.getByRole('button', { name: 'Join' })).toBeVisible();
   await expectSoundScreen(page);
@@ -84,7 +75,7 @@ test('a link asks before it is used, then signs in and goes Home', async ({ page
 test('a used link says so, a newer one can follow it, and one cut short is not tried', async ({
   page,
 }) => {
-  const worker = await newDevice(page);
+  const worker = await signedOutWith(page);
   worker.answer('invites-accept', 'unauthorised');
   await page.goto('/join/#example-secret');
   await page.getByRole('button', { name: 'Join' }).click();
@@ -98,6 +89,7 @@ test('a used link says so, a newer one can follow it, and one cut short is not t
     { secret: 'example-secret' },
     { secret: 'another-secret' },
   ]);
+  await page.evaluate('localStorage.clear()');
   await page.goto('/join/');
   await expect(page.getByText('This link is not complete')).toBeVisible();
 });
@@ -110,7 +102,7 @@ test('a device that is signed in does not use up a link', async ({ page }) => {
 });
 
 test('a number typed where the code goes signs a screen in', async ({ page }) => {
-  const worker = await newDevice(page);
+  const worker = await signedOutWith(page);
   await page.goto('/sign-in/');
   await page.getByLabel('Number from that phone').fill('1234 5678');
   await page.getByLabel('Name for this device').fill('Kitchen screen');
@@ -127,7 +119,7 @@ test.describe('with a passkey', () => {
 
   test('somebody who joins by a link is offered Face ID straight away', async ({ page }) => {
     const phone = await pretendPhone(page);
-    const worker = await newDevice(page);
+    const worker = await signedOutWith(page);
     const add = agreed<{ options: { rp: object } }>('passkeys-options');
     add.options.rp = { ...add.options.rp, id: 'localhost' };
     worker.answer('passkeys-options', { status: 200, body: add });
@@ -136,6 +128,19 @@ test.describe('with a passkey', () => {
     await page.getByRole('button', { name: 'Set up Face ID or Touch ID' }).click();
     await expect(page).toHaveURL('/');
     expect(await phone.passkeys()).toBe(1);
+  });
+
+  test('closing the app at the offer leaves somebody who joined signed in', async ({ page }) => {
+    await pretendPhone(page);
+    const worker = await signedOutWith(page);
+    await page.goto('/join/#example-secret');
+    await page.getByRole('button', { name: 'Join' }).click();
+    await expect(page.getByRole('button', { name: 'Not now' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('This device is signed in already')).toBeVisible();
+    await page.goto('/devices/');
+    await expect(page.getByRole('heading', { name: 'Signed-in devices' })).toBeVisible();
+    expect(worker.sentTo('POST', '/invites/accept')).toHaveLength(1);
   });
 
   test('inviting some time later takes the code where the passkey is not here', async ({

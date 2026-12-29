@@ -33,7 +33,7 @@ export interface LettingIn {
 export function useLettingIn(run: Saving['run']): LettingIn {
   const { api, session, platform } = useServices();
   const passkeysHere = usePasskeysHere();
-  /** Signed in, and only waiting to hear about a passkey. */
+  /** Signed in and kept, and only waiting to hear about a passkey. */
   const [offered, setOffered] = useState<string | null>(null);
 
   const as =
@@ -49,8 +49,13 @@ export function useLettingIn(run: Saving['run']): LettingIn {
     ...{ passkeysHere, as },
     called: async () => deviceName((await platform.info()).device, navigator.userAgent),
     letIn: ({ token, person }) => {
-      if (passkeysHere && person !== SHARED) setOffered(token);
-      else session.start(token);
+      if (!passkeysHere || person === SHARED) {
+        session.start(token);
+        return;
+      }
+      // An invite is used up by now, so closing the app at the offer must not lose the way in.
+      session.keep(token);
+      setOffered(token);
     },
     offer:
       offered === null

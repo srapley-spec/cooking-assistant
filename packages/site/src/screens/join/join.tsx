@@ -6,7 +6,8 @@ import { ROUTES } from '../../routes.ts';
 import type { JoinPage } from '../../session/use-join-page.ts';
 
 const NOTHING_TO_DO = {
-  already: 'This device is signed in already. To let somebody else in, send them the link.',
+  already:
+    'This device is signed in already, so you can start. To let somebody else in, send them the link.',
   'no-invite': 'This link is not complete. Ask for another, or sign in.',
 };
 

@@ -104,14 +104,19 @@ export class ContractWorker {
   }
 }
 
+/** Opens the site as a device that nobody has signed in on. */
+export async function signedOutWith(page: Page): Promise<ContractWorker> {
+  const worker = new ContractWorker();
+  await inventCategories(page);
+  await page.route(`**${BASE}/**`, (route) => worker.handle(route));
+  return worker;
+}
+
 /** Opens the site as a device that has already signed in. */
 export async function signedInWith(page: Page): Promise<ContractWorker> {
-  const worker = new ContractWorker();
   await page.addInitScript(([key, token]) => localStorage.setItem(key, token), [
     TOKEN_KEY,
     'example-token',
   ] as const);
-  await inventCategories(page);
-  await page.route(`**${BASE}/**`, (route) => worker.handle(route));
-  return worker;
+  return signedOutWith(page);
 }

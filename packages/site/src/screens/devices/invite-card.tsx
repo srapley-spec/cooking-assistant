@@ -31,7 +31,7 @@ function PassOn({ made, inviting, disabled }: { made: Made } & Omit<InviteCardPr
       <Caption>
         {inviting.copied
           ? 'Copied. Paste it into a message.'
-          : `It works once, until ${until} on ${formatDay(made.expiresAt)}. Send it only to them.`}
+          : `On an iPhone or iPad, install the app before opening it. It works once, until ${until} on ${formatDay(made.expiresAt)}. Send it only to them.`}
       </Caption>
     </>
   );
