@@ -1,6 +1,7 @@
 import type { Proposal, ProposalStatus } from '@cooking-assistant/core';
-import { useCallback } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import {
+  acceptAsNew,
   acceptTogether,
   decideProposal,
   getProposals,
@@ -24,6 +25,15 @@ export interface Proposals {
   reject: (id: string) => void;
   /** Accepts everything still waiting in one save, for changes that belong together. */
   acceptAll: () => void;
+  /** Saves them as a new recipe instead, and leaves the one they were asked for on as it is. */
+  acceptAsNew: (name: string) => void;
+  /** The new recipe last saved that way. */
+  added: Added | null;
+}
+
+export interface Added {
+  id: string;
+  name: string;
 }
 
 const PROBLEMS: ProblemWords = {
@@ -38,7 +48,22 @@ const TOGETHER: ProblemWords = {
   conflict:
     'Nothing was saved. Either the recipe has changed since, or two of these change the same thing. Reject one, or ask again.',
 };
+const AS_NEW: ProblemWords = {
+  ...TOGETHER,
+  conflict:
+    'Nothing was saved. Either there is already a recipe with that name, or this one has changed since. Try another name, or ask again.',
+};
 const DECIDED: Record<Decision, ProposalStatus> = { accept: 'accepted', reject: 'rejected' };
+
+/** Runs `then` where the Worker refused because something has changed since. Still a failure. */
+async function ifMoved(work: Promise<void>, then: () => void): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    if (error instanceof ApiFailure && error.code === 'conflict') then();
+    throw error;
+  }
+}
 
 interface Shown extends ProposalsAbout {
   /** Only changes to this kind of thing. */
@@ -58,6 +83,8 @@ export function useProposals(
   const loading = useLoaded(load);
   const { saving, problem, run } = useSaving(undefined, PROBLEMS);
 
+  const [added, setAdded] = useState<Added | null>(null);
+
   const { state } = loading;
   const shown = state.kind === 'ready' ? state.value : [];
   const mark = (ids: string[], status: ProposalStatus) =>
@@ -65,30 +92,34 @@ export function useProposals(
 
   const decide = (id: string, decision: Decision) =>
     void run(async () => {
-      try {
-        await decideProposal(api, id, decision);
-      } catch (error) {
-        if (error instanceof ApiFailure && error.code === 'conflict') mark([id], 'out-of-date');
-        throw error;
-      }
+      await ifMoved(decideProposal(api, id, decision), () => mark([id], 'out-of-date'));
       mark([id], DECIDED[decision]);
       if (decision === 'accept') onAccepted?.(shown.filter((one) => one.id === id));
     });
 
-  const acceptAll = () =>
+  const saveWaiting = (
+    save: (ids: string[], agreed: Proposal[]) => Promise<void>,
+    words: ProblemWords,
+  ) =>
     void run(async () => {
       const agreed = shown.filter(({ status }) => status === 'waiting');
       const ids = agreed.map(({ id }) => id);
-      try {
-        await acceptTogether(api, ids);
-      } catch (error) {
-        // Which of them has gone out of date is worked out by the Worker.
-        if (error instanceof ApiFailure && error.code === 'conflict') loading.reload();
-        throw error;
-      }
+      // Which of them has gone out of date is worked out by the Worker.
+      await ifMoved(save(ids, agreed), loading.reload);
       mark(ids, 'accepted');
+    }, words);
+
+  const acceptAll = () =>
+    saveWaiting(async (ids, agreed) => {
+      await acceptTogether(api, ids);
       onAccepted?.(agreed);
     }, TOGETHER);
+
+  const saveAsNew = (name: string) =>
+    saveWaiting(async (ids) => {
+      if (recipe === undefined) return;
+      setAdded({ id: await acceptAsNew(api, ids, { recipe, name }), name });
+    }, AS_NEW);
 
   return {
     loading,
@@ -97,6 +128,8 @@ export function useProposals(
     accept: (id) => decide(id, 'accept'),
     reject: (id) => decide(id, 'reject'),
     acceptAll,
+    acceptAsNew: saveAsNew,
+    added,
   };
 }
 

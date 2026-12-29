@@ -1,6 +1,5 @@
 /** Every change that can be made to the list of what the kitchen has. */
-import type { Kitchen } from '@cooking-assistant/core';
-import { newId } from '../format/ids.ts';
+import { newId, type Kitchen } from '@cooking-assistant/core';
 import { readable } from '../format/words.ts';
 
 export type Equipment = Kitchen['equipment'][number];

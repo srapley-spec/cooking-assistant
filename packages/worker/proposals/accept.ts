@@ -1,7 +1,9 @@
 /** Makes a change that a person has said yes to, after checking it again as things are now. */
+import { asNewRecipe, type Recipe } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
-import { toFiles } from '../data/documents.ts';
-import { library } from '../data/library.ts';
+import { today } from '../assistant/new-recipes.ts';
+import { isSame, recipeChange, toFiles } from '../data/documents.ts';
+import { library, type Library } from '../data/library.ts';
 import { save } from '../data/save.ts';
 import type { Env } from '../env.ts';
 import { addFeedback } from '../store/feedback.ts';
@@ -31,15 +33,20 @@ async function changeMeal(env: Env, change: MealChange, { was, reason }: StoredP
 
 type Agreed = Pick<StoredProposal, 'was'> & { change: RecipeChange };
 
+/** The recipes as these changes leave them, each checked again after the ones before it. */
+function changedBy(agreed: Agreed[], books: Library): Recipe[] {
+  const judge = inTurn(books);
+  const after = agreed.map(({ change, was }) => stillGood(judge(change), was).after);
+  return [...new Map(after.map((recipe) => [recipe.id, recipe])).values()];
+}
+
 /**
  * One commit, so that either every change is made or none is. The reasons stay here: they can
  * repeat something private, and a commit message is public.
  */
 const changeRecipes = (env: Env, agreed: Agreed[], by: string) =>
   save(env, by, (books) => {
-    const judge = inTurn(books);
-    const after = agreed.map(({ change, was }) => stillGood(judge(change), was).after);
-    const changed = [...new Map(after.map((recipe) => [recipe.id, recipe])).values()];
+    const changed = changedBy(agreed, books);
     return {
       summary: `Change recipe: ${changed.map(({ name }) => name).join(', ')}`,
       files: toFiles(books, 'recipes', changed),
@@ -50,12 +57,55 @@ const requireWaiting = ({ status }: StoredProposal) => {
   if (status !== 'waiting') throw new ApiError('conflict', 'This has already been answered.');
 };
 
-/** Makes several changes to recipes together, all or none. */
-export async function acceptTogether(
-  env: Env,
-  proposals: StoredProposal[],
-  by: string,
-): Promise<void> {
+/** What it was made from is kept, and today's date puts it among the newest. */
+const madeFrom = (original: Recipe | undefined, { source, ...recipe }: Recipe): Recipe => ({
+  ...recipe,
+  source: {
+    ...source,
+    captured: today(),
+    ...(original && {
+      note: [source.note, `Changed from ${original.name}.`].filter(Boolean).join(' '),
+    }),
+  },
+});
+
+export interface NewRecipe {
+  /** The recipe that was open. The changes can be to its parts. */
+  recipe: string;
+  /** What the person calls the new one. */
+  name: string;
+}
+
+async function addChanged(env: Env, agreed: Agreed[], { recipe, name }: NewRecipe, by: string) {
+  let id = '';
+  const commit = await save(env, by, (books) => {
+    const { recipes } = books;
+    if (Object.values(recipes).some((one) => isSame(one.name, name))) {
+      throw new ApiError('conflict', 'There is already a recipe with that name.', [
+        { path: 'name', message: 'is the name of a recipe there is already' },
+      ]);
+    }
+    const after = Object.fromEntries(changedBy(agreed, books).map((one) => [one.id, one]));
+    const changed = { ...recipes, ...after };
+    const [added, ...parts] = asNewRecipe(recipe, { stored: recipes, changed }, name);
+    if (!added) throw new ApiError('not-found', 'There is no such recipe.');
+    ({ id } = added);
+    const sent = [
+      madeFrom(recipes[recipe], added),
+      ...parts.map((part) => madeFrom(undefined, part)),
+    ];
+    return recipeChange(
+      books,
+      sent.map((one) => ({ at: '', recipe: one })),
+      'new',
+    );
+  });
+  return { id, commit };
+}
+
+const idsOf = (proposals: StoredProposal[]) => proposals.map(({ id }) => id);
+
+function requireRecipeChanges(proposals: StoredProposal[]): Agreed[] {
   proposals.forEach(requireWaiting);
   const agreed = proposals.flatMap(({ change, was }) =>
     change.kind === 'recipe' ? [{ change, was }] : [],
@@ -63,12 +113,29 @@ export async function acceptTogether(
   if (agreed.length < proposals.length) {
     throw new ApiError('invalid', 'Only changes to recipes can be accepted together.');
   }
-  await changeRecipes(env, agreed, by);
-  await settleProposals(
-    env,
-    proposals.map(({ id }) => id),
-    'accepted',
-  );
+  return agreed;
+}
+
+/** Makes several changes to recipes together, all or none. */
+export async function acceptTogether(
+  env: Env,
+  proposals: StoredProposal[],
+  by: string,
+): Promise<void> {
+  await changeRecipes(env, requireRecipeChanges(proposals), by);
+  await settleProposals(env, idsOf(proposals), 'accepted');
+}
+
+/** Saves the recipe as the changes would leave it as a new one. Every stored recipe stays as it is. */
+export async function acceptAsNew(
+  env: Env,
+  proposals: StoredProposal[],
+  wanted: NewRecipe,
+  by: string,
+): Promise<{ id: string; commit: string }> {
+  const added = await addChanged(env, requireRecipeChanges(proposals), wanted, by);
+  await settleProposals(env, idsOf(proposals), 'accepted');
+  return added;
 }
 
 export async function acceptProposal(

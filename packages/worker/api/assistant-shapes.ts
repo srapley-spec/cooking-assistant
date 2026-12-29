@@ -61,6 +61,9 @@ export const together = z.object({
     .max(config.maxProposals * 2),
 });
 
+/** The same, saved as a new recipe that starts from `recipe`. */
+export const asNew = together.extend({ recipe: id, name: z.string().trim().min(1).max(120) });
+
 export const draft = z.object({ recipe: document, parts: z.array(document).max(50).default([]) });
 export const heart = z.object({ by: person, target, on: z.boolean() });
 export const feedback = z.object({

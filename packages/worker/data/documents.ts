@@ -92,7 +92,8 @@ function stored({ recipes }: Library, id: string): Recipe {
   return recipe;
 }
 
-const isSame = (one: string, other: string) =>
+/** The same words, however they are written. */
+export const isSame = (one: string, other: string) =>
   one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
 
 /** Puts one entry on a list of what a stored recipe contains or suits, or takes one off. */

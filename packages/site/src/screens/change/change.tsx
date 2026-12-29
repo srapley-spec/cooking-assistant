@@ -2,6 +2,7 @@ import type { ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
 import { openInRecipes } from '../../catalogue/stored-now.ts';
 import { AssistantCard } from '../../components/assistant-card.tsx';
 import { LinkButton } from '../../components/button.tsx';
+import { Card } from '../../components/card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Page } from '../../components/page.tsx';
@@ -11,6 +12,17 @@ import { Caption, SectionTitle } from '../../components/text.tsx';
 import { WhoCanEatIt } from './who-can-eat-it.tsx';
 
 const NONE_YET = 'What would change is shown here first, before and after.';
+
+function Added({ added: { id, name } }: { added: NonNullable<ChangePage['proposals']['added']> }) {
+  return (
+    <Card tone="accent">
+      <p role="status">{`${name} is saved as a new recipe. This one is as it was.`}</p>
+      <LinkButton kind="primary" href={openInRecipes(id)}>
+        Open the new recipe
+      </LinkButton>
+    </Card>
+  );
+}
 
 function ChangeIt({ page }: { page: ChangePage }) {
   return (
@@ -23,6 +35,7 @@ function ChangeIt({ page }: { page: ChangePage }) {
       />
       <Section>
         <SectionTitle>What would change</SectionTitle>
+        {page.proposals.added && <Added added={page.proposals.added} />}
         <ProposalsFrom proposals={page.proposals} empty={NONE_YET} together />
         <Caption>The assistant cannot lower a food-safety temperature.</Caption>
       </Section>

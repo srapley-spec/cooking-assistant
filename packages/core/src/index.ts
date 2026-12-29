@@ -6,6 +6,8 @@ export * from './freezer/index.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
+export { newId } from './ids.ts';
+export { asNewRecipe } from './meal/copy.ts';
 export * from './meal/ingredients.ts';
 export { withoutIngredient } from './meal/without-ingredient.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';

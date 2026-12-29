@@ -1,6 +1,7 @@
 import { Button } from './button.tsx';
 import { Card } from './card.tsx';
 import './proposal.css';
+import { SaveChangesCard, type SaveChanges } from './save-changes.tsx';
 import { StatusFlag, type Flag } from './status-flag.tsx';
 import { Caption, CardTitle, Label } from './text.tsx';
 
@@ -94,28 +95,6 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
 const areWaiting = (proposals: ProposalView[]) =>
   proposals.filter(({ status }) => status === 'waiting');
 
-function SaveTogether({
-  proposals,
-  saving,
-  onSave,
-}: {
-  proposals: ProposalView[];
-  saving: boolean;
-  onSave: () => void;
-}) {
-  const waiting = areWaiting(proposals);
-  if (waiting.length === 0) return null;
-  return (
-    <Button
-      kind="primary"
-      disabled={saving || waiting.some(({ example }) => example)}
-      onPress={onSave}
-    >
-      {waiting.length === 1 ? 'Save this change' : `Save these ${waiting.length} changes`}
-    </Button>
-  );
-}
-
 function toReview(proposals: ProposalView[]): string {
   const waiting = areWaiting(proposals).length;
   if (waiting === 0) return 'All reviewed';
@@ -126,12 +105,12 @@ interface ProposalListProps extends Decisions {
   proposals: ProposalView[];
   /** What to say while there are none. */
   empty: string;
-  /** Given where the changes belong together: one button saves all that were not rejected. */
-  acceptAll?: (() => void) | undefined;
+  /** Given where the changes belong together: all that were not rejected are saved at once. */
+  save?: SaveChanges | undefined;
 }
 
 /** What the assistant would change, as before and after. Nothing changes until it is accepted. */
-export function ProposalList({ proposals, empty, acceptAll, ...on }: ProposalListProps) {
+export function ProposalList({ proposals, empty, save, ...on }: ProposalListProps) {
   if (proposals.length === 0) {
     return (
       <Card tone="sunken">
@@ -139,6 +118,7 @@ export function ProposalList({ proposals, empty, acceptAll, ...on }: ProposalLis
       </Card>
     );
   }
+  const waiting = areWaiting(proposals);
   return (
     <Card tone="planned">
       <Label>{`From your assistant · ${toReview(proposals)}`}</Label>
@@ -147,10 +127,10 @@ export function ProposalList({ proposals, empty, acceptAll, ...on }: ProposalLis
           <Proposal key={proposal.id} proposal={proposal} on={on} />
         ))}
       </ul>
-      {acceptAll && <SaveTogether proposals={proposals} saving={on.saving} onSave={acceptAll} />}
-      <p>
-        {acceptAll ? 'Nothing changes until you save.' : 'Nothing changes until you accept it.'}
-      </p>
+      {save && waiting.length > 0 && (
+        <SaveChangesCard to={save} disabled={on.saving || waiting.some(({ example }) => example)} />
+      )}
+      {!save && <p>Nothing changes until you accept it.</p>}
     </Card>
   );
 }
