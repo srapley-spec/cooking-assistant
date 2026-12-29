@@ -1,5 +1,5 @@
 /** One shopping list for several meals (docs/interfaces.md section 2). */
-import type { MealsShopping } from '@cooking-assistant/core';
+import type { FrozenOffer, MealsShopping } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
 
@@ -30,8 +30,11 @@ export const markLine = (api: Asker, line: string, plans: string[], mark: LineMa
   api.ask<undefined>('PUT', linePath(line), { plans, mark });
 
 /** Keeps something in the freezer for these meals, as far as each still has some to buy. */
-export const useFrozenFor = (api: Asker, line: string, plans: string[], thing: string) =>
-  api.ask<undefined>('PUT', `${linePath(line)}/frozen`, { plans, thing });
+export const useFrozenFor = (api: Asker, line: string, plans: string[], offer: FrozenOffer) => {
+  const { thing, checks } = offer;
+  const checked = checks && { checked: checks.map(({ term }) => term) };
+  return api.ask<undefined>('PUT', `${linePath(line)}/frozen`, { plans, thing, ...checked });
+};
 
 export const recordSent = (api: Asker, lines: SentLine[]) =>
   api.ask<undefined>('POST', '/shopping/sent', { lines });

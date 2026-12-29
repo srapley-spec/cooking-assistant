@@ -5,21 +5,31 @@ import './sure-button.css';
 
 interface SureButtonProps {
   children: ComponentChildren;
-  /** What cannot be undone, in a sentence. */
+  /** What cannot be undone, or has to be done first, in a sentence. */
   warning: string;
   /** The words on the button that does it. */
   yes: string;
   no: string;
   onSure: () => void;
+  /** Spoken name of the first button, where several have the same words on them. */
+  label?: string | undefined;
   disabled?: boolean | undefined;
 }
 
-/** For something that cannot be undone: it takes a second tap, in another place. */
-export function SureButton({ children, warning, yes, no, onSure, disabled }: SureButtonProps) {
+/** For something that cannot be undone, or should not be done without a look: it takes a second tap, in another place. */
+export function SureButton({
+  children,
+  warning,
+  yes,
+  no,
+  onSure,
+  label,
+  disabled,
+}: SureButtonProps) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button disabled={disabled} onPress={() => setAsking(true)}>
+      <Button label={label} disabled={disabled} onPress={() => setAsking(true)}>
         {children}
       </Button>
     );

@@ -1,8 +1,10 @@
 /** Meals using what is in the freezer instead of buying it. */
 import { writeQuantity } from '../shopping/quantity.ts';
+import type { Eating } from '../people/needs.ts';
 import type { Portion } from '../shopping/across-meals.ts';
 import plain from '../data/plain-words.json' with { type: 'json' };
 import { says, saysOnly } from '../people/words.ts';
+import { checksFor, type FrozenCheck } from './needs.ts';
 import { useFirst } from './keeping.ts';
 import { isCooking } from './recipes-using.ts';
 import type { FrozenAmount, StoredFrozenThing } from './types.ts';
@@ -25,6 +27,8 @@ export interface FrozenOffer {
   text: string;
   /** Whether it can be set against the line. "1 big bag" cannot, so a person has to say. */
   isMeasured: boolean;
+  /** What a person has to check on it first, for somebody eating. Left out when there is nothing. */
+  checks?: FrozenCheck[];
 }
 
 /** What a line of shopping asks for. */
@@ -95,16 +99,24 @@ function toOffer(
 export const isFor = ({ item }: Asked, thing: StoredFrozenThing): boolean =>
   isCooking(thing) && saysOnly(item, thing.name, plain.words);
 
+interface Known {
+  kept: readonly KeptFrozen[];
+  today: string;
+  /** Who is eating at the meals that still need it. */
+  meals?: readonly Eating[];
+}
+
 /** The one to use first of all that would do, or null. */
 export function frozenFor(
   line: Asked,
   things: readonly StoredFrozenThing[],
-  { kept, today }: { kept: readonly KeptFrozen[]; today: string },
+  { kept, today, meals = [] }: Known,
 ): FrozenOffer | null {
   const alike = things.filter((thing) => isFor(line, thing));
   for (const { thing } of useFirst(alike, today)) {
     const offer = toOffer(line, thing, kept);
-    if (offer) return offer;
+    const checks = checksFor(thing, meals);
+    if (offer && checks) return { ...offer, ...(checks.length > 0 && { checks }) };
   }
   return null;
 }

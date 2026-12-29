@@ -27,7 +27,11 @@ export const markShopping = z.object({
   plans,
   mark: z.enum(['have', 'undo-have', 'undo-sent', 'use-spare']),
 });
-export const useFrozenFor = z.object({ plans, thing: text });
+export const useFrozenFor = z.object({
+  plans,
+  thing: text,
+  checked: z.array(text).max(limits.maxShoppingLines).optional(),
+});
 const planLine = z.object({ plan: text, line: text });
 const linesOf = <Line extends z.ZodType>(line: Line) =>
   z.object({ lines: z.array(line).min(1).max(limits.maxShoppingLines) });

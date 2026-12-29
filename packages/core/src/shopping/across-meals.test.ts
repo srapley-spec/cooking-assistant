@@ -206,6 +206,16 @@ test('something frozen is offered only while there is some to buy', () => {
   expect(offered(line(100, { have: true }))).toBeNull();
 });
 
+test('whoever offers it is told which meals still have some to buy', () => {
+  const asked: (readonly string[])[] = [];
+  const frozenFor = (_: MealLine, plans: readonly string[]) => {
+    asked.push(plans);
+    return null;
+  };
+  shoppingAcross([saturday(line(100, { have: true })), sunday(line(50))], { frozenFor });
+  expect(asked).toEqual([['sunday']]);
+});
+
 test('what was kept in the freezer is never left as spare food', () => {
   const left = (one: MealLine) => leftBy([one]).map(({ quantity }) => quantity);
   expect(left(line(100, { frozen: some(100) }))).toEqual([]);

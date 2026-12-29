@@ -1,6 +1,6 @@
 /** Asking what to cook with something in the freezer. */
 import { isCooking, type StoredFrozenThing } from '@cooking-assistant/core';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { getFreezer } from '../api/freezer.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices } from '../services.ts';
@@ -16,17 +16,27 @@ export function askFor({ name, amount, keptFor = [] }: StoredFrozenThing): strin
   return `${name} to use up from the freezer${size}.`;
 }
 
-/** Puts the words for one thing in the box. When it cannot be read the box is as it always is. */
-export function useAskFor(id: string | undefined, offer: (words: string) => void): void {
+/**
+ * Puts the words for one thing in the box, and gives the thing. When it cannot be read the box is as
+ * it always is.
+ */
+export function useAskFor(
+  id: string | undefined,
+  offer: (words: string) => void,
+): StoredFrozenThing | null {
   const { api } = useServices();
+  const [asked, setAsked] = useState<StoredFrozenThing | null>(null);
   useEffect(() => {
     if (id === undefined) return;
     getFreezer(api).then(
       (things) => {
         const thing = things.find((one) => one.id === id);
-        if (thing) offer(askFor(thing));
+        if (!thing) return;
+        setAsked(thing);
+        offer(askFor(thing));
       },
       () => undefined,
     );
   }, [api, id, offer]);
+  return asked;
 }

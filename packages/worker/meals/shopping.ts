@@ -97,7 +97,7 @@ export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<Mea
   const [lists, spare, frozenOffer] = await Promise.all([
     listsFor(env, plans),
     listSpare(env),
-    offersFromFreezer(env),
+    offersFromFreezer(env, saved),
   ]);
   return {
     meals: lists.map(({ plan, problems, lines }) => ({ plan, problems, ...buyingProgress(lines) })),
