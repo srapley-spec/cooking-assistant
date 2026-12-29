@@ -7,7 +7,6 @@ import type { Catalogue } from './catalogue/catalogue.ts';
 import type { Kept } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import type { KeptDrafts } from './menu/kept-drafts.ts';
-import type { Kept } from './live/kept.ts';
 import type { Talk } from './new-recipe/kept-talk.ts';
 import type { Offline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
