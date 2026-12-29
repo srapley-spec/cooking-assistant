@@ -55,7 +55,12 @@ test('taking somebody off the list takes their hearts, and nobody else’s', asy
   await saveKit({ heart: {} }, 0);
   for (const by of ['kit', 'laura']) expect(await give(by)).toBe(204);
   const nobody = { v: 1, people: [], groups: [], preferences: [], needs: [] };
-  await client.get('PUT', '/private/people', { revision: 1, household: nobody });
+  const takeOff = (revision: number) =>
+    client.ask('PUT', '/private/people', { revision, household: nobody });
+  // A save that is refused, because somebody else saved first, deletes nothing.
+  expect((await takeOff(0)).status).toBe(409);
+  expect((await list()).hearts).toHaveLength(2);
+  expect((await takeOff(1)).status).toBe(200);
   await saveKit({ heart: {} }, 2);
   expect((await list()).hearts.map(({ by }) => by)).toEqual(['laura']);
 });
