@@ -178,7 +178,8 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `kitchen`: equipment list (`schemas/kitchen.schema.json`).
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
-- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
+- `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, and what each took of spare food.
+- `spare_food`: food in the house that no meal needs, by item and amount.
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 

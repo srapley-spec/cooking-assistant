@@ -16,7 +16,7 @@ const migrations = import.meta.glob<string>('../migrations/*.sql', {
 /** An empty store, as a new deployment would have. */
 export async function freshStore() {
   const { results } = await env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '[_s]*'",
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_*' AND name NOT GLOB 'sqlite_*'",
   ).all<{ name: string }>();
   await env.DB.exec('PRAGMA foreign_keys = OFF');
   for (const { name } of results) await env.DB.exec(`DROP TABLE ${name}`);

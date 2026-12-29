@@ -1,5 +1,11 @@
 import { expect, test } from 'vitest';
-import { buyingProgress, shoppingAcross, type MealLine } from './across-meals.ts';
+import {
+  buyingProgress,
+  leftBy,
+  shareSpare,
+  shoppingAcross,
+  type MealLine,
+} from './across-meals.ts';
 import { writeAmount } from './quantity.ts';
 
 const line = (quantity: number | undefined, more: Partial<MealLine> = {}): MealLine => ({
@@ -13,10 +19,12 @@ const line = (quantity: number | undefined, more: Partial<MealLine> = {}): MealL
   dishIds: ['cake'],
   have: false,
   sent: null,
+  held: null,
   ...more,
 });
 const saturday = (...lines: MealLine[]) => ({ plan: 'saturday', lines });
 const sunday = (...lines: MealLine[]) => ({ plan: 'sunday', lines });
+const some = (quantity: number | null) => ({ quantity });
 const only = (...meals: Parameters<typeof shoppingAcross>[0]) => {
   const [first, ...rest] = shoppingAcross(meals);
   expect(rest).toEqual([]);
@@ -90,4 +98,52 @@ test('progress counts what is in the house apart from what is only on the list',
   const lines = [line(1), line(1, { sent }), line(1, { sent, have: true }), line(2, { sent })];
   expect(buyingProgress(lines)).toEqual({ total: 4, sent: 1, have: 1 });
   expect(buyingProgress([])).toEqual({ total: 0, sent: 0, have: 0 });
+});
+
+test('spare food a meal took is not bought, and what is sent is the rest', () => {
+  const part = only(saturday(line(500, { held: some(200) })));
+  expect(part).toMatchObject({ text: '300 g butter', state: 'to-buy', toSend: '300 g butter' });
+  expect(part.meals[0]).toMatchObject({ quantity: 500, needed: 300, fromSpare: '200 g butter' });
+  expect(only(saturday(line(500, { held: some(200), sent: some(300) }))).state).toBe('sent');
+  expect(only(saturday(line(500, { held: some(500) }))).state).toBe('have');
+  const grown = only(saturday(line(800, { held: some(200), sent: some(300) })));
+  expect(grown).toMatchObject({ toSend: '300 g butter', meals: [{ grownFrom: '300 g butter' }] });
+});
+
+test('fractions that do not quite add up leave nothing to buy', () => {
+  expect(only(saturday(line(0.3, { held: some(0.1), sent: some(0.2) }))).state).toBe('sent');
+  expect(only(saturday(line(0.8, { held: some(0.7), sent: some(0.1) }))).state).toBe('sent');
+});
+
+test('spare food is offered only for the same thing, while some is still to buy', () => {
+  const spare = [{ id: 'butter-g', text: '80 g butter', item: 'butter', unit: 'g', quantity: 80 }];
+  const offered = (one: MealLine) => shoppingAcross([saturday(one)], spare)[0]?.spare;
+  expect(offered(line(100))).toBe('80 g butter');
+  expect(offered(line(100, { id: 'butter-tbsp' }))).toBeNull();
+  expect(offered(line(100, { sent: some(100) }))).toBeNull();
+  expect(offered(line(100, { have: true }))).toBeNull();
+});
+
+test('spare food goes to the first meals that still have some to buy', () => {
+  const claims = [
+    { plan: 'friday', line: line(100, { have: true }) },
+    { plan: 'saturday', line: line(100, { sent: some(40) }) },
+    { plan: 'sunday', line: line(50) },
+  ];
+  const shares = (quantity: number | null) => shareSpare(some(quantity), claims);
+  expect(shares(80)).toEqual([
+    { plan: 'saturday', quantity: 60 },
+    { plan: 'sunday', quantity: 20 },
+  ]);
+  expect(shares(60)).toEqual([{ plan: 'saturday', quantity: 60 }]);
+  expect(shares(null)).toEqual([{ plan: 'saturday', quantity: null }]);
+});
+
+test('a meal not cooked leaves what was in the house for it, and nothing else', () => {
+  const lines = [
+    line(100, { have: true }),
+    line(50, { held: some(20) }),
+    line(9, { sent: some(9) }),
+  ];
+  expect(leftBy(lines).map(({ quantity }) => quantity)).toEqual([100, 20]);
 });

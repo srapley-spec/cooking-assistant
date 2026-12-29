@@ -1,7 +1,7 @@
 /** What the Worker answers with for the private store (docs/interfaces.md section 2). */
 import type { BrokenNeed } from '../people/needs.ts';
 import type { Undecided } from '../people/preferences.ts';
-import type { BuyingProgress, LineForMeals } from '../shopping/across-meals.ts';
+import type { BuyingProgress, LineForMeals, SpareFood } from '../shopping/across-meals.ts';
 import type { Problem } from '../problem.ts';
 import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
@@ -69,4 +69,6 @@ export interface MealShopped extends BuyingProgress {
 export interface MealsShopping {
   meals: MealShopped[];
   lines: LineForMeals[];
+  /** Whichever meals were asked for. */
+  spare: SpareFood[];
 }

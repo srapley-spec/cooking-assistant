@@ -23,10 +23,14 @@ export const whichMeals = z.union([
   z.object({ plan: text }),
   z.object({ from: z.iso.date(), to: z.iso.date().optional() }),
 ]);
-export const markShopping = z.object({ plans, mark: z.enum(['have', 'undo-have', 'undo-sent']) });
-export const sentShopping = z.object({
-  lines: z
-    .array(z.object({ plan: text, line: text, quantity: z.number().nonnegative().nullable() }))
-    .min(1)
-    .max(limits.maxLinesSent),
+export const markShopping = z.object({
+  plans,
+  mark: z.enum(['have', 'undo-have', 'undo-sent', 'use-spare']),
 });
+const planLine = z.object({ plan: text, line: text });
+const linesOf = <Line extends z.ZodType>(line: Line) =>
+  z.object({ lines: z.array(line).min(1).max(limits.maxShoppingLines) });
+export const sentShopping = linesOf(
+  planLine.extend({ quantity: z.number().nonnegative().nullable() }),
+);
+export const boughtShopping = linesOf(planLine);

@@ -43,7 +43,9 @@
                 "quantity": 4.5,
                 "state": "sent",
                 "grownFrom": null,
-                "dishIds": ["example-soup"]
+                "dishIds": ["example-soup"],
+                "needed": 4.5,
+                "fromSpare": null
               },
               {
                 "plan": "example-supper-plan",
@@ -51,9 +53,12 @@
                 "quantity": 4.5,
                 "state": "to-buy",
                 "grownFrom": null,
-                "dishIds": ["example-soup"]
+                "dishIds": ["example-soup"],
+                "needed": 4.5,
+                "fromSpare": null
               }
-            ]
+            ],
+            "spare": "2 leeks"
           },
           {
             "id": "stock-ml",
@@ -73,7 +78,9 @@
                 "quantity": 1700,
                 "state": "to-buy",
                 "grownFrom": "1200 ml stock",
-                "dishIds": ["example-soup"]
+                "dishIds": ["example-soup"],
+                "needed": 1700,
+                "fromSpare": null
               },
               {
                 "plan": "example-supper-plan",
@@ -81,9 +88,12 @@
                 "quantity": 1200,
                 "state": "have",
                 "grownFrom": null,
-                "dishIds": ["example-soup"]
+                "dishIds": ["example-soup"],
+                "needed": 1200,
+                "fromSpare": null
               }
-            ]
+            ],
+            "spare": null
           },
           {
             "id": "salt-some",
@@ -100,9 +110,27 @@
                 "quantity": null,
                 "state": "have",
                 "grownFrom": null,
-                "dishIds": ["example-roast"]
+                "dishIds": ["example-roast"],
+                "needed": null,
+                "fromSpare": null
               }
-            ]
+            ],
+            "spare": null
+          }
+        ],
+        "spare": [
+          {
+            "id": "leeks-count",
+            "text": "2 leeks",
+            "item": "leeks",
+            "quantity": 2
+          },
+          {
+            "id": "rice-g",
+            "text": "300 g rice",
+            "item": "rice",
+            "unit": "g",
+            "quantity": 300
           }
         ]
       }

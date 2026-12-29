@@ -16,7 +16,7 @@
   "maxTimerMinutes": 1440,
   "maxAddedTimers": 20,
   "maxMealsShopped": 100,
-  "maxLinesSent": 500,
+  "maxShoppingLines": 500,
   "temperature": {
     "min": -50,
     "max": 600
