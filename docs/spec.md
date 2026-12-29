@@ -177,7 +177,7 @@ The full design is in `docs/interfaces.md` section 2.
 | Action | Who |
 |---|---|
 | Read recipes, menus, finished cook records | Anyone |
-| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). |
+| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). Sam or Laura can add a passkey, and then sign in another device with Face ID or Touch ID instead of the code (Sam, 29 Dec 2026). The code stays, as the first way in and the way back in. |
 | The voice connector | Its own sign-in, one per person, approved with the household code. It can read and change the live cook and save drafts and proposals. It cannot confirm a draft, delete anything, read a secret, or reach Home Assistant. |
 | Home Assistant | A separate secret held in Home Assistant, valid for exactly four requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken. |
 
