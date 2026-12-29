@@ -25,13 +25,13 @@ async function addSoup(page: Page): Promise<void> {
 
 /** Keeps requests waiting until they are let go. */
 async function hold(page: Page, method: string, address: RegExp) {
-  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
   await page.route(address, async (route) => {
     if (route.request().method() === method) await held;
     await route.fallback();
   });
   const asked = page.waitForRequest((one) => one.method() === method && address.test(one.url()));
-  return { asked, release };
+  return { asked, release: () => release(undefined) };
 }
 
 test('the list beside the days follows a meal that is added or taken off', async ({ page }) => {
