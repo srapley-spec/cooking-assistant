@@ -844,6 +844,12 @@
             "at": "2031-01-04T18:30:00.000Z",
             "by": "shared"
           }
+        },
+        "started": {
+          "example-batch-puddings/batter": {
+            "cook": "example-lunch-2031-01-05-x7k2",
+            "at": "2031-01-05T07:30:00.000Z"
+          }
         }
       }
     },

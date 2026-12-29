@@ -111,10 +111,15 @@ function describeMove(minutes: number): string {
   return text.replace('{minutes}', String(Math.abs(minutes)));
 }
 
+export interface ScheduleMove {
+  minutes: number;
+  actor: Actor;
+}
+
 /** Each move is its own change, so undoing one leaves the others as they are. */
 export function shiftCook(
   cook: RunningCook,
-  { minutes, actor }: { minutes: number; actor: Actor },
+  { minutes, actor }: ScheduleMove,
   now: string,
 ): LiveRecord {
   const moved = moveSchedule(cook, minutes, now);
@@ -125,9 +130,15 @@ export function shiftCook(
   return { ...moved, changes: [...moved.changes, change] };
 }
 
+export interface NewTimer {
+  text: string;
+  minutes: number;
+  actor: Actor;
+}
+
 export function addTimer(
   record: LiveRecord,
-  { text, minutes, actor }: { text: string; minutes: number; actor: Actor },
+  { text, minutes, actor }: NewTimer,
   now: string,
 ): { record: LiveRecord; timer: LiveStep } {
   const added = record.steps.filter(({ id }) => id.startsWith(ADDED) && !record.marks[id]);
@@ -148,10 +159,16 @@ export function addTimer(
   return { record: remember(withStep(record, timer), actor, change, now), timer };
 }
 
+export interface TimerChange {
+  timerId: string;
+  minutes: number;
+  actor: Actor;
+}
+
 /** Makes a running timer end the given number of minutes from now. */
 export function changeTimer(
   { record, steps }: RunningCook,
-  { timerId, minutes, actor }: { timerId: string; minutes: number; actor: Actor },
+  { timerId, minutes, actor }: TimerChange,
   now: string,
 ): LiveRecord {
   const step = findStep(record, timerId);
@@ -168,6 +185,13 @@ export function changeTimer(
   return remember(changed, actor, { stepId: timerId, text: step.text, before: { step } }, now);
 }
 
+/** A change nobody has confirmed or undone yet. */
+export function findChange({ changes }: LiveRecord, changeId: string): Change {
+  const change = changes.find(({ id }) => id === changeId);
+  if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
+  return change;
+}
+
 /** Confirms or undoes one thing the assistant did. */
 export function settleChange(
   cook: RunningCook,
@@ -176,8 +200,7 @@ export function settleChange(
   now: string,
 ): LiveRecord {
   const { record } = cook;
-  const change = record.changes.find(({ id }) => id === changeId);
-  if (!change) throw new ApiError('not-found', 'That change has already been dealt with.');
+  const change = findChange(record, changeId);
   if (settlement === 'confirm') return dropChange(record, change, 'kept');
   const undone = without(record, change);
   const { at, before } = change;

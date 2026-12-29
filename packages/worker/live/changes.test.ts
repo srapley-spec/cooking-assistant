@@ -15,7 +15,7 @@ const steam: LiveStep = {
 const boil = { ...steam, id: 'boil', start: at(5), end: at(10) };
 const seed: CookSeed = {
   ...{ id: 'cook', plan: null, pins: {}, mode: 'away', courses: [], steps: [steam, boil] },
-  ...{ prep: [], kitchen: genericKitchen, hotHolding: null },
+  ...{ prep: [], prepOnly: false, kitchen: genericKitchen, hotHolding: null },
 };
 const record = newRecord(seed, at(-5));
 const noReadings = { thinned: () => [] };

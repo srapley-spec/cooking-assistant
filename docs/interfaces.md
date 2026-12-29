@@ -118,7 +118,7 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
-The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
 
 **Forecasts and re-timing** (D160 to D164, Proposed).
 
@@ -131,13 +131,15 @@ The example is shortened. The full type is `CookState` in `packages/core/src/liv
 
 Every request that changes a cook answers with the full state. Step ids contain `/`, so encode them in an address. Only one cook can be active: starting a second answers `409`. A finished cook can be read but not changed.
 
+**A cook that is only prep** (D88, Proposed) has `prepOnly: true` and no courses. Marking its last step ends it, so the answer to that mark can have `finished: true`. While the assistant has a change nobody has confirmed or undone, it stays open, and settling the last one ends it. It is never listed for a debrief or for publishing. Starting the meal while it runs turns it into the meal's cook, with the same id and `prepOnly: false`. A mark on a prep step in any cook is copied to the plan.
+
 Each course has its own serve time (`docs/timeline.md`). Anything changed by the voice assistant carries `"changedBy": "assistant"` until a person confirms or undoes it.
 
 ### Other endpoints
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /cooks` | `{ plan, mode }` | `{ id }`. `plan` is a stored plan's id, or the name of an invented example. `mode` may differ from the kitchen the plan was made for; `away` uses the generic one |
+| `POST /cooks` | `{ plan, mode }` | `{ id }`. `plan` is a stored plan's id, or the name of an invented example. `mode` may differ from the kitchen the plan was made for; `away` uses the generic one. If this plan's prep is being cooked, the meal joins that cook, and `id` is the id of that cook |
 | `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by?, at? }` | state. `at` is for a mark made without signal and sent later; it is refused if it is in the future or before the cook. Marking a step again keeps the first time |
 | `GET /cooks/:id/curves` | | `{ curves: [{ number, label, target, readings: [{ at, value }] }] }`, about one point a minute |
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
@@ -164,8 +166,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
 | `DELETE /plans/:id` | | 204 |
 | `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
-| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks }`. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
-| `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan |
+| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks, started }`. `started` is by prep block id, `{ cook, at }`: the blocks with timers in a cook running now. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
+| `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan. If the step's timers are running, the mark goes to that cook too |
+| `POST /plans/:id/prep/:blockId` | `{ mode }` | `{ cook }`, the id of the cook its timers are in. `:blockId` is a block's id from `prepBlocks`, encoded. It joins this plan's cook if one is running (`mode` is then ignored), and otherwise starts a cook of its own, with `prepOnly: true`. Steps already marked are left out. Starting a block again changes nothing. `409` if another meal is being cooked, or if the whole block is marked |
 | `GET /plans/:id/shopping` | | `{ lines }`, each a line of `shoppingList` with `have` |
 | `PUT /plans/:id/shopping/:lineId` | `{ have }` | 204. One line at a time, so two people ticking at once both count |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |

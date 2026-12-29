@@ -11,13 +11,12 @@ Build items 3, 6 (the pushed part), 7 and 8 of `slice-1.md`. Status: built, awai
 - The kitchen speaker is asked only when no device has spoken, only at home, and never late (F10, F11). The request to the house is empty.
 - Readings from the house are checked, limited and compared with what the step needs (F9). Nothing here can control an oven.
 - A person's own voice assistant can read the cook and start a timer after they sign in. What it does is marked until a person confirms or undoes it.
-
+- A block of prep can be started from the plan, before the meal or during it. On its own it is a cook that ends by itself, and its marks go back to the plan (D88).
 - A probe's finish is forecast, and the rest of the meal is re-timed around it and around what people mark (F8). The state says how late the meal is and what no longer works.
 - Food resting or kept warm is watched against the lowest temperature allowed, and a drop is shown with its reason (N5).
 
 ## Not in this story
 
-- Real plans: the example is the only cook.
 - Saving the record of a finished cook. The connector's other tools are in `voice-tools.md`.
 - The Home Assistant automation, which is not built in this repository.
 
