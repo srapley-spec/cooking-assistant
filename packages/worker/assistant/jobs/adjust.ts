@@ -15,6 +15,7 @@ import {
   needsWithoutNames,
 } from '../facts.ts';
 import type { Job } from '../job.ts';
+import { RECIPE_FORMAT } from '../recipe-format.ts';
 
 const answerShape = z.object({ changes: valueChanges, answer: z.string().optional() });
 
@@ -29,6 +30,7 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
     facts: {
       meal: mealFacts(plan),
       recipes,
+      recipeFormat: RECIPE_FORMAT,
       equipment: await equipmentFor(env, plan),
       ...needsWithoutNames(table.household),
       feedback: await feedbackAbout(env, recipes, table.household),
