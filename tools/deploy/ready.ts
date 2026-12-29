@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { toolConfig } from '../lib/config.ts';
-import { checkProblem, newestByName, type CheckRun, type MergeRules } from '../merge/decide.ts';
+import type { CheckRun, MergeRules } from '../merge/decide.ts';
 import { gitHubFromEnv } from '../merge/github.ts';
 
 /** How many commits of main to look back through. Only a few can ever be waiting for a check. */
@@ -17,11 +17,15 @@ const COMPATIBILITY = 'tools/config/compatibility.json';
 interface Choice {
   /** Null when nothing may be deployed. */
   commit: string | null;
-  /** Why each newer commit was passed over. */
+  /** The newer commits, none of which has passed yet. */
   passedOver: string[];
 }
 
-/** `commits` are main's own, newest first. A pull request's commits may have passed without the rest of main. */
+/**
+ * `commits` are main's own, newest first. A pull request's commits may have passed without the rest
+ * of main. One pass is enough, whatever a later run of the same check says: the commit may already
+ * be live, and passing it over would put an older one back.
+ */
 export async function newestPassed(
   commits: string[],
   required: string,
@@ -29,10 +33,11 @@ export async function newestPassed(
 ): Promise<Choice> {
   const passedOver: string[] = [];
   for (const commit of commits) {
-    const run = newestByName(await checksOf(commit)).get(required);
-    const problem = checkProblem(required, run, commit);
-    if (problem === null) return { commit, passedOver };
-    passedOver.push(problem);
+    const runs = await checksOf(commit);
+    const passed = ({ name, conclusion }: CheckRun) =>
+      name === required && conclusion === 'success';
+    if (runs.some(passed)) return { commit, passedOver };
+    passedOver.push(commit);
   }
   return { commit: null, passedOver };
 }
@@ -53,14 +58,17 @@ export function refusal(notInUse: string[]): string | null {
 export const outputLine = (commit: string | null): string => `commit=${commit ?? ''}\n`;
 
 if (import.meta.main) {
-  const { GITHUB_SHA: newest = '', GITHUB_OUTPUT: output = '' } = process.env;
-  const [main] = toolConfig<MergeRules>('merge').requiredChecks;
+  const { GITHUB_OUTPUT: output = '' } = process.env;
+  const { base, requiredChecks } = toolConfig<MergeRules>('merge');
+  const [main] = requiredChecks;
   if (!main) throw new Error('tools/config/merge.json requires no check');
   const github = gitHubFromEnv();
-  const choice = await newestPassed(commitsOfMain(newest, LOOK_BACK), main.name, (commit) =>
-    github.checks(commit),
-  );
-  for (const reason of choice.passedOver) console.log(`::notice::Passed over: ${reason}`);
+  // Main as it is now, not the commit this run began with: an old run may have been started again.
+  const commits = commitsOfMain(`origin/${base}`, LOOK_BACK);
+  const choice = await newestPassed(commits, main.name, (commit) => github.checks(commit, 'all'));
+  for (const commit of choice.passedOver) {
+    console.log(`::notice::${main.name} has not passed on ${commit}, so it is passed over`);
+  }
 
   let refuse: string | null = null;
   if (choice.commit) {

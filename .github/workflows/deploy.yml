@@ -42,6 +42,11 @@ jobs:
         with:
           ref: ${{ steps.ready.outputs.commit }}
           persist-credentials: false
+      - name: Use the version of Node that commit asks for
+        if: steps.ready.outputs.commit != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
       - name: Fetch the recipes from the data repository
         if: steps.ready.outputs.commit != '' && vars.DATA_REPOSITORY != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
