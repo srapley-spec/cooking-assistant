@@ -68,6 +68,8 @@ public enum BridgeEvent: Equatable, Sendable {
     case notificationOpened(alertId: String, cook: String)
     case pushReceived(cook: String)
     case appForeground
+    /// Something shared from another app is waiting for `share.take`.
+    case shareReceived
 
     public var json: JSONValue {
         let name: String
@@ -81,6 +83,9 @@ public enum BridgeEvent: Equatable, Sendable {
             data = ["cook": .string(cook)]
         case .appForeground:
             name = "app.foreground"
+            data = [:]
+        case .shareReceived:
+            name = "share.received"
             data = [:]
         }
         return .object([

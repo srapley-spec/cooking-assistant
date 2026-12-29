@@ -88,6 +88,7 @@ export function createBrowserPlatform(host: BrowserHost): Platform {
       return Promise.resolve(succeeded({ opened: true }));
     },
     setSession: () => Promise.resolve(succeeded(undefined)),
+    takeShared: () => Promise.resolve(succeeded({ text: null, photo: null, left: 0 })),
     on: <N extends PlatformEventName>(name: N, handler: PlatformEventHandler<N>) => {
       if (name !== 'app.foreground') return () => undefined;
       const listener = () => {

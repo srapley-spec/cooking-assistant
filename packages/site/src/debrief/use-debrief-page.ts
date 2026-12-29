@@ -7,6 +7,7 @@ import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeProposals } from '../assistant/words.ts';
 import { membersOf } from '../household/members.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
 import { toDebriefView, type DebriefView } from './debrief-view.ts';
 
@@ -20,6 +21,7 @@ export interface DebriefKnown {
 }
 
 export interface DebriefPage {
+  meal: Meal;
   debrief: Loading<DebriefKnown>;
   /** Asks for the debrief again after something was saved. */
   refresh: () => void;
@@ -65,6 +67,7 @@ export function useDebriefPage(cook: string): DebriefPage {
   const proposals = useProposals({ cook }, refresh);
 
   return {
+    meal: useMeal('after', { cookId: cook }),
     debrief,
     refresh,
     saves,

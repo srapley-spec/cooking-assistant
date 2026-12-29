@@ -3,22 +3,21 @@ import { getPlan } from '../api/plans.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { useProposals, type Proposals } from '../assistant/use-proposals.ts';
 import { describeProposals } from '../assistant/words.ts';
-import type { MealStep } from '../components/meal-steps.tsx';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
-import { mealSteps } from '../meal/meal-steps.ts';
 import { mealSummary } from '../meal/meal-summary.ts';
+import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices } from '../services.ts';
 
 export interface MealSet {
-  steps: MealStep[];
   summary: string;
   /** Where the simple changes are made, without the assistant. */
   changeHref: string;
 }
 
 export interface AdjustPage {
-  meal: Loading<MealSet>;
+  meal: Meal;
+  set: Loading<MealSet>;
   conversation: Conversation;
   proposals: Proposals;
   planHref: string;
@@ -29,7 +28,6 @@ export function useAdjustPage(id: string): AdjustPage {
   const load = useCallback(async (): Promise<MealSet> => {
     const { plan } = await getPlan(api, id);
     return {
-      steps: mealSteps({ current: 'adjust', menu: plan.menu, plan: id }),
       summary: mealSummary(plan),
       changeHref: withQuery(ROUTES.menu, { id: plan.menu, plan: id }),
     };
@@ -37,7 +35,8 @@ export function useAdjustPage(id: string): AdjustPage {
   const proposals = useProposals({ plan: id });
 
   return {
-    meal: useLoaded(load),
+    meal: useMeal('adjust', { plan: id }),
+    set: useLoaded(load),
     conversation: useAssistant({
       job: 'adjust',
       context: () => ({ plan: id }),

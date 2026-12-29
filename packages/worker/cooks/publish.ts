@@ -3,7 +3,6 @@ import {
   validateCook,
   type CookRecord,
   type Debrief,
-  type Plan,
   type PublishChoice,
   type PublishRequest,
   type RecordPreview,
@@ -19,11 +18,8 @@ import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
-import { cookedMeal, dishesOf } from './meal.ts';
+import { cookedMeal, dishesOf, nameOf } from './meal.ts';
 import { cookRecord, gapsOf, photoFile } from './record.ts';
-
-const nameOf = (plan: Plan | null, menus: Readonly<Record<string, { name: string }>>) =>
-  plan?.name ?? menus[plan?.menu ?? '']?.name;
 
 async function recordOf(env: Env, cook: string, choice: PublishChoice): Promise<CookRecord> {
   const meal = await cookedMeal(env, cook);

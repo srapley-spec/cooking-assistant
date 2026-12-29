@@ -7,6 +7,10 @@ const LETTERS_PER_BYTE = 4 / 3;
 const encode = (canvas: HTMLCanvasElement, quality: number): string =>
   canvas.toDataURL('image/jpeg', quality).split(',')[1] ?? '';
 
+/** The photo as a file again. */
+export const toFile = ({ type, data }: JpegImage, name: string): File =>
+  new File([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], name, { type });
+
 /** The size it is drawn at: no longer than the limit on either side, and never enlarged. */
 export function fitWithin(width: number, height: number, longest: number) {
   const scale = Math.min(1, longest / Math.max(width, height));

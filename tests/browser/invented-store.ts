@@ -9,6 +9,7 @@ import {
   type Kitchen,
   type Mark,
   type Marks,
+  type MealCook,
   type Plan,
   type PlanTimeline,
 } from '@cooking-assistant/core';
@@ -19,6 +20,7 @@ import shopping from '../contracts/i2/plans-shopping.json' with { type: 'json' }
 import timeline from '../contracts/i2/plans-timeline.json' with { type: 'json' };
 import proposals from '../contracts/i2/proposals-list.json' with { type: 'json' };
 import hearts from '../contracts/i2/hearts-list.json' with { type: 'json' };
+import running from '../contracts/i2/states/running.json' with { type: 'json' };
 import { plan, recipes } from '../fixtures/index.ts';
 import { answerDevice, REFUSED, TOKEN, type Answer, type Asked } from './invented-cook.ts';
 
@@ -45,14 +47,21 @@ export interface InventedStore {
   cookedIn: unknown;
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
-  /** While set, every change is refused this way. */
+  /** While set, every change is refused this way, or only those to an address like `refusing`. */
   refuseWith: Answer | null;
+  refusing: RegExp;
+  /** The cook made from the plan. */
+  cook: MealCook | null;
 }
 
 export const CONFLICT: Answer = {
   status: 409,
   json: { v: 1, error: { code: 'conflict', message: 'Someone else changed this first.' } },
 };
+
+/** Everything sent that changes a meal, or starts one. */
+export const mealChanges = ({ changes }: InventedStore): string[] =>
+  changes.filter((change) => /\/(plans|cooks)/.test(change));
 
 const saved = (home: InventedStore) => ({
   v: 1,
@@ -124,6 +133,11 @@ const shoppingOf = ({ have }: InventedStore) => ({
   lines: shopping.responses.ok.body.lines.map((line) => ({ ...line, have: have.has(line.id) })),
 });
 
+const placeOf = ({ plan: { id, menu }, cook }: InventedStore) => ({
+  ...{ v: 1, plan: id, menu, name: 'Example lunch' },
+  cook,
+});
+
 type Answerer = (home: InventedStore, asked: StoreAsked) => Answer;
 
 const ANSWERS: [string, RegExp, Answerer][] = [
@@ -139,19 +153,22 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['GET', /\/timeline$/, (home) => ({ json: timelineOf(home) })],
   ['POST', /\/plans\/[^/]+\/steps\//, markStep],
   ['POST', /\/prep\//, startPrep],
+  ['GET', /\/plans\/[^/]+\/meal$/, (home) => ({ json: placeOf(home) })],
   ['GET', /\/shopping$/, (home) => ({ json: shoppingOf(home) })],
   ['PUT', /\/shopping\//, saveHave],
   ['PUT', /\/coming$/, (home, { body }) => saveComing(home, body)],
   ['POST', /\/plans$/, (home, { body }) => savePlan(home, body)],
   ['PUT', /\/plans\/[^/]+$/, (home, { body }) => savePlan(home, body)],
   ['GET', /\/plans\/[^/]+$/, (home) => ({ json: saved(home) })],
+  ['GET', /\/cooks\/[^/]+\/state$/, () => ({ json: running })],
   ['POST', /\/cooks$/, startCook],
 ];
 
 function answer(home: InventedStore, asked: StoreAsked): Answer {
   if (!asked.signedIn) return answerDevice(asked as Asked);
   if (asked.method !== 'GET') home.changes.push(`${asked.method} ${asked.path}`);
-  if (home.refuseWith && asked.method !== 'GET') return home.refuseWith;
+  if (home.refuseWith && asked.method !== 'GET' && home.refusing.test(asked.path))
+    return home.refuseWith;
   const found = ANSWERS.find(([method, path]) => method === asked.method && path.test(asked.path));
   return found ? found[2](home, asked) : answerDevice(asked as Asked);
 }
@@ -169,6 +186,8 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     cookedIn: null,
     changes: [],
     refuseWith: null,
+    refusing: /./,
+    cook: null,
   };
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();

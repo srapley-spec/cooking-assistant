@@ -9,7 +9,7 @@ import { toPlanView, type PlanView } from './plan-view.ts';
 
 const timeline = contract.responses.ok.body as unknown as PlanTimeline;
 const household = people as Household;
-const view = (over: Partial<PlanTimeline> = {}, eaten = plan) =>
+const view = (over: Partial<PlanTimeline> = {}, eaten = plan, statuses = {}) =>
   toPlanView({
     ...timeline,
     ...over,
@@ -18,6 +18,7 @@ const view = (over: Partial<PlanTimeline> = {}, eaten = plan) =>
     recipes,
     neededFor: stepNeeds(plan, recipes),
     needLines: [],
+    statuses,
   });
 const rowsIn = ({ groups }: PlanView, label?: string) =>
   groups
@@ -91,4 +92,14 @@ test('a course eaten after midnight says which day that is', () => {
   const courses = plan.courses.map((course, at) => (at === 0 ? course : { ...course, serveAt }));
   expect(view({}, { ...plan, courses }).title).toBe('Eat at 00:15 on Monday 6 January');
   expect(view().title).not.toContain('January');
+});
+
+test('while the meal is cooked, its plan shows how far each step has got', () => {
+  const id = 'example-soup/simmer';
+  const rows = rowsIn(view({}, plan, { [id]: 'done' }), 'On the day');
+  expect(rows.find(({ row }) => row.id === id)?.row).toMatchObject({
+    flag: { text: 'Done' },
+    quiet: true,
+  });
+  expect(rows.filter(({ row }) => row.flag.text === 'Done')).toHaveLength(1);
 });
