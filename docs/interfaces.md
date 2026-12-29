@@ -125,7 +125,7 @@ The example is shortened. The full type is `CookState` in `packages/core/src/liv
 - A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a step with a time that rests on a probe short of its target: show it as approximate. That includes a hold straight after a probe step, whose start does.
 - `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. It is also `null` once the probe has reached its target or someone has marked the step. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
 - `behindMinutes` is how late the meal will be if nobody moves it. A step already marked does not count. After "running late" it counts from the new time.
-- `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out.
+- `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out. A `not-seared` clash says that a step which `sears` a food was skipped while a later step still relies on it. It stays until that mark is taken back.
 - `probes[].holdSafety` is for food resting or kept warm, until someone says that is over. `dropped` is the warning. `never-hot` is not one. It is `null` when `rules.hotHolding` is `null`, which means nobody has set the lowest temperature: the screen has to say so.
 - Examples: `late.json` and `food-cooling.json` in `tests/contracts/i2/states/`.
 
