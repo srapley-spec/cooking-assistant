@@ -106,7 +106,7 @@ test('proposals answer as agreed', async () => {
   await expectKept(await together([first]), 'proposals-accept-together', 'conflict');
   const asNew = contract('proposals-accept-as-new').request;
   const add = async (ids: string[]) =>
-    client.ask('POST', asNew.path, { ...(asNew.body as object), ids });
+    client.ask('POST', asNew.path, { ...(asNew.body as object), recipe: 'example-roast', ids });
   await expectKept(await add([await newProposal(35)]), 'proposals-accept-as-new', 'ok');
   await expectKept(await add([first]), 'proposals-accept-as-new', 'conflict');
 });

@@ -36,6 +36,13 @@ test('a part that changed is copied, with everything between, and followed', () 
   expect(stock).toMatchObject({ id: 'stock-nut-free-pie', summary: 'New.' });
 });
 
+test('a part copied before is named after the newest recipe only', () => {
+  const sauce = { ...stored.sauce, name: 'SAUCE (PIE)' };
+  const changed = { ...stored, sauce: { ...sauce, summary: 'New.' } };
+  const [, copy] = asNewRecipe('pie', { stored: { ...stored, sauce }, changed }, 'Nut-free pie');
+  expect(copy?.name).toBe('SAUCE (Nut-free pie)');
+});
+
 test('an id that is taken is not used again', () => {
   const taken = { ...stored, 'nut-free-pie': named('nut-free-pie', []) };
   const [pie] = asNewRecipe('pie', { stored: taken, changed: taken }, 'Nut-free pie');

@@ -107,6 +107,7 @@ test('a name that is taken, nothing, or private is refused, and the changes stil
   expect((await asNew(ids, '  ')).status).toBe(422);
   expect((await asNew(ids, `Soup in a ${rules.equipmentMakes[0] ?? ''}`)).status).toBe(422);
   expect((await asNew(ids, 'Other', 'none')).status).toBe(404);
+  expect((await asNew(ids, 'Other', ROAST)).status).toBe(422);
   expect(client.github.head).toBe(head);
   expect(await waiting()).toHaveLength(1);
 });

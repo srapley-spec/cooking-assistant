@@ -115,11 +115,12 @@ export function useProposals(
       onAccepted?.(agreed);
     }, TOGETHER);
 
-  const saveAsNew = (name: string) =>
+  const saveAsNew = (name: string) => {
+    if (recipe === undefined) return;
     saveWaiting(async (ids) => {
-      if (recipe === undefined) return;
       setAdded({ id: await acceptAsNew(api, ids, { recipe, name }), name });
     }, AS_NEW);
+  };
 
   return {
     loading,

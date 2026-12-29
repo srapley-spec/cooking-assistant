@@ -1,5 +1,11 @@
 /** Makes a change that a person has said yes to, after checking it again as things are now. */
-import { asNewRecipe, type Recipe } from '@cooking-assistant/core';
+import {
+  asNewRecipe,
+  flatten,
+  resolveRecipe,
+  type Recipe,
+  type RecipeMap,
+} from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { today } from '../assistant/new-recipes.ts';
 import { isSame, recipeChange, toFiles } from '../data/documents.ts';
@@ -69,6 +75,16 @@ const madeFrom = (original: Recipe | undefined, { source, ...recipe }: Recipe): 
   },
 });
 
+/** A change to anything else would be marked as accepted and saved nowhere. */
+function requireInside(id: string, recipes: RecipeMap, changed: string[]): void {
+  const resolution = resolveRecipe(id, recipes);
+  if (!resolution.ok) throw new ApiError('not-found', 'There is no such recipe.');
+  const inside = flatten(resolution.resolved).map(({ recipe }) => recipe.id);
+  if (changed.some((one) => !inside.includes(one))) {
+    throw new ApiError('invalid', 'One of these changes is not to this recipe or a part of it.');
+  }
+}
+
 export interface NewRecipe {
   /** The recipe that was open. The changes can be to its parts. */
   recipe: string;
@@ -87,6 +103,7 @@ async function addChanged(env: Env, agreed: Agreed[], { recipe, name }: NewRecip
     }
     const after = Object.fromEntries(changedBy(agreed, books).map((one) => [one.id, one]));
     const changed = { ...recipes, ...after };
+    requireInside(recipe, changed, Object.keys(after));
     const [added, ...parts] = asNewRecipe(recipe, { stored: recipes, changed }, name);
     if (!added) throw new ApiError('not-found', 'There is no such recipe.');
     ({ id } = added);
