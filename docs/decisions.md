@@ -144,6 +144,7 @@ See `docs/spec.md` section 14: confirmation that preferences are private; one he
 | D183 | When a meal still to come is removed, what was ticked as in the house for it is kept as spare food, by item and amount. A later meal is offered it, and uses it only when a person says so. | Otherwise it is bought twice or wasted. The app cannot know that it is still good or still there. | Proposed by Claude |
 | D185 | Taking a meal off a day asks for a second tap and cannot be undone. | Putting it back would lose what was sent to Reminders for it, and the next send would add the same food twice. The drawing has an Undo. | Proposed by Claude |
 | D186 | A meal put on a day starts with the usual number of people and time, and says so. Both are changed under Choose. | Planning a week is quick when it asks only what and when. | Proposed by Claude |
+| D220 | This repository looks for new data on a schedule. The data repository does not ask for a rebuild. | Asking would need a token that can start workflows here, kept in a repository meant to hold only data. Looking needs none. The cost is a delay of ten minutes or more, which the Worker's own copy covers. | Proposed by Claude |
 
 ## Added 29 Dec 2026: meals across days, and seeing where you are
 

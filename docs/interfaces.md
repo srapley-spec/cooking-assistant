@@ -315,7 +315,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 - The Worker reads from its own copy, kept in its database and checked against the branch. Screens that only read go on working while GitHub is down; saving answers `503`.
 - Folders: `recipes/`, `menus/`, `cooks/`, `photos/`, `config/`. The Worker validates against the schema and runs the privacy check first, and strips location and device data from photos.
 - Plans are never committed. A cook record leaves out rows and timers that somebody typed, the reasons for a meal's changes, and hearts. It is committed only when the cook is finished and a person has seen what will be public.
-- The data repository holds no code. A small workflow there validates every commit against the schemas published by this repository and, on success, asks this repository to rebuild the recipe pages.
+- The data repository holds no code and no workflow. This repository looks about every ten minutes whether it has been pushed to since the last deploy, and starts one if so (`data-changed.yml`, D220). The build checks every file against the schemas, so data that does not fit fails the deploy and leaves the live site as it was. GitHub often runs schedules late, so the built pages can be half an hour behind. What must show at once comes from the Worker's own copy.
 - This repository keeps `schemas/`, `tests/fixtures/` and one example recipe for documentation. `recipes/trifle.json` moves to the data repository when it exists.
 - Sam creates the data repository, or asks an agent to (an agent can create only a private one, which he then makes public).
 
