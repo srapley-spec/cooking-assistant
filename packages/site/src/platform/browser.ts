@@ -1,3 +1,5 @@
+import { browserPasskeys } from './passkeys.ts';
+import { share, type ShareHost } from './share.ts';
 import {
   failed,
   succeeded,
@@ -10,7 +12,7 @@ import {
 /** The browser features used here, all optional, so tests and old browsers are the same case. */
 export interface BrowserHost {
   document: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>;
-  navigator: { wakeLock?: Pick<WakeLock, 'request'> };
+  navigator: ShareHost & { wakeLock?: Pick<WakeLock, 'request'> };
   speechSynthesis?: Pick<SpeechSynthesis, 'speak'>;
   SpeechSynthesisUtterance?: new (text: string) => SpeechSynthesisUtterance;
   open(url: string, target: string, features: string): unknown;
@@ -56,6 +58,8 @@ function createScreenLock(host: BrowserHost) {
 export function createBrowserPlatform(host: BrowserHost): Platform {
   return {
     speaksScheduledAlerts: false,
+    passkeys: browserPasskeys,
+    share: (title, url) => share(host.navigator, title, url),
     info: () =>
       Promise.resolve({
         bridge: null,

@@ -31,7 +31,10 @@ const newDraft = (isExample = false) =>
   addDraft(env, {
     recipe: { ...recipes['example-soup'], id: 'example-new-soup' } as never,
     ...{ parts: [], flags: [{ path: 'serves', text: 'Check.' }] },
-    ...{ source: { link: 'https://recipes.example.test/soup', text: 'Soup.' }, isExample },
+    ...{
+      source: { link: 'https://recipes.example.test/soup', text: 'Soup.', images: [] },
+      isExample,
+    },
   });
 
 async function newProposal(value = 20): Promise<string> {
@@ -44,7 +47,7 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'debrief', 'preference', 'ask-step'])(
+test.each(['adjust', 'capture', 'capture-photos', 'debrief', 'preference', 'ask-step'])(
   'asking the assistant to %s answers as agreed',
   async (job) => {
     if (job === 'capture') {
@@ -118,6 +121,16 @@ test('photos, the debrief and the record answer as agreed', async () => {
   const agreed = await client.ask('POST', publishing, { ...(body as object), fingerprint });
   await expectKept(agreed, 'cooks-publish', 'ok');
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
+});
+
+test('filing a recipe answers as agreed', async () => {
+  await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
+  await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
+});
+
+test('the library as stored now answers as agreed', async () => {
+  await expectKept(await send('library-read'), 'library-read', 'ok');
+  await expectKept(await send('library-with-lists'), 'library-with-lists', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {

@@ -1,4 +1,12 @@
-import type { Categories, Draft, DraftContent, Problem } from '@cooking-assistant/core';
+import {
+  filedAs,
+  filingOf,
+  type Categories,
+  type Draft,
+  type DraftContent,
+  type Filing,
+  type Problem,
+} from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { confirmDraft, getDraft, rejectDraft } from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
@@ -33,8 +41,10 @@ export interface DraftEditor {
   problemWith: (field: DraftField) => string | undefined;
   add: (where: Where, item: string) => void;
   remove: (where: Where, id: string) => void;
-  categories: Pick<DraftContent['recipe'], 'typeOfMeal' | 'timeOfYear'>;
-  setCategory: (list: 'typeOfMeal' | 'timeOfYear', name: string, on: boolean) => void;
+  filing: Filing;
+  file: (filing: Filing) => void;
+  /** Whoever read the recipe filed it already, and nobody has agreed to that yet. */
+  isFilingSuggested: boolean;
   save: () => void;
   canSave: boolean;
   /** Made up, because no model is connected. It can be looked at and thrown away. */
@@ -62,7 +72,6 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     () => toDraftView(edited.content, draft.flags, refused),
     [edited, draft.flags, refused],
   );
-  const { recipe } = edited.content;
   const example = draft.example ?? false;
 
   const save = () =>
@@ -86,12 +95,9 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
       setContent((was) => removeIngredient(was, where, id));
       setTyped((was) => withoutIngredient(was, where, id));
     },
-    categories: { typeOfMeal: recipe.typeOfMeal ?? [], timeOfYear: recipe.timeOfYear ?? [] },
-    setCategory: (list, name, on) =>
-      setContent((was) => {
-        const others = (was.recipe[list] ?? []).filter((held) => held !== name);
-        return { ...was, recipe: { ...was.recipe, [list]: on ? [...others, name] : others } };
-      }),
+    filing: filingOf(edited.content.recipe),
+    file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),
+    isFilingSuggested: Object.values(filingOf(draft.recipe)).some((names) => names.length > 0),
     save,
     example,
     canSave: !saving && !example && Object.keys(edited.problems).length === 0,

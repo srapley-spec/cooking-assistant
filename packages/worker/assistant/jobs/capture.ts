@@ -1,5 +1,9 @@
 /** Reads a recipe from a page, a photo or a description into a draft for a person to check. */
 import {
+  filedAs,
+  filingNames,
+  filingOf,
+  onTheLists,
   type DraftContent,
   type DraftFlag,
   type FoodSafety,
@@ -74,12 +78,16 @@ export const inDraft = ({
   ...parts.map((part, index) => ({ at: `parts/${index}`, recipe: part })),
 ];
 
+/** A suggestion for the person to change. Only a person can add a name to the lists. */
+const suggested = (recipe: Recipe, { categories }: Library): Recipe =>
+  filedAs(recipe, onTheLists(categories, filingOf(recipe)));
+
 type Read = DraftContent & { flags: DraftFlag[] };
 
 export const capture: Job<{ link?: string | undefined }> = async (input) => {
-  const { env, model, text, context, image } = input;
+  const { env, model, text, context, images = [] } = input;
   const { link } = context;
-  if (!link && !image && !text) {
+  if (!link && images.length === 0 && !text) {
     throw new ApiError('invalid', 'Give a link, a photo or a description.');
   }
   const books = await library(env);
@@ -88,12 +96,13 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
   const draft = await askModel(env, model, {
     job: 'capture',
     text,
-    image,
+    images,
     facts: {
       page,
       recipeFormat: RECIPE_FORMAT,
       existingRecipes: Object.values(books.recipes).map(({ id, name }) => ({ id, name })),
       foods: Object.keys(foods),
+      filing: filingNames(books.categories),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
     shape: answerShape,
@@ -105,7 +114,11 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
       const sent = inDraft(sourced);
       const errors = [...namesTaken(sent, books), ...recipeProblems(sent, books)];
       if (errors.length > 0) return { ok: false, errors };
-      const read = sourced as DraftContent;
+      const written = sourced as DraftContent;
+      const read = {
+        recipe: suggested(written.recipe, books),
+        parts: written.parts.map((part) => suggested(part, books)),
+      };
       const temperatures = [
         ...temperatureFlags(read.recipe, '', books.foodSafety),
         ...read.parts.flatMap((part, index) =>
@@ -115,6 +128,6 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
       return { ok: true, value: { ...read, flags: [...flags, ...temperatures] } };
     },
   });
-  const source = { link, text: text || undefined, image };
+  const source = { link, text: text || undefined, images };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };

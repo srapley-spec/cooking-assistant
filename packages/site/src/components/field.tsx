@@ -1,4 +1,5 @@
 import './field.css';
+import { useFocus } from './use-focus.ts';
 
 interface FieldProps {
   label: string;
@@ -14,6 +15,10 @@ interface FieldProps {
   pick?: 'date' | 'time';
   /** Brings up the number keys. */
   numeric?: boolean;
+  /** For a web address: brings up a keyboard with a slash and a full stop. */
+  web?: boolean;
+  /** Starts with the cursor in it. Only for a box the person has just asked for. */
+  focus?: boolean;
 }
 
 type BoxType = 'text' | 'search' | 'date' | 'time';
@@ -36,14 +41,18 @@ export function Field({
   search,
   pick,
   numeric,
+  web,
+  focus,
 }: FieldProps) {
+  const box = useFocus<HTMLInputElement>(focus);
   return (
     <label class="field">
       <span class={hideLabel ? 'visually-hidden' : 'caption'}>{label}</span>
       <input
+        ref={box}
         {...BOXES[pick ?? (search ? 'search' : 'text')]}
         class="field__input"
-        inputMode={numeric ? 'decimal' : undefined}
+        inputMode={numeric ? 'decimal' : web ? 'url' : undefined}
         value={value}
         placeholder={placeholder}
         autocomplete={autocomplete}

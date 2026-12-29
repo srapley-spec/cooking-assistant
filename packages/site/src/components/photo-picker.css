@@ -3,6 +3,10 @@
   align-self: flex-start;
 }
 
+.photo-picker--main {
+  align-self: stretch;
+}
+
 .photo-picker:focus-within {
   outline: var(--focus-ring) solid var(--color-line-strong);
   outline-offset: var(--hairline);

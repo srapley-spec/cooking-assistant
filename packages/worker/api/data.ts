@@ -1,9 +1,9 @@
 /** Recipes and menus a person typed or edited. Their own change, so it needs no proposal. */
-import { menuChange, recipeChange, type Saving } from '../data/documents.ts';
-import type { Library } from '../data/library.ts';
+import { filingChange, menuChange, recipeChange, type Saving } from '../data/documents.ts';
+import { library, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
 import { ApiError } from './api-error.ts';
-import { document } from './data-shapes.ts';
+import { document, filing } from './data-shapes.ts';
 import { json } from './respond.ts';
 import { route } from './route.ts';
 
@@ -41,7 +41,36 @@ function savingRoutes(folder: string, prepare: Prepare) {
   ];
 }
 
+/** Only the filing is sent, so a screen drawn from an old copy cannot undo a newer change. */
+const filingRoute = route({
+  method: 'PUT',
+  path: '/recipes/:id/filing',
+  access: 'device',
+  shape: filing,
+  async handle({ env, body, param, device }) {
+    const id = param('id');
+    const commit = await save(env, device.person, (library) => filingChange(library, id, body));
+    return json({ id, commit }, 201);
+  },
+});
+
+/**
+ * Every recipe and menu as stored now, and the lists they are filed under. The site's own copy is
+ * written when it is built, so this is how anything saved since then is seen at once.
+ */
+const savedRoute = route({
+  method: 'GET',
+  path: '/library',
+  access: 'device',
+  async handle({ env }) {
+    const { recipes, menus, categories } = await library(env);
+    return json({ recipes, menus, categories });
+  },
+});
+
 export const dataRoutes = [
+  filingRoute,
+  savedRoute,
   ...savingRoutes('recipes', (library, recipe, saving) =>
     recipeChange(library, [{ at: '', recipe }], saving),
   ),

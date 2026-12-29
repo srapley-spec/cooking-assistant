@@ -1,12 +1,13 @@
 # Story: the app frame
 
-Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for the first run of the `release-app` workflow (issue 6).
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: build 1 reached TestFlight on 29 Dec 2026 (issue 6).
 
 ## Acceptance criteria
 
 | | Proved by |
 |---|---|
 | The app shows the site and nothing else; other addresses open outside it | `SitePolicyTests` |
+| The page fills the screen, and the site keeps its own content clear of the clock, the camera and the line at the foot (`--covered-*` in `packages/site/src/styles/layout.css`) | `tests/browser/covered-edges.spec.ts`, in Chromium only |
 | The bridge answers only the main frame of a page on the site's origin | `SitePolicyTests`, `SitePageTests` |
 | Every bridge method and event matches the fixtures the site is tested against | `BridgeContractTests` |
 | At most 60 pending alerts, the soonest first, replaced as a whole | `AlertCoordinatorTests` |

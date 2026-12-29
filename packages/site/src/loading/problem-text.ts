@@ -1,4 +1,5 @@
 import { ApiFailure, type FailureCode } from '../api/client.ts';
+import { DeviceRefusal } from '../platform/index.ts';
 
 /** Words of the screen's own, or `asSaid` to show the Worker's. */
 export type ProblemWords = Partial<Record<FailureCode, string | ((said: string) => string)>>;
@@ -21,6 +22,7 @@ const OTHER_PROBLEM = 'Something went wrong. Try again.';
  * `words` are for a screen where a failure means something more particular.
  */
 export function problemText(error: unknown, words: ProblemWords = {}): string {
+  if (error instanceof DeviceRefusal) return error.message;
   if (!(error instanceof ApiFailure)) return OTHER_PROBLEM;
   const particular = words[error.code];
   if (typeof particular === 'function') return particular(error.message);
