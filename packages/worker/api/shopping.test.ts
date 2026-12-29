@@ -22,8 +22,8 @@ const mealOn = (date: string, dishes?: string[]) => ({
   })),
 });
 function soupAlone(date = NEXT_DAY) {
-  const { menu, choices, extraRows, adaptations, ...meal } = mealOn(date, [SOUP]);
-  return meal;
+  const { v, kitchen, headCount, courses } = mealOn(date, [SOUP]);
+  return { v, date, kitchen, headCount, courses };
 }
 const add = async (plan: object) =>
   (await client.get<SavedPlan>('POST', '/plans', { plan })).plan.id;
