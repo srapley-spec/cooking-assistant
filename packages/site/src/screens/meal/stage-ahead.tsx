@@ -1,6 +1,5 @@
 import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Page } from '../../components/page.tsx';
 import { Caption, CardTitle } from '../../components/text.tsx';
 import type { StageToCome } from '../../meal/stage-ahead.tsx';
@@ -29,7 +28,7 @@ const STAGES: Record<StageToCome, { title: string; holds: string[] }> = {
     title: 'To buy',
     holds: [
       'One list for the whole meal, worked out from the plan.',
-      'Untick what you have, and send the rest to Reminders. You can leave this out.',
+      'Tick what is in the house, and send the rest to Reminders. You can leave this out.',
     ],
   },
   cook: {
@@ -86,8 +85,7 @@ function Unstarted({ meal }: { meal: Meal }) {
 export function StageAhead({ stage, meal }: { stage: StageToCome; meal: Meal }) {
   const { title, holds } = STAGES[stage];
   return (
-    <Page title={title} label={meal.name}>
-      <MealSteps meal={meal} />
+    <Page title={title} meal={meal}>
       <Card>
         <CardTitle>What will be here</CardTitle>
         <ul>

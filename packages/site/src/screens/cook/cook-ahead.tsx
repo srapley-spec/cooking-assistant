@@ -2,7 +2,6 @@ import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { cookedAs } from '../../meal/meal-steps.ts';
@@ -57,12 +56,9 @@ function ToCome({ page, busy, view }: StartProps & { view: PlanView }) {
 /** Reached while another meal is being cooked, when that one has the live screen. */
 function Over({ cook }: { cook: string }) {
   return (
-    <>
-      <p>This meal has been cooked.</p>
-      <LinkButton kind="primary" href={withQuery(ROUTES.debrief, { id: cook })}>
-        Say how it went
-      </LinkButton>
-    </>
+    <LinkButton kind="primary" href={withQuery(ROUTES.debrief, { id: cook })}>
+      Say how it went
+    </LinkButton>
   );
 }
 
@@ -71,8 +67,7 @@ export function CookAhead({ page, busy }: StartProps) {
   const { meal } = page;
   const over = cookedAs(meal);
   return (
-    <Page title="The cook" label={meal.name} current="cook">
-      <MealSteps meal={meal} />
+    <Page title="The cook" current="cook" meal={meal}>
       <Notice>{page.problem}</Notice>
       <LoadedView state={meal.settled ? page.state : WAITING}>
         {({ view }) => (

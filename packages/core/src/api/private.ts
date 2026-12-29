@@ -54,6 +54,11 @@ export interface MealCook {
   state: 'prep' | 'cooking' | 'finished';
 }
 
+/** A plan as it is listed, with how far its meal has got. */
+export interface ListedPlan extends SavedPlan {
+  cook: MealCook | null;
+}
+
 /** Which meal something belongs to, so that every screen of it can lead to the others. */
 export interface MealPlace {
   /** Null for a cook that never had a plan, or whose plan has been deleted. */
@@ -61,6 +66,8 @@ export interface MealPlace {
   menu: string | null;
   /** Empty when neither the plan nor its menu has a name. */
   name: string;
+  /** The day it is eaten. Null with no plan to say. */
+  date: string | null;
   cook: MealCook | null;
 }
 

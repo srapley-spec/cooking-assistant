@@ -1,39 +1,128 @@
-import { shoppingList, type PlannedShoppingLine } from '@cooking-assistant/core';
+import {
+  shoppingAcross,
+  shoppingList,
+  type MealLine,
+  type MealsShopping,
+  type SpareFood,
+} from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
-import { toShopView } from './shop-view.ts';
+import { forDishes, forMeals, toBuyCount, toShoppingView } from './shop-view.ts';
 
-const result = shoppingList(plan, recipes);
-const all: PlannedShoppingLine[] = result.ok
-  ? result.lines.map((line) => ({ ...line, have: line.id === 'leeks-count' }))
+const worked = shoppingList(plan, recipes);
+const lunch: MealLine[] = worked.ok
+  ? worked.lines.map((line) => ({ ...line, have: false, sent: null, held: null }))
   : [];
+const leeks = lunch.find(({ id }) => id === 'leeks-count');
+if (!leeks) throw new Error('the invented lunch needs leeks');
 
-test('each thing is under its dish, with what several dishes need first', () => {
-  const { groups, summary } = toShopView(all, plan, recipes);
-  expect(summary).toBe('For 6 people, with 1 change made.');
-  expect(groups[0]).toMatchObject({
-    label: 'For more than one dish',
-    rows: [{ text: '1700 ml stock', detail: 'Sold as: 500ml carton' }],
+const listOf = (meals: Record<string, MealLine[]>, spare: SpareFood[] = []): MealsShopping => ({
+  meals: [],
+  lines: shoppingAcross(
+    Object.entries(meals).map(([id, lines]) => ({ plan: id, lines })),
+    spare,
+  ),
+  spare,
+});
+const byMeal = forMeals((id) => id);
+const view = (...list: Parameters<typeof listOf>) => toShoppingView(listOf(...list), byMeal);
+const groupsOf = (...list: Parameters<typeof listOf>) =>
+  Object.fromEntries(
+    view(...list).groups.map(({ id, rows }) => [id, rows.map(({ text }) => text)]),
+  );
+
+test('each thing is to buy, on the list or in the house, and never in two of them', () => {
+  const sent = { ...leeks, sent: { quantity: 4.5 } };
+  expect(groupsOf({ sat: [leeks] })).toEqual({
+    'to-buy': ['4.5 leeks'],
+    'on-list': [],
+    'in-house': [],
   });
-  expect(groups[1]?.label).toBe('Example soup');
-  expect(groups.flatMap(({ rows }) => rows)).toHaveLength(all.length);
+  expect(groupsOf({ sat: [sent] })['on-list']).toEqual(['4.5 leeks']);
+  expect(groupsOf({ sat: [sent], sun: [leeks] })).toMatchObject({
+    'to-buy': [],
+    'on-list': ['9 leeks'],
+  });
+  expect(groupsOf({ sat: [{ ...sent, have: true }] })['in-house']).toEqual(['4.5 leeks']);
 });
 
-test('something that can be left out says so', () => {
-  const [line] = all;
-  if (!line) throw new Error('the invented list is empty');
-  const rows = toShopView([{ ...line, optional: true }], plan, recipes).groups[0]?.rows;
-  expect(rows?.[0]?.detail).toContain('Optional');
+test('a line says which meals it is for and how much each needs', () => {
+  const detail = (...list: Parameters<typeof listOf>) =>
+    view(...list).groups.flatMap(({ rows }) => rows)[0]?.detail;
+  expect(detail({ sat: [leeks] })).toBe('For sat');
+  expect(detail({ sat: [leeks], sun: [leeks] })).toBe('sat 4.5 · sun 4.5');
+  expect(detail({ sat: [leeks], sun: [{ ...leeks, have: true }] })).toBe(
+    'sat 4.5 · sun 4.5, in the house',
+  );
+  const stock = lunch.filter(({ id }) => id === 'stock-ml');
+  expect(detail({ sat: stock, sun: stock })).toBe(
+    'sat 1700 ml · sun 1700 ml · Sold as: 500ml carton',
+  );
 });
 
-test('only what is still to buy is sent', () => {
-  const { toBuy, total } = toShopView(all, plan, recipes);
-  expect(toBuy).toHaveLength(total - 1);
-  expect(toBuy).not.toContain('4.5 leeks');
+test('for one meal a line says which of its dishes it is for', () => {
+  const list = listOf({ sat: [{ ...leeks, optional: true }] });
+  const { groups } = toShoppingView(
+    list,
+    forDishes((id) => recipes[id]?.name ?? id),
+  );
+  expect(groups[0]?.rows[0]?.detail).toBe('For Example soup · Optional');
+});
+
+test('only what is new is sent, for the meals that still need it, less what is spare', () => {
+  const { toSend } = view({
+    sat: [{ ...leeks, sent: { quantity: 4.5 } }],
+    sun: [{ ...leeks, held: { quantity: 2 } }],
+    mon: [{ ...leeks, have: true }],
+  });
+  expect(toSend).toEqual({
+    texts: ['2.5 leeks'],
+    lines: [{ plan: 'sun', line: 'leeks-count', quantity: 2.5 }],
+    label: 'Add 1 top-up to Reminders',
+  });
+  expect(view({ sat: [leeks] }).toSend.label).toBe('Add 1 new to Reminders');
+  expect(view({ sat: [{ ...leeks, have: true }] }).toSend).toMatchObject({
+    texts: [],
+    lines: [],
+    label: 'Nothing new to add to Reminders',
+  });
+});
+
+test('coming back from the shop covers what was sent, and not a meal that needs more since', () => {
+  const sent = { ...leeks, sent: { quantity: 4.5 } };
+  const grown = { ...leeks, sent: { quantity: 1 } };
+  expect(view({ sat: [leeks] }).bought).toBeNull();
+  expect(view({ sat: [grown] }).bought).toBeNull();
+  expect(view({ sat: [sent], sun: [grown] }).bought).toEqual({
+    lines: [{ plan: 'sat', line: 'leeks-count' }],
+    label: 'Back from the shop: the 1 thing on the list is in the house',
+  });
+});
+
+test('what was sent and is no longer enough says what is on the list and what to add', () => {
+  const [, onList] = view({ sat: [{ ...leeks, sent: { quantity: 1 } }] }).groups;
+  expect(onList?.rows[0]?.grown).toBe('On the list: 1 leeks. Still to add: 3.5 leeks');
+  expect(onList?.hint).toBe('1 needs more');
+});
+
+test('the same thing in different units is two lines, one after the other', () => {
+  const inGrams = { ...leeks, id: 'leeks-g', unit: 'g', text: '100 g leeks', quantity: 100 };
+  const salt = lunch.filter(({ id }) => id === 'salt-some');
+  expect(groupsOf({ sat: [leeks, ...salt, inGrams] })['to-buy']).toEqual([
+    '4.5 leeks',
+    '100 g leeks',
+    'salt, to taste',
+  ]);
 });
 
 test('a line with no amount anywhere says so instead of looking complete', () => {
-  const salt = all.filter(({ id }) => id === 'salt-some').map((line) => ({ ...line, amounts: [] }));
-  const rows = toShopView(salt, plan, recipes).groups.flatMap((group) => group.rows);
-  expect(rows.map(({ noAmount }) => noAmount)).toEqual([true]);
+  const salt = lunch
+    .filter(({ id }) => id === 'salt-some')
+    .map((line) => ({ ...line, amounts: [] }));
+  expect(view({ sat: salt }).groups[0]?.rows[0]?.noAmount).toBe(true);
+});
+
+test('what still has to go on a list is counted', () => {
+  expect(toBuyCount(listOf({ sat: lunch }))).toBe(lunch.length);
+  expect(toBuyCount(listOf({ sat: lunch.map((line) => ({ ...line, have: true })) }))).toBe(0);
 });

@@ -2,10 +2,10 @@
 import type {
   Coming,
   CountedSavedPlan,
+  ListedPlan,
   Mark,
   Marks,
   Plan,
-  PlanShopping,
   PlanTimeline,
   SavedPlan,
 } from '@cooking-assistant/core';
@@ -16,8 +16,8 @@ export type NewPlan = Omit<Plan, 'id'>;
 
 const planPath = (id: string): string => `/plans/${encodeURIComponent(id)}`;
 
-export async function getPlans(api: Asker): Promise<SavedPlan[]> {
-  const { plans } = await api.ask<{ plans: SavedPlan[] }>('GET', '/plans');
+export async function getPlans(api: Asker): Promise<ListedPlan[]> {
+  const { plans } = await api.ask<{ plans: ListedPlan[] }>('GET', '/plans');
   return plans;
 }
 
@@ -28,6 +28,9 @@ export const createPlan = (api: Asker, plan: NewPlan): Promise<SavedPlan> =>
 
 export const savePlan = (api: Asker, { revision, plan }: Omit<SavedPlan, 'coming'>) =>
   api.ask<SavedPlan>('PUT', planPath(plan.id), { revision, plan });
+
+/** Takes a meal off its day. What was in the house for it is kept as spare food. */
+export const removePlan = (api: Asker, id: string) => api.ask<undefined>('DELETE', planPath(id));
 
 export const saveComing = (api: Asker, id: string, change: { revision: number; coming: Coming }) =>
   api.ask<CountedSavedPlan>('PUT', `${planPath(id)}/coming`, change);
@@ -44,9 +47,3 @@ export const startPrep = (api: Asker, { id, kitchen }: Plan, block: string) =>
   api.ask<{ cook: string }>('POST', `${planPath(id)}/prep/${encodeURIComponent(block)}`, {
     mode: kitchen,
   });
-
-export const getShopping = (api: Asker, id: string): Promise<PlanShopping> =>
-  api.ask('GET', `${planPath(id)}/shopping`);
-
-export const saveHave = (api: Asker, id: string, line: string, have: boolean) =>
-  api.ask<undefined>('PUT', `${planPath(id)}/shopping/${encodeURIComponent(line)}`, { have });

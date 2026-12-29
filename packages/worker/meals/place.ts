@@ -1,11 +1,17 @@
 /** Which meal a plan or a cook belongs to, so that any screen of a meal can lead to the others. */
-import type { MealCook, MealPlace } from '@cooking-assistant/core';
+import type { ListedPlan, MealCook, MealPlace, Plan } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nameOf } from '../cooks/meal.ts';
 import { copiedLibrary } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { cookObject, cookOfPlan, cookStatus, type CookStatus } from '../store/cooks.ts';
-import { getPlan } from '../store/plans.ts';
+import {
+  cookObject,
+  cookOfPlan,
+  cooksOfPlans,
+  cookStatus,
+  type CookStatus,
+} from '../store/cooks.ts';
+import { getPlan, listPlans } from '../store/plans.ts';
 import { requirePlan } from './plans.ts';
 
 async function toMealCook(env: Env, cook: CookStatus | null): Promise<MealCook | null> {
@@ -17,11 +23,34 @@ async function toMealCook(env: Env, cook: CookStatus | null): Promise<MealCook |
   return { id: cook.id, state: state.value.prepOnly ? 'prep' : 'cooking' };
 }
 
+/** Every plan, with how far its meal has got. */
+export async function plansWithCooks(env: Env): Promise<ListedPlan[]> {
+  const [plans, cooks] = await Promise.all([listPlans(env), cooksOfPlans(env)]);
+  return Promise.all(
+    plans.map(async (saved) => ({
+      ...saved,
+      cook: await toMealCook(env, cooks.get(saved.plan.id) ?? null),
+    })),
+  );
+}
+
+const placed = (
+  plan: Plan | null,
+  menus: Parameters<typeof nameOf>[1],
+  cook: MealCook | null,
+): MealPlace => ({
+  plan: plan?.id ?? null,
+  menu: plan?.menu ?? null,
+  name: nameOf(plan, menus) ?? '',
+  date: plan?.date ?? null,
+  cook,
+});
+
 export async function placeOfPlan(env: Env, id: string): Promise<MealPlace> {
   const { plan } = await requirePlan(env, id);
   const { menus } = await copiedLibrary(env);
   const cook = await toMealCook(env, await cookOfPlan(env, id));
-  return { plan: id, menu: plan.menu ?? null, name: nameOf(plan, menus) ?? '', cook };
+  return placed(plan, menus, cook);
 }
 
 export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
@@ -31,10 +60,5 @@ export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
   const plan = saved?.plan ?? null;
   const { menus } = await copiedLibrary(env);
   const cook = await toMealCook(env, found);
-  return {
-    plan: plan?.id ?? null,
-    menu: plan?.menu ?? null,
-    name: nameOf(plan, menus) ?? '',
-    cook,
-  };
+  return placed(plan, menus, cook);
 }

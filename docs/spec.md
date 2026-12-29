@@ -70,14 +70,14 @@ The interface always shows a menu as the parent of its courses and dishes, never
 
 ### 4.2 The flow for a meal (D37, D42)
 
-Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
+Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. Above the row is the meal's day and name, and below it a sentence says the same in words. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
 
 | Step | What happens |
 |---|---|
 | **Choose** | Open a menu. See last time's feedback first. Choose: at home or somewhere else, who is coming, which dishes in which courses, the eat-at time. |
 | **Adjust** | Type a change for this occasion to the assistant card. It returns proposals as before and after, each with a reason, to accept or reject. Master recipes are not changed. |
 | **Plan** | One merged timeline for every dish, worked back from the eat-at time. Each row has a time, the appliance, and a status: not started, due now, under way, done, time passed and not confirmed, skipped. A row opens to show what is needed and the method, and can be marked done or skipped. Rows changed by an adjustment are marked. "Running late" moves every later row. |
-| **Shop** | One merged list from the plan. Untick what you have. Send the rest to the Reminders list named "Shopping", one reminder per item with its quantity (D33). The app writes them directly; there is no Shortcut to install. |
+| **Shop** | One merged list from the plan, the same list as in Week but only for this meal. Tick what is in the house (D192). Send the rest to the Reminders list named "Shopping", one reminder per item with its quantity (D33). The app writes them directly; there is no Shortcut to install. |
 | **Cook** | One screen for everything going on (D43): every timer for every dish in time order, both ovens, all probes with a plot and a forecast. Things with no probe (vegetables) appear as timers. Each timer opens its steps in place. |
 | **Debrief** | A heart each, a one-line note, food photos. Then talk it over with the assistant, typed or by voice. It saves what was said against the cook and proposes recipe changes as before and after. Accepted changes are saved to the master recipe with the reason (D33). |
 

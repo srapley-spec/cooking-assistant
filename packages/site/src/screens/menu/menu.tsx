@@ -1,4 +1,4 @@
-import type { CookRecord, Recipe, RecipeMap } from '@cooking-assistant/core';
+import type { CookRecord, Recipe, RecipeMap, Target } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -7,7 +7,6 @@ import { Field } from '../../components/field.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MealSteps } from '../../components/meal-steps.tsx';
 import { Messages } from '../../components/messages.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -16,6 +15,7 @@ import { Switch } from '../../components/switch.tsx';
 import { Caption, CardTitle, Label, SectionTitle } from '../../components/text.tsx';
 import { lastTime } from '../../menu/last-time.ts';
 import { withDish, withServeAt } from '../../menu/meal-draft.ts';
+import { onlyDish, type MealSource } from '../../menu/meal-source.ts';
 import { toMenuView, type CourseView, type DishRow } from '../../menu/menu-view.ts';
 import type { MenuPage, OpenMenu } from '../../menu/use-menu-page.ts';
 import { toRecipeView } from '../../recipe/recipe-view-model.ts';
@@ -167,15 +167,22 @@ function Meal({ open, page }: { open: OpenMenu; page: MenuPage }) {
   );
 }
 
+/** A menu, or the one dish. Several dishes on no menu are nothing with a name of their own. */
+function whatToHeart(menu: MealSource): Target | null {
+  if (menu.id !== undefined) return { level: 'menu', id: menu.id };
+  const dish = onlyDish(menu);
+  return dish === undefined ? null : { level: 'recipe', id: dish };
+}
+
 function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
   const { menu, draft, catalogue } = open;
   const view = toMenuView(menu, draft, catalogue.recipes);
+  const target = whatToHeart(menu);
   return (
-    <Page title={view.title} label={view.label} current="recipes" wide>
-      <MealSteps meal={page.meal} />
+    <Page title={view.title} label={view.label} current="recipes" wide meal={page.meal}>
       <Notice>{page.notice}</Notice>
       {view.summary && <p>{view.summary}</p>}
-      {page.signedIn && <HeartsFor target={{ level: 'menu', id: menu.id }} name={menu.name} />}
+      {page.signedIn && target && <HeartsFor target={target} name={menu.name} />}
       <SideBySide
         first={
           <>
@@ -193,8 +200,7 @@ function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
 export function MenuScreen({ page }: { page: MenuPage }) {
   if (page.state.kind === 'ready') return <Ready open={page.state.value} page={page} />;
   return (
-    <Page title="Menu" current="recipes">
-      <MealSteps meal={page.meal} />
+    <Page title="Menu" current="recipes" meal={page.meal}>
       <LoadedView state={page.state}>{() => null}</LoadedView>
     </Page>
   );
