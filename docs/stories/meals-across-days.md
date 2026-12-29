@@ -12,7 +12,9 @@ Server side:
 - The list can be for a run of days, everything from a day on, or one meal.
 - Each line is still to buy, sent, or in the house, for each meal and for all of them together.
 - Sending again adds only what has not been sent. A meal that has grown since adds the difference and says what was sent before.
-- Moving a meal to another day keeps what was said about its food. Removing it leaves nothing behind.
+- Moving a meal to another day keeps what was said about its food. Removing it keeps the food in the house for it as spare, if it has not been eaten yet, and nothing else.
+- A meal that needs something spare is offered it, uses it only when somebody says so, and buys the rest. Saying it is not there after all makes it spare again.
+- Everything on the list can be marked as bought at once.
 - A meal that no longer works with its recipes says why, and the others are still listed.
 - Each meal says how many of its things are in the house.
 
@@ -28,3 +30,10 @@ Screens:
 - Taking anything out of Reminders when a meal shrinks or is removed (D182).
 - Having the assistant suggest meals for the week.
 - Joining amounts in different units: 100 g of butter and 1 tbsp stay two lines.
+
+## Known limits
+
+- Leaving out a dish, or cooking for fewer, does not make food spare. Only removing the whole meal does.
+- A meal that no longer works with its recipes can be removed, but what was in the house for it cannot be worked out, so it is not kept as spare.
+- A meal still to come with something in the house cannot be removed while its recipes cannot be read. It says so, and works again once they can.
+- Whether a meal has been eaten is judged by its time, so a meal that was missed leaves nothing spare.

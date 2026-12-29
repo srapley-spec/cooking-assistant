@@ -24,7 +24,7 @@ test('a recipe nobody has checked says so, until a person has checked it', async
 
   worker.answer('recipes-declare', {
     status: 201,
-    body: { ...agreed<object>('recipes-declare'), entries: ['gluten'] },
+    body: agreed('recipes-mark-checked'),
   });
   await allergens.getByRole('button', { name: 'Yes, it is gluten-free' }).click();
   await expect(allergens.getByRole('button', { name: /^Not checked after all/ })).toBeVisible();
@@ -36,7 +36,10 @@ test('a recipe nobody has checked says so, until a person has checked it', async
 
 test('a check on a recipe that has since changed is refused, and says so', async ({ page }) => {
   const worker = await signedInWith(page);
-  worker.answer('recipes-declare', 'conflict');
+  worker.answer('recipes-declare', {
+    status: 409,
+    body: agreed('recipes-mark-checked', 'conflict'),
+  });
   await page.goto(`/change/?recipe=${ID}`);
   const allergens = page.getByRole('region', { name: 'Allergens' });
   await allergens.getByRole('button', { name: /^I’ve checked/ }).click();

@@ -79,13 +79,26 @@ export async function replacePlan(
   return { revision: revision + 1, plan, coming };
 }
 
-/** Removes the plan and what was said about its shopping and its steps. */
-export async function removePlan(env: Env, id: string): Promise<boolean> {
-  const [, , , removed] = await env.DB.batch([
-    env.DB.prepare('DELETE FROM plan_shopping WHERE plan_id = ?').bind(id),
-    env.DB.prepare('DELETE FROM plan_shopping_sent WHERE plan_id = ?').bind(id),
-    env.DB.prepare('DELETE FROM plan_marks WHERE plan_id = ?').bind(id),
+/** Everything said about a plan, which goes with it. */
+const KEPT_WITH_A_PLAN = [
+  'plan_shopping',
+  'plan_shopping_sent',
+  'plan_shopping_held',
+  'plan_marks',
+] as const;
+
+/** Removes the plan and what was said about it, after whatever has to happen while it is there. */
+export async function removePlan(
+  env: Env,
+  id: string,
+  first: readonly D1PreparedStatement[] = [],
+): Promise<boolean> {
+  const answers = await env.DB.batch([
+    ...first,
+    ...KEPT_WITH_A_PLAN.map((table) =>
+      env.DB.prepare(`DELETE FROM ${table} WHERE plan_id = ?`).bind(id),
+    ),
     env.DB.prepare('DELETE FROM plans WHERE id = ?').bind(id),
   ]);
-  return (removed?.meta.changes ?? 0) > 0;
+  return (answers.at(-1)?.meta.changes ?? 0) > 0;
 }
