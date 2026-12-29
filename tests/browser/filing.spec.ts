@@ -1,6 +1,6 @@
 /** Filing a saved recipe again and giving it a heart, wherever its card is drawn. */
 import { expect, test, type Page } from '@playwright/test';
-import { recipes } from '../fixtures/index.ts';
+import { categories, recipes } from '../fixtures/index.ts';
 import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -56,6 +56,29 @@ test('the list beside the card follows at once, and so do its filters', async ({
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await save(page).click();
   await expect(page.getByRole('link', { name: new RegExp(`^${NAME}`) })).toContainText('Picnic');
+  await page
+    .getByRole('group', { name: 'Type of meal' })
+    .getByRole('button', { name: 'Picnic' })
+    .click();
+  await expect(page.getByRole('link', { name: new RegExp(`^${NAME}`) })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Example roast/ })).toHaveCount(0);
+});
+
+test('a recipe filed under a new name on another device is found by it at once', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const soup = { ...recipes[ID], typeOfMeal: ['Picnic'] };
+  worker.answer('library-read', {
+    status: 200,
+    body: {
+      v: 1,
+      recipes: { [ID]: soup },
+      menus: {},
+      categories: { ...categories, typeOfMeal: [...categories.typeOfMeal, 'Picnic'] },
+    },
+  });
+  await page.goto('/recipes/?view=dishes');
   await page
     .getByRole('group', { name: 'Type of meal' })
     .getByRole('button', { name: 'Picnic' })

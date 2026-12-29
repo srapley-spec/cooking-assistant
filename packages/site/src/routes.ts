@@ -5,6 +5,7 @@ export const ROUTES = {
   cook: '/cook/',
   now: '/now/',
   signIn: '/sign-in/',
+  join: '/join/',
   menu: '/menu/',
   adjust: '/adjust/',
   change: '/change/',
@@ -12,6 +13,7 @@ export const ROUTES = {
   shop: '/shop/',
   people: '/people/',
   kitchen: '/kitchen/',
+  devices: '/devices/',
   add: '/add/',
   drafts: '/drafts/',
   ask: '/ask/',
@@ -27,6 +29,9 @@ export const routeAt = (pathname: string): RouteName | undefined => {
   const wanted = pathname.endsWith('/') ? pathname : `${pathname}/`;
   return (Object.keys(ROUTES) as RouteName[]).find((name) => ROUTES[name] === wanted);
 };
+
+/** Opens the site as whoever the invite is for. */
+export const joinPath = (secret: string): string => `${ROUTES.join}#${secret}`;
 
 /** The build writes one page per address, so what to show on it goes in the query. */
 export function withQuery(path: string, query: Record<string, string | undefined>): string {

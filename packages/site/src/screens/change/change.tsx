@@ -1,5 +1,7 @@
 import type { ChangePage, OpenRecipe } from '../../change/use-change-page.ts';
+import { openInRecipes } from '../../catalogue/stored-now.ts';
 import { AssistantCard } from '../../components/assistant-card.tsx';
+import { LinkButton } from '../../components/button.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Page } from '../../components/page.tsx';
@@ -38,6 +40,7 @@ function OpenToChange({ page, open: { shown, declared } }: { page: ChangePage; o
           <Section>
             <SectionTitle>The recipe now</SectionTitle>
             <RecipeDetails recipe={shown} />
+            <LinkButton href={openInRecipes(shown.id)}>Open the recipe</LinkButton>
           </Section>
           <WhoCanEatIt page={page} declared={declared} />
         </>

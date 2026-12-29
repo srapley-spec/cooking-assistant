@@ -6,7 +6,7 @@ import {
   recipeChange,
   type Saving,
 } from '../data/documents.ts';
-import { copiedLibrary, type Library } from '../data/library.ts';
+import { copiedLibrary, library, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
 import { ApiError } from './api-error.ts';
 import { declaration, document, filing } from './data-shapes.ts';
@@ -74,9 +74,24 @@ const declaredRoute = route({
   },
 });
 
+/**
+ * Every recipe and menu as stored now, and the lists they are filed under. The site's own copy is
+ * written when it is built, so this is how anything saved since then is seen at once.
+ */
+const savedRoute = route({
+  method: 'GET',
+  path: '/library',
+  access: 'device',
+  async handle({ env }) {
+    const { recipes, menus, categories } = await library(env);
+    return json({ recipes, menus, categories });
+  },
+});
+
 export const dataRoutes = [
   filingRoute,
   declaredRoute,
+  savedRoute,
   ...savingRoutes('recipes', (library, recipe, saving) =>
     recipeChange(library, [{ at: '', recipe }], saving),
   ),

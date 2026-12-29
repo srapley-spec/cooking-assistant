@@ -15,6 +15,8 @@ final class SitePage: NSObject {
     private(set) var state = State.loading
 
     @ObservationIgnored let webView: WKWebView
+    /// Kept only until it is shown. An invite works once, so it must not be what a restart returns to.
+    @ObservationIgnored private var link: URL?
     @ObservationIgnored private let site: SitePolicy
     @ObservationIgnored private let externalLinks: ExternalLinkPolicy
     @ObservationIgnored private let links: any LinksPort
@@ -45,9 +47,27 @@ final class SitePage: NSObject {
         }
     }
 
+    /// Loads the link the app was opened with, if it has not been shown yet, and otherwise the site.
     func load() {
         state = .loading
-        webView.load(URLRequest(url: site.site))
+        webView.load(URLRequest(url: link ?? site.site))
+    }
+
+    /// A link may have opened the app, and its page is then loading before there is a view.
+    func loadIfEmpty() {
+        if webView.url == nil { load() }
+    }
+
+    /// Shows a page of the site that was opened from outside the app, such as an invite in a message.
+    func open(_ url: URL) {
+        guard site.isSite(url) else { return }
+        if state == .shown, site.isSamePage(url, as: webView.url) {
+            // The page stays and is told of the change, so no loading would ever finish.
+            webView.load(URLRequest(url: url))
+        } else {
+            link = url
+            load()
+        }
     }
 
     private func send(_ message: JSONValue) {
@@ -111,6 +131,7 @@ extension SitePage: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         state = .shown
+        link = nil
     }
 
     func webView(

@@ -1,3 +1,5 @@
+import type { Passkeys } from './passkeys.ts';
+
 /** What a screen may ask of the device it runs on. Screens use this, never the bridge itself. */
 
 export type Permission = 'allowed' | 'denied' | 'not-asked';
@@ -47,6 +49,9 @@ export interface Platform {
    * The screens must then do neither, or an alert would be said twice.
    */
   readonly speaksScheduledAlerts: boolean;
+  readonly passkeys: Passkeys;
+  /** Offers an address to send with any app, or copies it where nothing can be offered. */
+  share: (title: string, url: string) => Promise<Outcome<{ copied: boolean }>>;
   info(): Promise<PlatformInfo>;
   requestNotificationPermission(): Promise<Outcome<{ state: Permission }>>;
   /** Replaces every pending notification with this list; an empty list clears them. */
@@ -73,3 +78,17 @@ export const failed = <T>(reason: FailureReason, message: string): Outcome<T> =>
   reason,
   message,
 });
+
+/** Why the device itself did not do something, in words for the person. */
+export class DeviceRefusal extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeviceRefusal';
+  }
+}
+
+/** For work of several steps, where a refusal ends it. */
+export function valueOf<T>(outcome: Outcome<T>): T {
+  if (!outcome.ok) throw new DeviceRefusal(outcome.message);
+  return outcome.value;
+}

@@ -123,6 +123,25 @@ test('a planned meal is opened only once signed in, so that nothing is saved ove
   expect(home.plan).toMatchObject({ headCount, date });
 });
 
+test('a planned meal cannot be changed until it has arrived, however slowly', async ({ page }) => {
+  await inventStore(page);
+  const arrived = Promise.withResolvers<undefined>();
+  const saved = `**/api/v1/plans/${PLAN}`;
+  await page.route(saved, async (route) => {
+    await arrived.promise;
+    await route.fallback();
+  });
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  const asked = page.waitForRequest(saved);
+  await signIn(page);
+  await asked;
+  const dish = page.getByRole('switch', { name: 'Example soup' });
+  await expect(dish).toHaveCount(0);
+  arrived.resolve(undefined);
+  await expect(dish).toBeVisible();
+  await expect(page.getByLabel('Day', { exact: true })).toHaveValue('2031-01-05');
+});
+
 test('a meal with its day cleared cannot be planned, and says what is missing', async ({
   page,
 }) => {
