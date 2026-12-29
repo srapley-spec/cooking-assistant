@@ -1,0 +1,60 @@
+{
+  "name": "notify.schedule",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "notify.schedule",
+    "params": {
+      "cook": "example-2027-01-03",
+      "alerts": [
+        {
+          "alertId": "a-12",
+          "at": "2027-01-03T14:49:00+00:00",
+          "title": "Example roast",
+          "body": "Take the bird out of the main oven.",
+          "speak": "Take the bird out of the main oven."
+        },
+        {
+          "alertId": "a-13",
+          "at": "2027-01-03T15:19:00.500+00:00",
+          "title": "Example roast",
+          "body": "The bird has rested.",
+          "speak": null
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "scheduled": 2
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "denied": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "denied",
+        "message": "Notifications are turned off for this app."
+      }
+    },
+    "invalid": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "invalid",
+        "message": "An alert has no time."
+      }
+    }
+  }
+}

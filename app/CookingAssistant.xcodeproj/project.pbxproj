@@ -1,0 +1,345 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0AAE17C6F1B52BB950929185 /* FrameKit in Frameworks */ = {isa = PBXBuildFile; productRef = A9E5D83DF9C3FB3DABAA9459 /* FrameKit */; };
+		B058F71584A481DE894D0436 /* FrameKit in Frameworks */ = {isa = PBXBuildFile; productRef = BC1D6763296B7BE9948D4AF0 /* FrameKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		431387EB7262E1CFC79B125E = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DC844ABCCFC0D132D087C1C;
+			proxyType = 1;
+			remoteGlobalIDString = 05BE824F57195B638860018D;
+			remoteInfo = CookingAssistant;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		EF7A78C4A96E9A6258795374 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		E3C70DBA44C57AFA11F8B232 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		05D2FA8BEC6ED3898238E0B8 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		CAF9B6B99962BF5C22648242 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		645EC79F22BEC5EFE970061D /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		D2A57DC1D883FD21FB995169 /* CookingAssistant.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CookingAssistant.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DB9774B86AA5A219A0939CD /* CookingAssistantTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CookingAssistantTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		430C4062D7AB1E422F7DF92C /* CookingAssistant */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CookingAssistant;
+			sourceTree = "<group>";
+		};
+		CCD5355AF70682AFBB60DC97 /* CookingAssistantTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CookingAssistantTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E41561269FE3BF577700ED61 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0AAE17C6F1B52BB950929185 /* FrameKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		39EA4309EE4BA96A3226E348 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B058F71584A481DE894D0436 /* FrameKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		63A9F0EA7BB98050796B649E = {
+			isa = PBXGroup;
+			children = (
+				2245023265AE4CF87D02C8B6 /* Config */,
+				430C4062D7AB1E422F7DF92C /* CookingAssistant */,
+				CCD5355AF70682AFBB60DC97 /* CookingAssistantTests */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2245023265AE4CF87D02C8B6 = {
+			isa = PBXGroup;
+			children = (
+				EF7A78C4A96E9A6258795374,
+				E3C70DBA44C57AFA11F8B232,
+				05D2FA8BEC6ED3898238E0B8,
+				CAF9B6B99962BF5C22648242,
+				645EC79F22BEC5EFE970061D,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 = {
+			isa = PBXGroup;
+			children = (
+				D2A57DC1D883FD21FB995169,
+				0DB9774B86AA5A219A0939CD,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		05BE824F57195B638860018D /* CookingAssistant */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 94C415AA01647F82FDDF1C52;
+			buildPhases = (
+				F791A0957CE61CD28C5274C8,
+				E41561269FE3BF577700ED61,
+				CF037445C693BC4711C171DB,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				430C4062D7AB1E422F7DF92C /* CookingAssistant */,
+			);
+			name = CookingAssistant;
+			packageProductDependencies = (
+				A9E5D83DF9C3FB3DABAA9459 /* FrameKit */,
+			);
+			productName = CookingAssistant;
+			productReference = D2A57DC1D883FD21FB995169;
+			productType = "com.apple.product-type.application";
+		};
+		5CEFFE35A025B302138F2E1B /* CookingAssistantTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D44C2E57A7B2E2013F223FB1;
+			buildPhases = (
+				ABDE6DA0876F87ACCBB06EF7,
+				39EA4309EE4BA96A3226E348,
+				575A833F0AA5DD277A8CAF21,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2254342BECCEAFBD04538E0A,
+			);
+			fileSystemSynchronizedGroups = (
+				CCD5355AF70682AFBB60DC97 /* CookingAssistantTests */,
+			);
+			name = CookingAssistantTests;
+			packageProductDependencies = (
+				BC1D6763296B7BE9948D4AF0 /* FrameKit */,
+			);
+			productName = CookingAssistantTests;
+			productReference = 0DB9774B86AA5A219A0939CD;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4DC844ABCCFC0D132D087C1C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				TargetAttributes = {
+					5CEFFE35A025B302138F2E1B = {
+						TestTargetID = 05BE824F57195B638860018D;
+					};
+				};
+			};
+			buildConfigurationList = 6E62AB34086239FFEB2D0044;
+			developmentRegion = "en-GB";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"en-GB",
+				Base,
+			);
+			mainGroup = 63A9F0EA7BB98050796B649E;
+			packageReferences = (
+				A46A1BCE0B67C45BEC8F435B /* XCLocalSwiftPackageReference "FrameKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 86024CAD1E83101D97359D73;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				05BE824F57195B638860018D /* CookingAssistant */,
+				5CEFFE35A025B302138F2E1B /* CookingAssistantTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CF037445C693BC4711C171DB = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		575A833F0AA5DD277A8CAF21 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F791A0957CE61CD28C5274C8 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ABDE6DA0876F87ACCBB06EF7 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2254342BECCEAFBD04538E0A = {
+			isa = PBXTargetDependency;
+			target = 05BE824F57195B638860018D;
+			targetProxy = 431387EB7262E1CFC79B125E;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		59233E4D684FB5A1A72525B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E3C70DBA44C57AFA11F8B232 /* Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			};
+			name = Debug;
+		};
+		8D5ED1041709BB7FC1DE2B10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 05D2FA8BEC6ED3898238E0B8 /* Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			};
+			name = Release;
+		};
+		06174050612D63FC21B523D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		B8E100FCA4B6A3FF3E2B76E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Config/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		737918523C5A6AF0BCF94879 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CookingAssistant.app/CookingAssistant";
+			};
+			name = Debug;
+		};
+		70D5DF70E6CD5C60EB5374AE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(inherited).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CookingAssistant.app/CookingAssistant";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6E62AB34086239FFEB2D0044 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59233E4D684FB5A1A72525B8 /* Debug */,
+				8D5ED1041709BB7FC1DE2B10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		94C415AA01647F82FDDF1C52 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				06174050612D63FC21B523D8 /* Debug */,
+				B8E100FCA4B6A3FF3E2B76E5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D44C2E57A7B2E2013F223FB1 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				737918523C5A6AF0BCF94879 /* Debug */,
+				70D5DF70E6CD5C60EB5374AE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A46A1BCE0B67C45BEC8F435B /* XCLocalSwiftPackageReference "FrameKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = FrameKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A9E5D83DF9C3FB3DABAA9459 /* FrameKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A46A1BCE0B67C45BEC8F435B /* XCLocalSwiftPackageReference "FrameKit" */;
+			productName = FrameKit;
+		};
+		BC1D6763296B7BE9948D4AF0 /* FrameKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A46A1BCE0B67C45BEC8F435B /* XCLocalSwiftPackageReference "FrameKit" */;
+			productName = FrameKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4DC844ABCCFC0D132D087C1C /* Project object */;
+}

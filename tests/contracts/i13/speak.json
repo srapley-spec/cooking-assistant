@@ -1,0 +1,44 @@
+{
+  "name": "speak",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "speak",
+    "params": {
+      "id": "a-12",
+      "text": "Take the bird out of the main oven."
+    }
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "spoke": true
+      }
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "failed": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "failed",
+        "message": "Speech stopped before the end."
+      }
+    },
+    "interrupted": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "spoke": false
+      }
+    }
+  }
+}
