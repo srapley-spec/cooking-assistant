@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isFiltering, readFilters, recipesPath } from './filters.ts';
+import { isFiltering, layoutShown, readFilters, recipesPath } from './filters.ts';
 
 test('what the address says is what is shown, and back again', () => {
   const path = recipesPath({ view: 'parts', text: 'a & b', typeOfMeal: 'Lunch', open: 'x' });
@@ -20,4 +20,21 @@ test('with nothing chosen the address is plain, and a view nobody knows is the u
 test('spaces alone are not a search', () => {
   expect(isFiltering({ text: '  ' })).toBe(false);
   expect(isFiltering({ timeOfYear: 'Winter' })).toBe(true);
+});
+
+test('the address says list or cards only once one is chosen, and a layout nobody knows is none', () => {
+  expect(recipesPath({ view: 'recipes' })).toBe('/recipes/');
+  expect(recipesPath({ view: 'recipes', layout: 'cards', open: 'x' })).toBe(
+    '/recipes/?as=cards&open=x',
+  );
+  expect(readFilters('?as=cards').layout).toBe('cards');
+  expect(readFilters('?as=other').layout).toBeUndefined();
+  expect(readFilters('').layout).toBeUndefined();
+});
+
+test('the address comes before what the device chose last, and nothing kept means a list', () => {
+  expect(layoutShown('list', 'cards')).toBe('list');
+  expect(layoutShown(undefined, 'cards')).toBe('cards');
+  expect(layoutShown(undefined, null)).toBe('list');
+  expect(layoutShown(undefined, 'something else')).toBe('list');
 });

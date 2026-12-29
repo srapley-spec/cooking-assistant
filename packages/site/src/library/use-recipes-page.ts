@@ -2,7 +2,8 @@ import { useMemo, useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
-import { readFilters, recipesPath, type Filters } from './filters.ts';
+import settings from '../config/recipes.json';
+import { layoutShown, readFilters, recipesPath, type Filters } from './filters.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
 export interface RecipesPage {
@@ -12,23 +13,31 @@ export interface RecipesPage {
 }
 
 export function useRecipesPage(): RecipesPage {
-  const { address, loadCatalogue } = useServices();
+  const { address, loadCatalogue, keep } = useServices();
+  /** List or cards, as last chosen on this device. What the address says comes first. */
+  const lastLayout = useMemo(() => keep<unknown>(settings.layoutKey), [keep]);
   const { state } = useLoaded(loadCatalogue);
-  const [filters, setFilters] = useState(() => readFilters(address.search));
+  /** As the address has it. It names a layout only once somebody has chosen one on this page. */
+  const [asked, setAsked] = useState(() => readFilters(address.search));
+  const filters = useMemo(
+    (): Filters => ({ ...asked, layout: layoutShown(asked.layout, lastLayout.read()) }),
+    [asked, lastLayout],
+  );
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const detailFits = useDetailFits();
 
   /** The address is replaced, not added to, so Back leaves the screen rather than undoing letters. */
   const change = (over: Partial<Filters>) => {
-    const next = { ...filters, ...over };
+    const next = { ...asked, ...over };
+    if (over.layout) lastLayout.write(over.layout);
     address.note(recipesPath(next));
-    setFilters(next);
+    setAsked(next);
   };
 
   const view = useMemo((): Loaded<RecipesView> => {
     if (state.kind !== 'ready') return state;
     const value = toRecipesView(state.value, filters, {
-      openRecipe: detailFits ? (open) => change({ open }) : undefined,
+      openRecipe: detailFits && filters.layout !== 'cards' ? (open) => change({ open }) : undefined,
       folds,
       fold: (course, open) => setFolds((held) => ({ ...held, [course]: open })),
     });

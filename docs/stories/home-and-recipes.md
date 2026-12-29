@@ -14,6 +14,9 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - Search finds a recipe by name or ingredient, including an ingredient in one of its parts, by where it came from, and by how it is filed. A menu is found by its name and how it is filed.
 - What is searched and filtered is in the address, so a link or a reload returns to it.
 - On an iPad a recipe opens beside the list. On a phone the same tap opens its page (F20).
+- Whatever Recipes is showing can be a list or cards, with a switch between them straight above the list (F29, D360). As cards, each recipe is its whole card, one at a time, in the order of the list; a swipe, Previous and Next, or the arrow keys move between them; the next card's edge shows; and it says "2 of 6". On an iPad the cards are beside the choices, on a phone under them.
+- The card being looked at is in the address. The device remembers list or cards, and an address that names one comes first.
+- Part of the way down one card, moving to the next starts it at its top.
 
 ## Not in this story
 
@@ -25,6 +28,11 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - A finished meal is offered under "Carry on" for two days (`debriefWithinDays`), whether or not it has a public record. One without a record also stays under "Waiting for you" until it has one. The app cannot tell from the public record whether it was talked over, because feedback is private unless it was ticked for publishing. After that it is under "Cooked recently".
 - Planned meals sit beside what is in progress, as on the iPad board, and ideas have a shelf of their own. Together they are the "Up next" of the design.
 - Home shows two planned meals and six of anything else.
+- A card is the whole recipe, not a short version of it, and only the card looked at and the one each side are drawn in full (`cardsDrawnEachSide` in `packages/site/src/config/recipes.json`).
+
+## Not tested
+
+- The cards have been run only in Chromium, at the three sizes. WebKit was not installed where they were written, so Safari and a finger on a real iPhone or iPad are untried. When this is live it needs a line in `docs/physical-tests.md`: choose a type of meal, choose Cards, swipe through five recipes, scroll down a long one and swipe again.
 
 The numbers are in `packages/site/src/config/home.json`.
 

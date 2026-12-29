@@ -6,6 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Home has a Sign in button until the device is signed in, and then says who it is signed in as.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.

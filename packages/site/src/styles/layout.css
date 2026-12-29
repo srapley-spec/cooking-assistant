@@ -20,4 +20,5 @@
   --switch-width: 3.75rem;
   --photo-shape: 16 / 10;
   --photo-width: 200px;
+  --carousel-settle: 200ms;
 }

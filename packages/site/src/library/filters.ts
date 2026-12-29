@@ -8,19 +8,39 @@ export type View = (typeof VIEWS)[number];
 /** What Recipes opens on, and what an address that names no view means. */
 export const FIRST_VIEW: View = 'recipes';
 
+/** A list to pick from, or the cards themselves to go through one at a time. */
+export const LAYOUTS = ['list', 'cards'] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
+/** What an address that names no layout means, on a device that has never chosen one. */
+export const FIRST_LAYOUT: Layout = 'list';
+
 export interface Filters extends Filter {
   view: View;
-  /** The recipe open beside the list. */
+  /** Absent while the address does not say, so that what this device chose last can decide. */
+  layout?: Layout | undefined;
+  /** The recipe open beside the list, or the card being looked at. */
   open?: string | undefined;
 }
 
-const isView = (value: string | null): value is View => VIEWS.some((view) => view === value);
+const isOneOf =
+  <Name extends string>(names: readonly Name[]) =>
+  (value: unknown): value is Name =>
+    names.some((name) => name === value);
+const isView = isOneOf(VIEWS);
+const isLayout = isOneOf(LAYOUTS);
+
+/** What the address says comes first, then what this device chose last, however that was kept. */
+export const layoutShown = (asked: Layout | undefined, last: unknown): Layout =>
+  asked ?? (isLayout(last) ? last : FIRST_LAYOUT);
 
 export function readFilters(query: string): Filters {
   const asked = new URLSearchParams(query);
   const view = asked.get('view');
+  const layout = asked.get('as');
   return {
     view: isView(view) ? view : FIRST_VIEW,
+    layout: isLayout(layout) ? layout : undefined,
     text: asked.get('text') ?? undefined,
     typeOfMeal: asked.get('meal') ?? undefined,
     timeOfYear: asked.get('season') ?? undefined,
@@ -28,9 +48,18 @@ export function readFilters(query: string): Filters {
   };
 }
 
-export const recipesPath = ({ view, text, typeOfMeal, timeOfYear, open }: Partial<Filters>) =>
+/** The layout is always written once chosen, so that a link opens as it was sent. */
+export const recipesPath = ({
+  view,
+  layout,
+  text,
+  typeOfMeal,
+  timeOfYear,
+  open,
+}: Partial<Filters>) =>
   withQuery(ROUTES.recipes, {
     view: view === FIRST_VIEW ? undefined : view,
+    as: layout,
     text,
     meal: typeOfMeal,
     season: timeOfYear,

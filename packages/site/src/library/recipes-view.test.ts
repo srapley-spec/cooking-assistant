@@ -51,3 +51,50 @@ test('among all recipes, a part says which dish it belongs to', () => {
   const butter = rows.find(({ title }) => title === recipes['example-butter']?.name);
   expect(butter?.detail).toContain(`Part of ${recipes['example-roast']?.name ?? '?'}`);
 });
+
+const cardsOf = (filters: Omit<Filters, 'layout'>) => {
+  const { cards } = viewOf({ ...filters, layout: 'cards' });
+  if (!cards) throw new Error('No cards');
+  return cards;
+};
+
+test('as cards, the list is the same recipes in the same order, and no rows', () => {
+  const rows = listed({})[ALL_RECIPES];
+  const asCards = viewOf({ view: 'recipes', layout: 'cards' });
+  expect(asCards.cards?.slides.map(({ name }) => name)).toEqual(rows);
+  expect(asCards.lists.flatMap((list) => list.rows)).toEqual([]);
+  expect(asCards.isEmpty).toBe(false);
+  expect(viewOf({ view: 'recipes' }).cards).toBeNull();
+  expect(viewOf({ view: 'recipes', layout: 'list' }).cards).toBeNull();
+});
+
+test('a dish on two menus is one card, and the menus are not drawn round the cards', () => {
+  const byMenu = viewOf({ view: 'menus', layout: 'cards' });
+  const ids = byMenu.cards?.slides.map(({ id }) => id) ?? [];
+  expect(ids).toEqual([...new Set(ids)]);
+  expect(ids).toEqual(expect.arrayContaining(menu.courses.flatMap(({ dishes }) => dishes)));
+  expect(byMenu.menus).toEqual([]);
+});
+
+test('the card looked at is the one the address names, or the first', () => {
+  const { slides } = cardsOf({ view: 'recipes' });
+  const third = slides[2]?.id;
+  expect(cardsOf({ view: 'recipes' }).current).toBe(0);
+  expect(cardsOf({ view: 'recipes', open: third }).current).toBe(2);
+  expect(cardsOf({ view: 'recipes', open: 'not-a-recipe' }).current).toBe(0);
+});
+
+test('only the card looked at and the ones beside it are worked out in full', () => {
+  const full = (open?: string) =>
+    cardsOf({ view: 'recipes', open }).slides.map(({ recipe }) => recipe !== null);
+  const { slides } = cardsOf({ view: 'recipes' });
+  expect(full()).toEqual(slides.map((_, at) => at <= 1));
+  expect(full(slides[3]?.id)).toEqual(slides.map((_, at) => at >= 2 && at <= 4));
+  expect(cardsOf({ view: 'recipes' }).slides[0]?.recipe?.name).toBe(slides[0]?.name);
+});
+
+test('a search with no recipes has no cards and says nothing matches', () => {
+  const found = viewOf({ view: 'recipes', layout: 'cards', text: 'nothing like it' });
+  expect(found.cards?.slides).toEqual([]);
+  expect(found.isEmpty).toBe(true);
+});

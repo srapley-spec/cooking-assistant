@@ -3,7 +3,7 @@ import type { Address } from './address.ts';
 import { ApiClient } from './api/client.ts';
 import { SCREENS } from './app.tsx';
 import type { Catalogue } from './catalogue/catalogue.ts';
-import type { KeyValueStorage } from './live/kept.ts';
+import { Kept, type KeyValueStorage } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import { LocalCook } from './live/local-cook.ts';
 import { createOffline } from './offline/offline.ts';
@@ -31,7 +31,14 @@ export function createServices({ fetch, storage, caches, ...outside }: Surroundi
   session.token.subscribe((token) => {
     if (token === null) local.clear();
   });
-  return { ...outside, api, session, local, offline: createOffline(caches) };
+  return {
+    ...outside,
+    api,
+    session,
+    local,
+    offline: createOffline(caches),
+    keep: (key) => new Kept(storage, key),
+  };
 }
 
 /** The screen for the address the services give. */
