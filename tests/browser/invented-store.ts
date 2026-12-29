@@ -12,6 +12,7 @@ import {
   type MealCook,
   type Plan,
   type PlanTimeline,
+  type StoredFrozenThing,
 } from '@cooking-assistant/core';
 import type { Page } from '@playwright/test';
 import people from '../contracts/i2/people-read.json' with { type: 'json' };
@@ -55,6 +56,7 @@ export interface InventedStore {
   refusing: RegExp;
   /** The cook made from the plan. */
   cook: MealCook | null;
+  freezer: StoredFrozenThing[];
 }
 
 export const CONFLICT: Answer = {
@@ -153,6 +155,7 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],
   ['GET', /\/kitchen$/, ({ kitchen }) => ({ json: { v: 1, revision: 1, kitchen } })],
   ['PUT', /\/kitchen$/, (home, { body }) => saveKitchen(home, body)],
+  ['GET', /\/freezer$/, ({ freezer }) => ({ json: { v: 1, things: freezer } })],
   ['GET', /\/timeline$/, (home) => ({ json: timelineOf(home) })],
   ['POST', /\/plans\/[^/]+\/steps\//, markStep],
   ['POST', /\/prep\//, startPrep],
@@ -191,6 +194,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     refuseWith: null,
     refusing: /^\/(?!devices)/,
     cook: null,
+    freezer: [],
   };
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
