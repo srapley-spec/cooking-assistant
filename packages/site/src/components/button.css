@@ -1,0 +1,32 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--type-body-strong);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button--primary {
+  border-color: var(--color-ember);
+  background: var(--color-ember);
+  color: var(--color-on-ember);
+}
+
+.button--cook {
+  min-height: var(--touch-cook);
+}
+
+.button:disabled {
+  background: var(--color-surface-sunken);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink-muted);
+  cursor: default;
+}

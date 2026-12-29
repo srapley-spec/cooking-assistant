@@ -10,3 +10,42 @@ body {
   color: var(--color-ink);
   font: var(--type-body);
 }
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+a {
+  color: var(--color-ember);
+}
+
+:focus-visible {
+  outline: var(--focus-ring) solid var(--color-line-strong);
+  outline-offset: var(--hairline);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

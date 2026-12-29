@@ -22,20 +22,39 @@ export async function addActiveCook(env: Env, { id, mode, plan }: NewCook, now =
   if (meta.changes === 0) throw new ApiError('conflict', 'A cook is already in progress.');
 }
 
-export async function activeCook(env: Env): Promise<CookRow | null> {
-  return env.DB.prepare("SELECT id, mode FROM cooks WHERE status = 'active'").first<CookRow>();
+export async function activeCook(env: Env): Promise<NewCook | null> {
+  return env.DB.prepare(
+    "SELECT id, mode, plan FROM cooks WHERE status = 'active'",
+  ).first<NewCook>();
+}
+
+/** The cook in progress, or else the one started last. */
+export async function latestCook(env: Env): Promise<CookRow | null> {
+  return env.DB.prepare(
+    "SELECT id, mode FROM cooks ORDER BY status = 'active' DESC, created_at DESC, rowid DESC LIMIT 1",
+  ).first<CookRow>();
 }
 
 export async function cookExists(env: Env, id: string): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ?').bind(id).first()) !== null;
 }
 
-export async function endCook(env: Env, id: string, now = Date.now()) {
+/** One that was only prep ends as `prepared`, so nobody is asked to talk it over or publish it. */
+export async function endCook(
+  env: Env,
+  { id, prepOnly }: { id: string; prepOnly: boolean },
+  now = Date.now(),
+) {
   await env.DB.prepare(
-    "UPDATE cooks SET status = 'finished', finished_at = COALESCE(finished_at, ?) WHERE id = ?",
+    'UPDATE cooks SET status = ?, finished_at = COALESCE(finished_at, ?) WHERE id = ?',
   )
-    .bind(now, id)
+    .bind(prepOnly ? 'prepared' : 'finished', now, id)
     .run();
+}
+
+/** The same cook, now somewhere else. The house only hears about one at home. */
+export async function moveCook(env: Env, id: string, mode: CookMode) {
+  await env.DB.prepare('UPDATE cooks SET mode = ? WHERE id = ?').bind(mode, id).run();
 }
 
 export async function forgetCook(env: Env, id: string) {

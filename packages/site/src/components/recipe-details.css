@@ -1,0 +1,30 @@
+.recipe,
+.recipe__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.recipe__columns {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.recipe__gaps {
+  padding-left: var(--space-4);
+  list-style: disc;
+}
+
+@media (min-width: 1000px) {
+  .recipe__columns {
+    grid-template-columns: 1fr 1.4fr;
+    align-items: start;
+  }
+}
+
+.recipe__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

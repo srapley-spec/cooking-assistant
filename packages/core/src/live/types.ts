@@ -111,7 +111,8 @@ export interface AlertState {
 /** Something the assistant changed that nobody has confirmed or undone yet. */
 export interface PendingChange {
   id: string;
-  stepId: string;
+  /** Null when it moved the schedule, which is about no one step. */
+  stepId: string | null;
   text: string;
   at: string;
 }
@@ -124,6 +125,8 @@ export interface CookState {
   degraded: boolean;
   /** Set once the cook has ended. Nothing can change after that. */
   finished: boolean;
+  /** It holds only what is done beforehand. It ends by itself when every step is marked. */
+  prepOnly: boolean;
   now: string;
   courses: { name: string; serveAt: string }[];
   shiftMinutes: number;

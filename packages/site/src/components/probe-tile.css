@@ -1,0 +1,21 @@
+.probes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--probe-width), 1fr));
+  gap: var(--space-3);
+}
+
+.probe {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.probe__reading {
+  font: var(--type-step);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.probe--stale .probe__reading {
+  color: var(--color-ink-muted);
+}

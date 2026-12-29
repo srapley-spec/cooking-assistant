@@ -124,3 +124,22 @@ export function probeCurves(
     }),
   );
 }
+
+/** The record with every target reached so far. Only that is kept, never a step's worked-out times. */
+export function withTargets(
+  { record, steps }: RunningCook,
+  readings: { curve: Curves },
+  now: string,
+): LiveRecord {
+  const noticed = noticeTargets(steps, record.marks, (...args) => readings.curve(...args), now);
+  return {
+    ...record,
+    steps: record.steps.map((step, index) => {
+      const reachedAt = noticed[index]?.reachedAt;
+      return reachedAt ? { ...step, reachedAt } : step;
+    }),
+  };
+}
+
+export const targetsReached = ({ steps }: LiveRecord): number =>
+  steps.filter(({ reachedAt }) => reachedAt).length;

@@ -1,0 +1,155 @@
+/** A cook in progress, and a Worker that answers for it, so a screen can be tested by itself. */
+import type { CookState, CookStep } from '@cooking-assistant/core';
+import type { Page, WebSocketRoute } from '@playwright/test';
+
+const TOKEN = 'example-token';
+export const CODE = 'example-household-code';
+const COOK = 'example-cook';
+
+const step = (id: string, over: Partial<CookStep>): CookStep => ({
+  id: `example-roast/${id}`,
+  recipeId: 'example-roast',
+  text: id,
+  start: '2027-01-03T14:47:00+00:00',
+  end: '2027-01-03T14:52:00+00:00',
+  kind: 'action',
+  estimated: false,
+  changed: false,
+  status: 'not-started',
+  ...over,
+});
+
+export const inventCook = (): CookState => ({
+  v: 1,
+  id: COOK,
+  mode: 'home',
+  degraded: false,
+  finished: false,
+  now: '2027-01-03T14:47:00+00:00',
+  courses: [{ name: 'Main', serveAt: '2027-01-03T15:50:00+00:00' }],
+  shiftMinutes: 0,
+  behindMinutes: 0,
+  problems: [],
+  unconfirmed: [],
+  steps: [
+    step('turn', {
+      text: 'Turn the example vegetables',
+      status: 'due',
+      equipment: 'main-oven',
+      setting: { mode: 'fan', temperature: 200 },
+      method: ['Take the tray out.', 'Turn each piece once.', 'Put the tray back.'],
+    }),
+    step('rest', {
+      text: 'Rest the example joint under foil',
+      start: '2027-01-03T15:05:00+00:00',
+      end: '2027-01-03T15:35:00+00:00',
+      kind: 'hold',
+    }),
+  ],
+  probes: [
+    {
+      number: 4,
+      label: 'Example joint',
+      value: 42.1,
+      at: '2027-01-03T14:46:40+00:00',
+      target: 48,
+      forecast: { eta: '2027-01-03T14:59:00+00:00', ratePerMinute: 0.5, confidence: 'low' },
+      stepId: 'example-roast/roast',
+      behindMinutes: 0,
+      holdSafety: null,
+      stale: false,
+    },
+  ],
+  ovens: [],
+  alerts: [],
+  speaker: { on: true },
+  changes: [],
+  rules: { overdueAfterMinutes: 2, hotHolding: { minimum: 50 } },
+});
+
+export interface InventedWorker {
+  cook: CookState | null;
+  /** While false, the Worker cannot be reached. */
+  online: boolean;
+  /** Paths of the steps marked, with what each was marked as. */
+  marks: { path: string; mark: string }[];
+  /** Sends the current state down the live connection. */
+  tell: () => void;
+}
+
+/** Applies a mark the way the Worker would, so the screen sees its tap take effect. */
+function applyMark(cook: CookState, path: string, mark: string): CookState {
+  const steps = cook.steps.map((one): CookStep => {
+    if (!path.endsWith(encodeURIComponent(one.id))) return one;
+    return { ...one, status: mark === 'done' ? 'done' : 'due' };
+  });
+  return { ...cook, steps };
+}
+
+interface Asked {
+  path: string;
+  body: Record<string, string> | null;
+  signedIn: boolean;
+}
+interface Answer {
+  status?: number;
+  json?: unknown;
+}
+
+const REFUSED: Answer = {
+  status: 401,
+  json: { v: 1, error: { code: 'unauthorised', message: 'Not signed in' } },
+};
+const NOTHING: Answer = { status: 204 };
+
+function answerDevice({ path, body, signedIn }: Asked): Answer {
+  if (path.endsWith('/me')) return signedIn ? NOTHING : REFUSED;
+  if (body?.['code'] !== CODE) return REFUSED;
+  return { json: { v: 1, id: 'd1', token: TOKEN, people: ['one', 'shared'] } };
+}
+
+function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): Answer {
+  if (!signedIn) return REFUSED;
+  if (!worker.cook) return NOTHING;
+  if (path.endsWith('/active')) return { json: { v: 1, id: COOK } };
+  if (path.endsWith('/ticket')) return { json: { v: 1, ticket: 'example' } };
+  const mark = body?.['mark'] ?? '';
+  worker.marks.push({ path, mark });
+  worker.cook = applyMark(worker.cook, path, mark);
+  return { json: worker.cook };
+}
+
+export async function inventWorker(page: Page): Promise<InventedWorker> {
+  let live: WebSocketRoute | undefined;
+  const worker: InventedWorker = {
+    cook: inventCook(),
+    online: true,
+    marks: [],
+    tell: () => live?.send(JSON.stringify({ type: 'state', ...worker.cook })),
+  };
+  await page.routeWebSocket(/\/live\?ticket=/, (socket) => {
+    live = socket;
+    worker.tell();
+  });
+  await page.route('**/api/v1/**', async (route) => {
+    if (!worker.online) return route.abort();
+    const request = route.request();
+    const asked: Asked = {
+      path: new URL(request.url()).pathname,
+      body: request.postDataJSON() as Asked['body'],
+      signedIn: request.headers()['authorization'] === `Bearer ${TOKEN}`,
+    };
+    const answer = asked.path.includes('/devices')
+      ? answerDevice(asked)
+      : answerCook(worker, asked);
+    return route.fulfill(answer);
+  });
+  return worker;
+}
+
+export async function signIn(page: Page): Promise<void> {
+  await page.getByLabel('Household code').fill(CODE);
+  await page.getByLabel('Name for this device').fill('Example screen');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Shared' }).click();
+}
