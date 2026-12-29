@@ -1,5 +1,6 @@
 /** What has to be true of a recipe or menu before it is saved. */
 import {
+  absencesOnlyInNotes,
   allergenInRecipe,
   ALLERGENS,
   filedAs,
@@ -58,6 +59,9 @@ export function recipeProblems(sent: NamedRecipe[], { recipes, foodSafety }: Lib
     under(at, [...validateRecipe(recipe, context).errors, ...privacyProblems(recipe)]),
   );
   if (own.length > 0) return own;
+  // Asked only of what is being saved, so a recipe that is already stored can still be cooked.
+  const unsaid = sent.flatMap(({ at, recipe }) => under(at, absencesOnlyInNotes(recipe as Recipe)));
+  if (unsaid.length > 0) return unsaid;
   // A dish names steps of its parts, so changing a part can break a dish nobody touched.
   const users = Object.values(recipes).filter(
     ({ id, parts = [] }) => !has(together, id) && parts.some((part) => has(together, part.recipe)),

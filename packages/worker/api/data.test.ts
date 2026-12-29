@@ -111,6 +111,20 @@ test('an equipment make or a private field never reaches the public repository',
   expect((await send('POST', '/recipes', { ...soup, id: 'x', needs: [] })).status).toBe(422);
 });
 
+test('what an ingredient must be without is asked for in its name, where shopping sees it', async () => {
+  const bread = { id: 'bread', item: 'bread', quantity: 1 };
+  const having = (one: object) => ({
+    ...{ ...soup, id: 'x' },
+    ingredients: [...soup.ingredients, one],
+  });
+  const response = await send('POST', '/recipes', having({ ...bread, note: 'gluten-free' }));
+  expect(response.status).toBe(422);
+  const at = `ingredients/${soup.ingredients.length}/note`;
+  expect((await detailsOf(response)).map(({ path }) => path)).toEqual([at]);
+  const named = await send('POST', '/recipes', having({ ...bread, item: 'gluten-free bread' }));
+  expect(named.status).toBe(201);
+});
+
 test('a menu that names an equipment make is refused too', async () => {
   const [make = ''] = privacyRules.equipmentMakes;
   const response = await send('POST', '/menus', { ...menu, id: 'x', name: `Lunch, ${make}` });
