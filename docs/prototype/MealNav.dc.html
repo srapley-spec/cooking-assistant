@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Where you are in a meal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<a href="Week.dc.html" style="flex: none; display: flex; align-items: center; gap: 4px; height: 44px; font-size: 15px; font-weight: 600; text-decoration: none; color: #B4411C"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Week</span></a>
+<div style="min-width: 0; text-align: right; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{when}} · {{meal}}</div>
+</div>
+<nav aria-label="Stages of this meal" style="display: flex; gap: 6px">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="6">
+<a href="{{s.href}}" aria-current="{{s.current}}" style="flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid {{s.ring}}; background: {{s.bg}}; color: {{s.ink}}; text-decoration: none; font-size: 12px; line-height: 16px; font-weight: 600"><span style="font-variant-numeric: tabular-nums">{{s.mark}}</span><span>{{s.label}}</span></a>
+</sc-for>
+</nav>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{where}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["choose","adjust","plan","shop","cook","after"],"default":"plan"},"reached":{"editor":"enum","options":["choose","adjust","plan","shop","cook","after"],"default":"after"},"meal":{"editor":"text","default":"CHRISTMAS DINNER"},"when":{"editor":"text","default":"FRI 25 DEC"},"$preview":{"width":358,"height":144}}'>
+class Component extends DCLogic {
+renderVals() {
+const ids = ['choose', 'adjust', 'plan', 'shop', 'cook', 'after'];
+const labels = ['Choose', 'Adjust', 'Plan', 'Shop', 'Cook', 'After'];
+const hrefs = ['Main.dc.html', 'Adjust.dc.html', 'Timeline.dc.html', 'Shop.dc.html', 'Live.dc.html', 'After.dc.html'];
+const at = Math.max(0, ids.indexOf(this.props.current ?? 'plan'));
+const got = Math.max(0, ids.indexOf(this.props.reached ?? 'after'));
+const stages = ids.map((id, i) => {
+const here = i === at;
+const done = i < got, now = i === got;
+return {
+label: labels[i], href: hrefs[i], current: here ? 'page' : 'false',
+mark: done ? '✓' : (now ? '●' : String(i + 1)),
+bg: here ? '#1F1A14' : (done ? '#DDEDE3' : (now ? '#FBEDE5' : '#F1EBE0')),
+ink: here ? '#FFFFFF' : '#1F1A14',
+ring: here ? '#1F1A14' : (now ? '#B4411C' : 'transparent')
+};
+});
+const same = at === got;
+return {
+stages: stages,
+meal: this.props.meal ?? 'CHRISTMAS DINNER',
+when: this.props.when ?? 'FRI 25 DEC',
+where: same ? 'You are on ' + labels[at] + ', which is as far as this meal has got. Tap any stage, in any order.' : 'You are looking at ' + labels[at] + '. This meal has got as far as ' + labels[got] + '. Tap any stage, in any order.'
+};
+}
+}
+</script>
+</body>
+</html>

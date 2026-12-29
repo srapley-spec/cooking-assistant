@@ -23,7 +23,7 @@
    "x": 470,
    "y": 0,
    "w": 390,
-   "h": 3240,
+   "h": 3420,
    "title": "2 Menu: choose the meal",
    "is_interactive": true,
    "expand": "fill"
@@ -32,7 +32,7 @@
    "x": 940,
    "y": 0,
    "w": 390,
-   "h": 2390,
+   "h": 2570,
    "title": "3 Adjust this meal",
    "is_interactive": true,
    "expand": "fill"
@@ -41,7 +41,7 @@
    "x": 1410,
    "y": 0,
    "w": 390,
-   "h": 3980,
+   "h": 4160,
    "title": "4 The plan: steps and status",
    "is_interactive": true,
    "expand": "fill"
@@ -50,7 +50,7 @@
    "x": 1880,
    "y": 0,
    "w": 390,
-   "h": 3320,
+   "h": 3620,
    "title": "5 Shopping list to Reminders",
    "is_interactive": true,
    "expand": "fill"
@@ -59,7 +59,7 @@
    "x": 2350,
    "y": 0,
    "w": 390,
-   "h": 3300,
+   "h": 3390,
    "title": "6 Dish: roast cockerel",
    "is_interactive": true,
    "expand": "fill"
@@ -68,7 +68,7 @@
    "x": 2820,
    "y": 0,
    "w": 390,
-   "h": 2890,
+   "h": 3100,
    "title": "7 The cook: everything at once",
    "is_interactive": true,
    "expand": "fill"
@@ -77,7 +77,7 @@
    "x": 3760,
    "y": 0,
    "w": 390,
-   "h": 3290,
+   "h": 3470,
    "title": "8 After: debrief and feedback",
    "is_interactive": true,
    "expand": "fill"
@@ -86,7 +86,7 @@
    "x": -940,
    "y": 0,
    "w": 390,
-   "h": 2860,
+   "h": 3020,
    "title": "Home (new)",
    "is_interactive": true,
    "expand": "fill"
@@ -95,7 +95,7 @@
    "x": 4700,
    "y": 0,
    "w": 390,
-   "h": 2500,
+   "h": 2590,
    "title": "10 Dish made of parts: steamed vegetables (new)",
    "is_interactive": true,
    "expand": "fill"
@@ -132,6 +132,57 @@
    "h": 640,
    "title": "HomeView: current and next step (new)",
    "is_interactive": true
+  },
+  "Week.dc.html": {
+   "x": -940,
+   "y": 7500,
+   "w": 390,
+   "h": 2440,
+   "title": "13 Week: what is cooked on which day (new 29 Dec)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Buy.dc.html": {
+   "x": -470,
+   "y": 7500,
+   "w": 390,
+   "h": 3640,
+   "title": "14 Week: one shopping list for every meal (new 29 Dec)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "More.dc.html": {
+   "x": 0,
+   "y": 7500,
+   "w": 390,
+   "h": 720,
+   "title": "15 More: kitchen, people, devices (new 29 Dec)",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "MealNav.dc.html": {
+   "x": 470,
+   "y": 7500,
+   "w": 358,
+   "h": 144,
+   "title": "Part: where you are in a meal",
+   "is_interactive": true
+  },
+  "TabBar.dc.html": {
+   "x": 470,
+   "y": 7764,
+   "w": 358,
+   "h": 62,
+   "title": "Part: the bar on every phone screen",
+   "is_interactive": true
+  },
+  "PadWeek.dc.html": {
+   "x": 950,
+   "y": 7500,
+   "w": 1194,
+   "h": 834,
+   "title": "iPad: the week and its shopping side by side (new 29 Dec)",
+   "is_interactive": true
   }
  },
  "order": [
@@ -148,7 +199,13 @@
   "Trifle.dc.html",
   "Pad.dc.html",
   "PadHome.dc.html",
-  "HomeView.dc.html"
+  "HomeView.dc.html",
+  "Week.dc.html",
+  "Buy.dc.html",
+  "More.dc.html",
+  "MealNav.dc.html",
+  "TabBar.dc.html",
+  "PadWeek.dc.html"
  ],
  "notes": {
   "t1": {
@@ -164,6 +221,13 @@
    "text": "iPad and HomeView: same app, laid out for the bigger screen",
    "kind": "title1",
    "maxW": 3000
+  },
+  "t3": {
+   "x": -940,
+   "y": 7200,
+   "text": "Added 29 Dec: planning meals across days, one shopping list, and seeing where you are",
+   "kind": "title1",
+   "maxW": 3084
   }
  },
  "designSystems": [

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bottom bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Parts of the app" style="width: 100%; box-sizing: border-box; display: flex; gap: 4px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 6px; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="{{t.href}}" aria-current="{{t.current}}" style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: {{t.bg}}; color: {{t.ink}}; font-size: 14px; font-weight: 600; text-decoration: none">{{t.label}}</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","week","recipes","cook","more","none"],"default":"home"},"$preview":{"width":358,"height":62}}'>
+class Component extends DCLogic {
+renderVals() {
+const cur = this.props.current ?? 'home';
+const list = [['home', 'Home', 'Home.dc.html'], ['week', 'Week', 'Week.dc.html'], ['recipes', 'Recipes', 'Library.dc.html'], ['cook', 'Cook', 'Live.dc.html'], ['more', 'More', 'More.dc.html']];
+return { tabs: list.map((t) => { const on = t[0] === cur; return { label: t[1], href: t[2], current: on ? 'page' : 'false', bg: on ? '#1F1A14' : 'transparent', ink: on ? '#FFFFFF' : '#1F1A14' }; }) };
+}
+}
+</script>
+</body>
+</html>
