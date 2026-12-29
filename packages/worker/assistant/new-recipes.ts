@@ -1,0 +1,79 @@
+/** New recipes in a model's answer: their shape, and checking them before anyone sees the draft. */
+import {
+  omit,
+  type DraftContent,
+  type DraftFlag,
+  type Problem,
+  type Recipe,
+} from '@cooking-assistant/core';
+import * as z from 'zod';
+import { recipeProblems, type NamedRecipe } from '../data/documents.ts';
+import type { Library } from '../data/library.ts';
+import type { Judged } from './ask.ts';
+import { RECIPE_FORMAT } from './recipe-format.ts';
+import { temperatureFlags } from './temperatures.ts';
+
+const recipeLike = z.looseObject({ id: z.string(), name: z.string() });
+export const newRecipes = z.object({
+  recipe: recipeLike,
+  parts: z.array(recipeLike),
+  flags: z.array(z.object({ path: z.string(), text: z.string() })),
+});
+
+export type ReadRecipes = DraftContent & { flags: DraftFlag[] };
+
+export const inDraft = ({
+  recipe,
+  parts,
+}: {
+  recipe: unknown;
+  parts: unknown[];
+}): NamedRecipe[] => [
+  { at: 'recipe', recipe },
+  ...parts.map((part, index) => ({ at: `parts/${index}`, recipe: part })),
+];
+
+/** Each recipe in a draft, with the start of a flag's path to it. */
+export const withPaths = ({ recipe, parts }: DraftContent) => [
+  { at: '', recipe },
+  ...parts.map((part, index) => ({ at: `parts/${index}/`, recipe: part })),
+];
+
+const namesTaken = (sent: NamedRecipe[], { recipes }: Library): Problem[] =>
+  sent
+    .filter(({ recipe }) => Object.hasOwn(recipes, (recipe as Recipe).id))
+    .map(({ at }) => ({ path: `${at}/id`, message: 'is the id of a recipe there is already' }));
+
+/** What a model has to know to write a recipe that fits beside the ones there are. */
+export const formatFacts = ({ recipes }: Library) => ({
+  recipeFormat: RECIPE_FORMAT,
+  existingRecipes: Object.values(recipes).map(({ id, name }) => ({ id, name })),
+});
+
+type Said = Omit<Partial<Recipe>, 'untested'>;
+
+/**
+ * `finish` adds what the app knows and the model may not say: where a recipe is from, and whether
+ * anybody has cooked it.
+ */
+export function judgeNewRecipes(
+  { recipe, parts, flags }: z.infer<typeof newRecipes>,
+  books: Library,
+  finish: (said: Said) => object,
+): Judged<ReadRecipes> {
+  const finished = (one: Partial<Recipe>) => finish(omit(one, ['untested']));
+  const content = {
+    recipe: finished(recipe),
+    parts: parts.map((part) => finished(part)),
+  };
+  const sent = inDraft(content);
+  const errors = [...namesTaken(sent, books), ...recipeProblems(sent, books)];
+  if (errors.length > 0) return { ok: false, errors };
+  const read = content as DraftContent;
+  const temperatures = withPaths(read).flatMap((one) =>
+    temperatureFlags(one.recipe, one.at, books.foodSafety),
+  );
+  return { ok: true, value: { ...read, flags: [...flags, ...temperatures] } };
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);

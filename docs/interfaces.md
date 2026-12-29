@@ -178,6 +178,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /shopping/:lineId` | `{ plans[], mark: "have" \| "undo-have" \| "undo-sent" }` | 204. The same record as `/plans/:id/shopping/:lineId`, for several meals at once. A plan that has gone is passed over |
 | `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is all the meal needed when it was sent, as in `lines[].meals[]`, not only what was added this time |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
+| `POST /recipes/:id/cooked` | | 204. Takes `untested` off the recipe and every part of it, in one commit. Saying it again changes nothing |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
 | `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
@@ -195,7 +196,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `invent` (text, and optionally `coming: { ids, others }`: who will eat it), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
 ### The assistant, drafts and proposals
 
@@ -204,6 +205,7 @@ The types are in `packages/core/src/assistant/types.ts`, and an example of every
 - **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change. A step or an ingredient replaced whole shows every field that differs, one to a line, and a change whose `before` and `after` would read the same is refused.
 - **Kinds of proposal.** `meal` changes one plan, `recipe` commits a change to the recipe, `preference` adds to the household, and `feedback` is what the assistant understood from what somebody said. Feedback a person types themselves is saved at once.
 - **What an assistant cannot propose:** anything that removes, lowers or goes round a safe minimum; a target below the food-safety table; removing something from `contains`, declaring it for the first time, or adding to `diet`; and, for a meal, anything that breaks a need of somebody who is eating. The refusal never says whose need it is.
+- **Made-up recipes** (`invent`, D230 to D235). The draft's recipe and its new parts carry `untested: true`, and confirming keeps it whatever is sent. `coming` is as for a plan, and without it the needs of everyone listed count; `409` when it is given and there is no household. A draft that breaks a need, or sets a safe minimum of its own, is never stored. Publishing a cook takes `untested` off every recipe with a step marked done, in the same commit as the record. No assistant can set or remove it.
 - **Made-up answers.** Until a model is connected, drafts and proposals are marked `example`, and cannot be confirmed or accepted.
 
 ### Private documents
@@ -293,6 +295,7 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
 - The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
+- `invent` is told what somebody eating cannot have and must have, how many are eating, the food-safety table and the names of generic equipment. It is not told whose need it is, or what is in this kitchen, because the recipe it writes is public.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
 The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (D110). `packages/worker/adapters/claude.ts` is the only file that knows this. Until `MODEL_API_KEY` exists, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`.

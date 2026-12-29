@@ -7,6 +7,7 @@ import { adjust } from './jobs/adjust.ts';
 import { askStep } from './jobs/ask-step.ts';
 import { capture } from './jobs/capture.ts';
 import { debrief } from './jobs/debrief.ts';
+import { invent } from './jobs/invent.ts';
 import { preference } from './jobs/preference.ts';
 import type { Model } from './model.ts';
 
@@ -29,6 +30,8 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
     }
     case 'debrief':
       return debrief({ ...given, context: asked.context });
+    case 'invent':
+      return invent({ ...given, context: asked.context });
     case 'preference':
       return preference({ ...given, context: undefined });
   }
