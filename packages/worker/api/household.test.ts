@@ -38,6 +38,16 @@ test('two people saving at once cannot both win', async () => {
   expect(statuses.sort()).toEqual([200, 409]);
 });
 
+test('two foods in one entry are refused, because an ingredient would match neither', async () => {
+  const needs = [{ id: 'one', who: 'robin', label: 'Invented', avoid: ['nuts, celery'] }];
+  const body = { revision: 0, household: { ...household, needs } };
+  const response = await client.ask('PUT', '/private/people', body);
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({
+    error: { details: [{ path: 'needs/0/avoid/0' }] },
+  });
+});
+
 test.each(DOCUMENTS)(
   '%s that is wrong is refused with the reason, and not stored',
   async (path, key) => {

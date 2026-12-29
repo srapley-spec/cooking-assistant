@@ -23,6 +23,7 @@ The Worker's part of build items 12, 15 and 17 of `slice-1.md`. Status: built, a
 
 - Steps for the day before or that morning are not shown in the live cook or announced, because they have no times. The cook's history keeps them as they were marked when it started; a mark made on the plan after that does not reach it.
 - Needs match on words, also inside longer ones: "nuts" finds "walnuts" and "peanuts". It does not find "almonds", because nothing in the word says so, so `contains` must give the general allergen as well as the food. A word of three letters is found only at the end of a longer one: "egg" is not found in "eggnog". The match on ingredient names is only a backstop.
+- For what a recipe declares, the last word decides the kind: "tree nuts" and "walnuts" each flag the other. So each entry of a need must be one thing, and a list such as "nuts, celery" is refused.
 - Matching errs towards a false alarm: "nuts" also flags "doughnuts" and "coconut", and someone who avoids shellfish is warned about a recipe that only says "fish".
 - Changing the household does not change plans already counted. Say who is coming again to recount.
 
