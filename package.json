@@ -12,6 +12,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "try": "node tools/try/start.ts",
     "dev": "npm run build && npm run dev -w @cooking-assistant/worker",
     "build": "npm run build -w @cooking-assistant/site",
     "deploy": "npm run deploy -w @cooking-assistant/worker",

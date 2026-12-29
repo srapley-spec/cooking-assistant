@@ -1,0 +1,93 @@
+import { Choices } from '../../components/choices.tsx';
+import { Field } from '../../components/field.tsx';
+import { ListAndDetail } from '../../components/layout.tsx';
+import { LoadedView } from '../../components/loaded-view.tsx';
+import { MenuCard } from '../../components/menu-card.tsx';
+import { Page } from '../../components/page.tsx';
+import { RecipeDetails } from '../../components/recipe-details.tsx';
+import { RowsCard } from '../../components/rows-card.tsx';
+import { Caption, Label, SectionTitle } from '../../components/text.tsx';
+import type { RecipesView } from '../../library/recipes-view.ts';
+import type { RecipesPage } from '../../library/use-recipes-page.ts';
+
+const VIEWS = [
+  { id: 'menus', label: 'By menu' },
+  { id: 'dishes', label: 'All dishes' },
+  { id: 'parts', label: 'All parts' },
+] as const;
+
+function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const { filters, change } = page;
+  return (
+    <>
+      <Field
+        label="Search by name or ingredient"
+        hideLabel
+        search
+        placeholder="Search by name or ingredient"
+        value={filters.text ?? ''}
+        onInput={(text) => change({ text })}
+      />
+      <Choices
+        label="Show"
+        options={VIEWS}
+        selected={filters.view}
+        onSelect={(chosen) => change({ view: chosen })}
+      />
+      <Choices
+        label="Type of meal"
+        options={view.mealOptions}
+        selected={filters.typeOfMeal ?? ''}
+        onSelect={(typeOfMeal) => change({ typeOfMeal })}
+      />
+      <Choices
+        label="Time of year"
+        options={view.seasonOptions}
+        selected={filters.timeOfYear ?? ''}
+        onSelect={(timeOfYear) => change({ timeOfYear })}
+      />
+    </>
+  );
+}
+
+function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  return (
+    <>
+      <Caption>{view.counts}</Caption>
+      <FilterChoices page={page} view={view} />
+      {view.menus.map((menu) => (
+        <MenuCard key={menu.href} {...menu} />
+      ))}
+      <RowsCard {...view.rows} />
+      <div role="status">
+        {view.isEmpty && <p>Nothing matches. Clear a filter or change the search.</p>}
+      </div>
+    </>
+  );
+}
+
+function OpenRecipe({ recipe }: { recipe: NonNullable<RecipesView['open']> }) {
+  return (
+    <>
+      <Label>{recipe.kind}</Label>
+      <SectionTitle>{recipe.name}</SectionTitle>
+      <RecipeDetails recipe={recipe} />
+    </>
+  );
+}
+
+/** Every menu, dish and part. On an iPad the recipe opens beside the list. */
+export function Recipes({ page }: { page: RecipesPage }) {
+  return (
+    <Page title="Recipes" current="recipes" wide>
+      <LoadedView state={page.view}>
+        {(view) => (
+          <ListAndDetail
+            list={<List page={page} view={view} />}
+            detail={view.open && <OpenRecipe recipe={view.open} />}
+          />
+        )}
+      </LoadedView>
+    </Page>
+  );
+}

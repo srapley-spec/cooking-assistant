@@ -1,0 +1,75 @@
+/** What a screen may ask of the device it runs on. Screens use this, never the bridge itself. */
+
+export type Permission = 'allowed' | 'denied' | 'not-asked';
+
+/** Why something could not be done. `unavailable` means this device has no way to do it. */
+export type FailureReason = 'denied' | 'unavailable' | 'failed';
+
+export type Outcome<T> =
+  { ok: true; value: T } | { ok: false; reason: FailureReason; message: string };
+
+export interface PlatformInfo {
+  /** Bridge version, or null in a plain browser. */
+  bridge: number | null;
+  app: string | null;
+  device: 'phone' | 'pad' | 'browser';
+  notifications: Permission | 'unavailable';
+  reminders: Permission | 'unavailable';
+}
+
+/** The one alert format, shared with `GET /cooks/active/alerts`. `speak` is null for a silent one. */
+export interface ScheduledAlert {
+  alertId: string;
+  at: string;
+  title: string;
+  body: string;
+  speak: string | null;
+}
+
+export interface PushRegistration {
+  deviceToken: string;
+  environment: 'sandbox' | 'production';
+}
+
+export interface PlatformEvents {
+  'notification.opened': { alertId: string; cook: string };
+  'push.received': { cook: string };
+  'app.foreground': Record<string, never>;
+}
+
+export type PlatformEventName = keyof PlatformEvents;
+
+export type PlatformEventHandler<N extends PlatformEventName> = (data: PlatformEvents[N]) => void;
+
+export interface Platform {
+  /**
+   * True when the device itself speaks scheduled alerts during a cook and reports them spoken.
+   * The screens must then do neither, or an alert would be said twice.
+   */
+  readonly speaksScheduledAlerts: boolean;
+  info(): Promise<PlatformInfo>;
+  requestNotificationPermission(): Promise<Outcome<{ state: Permission }>>;
+  /** Replaces every pending notification with this list; an empty list clears them. */
+  scheduleAlerts(cook: string, alerts: ScheduledAlert[]): Promise<Outcome<{ scheduled: number }>>;
+  registerForPush(): Promise<Outcome<PushRegistration>>;
+  /** Resolves when the sentence has been said, or with `spoke: false` if it was interrupted. */
+  speak(id: string, text: string): Promise<Outcome<{ spoke: boolean }>>;
+  setCookActive(active: boolean): Promise<Outcome<void>>;
+  addReminders(list: string, items: string[]): Promise<Outcome<{ added: number }>>;
+  /** `opened: false` means the app for that address is not installed. */
+  openExternal(url: string): Promise<Outcome<{ opened: boolean }>>;
+  /** Hands the sign-in token to the device's own secure storage, or clears it. */
+  setSession(token: string | null): Promise<Outcome<void>>;
+  /** Returns a function that stops listening. */
+  on<N extends PlatformEventName>(name: N, handler: PlatformEventHandler<N>): () => void;
+  /** Call once, after subscribing. Events that arrived earlier are then delivered. */
+  ready(): Promise<Outcome<void>>;
+}
+
+export const succeeded = <T>(value: T): Outcome<T> => ({ ok: true, value });
+
+export const failed = <T>(reason: FailureReason, message: string): Outcome<T> => ({
+  ok: false,
+  reason,
+  message,
+});

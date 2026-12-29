@@ -1,0 +1,41 @@
+{
+  "name": "hearts-set",
+  "request": {
+    "method": "POST",
+    "path": "/hearts",
+    "access": "device",
+    "body": {
+      "by": "sam",
+      "target": {
+        "level": "recipe",
+        "id": "example-soup"
+      },
+      "on": true
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

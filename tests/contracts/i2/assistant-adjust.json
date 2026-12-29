@@ -1,0 +1,103 @@
+{
+  "name": "assistant-adjust",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "adjust",
+      "text": "Crisp the skin for longer.",
+      "context": {
+        "plan": "example-lunch-plan"
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "proposals": [
+          {
+            "id": "proposal-1",
+            "status": "waiting",
+            "kind": "meal",
+            "title": "Example soup: summary",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            },
+            "before": "Invented. A starter with its own serve time.",
+            "after": "An example change, for this meal only.",
+            "reason": "This is a fixed example. No assistant is connected yet.",
+            "from": "app",
+            "at": "2027-01-03T12:00:00.000Z",
+            "plan": "example-lunch-plan",
+            "change": {
+              "recipe": "example-soup",
+              "path": "summary",
+              "value": "An example change, for this meal only."
+            },
+            "example": true
+          }
+        ],
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "cap-reached": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "cap-reached",
+          "message": "This month's spending limit for the assistant is used up."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The assistant is not set up yet."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such plan."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

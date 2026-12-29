@@ -1,0 +1,35 @@
+{
+  "name": "hearts-list",
+  "request": {
+    "method": "GET",
+    "path": "/hearts",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "hearts": [
+          {
+            "by": "sam",
+            "target": {
+              "level": "recipe",
+              "id": "example-soup"
+            }
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

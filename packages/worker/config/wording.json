@@ -3,5 +3,8 @@
   "unconfirmedTitle": "Not confirmed yet",
   "checkTemperature": "Check the temperature.",
   "probeWanted": "{label}: it should reach {target} degrees.",
-  "speakerName": "kitchen speaker"
+  "speakerName": "kitchen speaker",
+  "saidByVoice": "Said aloud to a voice assistant.",
+  "movedLater": "Everything not started moved {minutes} minutes later",
+  "movedEarlier": "Everything not started moved {minutes} minutes earlier"
 }

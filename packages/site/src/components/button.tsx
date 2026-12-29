@@ -1,0 +1,53 @@
+import type { ComponentChildren } from 'preact';
+import { classes } from './classes.ts';
+import './button.css';
+
+interface Look {
+  children: ComponentChildren;
+  kind?: 'primary' | 'secondary';
+  /** Cook screens need bigger targets, for wet or floury hands. */
+  cook?: boolean;
+  /** Spoken name, when the visible words are not enough on their own. */
+  label?: string;
+}
+
+const look = ({ kind = 'secondary', cook }: Look) =>
+  classes('button', `button--${kind}`, cook && 'button--cook');
+
+interface ButtonProps extends Look {
+  onPress: () => void;
+  disabled?: boolean | undefined;
+  /** Set for a button that shows and hides something. */
+  expanded?: boolean;
+}
+
+export function Button(props: ButtonProps) {
+  return (
+    <button
+      type="button"
+      class={look(props)}
+      onClick={props.onPress}
+      disabled={props.disabled}
+      aria-expanded={props.expanded}
+      aria-label={props.label}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+export function SubmitButton(props: Look & { disabled?: boolean }) {
+  return (
+    <button type="submit" class={look(props)} disabled={props.disabled}>
+      {props.children}
+    </button>
+  );
+}
+
+export function LinkButton(props: Look & { href: string }) {
+  return (
+    <a class={look(props)} href={props.href} aria-label={props.label}>
+      {props.children}
+    </a>
+  );
+}

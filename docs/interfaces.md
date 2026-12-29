@@ -49,6 +49,9 @@ Rules for every contract here (development rule 11.6):
 | `scheduleDrift(forecast, step)` | a forecast and the timeline step it is for | minutes behind, or negative when ahead |
 | `endStepAt(steps, kitchen, { stepId, at, marks })` | steps, and when one of them really ended or is forecast to end | new steps, re-timed around it. A marked step never moves. Holds give up spare time first, and nothing is moved to hide a problem: call `findClashes` on the result |
 | `shoppingList(plan, recipes, options?)` | plan, map; `options` is `{ foodSafety }` | `{ ok: true, lines[] }`, each `{ id, text, item, quantity?, unit?, amounts[], pack?, optional, recipeIds[], dishIds[] }`. The same item and unit is one line; different units stay apart. `id` does not change when the plan is rebuilt. `text` is what goes to Reminders |
+| `countComing(plan, { recipes, household, coming })` | plan, map, and the private lists | `{ plan, undecided[] }`: the plan with `headCount` and every split choice counted from who is coming. `undecided` is `{ recipeId, choiceId, headCount, reason }`, for people counted under the first option because they have no preference or theirs disagree. Someone's own preference counts before their group's, and one about a recipe before one about a kind. `countMissing` takes the same and fills only what the plan leaves open |
+| `brokenNeeds({ plan, recipes, household, coming? })` | the same | `[{ needId, who, recipeId, kind, term, message }]`, for every recipe of the meal as adapted, parts included. `kind` is `contains`, `mentions` (an ingredient names it), `unsuitable` (a diet the recipe does not list) or `not-recorded` (the recipe does not say, so it cannot be called safe). Without `coming`, everyone's needs count. `message` names the person: never send it to a model or put it in a public record |
+| `validateHousehold`, `validateComing`, `comingProblems(coming, household)` | any | what is wrong with the private lists, as above |
 | `stepStatus(step, now, marks)` | | `not-started`, `due`, `under-way`, `done`, `overdue-unconfirmed`, `skipped` |
 | `nextAlerts(steps, now, config)` | | alerts due, with timers within `config.mergeWindowSeconds` merged into one sentence |
 | `holdSafety(readings, rule)` | readings, and `hotHolding` from `config/food-safety.json` | `{ state, since?, message? }`, with `state` `hot`, `dropped` or `never-hot`, or `null` with no readings |
@@ -115,7 +118,7 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 
 `/cooks/:id/live` is a WebSocket (see signing in). The Worker sends `{ "type": "state", … }` with the full payload above on every change and at least every 15 seconds. A client that connects gets the current state first. A client that has heard nothing for 30 seconds reconnects with a new ticket. Clients send nothing on it except pings; every change goes through the endpoints below, so there is one write path.
 
-The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
+The example is shortened. The full type is `CookState` in `packages/core/src/live/types.ts`, and full examples are in `tests/contracts/i2/states/`. Beyond what is shown, a step has `end`, `setting`, `endText`, `reachedAt` and `marked: { mark, at, by }`, and the state has `finished`, `prepOnly`, `speaker: { on }`, `changes[]` (what the assistant did and nobody has confirmed) and `rules` (for a device carrying on without signal). `probes[].value` and `.forecast`, and everything in `ovens[]` but its id, can be `null`. A probe keeps showing its last step until another step takes it, so a resting joint can be watched.
 
 **Forecasts and re-timing** (D160 to D164, Proposed).
 
@@ -128,54 +131,89 @@ The example is shortened. The full type is `CookState` in `packages/core/src/liv
 
 Every request that changes a cook answers with the full state. Step ids contain `/`, so encode them in an address. Only one cook can be active: starting a second answers `409`. A finished cook can be read but not changed.
 
+**A cook that is only prep** (D88, Proposed) has `prepOnly: true` and no courses. Marking its last step ends it, so the answer to that mark can have `finished: true`. While the assistant has a change nobody has confirmed or undone, it stays open, and settling the last one ends it. It is never listed for a debrief or for publishing. Starting the meal while it runs turns it into the meal's cook, with the same id and `prepOnly: false`. A mark on a prep step in any cook is copied to the plan.
+
 Each course has its own serve time (`docs/timeline.md`). Anything changed by the voice assistant carries `"changedBy": "assistant"` until a person confirms or undoes it.
 
 ### Other endpoints
 
 | Method and path | Body | Result |
 |---|---|---|
-| `POST /cooks` | `{ plan, mode }` | `{ id }` |
+| `POST /cooks` | `{ plan, mode }` | `{ id }`. `plan` is a stored plan's id, or the name of an invented example. `mode` may differ from the kitchen the plan was made for; `away` uses the generic one. If this plan's prep is being cooked, the meal joins that cook, and `id` is the id of that cook |
 | `POST /cooks/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by?, at? }` | state. `at` is for a mark made without signal and sent later; it is refused if it is in the future or before the cook. Marking a step again keeps the first time |
 | `GET /cooks/:id/curves` | | `{ curves: [{ number, label, target, readings: [{ at, value }] }] }`, about one point a minute |
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
 | `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
 | `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
 | `POST /cooks/:id/speaker` | `{ on }` | state |
-| `GET /cooks/:id/record-preview` | | The public record exactly as it would be committed |
-| `POST /cooks/:id/finish` | `{ publish: { notes: bool, feedback: bool, photos: [id] } }` | `{ cook }`. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
-| `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[] \| draft \| answer, usage }`; `429 cap-reached` when the monthly cap is spent |
-| `GET /drafts` | | `[{ id, kind, summary, flags[] }]` |
-| `POST /drafts/:id/confirm` | the edited draft | 201 after validation and commit; `422 invalid` with errors otherwise |
-| `POST /drafts/:id/reject` | | 204 |
-| `GET /proposals` | | `[{ id, target, before, after, reason, from }]` |
-| `POST /proposals/:id/accept` or `/reject` | | 204 |
-| `GET`, `PUT /private/kitchen` | kitchen list | |
-| `GET`, `PUT /private/people` | people, groups, preferences, needs | |
-| `POST /plans`, `GET /plans`, `GET`, `PUT`, `DELETE /plans/:id` | a plan | Stored privately by the Worker, never committed (D47). `422 invalid` with errors |
-| `GET /plans/:id/timeline` | | the timeline and clashes, from the core library |
-| `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 after validation and commit. An edit by hand is a person's own change and needs no proposal |
+| `GET /cooks/unpublished` | | `{ cooks: [{ id, name?, finishedAt }] }`, newest first: cooks that have ended and have no public record yet. An invented example, or a cook whose plan was deleted, is left out |
+| `GET /cooks/:id/debrief` | | `{ cook, feedback, photos, gaps }`: what the debrief screen shows. `cook.dishes` is in the order of the meal |
+| `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record, fingerprint }`: the public record exactly as it would be committed, and what to send back to publish it, or `422` with what must not be public |
+| `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id], fingerprint }`, from the preview | 201 `{ id, commit }`. `409` until the cook is finished, if it has no plan, or if the record is no longer what was previewed: look again first. Can be sent again: the record is replaced |
+| `POST /cooks/:id/finish` | `{ publish? }`, the same as publishing | `{ cook }`. Ends the cook. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
+| `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
+| `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
+| `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
+| `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
+| `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, by?, from, at }] }`: those still waiting. `by` is on feedback only: whose opinion it is, which the screen must show. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not |
+| `POST /proposals/:id/accept` or `/reject` | | 204. Accepting checks the change again: `409` if what it would change has moved on, `422` if it is no longer safe |
+| `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
+| `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
+| `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
+| `GET /plans` | | `{ plans: [{ revision, plan, coming }] }`, soonest first |
+| `POST /plans` | `{ plan }`, with no id | 201 `{ revision, plan, coming }`. The Worker gives the id |
+| `GET /plans/:id` | | `{ revision, plan, coming }`; `coming` is `null` when only a head count was given |
+| `PUT /plans/:id` | `{ revision, plan }` | the same, saved. A split choice left open is counted from who is coming |
+| `DELETE /plans/:id` | | 204 |
+| `PUT /plans/:id/coming` | `{ revision, coming: { ids, others } }` | the saved plan, recounted, and `undecided` (see `countComing`). `409` until there is a household |
+| `GET /plans/:id/timeline` | | `{ timeline, clashes, needs, equipmentLabels, kitchen, marks, started }`. `started` is by prep block id, `{ cook, at }`: the blocks with timers in a cook running now. `kitchen` says which list was used, `home` or `generic`. `marks` is by step id, `{ mark, at, by }`, for steps of `timeline.prep` only |
+| `POST /plans/:id/steps/:stepId` | `{ mark: "done" \| "skipped" \| "undo", by? }` | `{ marks }`. For steps to do the day before or that morning. A timed step is `404` here, because it is marked on the cook. Marking a step again keeps the first time, and marks survive a change to the plan. If the step's timers are running, the mark goes to that cook too |
+| `POST /plans/:id/prep/:blockId` | `{ mode }` | `{ cook }`, the id of the cook its timers are in. `:blockId` is a block's id from `prepBlocks`, encoded. It joins this plan's cook if one is running (`mode` is then ignored), and otherwise starts a cook of its own, with `prepOnly: true`. Steps already marked are left out. Starting a block again changes nothing. `409` if another meal is being cooked, or if the whole block is marked |
+| `GET /plans/:id/shopping` | | `{ lines }`, each a line of `shoppingList` with `have` |
+| `PUT /plans/:id/shopping/:lineId` | `{ have }` | 204. One line at a time, so two people ticking at once both count |
+| `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
 | `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
-| `POST /cooks/:id/notes`, `/feedback` | `{ text, target?, by }` | 204 |
+| `POST /cooks/:id/notes`, `/feedback` | `{ text, target?, by?, verdict? }` | 204. `by` is the person the device belongs to unless given. A target has to be part of the cook |
+| `GET /feedback?level=&id=` | | `{ feedback[] }`, newest first. A recipe's includes what was said about its steps in any dish |
 | `POST /cooks/:id/confirm/:changeId`, `/undo/:changeId` | | state; for changes made by the voice assistant |
 | `GET /cooks/active` | | `{ id }` or 204 |
 | `POST`, `GET`, `DELETE /devices` | see signing in | |
 | `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
-| `POST /hearts` | `{ target, by, on }` | 204 |
-| `POST /photos` | resized image, `{ target }` | 201; rejects anything over the size limit |
+| `GET /hearts`, `POST /hearts` | `{ target, by, on }` | `{ hearts: [{ by, target }] }`; 204 |
+| `POST /photos` | `{ image: { type: "image/jpeg", data }, target, cook?, caption? }`, already resized | 201 `{ id, url }`; `422` for anything over the size limit or not a JPEG. `url` needs the sign-in header |
+| `GET`, `DELETE /photos/:id` | | the picture; 204. Removing one does not take back a photo already published |
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
 `job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
+### The assistant, drafts and proposals
+
+The types are in `packages/core/src/assistant/types.ts`, and an example of every request and answer is in `tests/contracts/i2/`.
+
+- **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change.
+- **Kinds of proposal.** `meal` changes one plan, `recipe` commits a change to the recipe, `preference` adds to the household, and `feedback` is what the assistant understood from what somebody said. Feedback a person types themselves is saved at once.
+- **What an assistant cannot propose:** anything that removes, lowers or goes round a safe minimum; a target below the food-safety table; removing something from `contains`, declaring it for the first time, or adding to `diet`; and, for a meal, anything that breaks a need of somebody who is eating. The refusal never says whose need it is.
+- **Made-up answers.** Until a model is connected, drafts and proposals are marked `example`, and cannot be confirmed or accepted.
+
+### Private documents
+
+Plans, who is coming, the household and the kitchen list are held by the Worker's database and never committed (D40, D47). The response types are in `packages/core/src/api/private.ts`.
+
+- **Revisions.** Each has a `revision` that goes up by one with each save. A save names the revision it started from; if someone saved first, the answer is `409 conflict` and nothing is overwritten.
+- **Every save is checked.** What is wrong comes back in `error.details`, as `[{ path, message }]`. A plan is worked through with its recipes first, so one that names a missing recipe, or lowers a safe temperature, is never stored. Without the recipes the answer is `503 unavailable`.
+- **A plan never holds a name.** Who is coming is kept beside it, by id.
+- **A recipe can change after a plan is saved.** If the plan then no longer works, its timeline and shopping list answer `422` with the reason; the plan itself can still be read and changed.
+
 ## 3. I3: MCP server for the voice assistant
 
 Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are (this page shares the attempt limits of `POST /devices`, counted together), and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
 
-**Built so far** (Claude, 28 Dec 2026): the sign-in, `get_cook_state` and `start_timer`. The rest of the table is build item 19.
+**Built** (Claude, 28 Dec 2026): the sign-in and every tool in the table. Not yet tried with Claude or ChatGPT (T5).
 
 - The library is Cloudflare's OAuth provider for Workers. It follows the MCP authorisation rules of 28 July 2026, stores tokens only as hashes, and accepts a token only for this connector.
 - An assistant identifies itself by a page on its own domain (a client ID metadata document). Claude's and ChatGPT's documentation both say they support this (checked 28 Dec 2026, not tried). Open registration is off, so a stranger cannot write to the store.
@@ -186,18 +224,22 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 | Tool | Arguments | Returns |
 |---|---|---|
 | `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
-| `get_probe_history` | `probe` | readings and the forecast |
-| `get_recipe` | `id` | the recipe |
+| `get_probe_history` | `probe` | `{ curves, forecast }`: the readings, as `GET /cooks/:id/curves` gives them, and the forecast from the cook state |
+| `get_recipe` | `id` | the recipe as it is written, without any change made for one meal |
 | `get_kitchen` | none | the equipment list |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
-| `shift_schedule` | `minutes` | the changed steps |
-| `mark_step` | `id`, `mark` | the step |
-| `save_note` | `text` | saved against the cook |
-| `save_feedback` | `target`, `text`, `by` | saved against the cook |
-| `propose_change` | `target`, `after`, `reason` | a proposal, waiting for a person |
+| `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
+| `mark_step` | `id`, `mark`: `done`, `skipped` or `undo` | the step |
+| `save_note` | `text` | `{ proposals }`: a note about the whole cook, waiting for a person |
+| `save_feedback` | `target`, `text`, `by?`, `verdict?` | `{ proposals }`: feedback on the cook, waiting for a person. `by` is whose opinion it is; without it, the person signed in |
+| `propose_change` | `recipe`, `path`, `after`, `reason` | `{ proposals }`: a change to a recipe, for next time, waiting for a person. `path` is written as in a plan's adaptations; a null `after` removes what is there |
 
-No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint; every tool has one. The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). `get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
+No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint (`get_recipe` has none, because recipes are public files). The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). A schedule move is about no one step, so in the state's `changes` its `stepId` is null, and undoing it takes the same amount off every step and course it moved, except a step that has been marked, or anything made later that has begun since. A person marking or changing the same step takes the change over, and nothing is left to confirm.
+
+`save_note`, `save_feedback` and `propose_change` save nothing: each leaves a proposal (`GET /proposals`, `from: "voice"`). Notes and feedback are about the cook in progress, or the last one. Who is speaking comes from the sign-in.
+
+`get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
 
 Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`, a plain-text page of the same state. The key is random, made per cook, shown only to a signed-in device, and stops working when the cook is finished. The page contains step text and temperatures and no private data. Build this only if T5 fails.
 
@@ -237,23 +279,26 @@ Rules, all from `config/alerts.json`: home cooks only; action timers only; alert
 
 ## 6. I6: model API
 
-Called only from `packages/worker/assistant/`, through one adapter so the provider can change. The key is a Worker secret.
+Called only from `packages/worker/assistant/`, through one adapter (`Model` in `model.ts`) so the provider can change. The key is a Worker secret. The provider, model, prices, cap and limits are in `packages/worker/config/assistant.json`.
 
 - One prompt template per `job`, stored as data in `packages/worker/assistant/prompts/`, not in code.
-- The model is asked for structured output matching a schema per job (a draft recipe; a list of proposals; an answer). Output that fails the schema is retried once, then returned as an error. It is never shown as if it were valid.
-- Every request is logged with job, token counts and cost. A monthly cap from configuration is enforced before the call.
-- The model never sees a secret, and is never given the household code or anyone's sign-in.
+- The model is asked for structured output matching a schema per job (a draft recipe; a list of proposals; an answer). Output that fails the schema, or that the core library or a safety rule refuses, is sent back once with what was wrong, then returned as an error. It is never shown as if it were valid.
+- Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
+- The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`. In the other jobs the person's own words are sent as typed.
+- Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
-Provider, model and cap are not chosen (spec section 14). Until they are, the adapter returns fixed example replies.
+Provider, model and cap are not chosen (spec section 14). Until they are, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`. No provider's adapter is written.
 
 ## 7. I7: GitHub
 
-Confirmed data lives in a **separate public data repository** (D61, Sam: "recipes should sit in a data repo. yes."), not in this one. Its name is configuration. The Worker commits to it through the GitHub contents API with a token limited to that repository's contents, so the token cannot touch code, workflows or anything that deploys.
+Confirmed data lives in a **separate public data repository** (D61, Sam: "recipes should sit in a data repo. yes."), not in this one. Its name is the setting `DATA_REPOSITORY` (`owner/name`). The Worker commits to it through GitHub's Git database API, which can put a recipe and its parts in one commit, with a token limited to that repository's contents, so the token cannot touch code, workflows or anything that deploys.
 
-- One commit per confirmed item, with a message saying what and who.
+- One commit per confirmed item, with a message saying what and who. A proposal's reason is left out of it, because it can repeat something private.
+- The branch is never forced. If somebody else committed first, the change is checked again on top of theirs and tried again.
+- The Worker reads from its own copy, kept in its database and checked against the branch. Screens that only read go on working while GitHub is down; saving answers `503`.
 - Folders: `recipes/`, `menus/`, `cooks/`, `photos/`, `config/`. The Worker validates against the schema and runs the privacy check first, and strips location and device data from photos.
-- Plans are never committed. A cook record is committed only when the cook is finished and a person has seen what will be public.
+- Plans are never committed. A cook record leaves out rows and timers that somebody typed, the reasons for a meal's changes, and hearts. It is committed only when the cook is finished and a person has seen what will be public.
 - The data repository holds no code. A small workflow there validates every commit against the schemas published by this repository and, on success, asks this repository to rebuild the recipe pages.
 - This repository keeps `schemas/`, `tests/fixtures/` and one example recipe for documentation. `recipes/trifle.json` moves to the data repository when it exists.
 - Sam creates the data repository, or asks an agent to (an agent can create only a private one, which he then makes public).
@@ -285,7 +330,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1).
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 
@@ -308,7 +353,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 | `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
 | `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |
 | `speak` | `{ id, text }` | `{ spoke: true }` when finished, `{ spoke: false }` if it could not be said to the end |
-| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts. `failed` means the audio session did not start; alerts still sound as notifications |
+| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts, so the site sends it only once the Worker has said that nothing is cooking. `failed` means the audio session did not start; alerts still sound as notifications |
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
 | `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
 | `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |

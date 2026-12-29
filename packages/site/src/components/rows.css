@@ -1,0 +1,32 @@
+.row + .row {
+  border-top: var(--hairline) solid var(--color-line);
+}
+
+.row__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding-block: var(--space-2);
+  color: var(--color-ink);
+  font: var(--type-body);
+  text-decoration: none;
+}
+
+.row__link[aria-current] {
+  font: var(--type-body-strong);
+  box-shadow: calc(-1 * var(--edge)) 0 var(--color-ember);
+}
+
+.row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row__end {
+  flex: none;
+  color: var(--color-ink-muted);
+  font: var(--type-body-strong);
+}

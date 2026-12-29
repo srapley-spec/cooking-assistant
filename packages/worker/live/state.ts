@@ -74,6 +74,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     mode: record.mode,
     degraded,
     finished: record.finishedAt !== null,
+    prepOnly: record.prepOnly,
     now,
     courses: record.courses,
     shiftMinutes: record.shiftMinutes,

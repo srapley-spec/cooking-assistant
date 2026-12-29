@@ -1,4 +1,5 @@
 /** When people are asked to check a temperature themselves, and when they must not be. */
+import { env } from 'cloudflare:workers';
 import type { LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import live from '../config/live.json';
@@ -11,6 +12,7 @@ import { seedFor } from './seeds.ts';
 import { later, MINUTE, SECOND } from './time.ts';
 
 const START = '2027-01-03T12:00:00.000Z';
+const seed = await seedFor(env, { plan: 'example', mode: 'away', now: START });
 const at = (minutes: number) => later(START, minutes * MINUTE);
 
 const joint: LiveStep = {
@@ -31,7 +33,6 @@ function checks(
 ) {
   const curve = (probe: number) => (last[probe] ? [last[probe]] : []);
   const readings = { curve, thinned: curve } as unknown as ReadingStore;
-  const seed = seedFor('example', 'away', START);
   const record = { ...newRecord({ ...seed, courses: [], steps }, START), ...over };
   return cookAlerts(running(record, readings, at(61)), readings)
     .filter(({ text }) => text.startsWith(wording.checkTemperature))

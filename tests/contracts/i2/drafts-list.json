@@ -1,0 +1,40 @@
+{
+  "name": "drafts-list",
+  "request": {
+    "method": "GET",
+    "path": "/drafts",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "drafts": [
+          {
+            "id": "draft-1",
+            "kind": "recipe",
+            "summary": "Example new soup",
+            "flags": [
+              {
+                "path": "steps/simmer",
+                "text": "The page did not say how long. Check this against it."
+              }
+            ],
+            "at": "2027-01-03T12:00:00.000Z"
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

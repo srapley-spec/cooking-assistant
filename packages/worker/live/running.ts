@@ -14,6 +14,8 @@ export interface RunningCook {
   times: CookTimes;
   steps: LiveStep[];
   marks: LiveRecord['marks'];
+  /** The same cook at the same moment, had something else been stored. */
+  asIf: (record: LiveRecord) => RunningCook;
 }
 
 export function running(
@@ -25,5 +27,6 @@ export function running(
   const at = record.finishedAt ?? now;
   const readings: ProbeReadings = (probe, since) => store.thinned(probe, since, at);
   const times = cookTimes(record, readings, at);
-  return { record, times, steps: times.steps, marks: record.marks };
+  const asIf = (other: LiveRecord) => running(other, store, now);
+  return { record, times, steps: times.steps, marks: record.marks, asIf };
 }

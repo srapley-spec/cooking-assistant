@@ -1,4 +1,5 @@
 {
   "name": "Cartref Recipes",
-  "tokens": "../../docs/design-system/tokens.json"
+  "tokens": "../../docs/design-system/tokens.json",
+  "exampleData": "../../tests/fixtures/"
 }

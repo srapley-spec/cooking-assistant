@@ -1,10 +1,23 @@
 export * from './api-error.ts';
+export type * from './api/private.ts';
+export type * from './assistant/types.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
+export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export * from './meal/ingredients.ts';
-export { resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
+export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
+export { comingProblems } from './people/eaters.ts';
+export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
+export {
+  countComing,
+  countMissing,
+  type CountedPlan,
+  type Undecided,
+  type UndecidedReason,
+} from './people/preferences.ts';
+export { recipesIn } from './people/recipes-in.ts';
 export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
 export { buildTimeline } from './timeline/build.ts';
@@ -33,7 +46,7 @@ export { usedIn, type Library, type Uses } from './library/library.ts';
 export * from './library/up-next.ts';
 export { writeAmount, writeQuantity } from './shopping/quantity.ts';
 export * from './shopping/shopping-list.ts';
-export { losesSafety } from './meal/safety.ts';
+export { goAheadOfChecks, losesSafety } from './meal/safety.ts';
 export * from './probes/forecast.ts';
 export * from './probes/hold-safety.ts';
 export { endStepAt, type Ending, type Retimable } from './timeline/retime.ts';
