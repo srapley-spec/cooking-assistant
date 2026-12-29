@@ -114,6 +114,6 @@ export const invent: Job<Discussed> = async (input) => {
       return { ok: true, value: { ...read, flags } };
     },
   });
-  const source = { text };
+  const source = { text, images: [] };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };

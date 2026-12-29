@@ -32,7 +32,10 @@ const newDraft = (isExample = false) =>
   addDraft(env, {
     recipe: { ...recipes['example-soup'], id: 'example-new-soup' } as never,
     ...{ parts: [], flags: [{ path: 'serves', text: 'Check.' }] },
-    ...{ source: { link: 'https://recipes.example.test/soup', text: 'Soup.' }, isExample },
+    ...{
+      source: { link: 'https://recipes.example.test/soup', text: 'Soup.', images: [] },
+      isExample,
+    },
   });
 
 async function newProposal(value = 20): Promise<string> {
@@ -45,19 +48,25 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'debrief', 'ideas', 'invent', 'preference', 'ask-step'])(
-  'asking the assistant to %s answers as agreed',
-  async (job) => {
-    if (job === 'invent' || job === 'ideas') {
-      await client.ask('PUT', '/private/people', { revision: 0, household });
-    }
-    if (job === 'capture') {
-      client.github.elsewhere = () =>
-        new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
-    }
-    await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
-  },
-);
+test.each([
+  'adjust',
+  'capture',
+  'capture-photos',
+  'debrief',
+  'ideas',
+  'invent',
+  'preference',
+  'ask-step',
+])('asking the assistant to %s answers as agreed', async (job) => {
+  if (job === 'invent' || job === 'ideas') {
+    await client.ask('PUT', '/private/people', { revision: 0, household });
+  }
+  if (job === 'capture') {
+    client.github.elsewhere = () =>
+      new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
+  }
+  await expectKept(await send(`assistant-${job}`), `assistant-${job}`, 'ok');
+});
 
 test('the assistant refuses as agreed', async () => {
   const { path, body } = contract('assistant-adjust').request;

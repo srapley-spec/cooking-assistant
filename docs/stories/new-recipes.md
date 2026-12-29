@@ -24,8 +24,8 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 1. The format, the job and the mark, on the server (points 1 to 5).
 2. The conversation, on the server and its screen, and the mark on the card (points 3 and 7 to 11).
-3. "We've cooked it" on the card (point 3).
-4. The button on Add, after pull request 55, and "Ideas" in the bar, after pull request 73 (point 6).
+3. The button on Add and "We've cooked it" on the card (points 3 and 6).
+4. "Ideas" in the bar (D202), after pull request 73.
 
 ## Known limits
 

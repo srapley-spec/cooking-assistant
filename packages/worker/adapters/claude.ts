@@ -11,11 +11,12 @@ import config from '../config/assistant.json';
 const systemFor = ({ instructions, answerSchema }: ModelRequest): string =>
   `${instructions}\nThe schema your answer must fit:\n${JSON.stringify(answerSchema)}`;
 
-function contentFor({ input, image }: ModelRequest): Anthropic.ContentBlockParam[] {
-  const text = { type: 'text' as const, text: input };
-  if (!image) return [text];
-  const source = { type: 'base64' as const, media_type: image.type, data: image.data };
-  return [{ type: 'image', source }, text];
+function contentFor({ input, images }: ModelRequest): Anthropic.ContentBlockParam[] {
+  const photos = images.map(({ type, data }) => ({
+    type: 'image' as const,
+    source: { type: 'base64' as const, media_type: type, data },
+  }));
+  return [...photos, { type: 'text', text: input }];
 }
 
 /** Undefined when it was cut short, refused or not JSON. That is refused like any wrong answer. */

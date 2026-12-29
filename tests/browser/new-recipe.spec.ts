@@ -72,7 +72,8 @@ test('an earlier idea can still be chosen', async ({ page }) => {
 
 test('somebody who knows what they want skips the ideas', async ({ page }) => {
   const worker = await signedInWith(page);
-  await page.goto('/new-recipe/');
+  await page.goto('/add/');
+  await page.getByRole('link', { name: 'Get ideas for what to cook' }).click();
   await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeDisabled();
   await expect(page.getByText('With nobody chosen, that is everyone in People.')).toBeVisible();
   await page.getByRole('button', { name: 'Robin' }).click();

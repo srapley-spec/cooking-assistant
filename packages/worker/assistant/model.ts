@@ -11,7 +11,8 @@ export interface ModelRequest {
   instructions: string;
   /** Everything the job may know, and what the person asked. */
   input: string;
-  image?: JpegImage | undefined;
+  /** In the order they are to be read. */
+  images: JpegImage[];
   /** JSON Schema of the only answer that will be accepted. */
   answerSchema: object;
   maxOutputTokens: number;

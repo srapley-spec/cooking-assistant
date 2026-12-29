@@ -9,7 +9,6 @@ import type {
 } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import privacyRules from '../../../tools/config/privacy.json';
-import { toBase64 } from '../adapters/github.ts';
 import { startCook } from '../test/app.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
@@ -36,7 +35,7 @@ const about = async ({ level, id }: Target) => {
   );
   return feedback.map(({ text }) => text);
 };
-const taken = { type: 'image/jpeg', data: toBase64(jpeg([segment(0xe1, 'Exif: a place')])) };
+const taken = { type: 'image/jpeg', data: jpeg([segment(0xe1, 'Exif: a place')]).toBase64() };
 const addPhoto = (change: object = {}) =>
   client.ask('POST', '/photos', { image: taken, target: SOUP, cook: client.cook, ...change });
 const photo = async () => (await addPhoto()).json<{ id: string; url: string }>();

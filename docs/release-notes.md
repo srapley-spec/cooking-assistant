@@ -6,7 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- Not sure what to cook? Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
+- Not sure what to cook? On Add, choose Get ideas for what to cook. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
@@ -23,7 +23,7 @@ Nothing has been released. Waiting for the first release:
 - A cook that is open carries on with no signal. What you mark as done is kept and sent when the connection returns.
 - Away from home, type in the temperatures you read from a thermometer.
 - With nothing cooking you can start a made-up meal, to hear how timers and alerts work.
-- Add a recipe from a link, a photo or a description. It comes back as a draft to check and correct before you save it.
+- Add a recipe by taking or choosing photos of it, or by pasting a link. A recipe that runs over several pages can have up to six photos. You can also describe one in words. It comes back as a draft to check and correct before you save it.
 - Ask for changes to a meal, and accept or reject each one after seeing everything that would differ, before and after.
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.

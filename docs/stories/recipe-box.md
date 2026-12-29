@@ -26,8 +26,8 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
 | 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words, and it is the marked entry in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
-| 2 | Partly. One text box takes a link or a description, under the heading "Where is it from?" and the label "Assistant · in this app". The photo button is below it. | `screens/add/add.tsx` |
-| 3 | Not met. One photo only. | `components/photo-picker.tsx`; `capture` takes one `image` |
+| 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Type it in" smaller below. | `screens/add/add.tsx` |
+| 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Not met. The Swift frame has no share extension. | `app/` |
 | 5 | Partly. Every line has its own Change button and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
 | 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe, and the capture instructions push the model towards timers, equipment and parts. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
@@ -45,11 +45,11 @@ One card for every recipe is met: `components/recipe-details.tsx` draws every re
 Each is one small pull request with its own tests, and fills in F24's row in `docs/features.md`.
 
 1. Home and Recipes offer it first (point 1). Done with this story.
-2. The Add screen (point 2).
+2. The Add screen (point 2). Done.
 3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done, but for Week, which joins with its screen.
 4. Recipes opens on every recipe (point 11).
 5. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
-6. Several photos (point 3). Changes the `capture` contract.
+6. Several photos (point 3). Done, with the Add screen.
 7. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
 8. Search by source and filing (point 10).
 9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.

@@ -12,6 +12,7 @@ const request: ModelRequest = {
   job: 'capture',
   instructions: 'Read the recipe.',
   input: '{"person":"Soup"}',
+  images: [],
   answerSchema: { type: 'object' },
   maxOutputTokens: 500,
   effort: 'low',
@@ -44,10 +45,10 @@ test('without a key every answer is a marked example, and with one it is not', (
   expect(configuredModel(withKey).isExample).toBe(false);
 });
 
-test('the question, its rules and the photo are sent, and what it used is counted', async () => {
+test('the question, its rules and the photos in order are sent, and what it used is counted', async () => {
   const { sent } = fakeOutside(() => streamed('{"name":"Soup"}'));
-  const image = { type: 'image/jpeg' as const, data: 'AAAA' };
-  const reply = await claudeModel.ask(withKey, { ...request, image });
+  const images = ['AAAA', 'BBBB'].map((data) => ({ type: 'image/jpeg' as const, data }));
+  const reply = await claudeModel.ask(withKey, { ...request, images });
   expect(reply).toEqual({
     answer: { name: 'Soup' },
     usage: { inputTokens: 40, outputTokens: 25 },
@@ -66,6 +67,7 @@ test('the question, its rules and the photo are sent, and what it used is counte
       role: 'user',
       content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } },
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'BBBB' } },
         { type: 'text', text: request.input },
       ],
     },
