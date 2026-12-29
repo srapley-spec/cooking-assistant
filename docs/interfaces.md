@@ -169,8 +169,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
 | `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
 | `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
-| `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, by?, from, at }] }`: those still waiting. `by` is on feedback only: whose opinion it is, which the screen must show. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not |
+| `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, by?, from, at }] }`: those still waiting. `by` is on feedback only: whose opinion it is, which the screen must show. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not. `?recipe=` gives the changes still waiting that were asked for on that recipe, or suggested for it. `cautions[]?` is what to look at first, and the screen must show it |
 | `POST /proposals/:id/accept` or `/reject` | | 204. Accepting checks the change again: `409` if what it would change has moved on, `422` if it is no longer safe |
+| `POST /proposals/accept` | `{ ids[] }` | 204. Saves several changes to recipes in one commit, all or none, each checked again after the ones before it: `409` if one has moved on or been answered, `422` if one is not safe or does not fit |
 | `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
 | `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
 | `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
@@ -199,6 +200,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
 | `POST /recipes/:id/cooked` | | 204. Takes `untested` off the recipe and every part of it, in one commit. Saying it again changes nothing |
 | `PUT /recipes/:id/filing` | `{ typeOfMeal: [], timeOfYear: [] }`, every name the recipe is to be filed under | 201 `{ id, commit }`. Changes the recipe as it is stored now and nothing else about it, so a screen drawn from an old copy cannot undo a newer change. A name the lists lack is added to `config/categories.json` in the same commit; one that differs only in capitals or accents is written as the list has it. `422` naming the file if it is there but not valid: it is never written over. The same happens to the names on any recipe or menu a person saves or confirms |
+| `PUT /recipes/:id/declared` | `{ list: "contains" \| "diet", entry, on }` | 201 `{ id, commit, entries[] }`, the list as it now is. Puts one entry on the list as it is stored at that moment, or takes one off, so an entry the screen had not seen is never lost. `404` if what is to be taken off is not there. No assistant can send it |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
 | `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
@@ -224,7 +226,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or photos), `invent` (text, and optionally `coming: { ids, others }`: who will eat it), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `change-recipe` (recipe id; its proposals replace those it made before for that recipe and nobody saved), `capture` (a link, text or photos), `invent` (text, and optionally `coming: { ids, others }`: who will eat it), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
 Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has every photo in `images` and the first in `image`.
 

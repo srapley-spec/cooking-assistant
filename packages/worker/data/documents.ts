@@ -6,6 +6,7 @@ import {
   under,
   validateMenu,
   validateRecipe,
+  type Declaration,
   type Filing,
   type Menu,
   type Problem,
@@ -85,10 +86,34 @@ export function toFiles(
   return [...files, asFile(CATEGORIES, categories)];
 }
 
+function stored({ recipes }: Library, id: string): Recipe {
+  const recipe = has(recipes, id) ? recipes[id] : undefined;
+  if (!recipe) throw noSuch('recipe');
+  return recipe;
+}
+
+const isSame = (one: string, other: string) =>
+  one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
+
+/** Puts one entry on a list of what a stored recipe contains or suits, or takes one off. */
+export function declaredChange(library: Library, id: string, declared: Declaration): Change {
+  const { list, entry, on } = declared;
+  const before = stored(library, id);
+  const entries = before[list] ?? [];
+  const isThere = entries.some((one) => isSame(one, entry));
+  if (!on && !isThere) throw noSuch('entry');
+  const added = isThere ? entries : [...entries, entry];
+  const recipe = { ...before, [list]: on ? added : entries.filter((one) => !isSame(one, entry)) };
+  refuseProblems('The recipe cannot say that.', recipeProblems([{ at: '', recipe }], library));
+  return {
+    summary: `Change what recipe contains or suits: ${recipe.name}`,
+    files: toFiles(library, 'recipes', [recipe]),
+  };
+}
+
 /** Files a stored recipe elsewhere, as it is stored now. Nothing else about it can change. */
 export function filingChange(library: Library, id: string, filing: Filing): Change {
-  const recipe = has(library.recipes, id) ? library.recipes[id] : undefined;
-  if (!recipe) throw noSuch('recipe');
+  const recipe = stored(library, id);
   refuseProblems('This cannot be filed there.', privacyProblems(filing));
   return {
     summary: `File recipe: ${recipe.name}`,

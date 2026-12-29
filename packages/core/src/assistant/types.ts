@@ -18,6 +18,7 @@ export interface JpegImage {
 /** What each job needs to know besides the person's words. */
 export interface AssistantJobs {
   adjust: { plan: string };
+  'change-recipe': { recipe: string };
   capture: { link?: string };
   debrief: { cook: string };
   /** Who will eat it. Without it, what anybody listed cannot have is left out. */
@@ -53,6 +54,8 @@ export interface Proposal {
   before: string;
   after: string;
   reason: string;
+  /** What to look at before accepting it, such as the other dishes it would change. */
+  cautions?: string[];
   /** Whose opinion it is, for feedback. Show it: it may not be who is asked to accept it. */
   by?: string;
   from: 'app' | 'voice';

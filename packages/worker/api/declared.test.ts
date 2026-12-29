@@ -1,0 +1,61 @@
+/** What a recipe says about who can eat it: a person's own word, and nothing else goes with it. */
+import type { Recipe } from '@cooking-assistant/core';
+import { beforeEach, expect, test } from 'vitest';
+import { recipes } from '../../../tests/fixtures/index.ts';
+import { call, freshStore, signIn } from '../test/app.ts';
+import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
+
+const SOUP = 'recipes/example-soup.json';
+const soup = { ...recipes['example-soup'], contains: ['celery', 'milk'], diet: ['vegetarian'] };
+
+let github: FakeGitHub;
+let token: string;
+beforeEach(async () => {
+  github = await fakeGitHub();
+  await freshStore();
+  await github.commitElsewhere({ [SOUP]: JSON.stringify(soup) });
+  ({ token } = await signIn());
+});
+
+const declare = (body: object, id = 'example-soup') =>
+  call('PUT', `/recipes/${id}/declared`, { token, body });
+const contains = (entry: string, on: boolean) => ({ list: 'contains', entry, on });
+
+test('a person can take something off what a recipe contains, and only that changes', async () => {
+  const response = await declare(contains('Milk', false));
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({ entries: ['celery'] });
+  expect(github.json<Recipe>(SOUP)).toEqual({ ...soup, contains: ['celery'] });
+});
+
+test('an entry the screen had not seen is kept, and sent back', async () => {
+  const theirs = { ...soup, serves: 9, contains: ['celery', 'milk', 'nuts'] };
+  github.beforeMove = () => github.commitElsewhere({ [SOUP]: JSON.stringify(theirs) });
+  const response = await declare(contains('fish', true));
+  const entries = ['celery', 'milk', 'nuts', 'fish'];
+  expect(await response.json()).toMatchObject({ entries });
+  expect(github.json<Recipe>(SOUP)).toEqual({ ...theirs, contains: entries });
+});
+
+test('saying what it suits never declares what it contains', async () => {
+  const silent = { ...soup };
+  Reflect.deleteProperty(silent, 'contains');
+  await github.commitElsewhere({ [SOUP]: JSON.stringify(silent) });
+  expect((await declare({ list: 'diet', entry: 'vegan', on: true })).status).toBe(201);
+  expect(github.json<Recipe>(SOUP)).toEqual({ ...silent, diet: ['vegetarian', 'vegan'] });
+  expect((await declare(contains('nuts', false))).status).toBe(404);
+  expect(github.json<Recipe>(SOUP)).not.toHaveProperty('contains');
+});
+
+test('the same thing is listed once, however it is written', async () => {
+  expect((await declare(contains('Celery', true))).status).toBe(201);
+  expect(github.json<Recipe>(SOUP).contains).toEqual(['celery', 'milk']);
+});
+
+test('nothing said, or about no recipe, is refused', async () => {
+  const { head } = github;
+  expect((await declare({})).status).toBe(422);
+  expect((await declare(contains(' ', true))).status).toBe(422);
+  expect((await declare(contains('nuts', true), 'none')).status).toBe(404);
+  expect(github.head).toBe(head);
+});

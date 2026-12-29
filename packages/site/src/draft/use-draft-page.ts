@@ -20,7 +20,7 @@ import {
   addIngredient,
   applyTyped,
   removeIngredient,
-  withoutIngredient,
+  withoutFieldsOf,
   type TypedFields,
   type Where,
 } from './edit-draft.ts';
@@ -93,7 +93,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     add: (where, item) => setContent((was) => addIngredient(was, where, item)),
     remove: (where, id) => {
       setContent((was) => removeIngredient(was, where, id));
-      setTyped((was) => withoutIngredient(was, where, id));
+      setTyped((was) => withoutFieldsOf(was, where, id));
     },
     filing: filingOf(edited.content.recipe),
     file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),
