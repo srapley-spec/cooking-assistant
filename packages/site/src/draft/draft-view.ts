@@ -124,6 +124,9 @@ export function toDraftView(
 }
 
 export interface DraftSource {
+  title: string;
+  /** What saving it says the person has done. */
+  save: string;
   link: string | undefined;
   text: string | undefined;
   /** Every photo it was read from, in reading order. */
@@ -132,12 +135,16 @@ export interface DraftSource {
   notes: string[];
 }
 
+const MADE_UP =
+  'Claude made this recipe up, and nobody has cooked it. Read it through before you save it.';
 const MISREAD = 'The assistant can misread a quantity. Nothing is saved until you save it.';
 const EXAMPLE = 'This is an example, because no assistant is connected to the app yet.';
 
-export const toDraftSource = ({ source, example }: Draft): DraftSource => ({
+export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource => ({
+  title: recipe.untested ? 'You asked for' : 'Check it against',
+  save: `I’ve ${recipe.untested ? 'read' : 'checked'} it: save the recipe`,
   link: webAddress(source?.link),
   text: source?.text,
   images: source?.images ?? [],
-  notes: example ? [EXAMPLE, MISREAD] : [MISREAD],
+  notes: [...(example ? [EXAMPLE] : []), recipe.untested ? MADE_UP : MISREAD],
 });

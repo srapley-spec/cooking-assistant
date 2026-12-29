@@ -1,10 +1,12 @@
 /** Swaps the names of people and groups for made-up ids, so that a model never sees one. */
-import type { Household } from '@cooking-assistant/core';
+import type { Household, Problem } from '@cooking-assistant/core';
 
 export interface Pseudonyms {
   /** The made-up ids, for the model to choose from. */
   ids: string[];
   hide: (text: string) => string;
+  /** What is wrong with an answer that repeats a made-up id, which would mean nothing to a person. */
+  repeatedIn: (answer: unknown) => Problem[];
   /** The person or group a made-up id stands for. */
   reveal: (id: string) => string | undefined;
 }
@@ -32,6 +34,12 @@ export function pseudonyms({ people, groups }: Pick<Household, 'people' | 'group
           ),
         text,
       ),
+    repeatedIn: (answer) => {
+      const text = JSON.stringify(answer);
+      return known
+        .filter(({ alias }) => new RegExp(`\\b${alias}\\b`, 'i').test(text))
+        .map(({ alias }) => ({ path: '', message: `says ${alias}. Leave out who it is for` }));
+    },
     reveal: (id) => known.find(({ alias }) => alias === id)?.id,
   };
 }

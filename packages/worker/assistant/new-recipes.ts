@@ -48,11 +48,14 @@ const namesTaken = (sent: NamedRecipe[], { recipes }: Library): Problem[] =>
     .filter(({ recipe }) => Object.hasOwn(recipes, (recipe as Recipe).id))
     .map(({ at }) => ({ path: `${at}/id`, message: 'is the id of a recipe there is already' }));
 
+export const recipeNames = ({ recipes }: Library) =>
+  Object.values(recipes).map(({ id, name }) => ({ id, name }));
+
 /** What a model has to know to write a recipe that fits beside the ones there are. */
-export const formatFacts = ({ recipes, categories }: Library) => ({
+export const formatFacts = (books: Library) => ({
   recipeFormat: RECIPE_FORMAT,
-  existingRecipes: Object.values(recipes).map(({ id, name }) => ({ id, name })),
-  filing: filingNames(categories),
+  existingRecipes: recipeNames(books),
+  filing: filingNames(books.categories),
 });
 
 /** A suggestion for the person to change. Only a person can add a name to the lists. */

@@ -35,6 +35,7 @@ const listed = (title: string, lines: string[]): string[] =>
 export function toText(view: RecipeViewModel): string {
   const lines = [
     view.name,
+    view.untested?.text,
     view.summary,
     view.facts.join('. '),
     ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),
