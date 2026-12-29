@@ -10,7 +10,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 1. A sentence becomes a draft, checked and saved the same way as a recipe from a photo or a link. Nothing is saved until a person says so.
 2. The recipe says it was made up by Claude, whatever the model writes about where it is from.
-3. It is marked as not cooked yet, on its card and in lists, until a published cook has used it or somebody says they have cooked it. Neither a screen nor an assistant can first save it without the mark.
+3. It is marked as not cooked yet, on its card and in lists, until a finished cook has used it or somebody says they have cooked it. Neither a screen nor an assistant can first save it without the mark. Every recipe has this mark now, not only made-up ones: `cooked-or-not.md`.
 4. A probe target is never below the food-safety table, and the model cannot set a limit of its own. A listed food that no step checks is pointed out on the draft.
 5. It suits what the people eating cannot have. The recipe never says who it is for or what was left out for them.
 6. Adding a recipe you already have stays the obvious thing on the Add screen: photo and link first and unchanged. "Get ideas for what to cook" is a smaller button below, with its own screen.

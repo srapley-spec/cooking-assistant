@@ -46,7 +46,7 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 
 1. Home and Recipes offer it first (point 1). Done with this story.
 2. The Add screen (point 2). Done.
-3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done, but for Week, which joins with its screen.
+3. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). Done.
 4. Recipes opens on every recipe (point 11). Done.
 5. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
 6. Several photos (point 3). Done, with the Add screen.
@@ -59,7 +59,7 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 
 Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
 
-1. Week joins the second group with its screen (its own story). Ideas is in the first, with the screen from `new-recipes.md`.
+1. Ideas and Week, each with its screen. Done.
 2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
 3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
 4. A cook that is running shows on every screen but its own, one tap away. Proposed.

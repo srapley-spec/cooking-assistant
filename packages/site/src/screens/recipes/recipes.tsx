@@ -4,6 +4,7 @@ import { Button } from '../../components/button.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
 import { CookedLine } from '../../components/cooked-line.tsx';
+import { CountedSwitch } from '../../components/counted-switch.tsx';
 import { Field } from '../../components/field.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -12,7 +13,6 @@ import { Page } from '../../components/page.tsx';
 import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
-import { Segments } from '../../components/segments.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
@@ -45,7 +45,7 @@ type Kind = keyof typeof COOKED;
 
 function CookedSwitch({ page, view }: { page: RecipesPage; view: RecipesView }) {
   const { filters, change } = page;
-  const segment = (id: Kind) => {
+  const choice = (id: Kind) => {
     const [cooked, number] = [COOKED[id], view.cookedCounts[id]];
     return {
       id,
@@ -56,9 +56,9 @@ function CookedSwitch({ page, view }: { page: RecipesPage; view: RecipesView }) 
   };
   const kinds: Kind[] = ['all', 'cooked', 'notYet'];
   return (
-    <Segments
+    <CountedSwitch
       label="Cooked or not"
-      segments={kinds.map(segment)}
+      choices={kinds.map(choice)}
       selected={kinds.find((id) => COOKED[id] === filters.cooked) ?? 'all'}
       onSelect={(id) => change({ cooked: COOKED[id], open: undefined })}
     />

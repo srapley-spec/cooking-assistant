@@ -55,7 +55,7 @@ Spacing steps: 4, 8, 12, 16, 24, 32, 48. Screen edge is 16 on a phone and 24 on 
 
 ## Layout
 
-- **Phone**: one column, maximum width 430, the step row (Choose, Adjust, Plan, Shop, Cook) on every meal screen, and the bar at the bottom.
+- **Phone**: one column, maximum width 430, the step row (Choose, Adjust, Plan, Shop, Cook, After) on every screen of a meal, staying in reach while the page scrolls, and the bar at the bottom.
 - **The bar and the header** (29 Dec 2026, D191, D194): the phone's bar is two groups with a hairline between them (D202): Recipes, Add, Ideas, then Week, Cook, with Add marked as the main action, on every screen and in reach while the page scrolls. Every screen of a meal starts with the meal header: back to Week, the day and the meal's name, the six stages, and one sentence saying which stage is being looked at and how far the meal has got.
 - **iPad** (landscape 1194 by 834 drawn; portrait not designed): a sidebar for navigation, then list on the left and detail on the right. During a cook: three columns, the whole meal, the selected step, live data.
 - **HomeView** (size assumed 1024 by 640): two cards, the current step and the next step.
@@ -84,6 +84,8 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Recipe tile | Photo, kind, title, one line | | `Home.dc.html` |
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
 | Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
+| Cooked mark | "Cooked" with a solid tick on `herb-tint`, or "Not cooked yet" with an open dashed ring and a dashed edge. The shape and the words say it, not the colour alone | cooked, not cooked yet; small in lists, a full line with its button at the top of a recipe | drawn for F32, not in a prototype file |
+| Counted switch | One joined switch for the main choice on a screen, with how many each choice shows | one chosen | drawn for F32, not in a prototype file |
 | Appliance tag | Short equipment name on a sunken ground | | `Timeline.dc.html` |
 | Step row (meal) | Choose, Adjust, Plan, Shop, Cook, After as tappable steps, on the phone and the iPad, staying in reach while the page scrolls | the one being looked at; and for each, done, under way or its number | `Main.dc.html` |
 | Segmented choice, toggle, chip | Standard controls, pill shaped | | `Main.dc.html`, `Library.dc.html` |

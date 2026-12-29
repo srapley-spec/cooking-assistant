@@ -11,7 +11,10 @@ export interface Reminders {
   said: string | null;
   /** The list to copy, on a device that has no reminders to write to. */
   asText: string | null;
-  send: (items: string[]) => void;
+  /** Answers whether they were added. */
+  send: (items: string[]) => Promise<boolean>;
+  /** Puts away what came of the last time. */
+  clear: () => void;
 }
 
 export const whatCameOfIt = (outcome: Outcome<{ added: number }>, list: string): string =>
@@ -27,13 +30,18 @@ export function useReminders(): Reminders {
   const [said, setSaid] = useState<string | null>(null);
   const [asText, setAsText] = useState<string | null>(null);
 
-  async function send(items: string[]): Promise<void> {
+  async function send(items: string[]): Promise<boolean> {
     setSending(true);
     const outcome = await platform.addReminders(list, items);
     setSending(false);
     setAsText(outcome.ok ? null : items.join('\n'));
     setSaid(whatCameOfIt(outcome, list));
+    return outcome.ok;
   }
 
-  return { list, sending, said, asText, send: (items) => void send(items) };
+  const clear = (): void => {
+    setAsText(null);
+    setSaid(null);
+  };
+  return { list, sending, said, asText, send, clear };
 }

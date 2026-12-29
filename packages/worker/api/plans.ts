@@ -1,11 +1,10 @@
 import { createPlan, requirePlan, savePlan, setComing } from '../meals/plans.ts';
-import { placeOfPlan } from '../meals/place.ts';
+import { placeOfPlan, plansWithCooks } from '../meals/place.ts';
 import { markPrep } from '../meals/prep.ts';
 import { removeMeal } from '../meals/remove.ts';
 import { shoppingFor } from '../meals/shopping.ts';
 import { startPrepBlock } from '../meals/start.ts';
 import { timelineOf } from '../meals/timeline.ts';
-import { listPlans } from '../store/plans.ts';
 import { setInHouse, undoInHouse } from '../store/shopping.ts';
 import * as shapes from './private-shapes.ts';
 import { refuseProblems } from './refuse.ts';
@@ -17,7 +16,7 @@ export const planRoutes = [
     method: 'GET',
     path: '/plans',
     access: 'device',
-    handle: async ({ env }) => json({ plans: await listPlans(env) }),
+    handle: async ({ env }) => json({ plans: await plansWithCooks(env) }),
   }),
   route({
     method: 'POST',
