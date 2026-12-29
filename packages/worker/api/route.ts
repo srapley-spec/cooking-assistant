@@ -8,9 +8,10 @@ import type { Device } from '../store/devices.ts';
  * - `house`: Home Assistant, with its own secret, on its four endpoints only.
  * - `code`: anyone, because the handler checks the household code itself.
  * - `passkey`: anyone, because the handler checks the passkey itself.
+ * - `invite`: anyone, because the handler checks the invite itself.
  * - `ticket`: anyone, because the cook object checks the one-use ticket itself.
  */
-export type Access = 'device' | 'house' | 'code' | 'passkey' | 'ticket';
+export type Access = 'device' | 'house' | 'code' | 'passkey' | 'invite' | 'ticket';
 
 export interface Call<Body> {
   request: Request;

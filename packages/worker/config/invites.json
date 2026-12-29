@@ -1,0 +1,4 @@
+{
+  "link": { "minutes": 1440 },
+  "number": { "minutes": 10, "digits": 8 }
+}

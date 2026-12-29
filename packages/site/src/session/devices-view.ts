@@ -2,6 +2,7 @@
 import type { WayIn, WaysIn } from '../api/passkeys.ts';
 import { formatDay } from '../format/time.ts';
 import { readable } from '../format/words.ts';
+import type { Option } from '../components/choices.tsx';
 import { SHARED } from '../household/members.ts';
 
 export interface RemovableRow {
@@ -22,6 +23,10 @@ export interface DevicesView {
   /** False on a shared device, which has no passkey of its own. */
   isOnePersons: boolean;
   needsProof: boolean;
+  /** Whether the person has a passkey, though maybe not one on this device. */
+  hasPasskey: boolean;
+  /** Everyone a new device could be for. */
+  invitees: Option[];
 }
 
 function hostOf(address: string): string {
@@ -56,9 +61,13 @@ export function toDevicesView(ways: WaysIn): DevicesView {
       ...{ remove: `Disconnect ${title}`, sure: `Yes, disconnect ${title}` },
     };
   });
-  const mine = ways.devices.find(({ id }) => id === thisDevice);
   return {
     ...{ passkeys, devices, assistants, thisDevice, needsProof },
-    isOnePersons: mine !== undefined && mine.person !== SHARED,
+    isOnePersons: ways.person !== SHARED,
+    hasPasskey: ways.passkeys.some(({ person }) => person === ways.person),
+    invitees: ways.people.map((id) => ({
+      id,
+      label: id === SHARED ? 'A shared screen' : readable(id),
+    })),
   };
 }
