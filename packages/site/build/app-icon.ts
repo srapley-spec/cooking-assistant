@@ -1,5 +1,6 @@
 /** Draws the icon: three cartoon heads together above a pot with its lid on and a heart on it. */
-import { drawHead, type Head, type HeadKind, type Paint } from './icon-heads.ts';
+import type { Face } from '@cooking-assistant/core';
+import { drawHead, type Head, type Paint } from './icon-heads.ts';
 import type { DesignTokens } from './tokens-to-css.ts';
 
 export const APPEARANCES = ['light', 'dark', 'tinted'] as const;
@@ -22,12 +23,12 @@ const LOOKS: Record<Appearance, Look> = {
 /** The colour token each part takes. The heart is cut out of the pot, so it is the ground's. */
 const PARTS = { ground: 'paper', pot: 'ember' } as const;
 /** Faces are drawn on skin, which is light in every appearance. */
-const INK = { token: 'ink', theme: 'light' } as const;
+export const INK = { token: 'ink', theme: 'light' } as const;
 
 /** Apple's canvas. The corners are cut by the system, so the drawing fills the square. */
 export const ICON_SIZE = 1024;
 /** Back to front. All three are together above the pot, clear of it, and its lid is on. */
-const PEOPLE: [HeadKind, Head][] = [
+const PEOPLE: [Face, Head][] = [
   ['tousled', { x: 210, y: 336, radius: 146 }],
   ['wavy', { x: 790, y: 336, radius: 140 }],
   ['hooded', { x: 512, y: 312, radius: 164 }],
@@ -48,7 +49,7 @@ function inGrey(colour: string): string {
   return `#${level.toString(16).padStart(2, '0').repeat(3)}`;
 }
 
-function tokenColour(tokens: DesignTokens, name: string, theme: Look['theme']): string {
+export function tokenColour(tokens: DesignTokens, name: string, theme: Look['theme']): string {
   const value = tokens.color.tokens.find((token) => token.name === name)?.value[theme];
   if (value === undefined) throw new Error(`The design tokens have no colour called ${name}`);
   return value;
@@ -88,7 +89,7 @@ export function appIcon(tokens: DesignTokens, appearance: Appearance): string {
     ink: shown(tokenColour(tokens, INK.token, INK.theme)),
   });
   const ground = paint(tokenColour(tokens, PARTS.ground, theme));
-  const person = ([kind, head]: [HeadKind, Head]): string => {
+  const person = ([kind, head]: [Face, Head]): string => {
     const drawn = drawHead(kind, head, paint);
     return edged ? `<g filter="url(#${EDGE.id})">${drawn}</g>` : drawn;
   };

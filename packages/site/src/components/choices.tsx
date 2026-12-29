@@ -1,9 +1,12 @@
+import type { ComponentChildren } from 'preact';
 import './choices.css';
 import { classes } from './classes.ts';
 
 export interface Option<Id extends string = string> {
   id: Id;
   label: string;
+  /** Drawn before the label. */
+  picture?: ComponentChildren;
 }
 
 interface ChipsProps<Id extends string> {
@@ -12,9 +15,17 @@ interface ChipsProps<Id extends string> {
   options: readonly Option<Id>[];
   isOn: (id: Id) => boolean;
   onPress: (id: Id) => void;
+  disabled?: boolean | undefined;
 }
 
-function Chips<Id extends string>({ label, oneLine, options, isOn, onPress }: ChipsProps<Id>) {
+function Chips<Id extends string>({
+  label,
+  oneLine,
+  options,
+  isOn,
+  onPress,
+  disabled,
+}: ChipsProps<Id>) {
   return (
     <fieldset class="choices">
       <legend class="label">{label}</legend>
@@ -25,8 +36,10 @@ function Chips<Id extends string>({ label, oneLine, options, isOn, onPress }: Ch
             type="button"
             class="chip"
             aria-pressed={isOn(option.id)}
+            disabled={disabled}
             onClick={() => onPress(option.id)}
           >
+            {option.picture && <span class="chip__picture">{option.picture}</span>}
             {option.label}
           </button>
         ))}
@@ -43,6 +56,8 @@ interface ChoicesProps<Id extends string> {
   onSelect: (id: Id) => void;
   /** Scrolls sideways instead of wrapping, where what is below matters more. */
   oneLine?: boolean;
+  /** While a choice is being saved, so that a second one is not lost. */
+  disabled?: boolean;
 }
 
 /** A row of chips where at most one is on. */
@@ -52,12 +67,17 @@ export function Choices<Id extends string>({
   selected,
   onSelect,
   oneLine,
+  disabled,
 }: ChoicesProps<Id>) {
   const isOn = (id: Id) => id === selected;
-  return <Chips label={label} oneLine={oneLine} options={options} isOn={isOn} onPress={onSelect} />;
+  const how = { oneLine, disabled };
+  return <Chips {...how} label={label} options={options} isOn={isOn} onPress={onSelect} />;
 }
 
-interface ManyChoicesProps extends Omit<ChoicesProps<string>, 'selected' | 'onSelect'> {
+interface ManyChoicesProps extends Omit<
+  ChoicesProps<string>,
+  'selected' | 'onSelect' | 'disabled'
+> {
   selected: readonly string[];
   onToggle: (id: string, on: boolean) => void;
 }

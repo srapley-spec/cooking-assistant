@@ -1,5 +1,13 @@
+import type { Face } from '@cooking-assistant/core';
 import { useCallback } from 'preact/hooks';
-import { addPasskey, removeWayIn, waysIn, type Ask, type WaysIn } from '../api/passkeys.ts';
+import {
+  addPasskey,
+  chooseFace,
+  removeWayIn,
+  waysIn,
+  type Ask,
+  type WaysIn,
+} from '../api/passkeys.ts';
 import { asSaid, type ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
@@ -21,6 +29,7 @@ export interface DevicesPage {
   add: (() => void) | null;
   /** Null on a shared device, which can invite nobody. */
   inviting: Inviting | null;
+  chooseFace: (face: Face) => void;
   remove: (row: RemovableRow) => void;
 }
 
@@ -60,6 +69,7 @@ export function useDevicesPage(): DevicesPage {
     showing,
     add: canAdd ? () => void change(add) : null,
     inviting: isOnePersons ? inviting : null,
+    chooseFace: (face) => void change(() => chooseFace(ask, face)),
     remove: (row) => void change(() => remove(row)),
   };
 }

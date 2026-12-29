@@ -1,0 +1,41 @@
+.avatar {
+  --avatar-size: var(--touch-min);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: var(--type-body-strong);
+  overflow: hidden;
+}
+
+.avatar--large {
+  --avatar-size: var(--touch-cook);
+  font: var(--type-title);
+}
+
+.avatar-link {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+
+.avatar__anyone {
+  width: 60%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

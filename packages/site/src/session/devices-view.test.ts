@@ -33,14 +33,23 @@ test('each way in says whose it is and when it was used', () => {
 });
 
 test('this device is named as such, and signing it out is worded differently', () => {
-  const [here, other] = toDevicesView(ways()).devices;
+  const { here, devices } = toDevicesView(ways());
   expect(here).toMatchObject({ detail: 'Sam · This device', remove: 'Sign out here' });
-  expect(other).toMatchObject({ remove: 'Sign out Device two' });
+  expect(devices).toMatchObject([{ remove: 'Sign out Device two' }]);
 });
 
 test('only a device that is one person’s can have a passkey', () => {
   expect(toDevicesView(ways()).isOnePersons).toBe(true);
   expect(toDevicesView(ways({ person: 'shared' })).isOnePersons).toBe(false);
+});
+
+test('a person’s own page has their face and what they like, and a shared one neither', () => {
+  expect(toDevicesView(ways({ face: 'hooded' }))).toMatchObject({
+    me: { name: 'Sam', face: 'hooded' },
+    tastes: '/people/?id=sam',
+  });
+  const shared = toDevicesView(ways({ person: 'shared' }));
+  expect(shared).toMatchObject({ me: { face: null, initial: null }, tastes: null });
 });
 
 test('an assistant that gives no proper address is still listed', () => {

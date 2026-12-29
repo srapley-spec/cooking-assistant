@@ -7,6 +7,7 @@ import type {
   Draft,
   DraftContent,
   DraftSummary,
+  Face,
   Heart,
   JpegImage,
   NewFeedback,
@@ -32,6 +33,8 @@ export const COMMIT_LIMIT_MS = 60_000;
 export interface DeviceOwner {
   person: string;
   people: string[];
+  /** The picture they chose, if they have. */
+  face?: Face;
 }
 
 export interface NewPhoto {

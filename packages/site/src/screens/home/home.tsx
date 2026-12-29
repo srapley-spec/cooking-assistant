@@ -1,5 +1,6 @@
 import { ActionCard, type ActionCardProps } from '../../components/action-card.tsx';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
+import { AvatarLink } from '../../components/avatar.tsx';
 import { ChipLinks } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
 import { Form } from '../../components/form.tsx';
@@ -27,9 +28,6 @@ const SIGN_IN: ActionCardProps = {
 function Household({ home }: { home: PrivateHome }) {
   return (
     <>
-      <a class="text-link" href={ROUTES.devices}>
-        {home.signedInAs}
-      </a>
       <Notice>{home.notice}</Notice>
       <CardGrid>
         {home.carryOn && <ActionCard {...home.carryOn} />}
@@ -40,6 +38,17 @@ function Household({ home }: { home: PrivateHome }) {
       </CardGrid>
     </>
   );
+}
+
+/** Left out until it has been fetched. */
+const meIn = (view: HomePage['view']) =>
+  view.kind === 'ready' ? view.value.private?.me : undefined;
+
+/** Who is signed in, and the way to what is theirs. Before that, the way to sign in. */
+function Corner({ page: { signedIn, view } }: { page: HomePage }) {
+  if (!signedIn) return <AvatarLink href={ROUTES.signIn} label="Sign in" me={null} />;
+  const me = meIn(view);
+  return <AvatarLink href={ROUTES.devices} label={me ? me.signedInAs : 'Signed in'} me={me} />;
 }
 
 function Browse({ view }: { view: HomeView }) {
@@ -89,7 +98,13 @@ const SET_UP: LinkRowProps[] = [
 
 export function Home({ page }: { page: HomePage }) {
   return (
-    <Page title="What are we cooking?" label={page.today} current="home" wide>
+    <Page
+      title="What are we cooking?"
+      label={page.today}
+      current="home"
+      corner={<Corner page={page} />}
+      wide
+    >
       <Form onSubmit={page.search}>
         <Field
           label="Search recipes"

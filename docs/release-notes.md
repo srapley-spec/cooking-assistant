@@ -24,9 +24,9 @@ Nothing has been released. Waiting for the first release:
 - Keep a list of what is in the freezer. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
-- One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
+- One page, from People or from your picture on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
 - Let somebody in without the household code: send them a link that works once, or read them a short number to type on a screen that has no Face ID.
-- Home has a Sign in button until the device is signed in, and then says who it is signed in as.
+- Home has a Sign in button until the device is signed in. After that your face from the app's icon is in the top right, once you have picked which one is yours. It opens one page with your picture, how you like things, Face ID, your other devices and signing out.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.

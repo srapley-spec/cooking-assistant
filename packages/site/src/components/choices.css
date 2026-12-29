@@ -40,8 +40,19 @@
   cursor: pointer;
 }
 
+.chip__picture {
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-block: var(--space-1);
+  margin-right: var(--space-2);
+}
+
 .chip[aria-pressed='true'] {
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+.chip:disabled {
+  cursor: default;
 }

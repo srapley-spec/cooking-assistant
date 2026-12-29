@@ -5,10 +5,12 @@ import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { RemovableRows } from '../../components/removable-rows.tsx';
+import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { DevicesView } from '../../session/devices-view.ts';
 import type { DevicesPage } from '../../session/use-devices-page.ts';
 import { InviteCard } from './invite-card.tsx';
+import { MeCard } from './me-card.tsx';
 
 interface ReadyProps {
   view: DevicesView;
@@ -49,6 +51,17 @@ function Passkeys({ view, page }: ReadyProps) {
   );
 }
 
+function Devices({ view, page }: ReadyProps) {
+  if (view.devices.length === 0) return null;
+  return (
+    <Card label="Other signed-in devices">
+      <SectionTitle>Other signed-in devices</SectionTitle>
+      <Caption>If you lose one, sign it out here, and remove any passkey you do not know.</Caption>
+      <RemovableRows rows={view.devices} disabled={page.busy} onRemove={page.remove} />
+    </Card>
+  );
+}
+
 function Assistants({ view, page }: ReadyProps) {
   if (view.assistants.length === 0) return null;
   return (
@@ -59,15 +72,32 @@ function Assistants({ view, page }: ReadyProps) {
   );
 }
 
-/** Every way into the app, so that a lost phone can be shut out of all of them. */
+/**
+ * What is one person's own: their picture, their options, and Face ID and signing out.
+ * It lists every way into the app, so that a lost phone can be shut out of all of them.
+ */
 export function DevicesScreen({ page }: { page: DevicesPage }) {
   return (
-    <Page title="Signing in">
+    <Page title="You and this device">
       <Notice>{page.problem}</Notice>
       <LoadedView state={page.state}>
         {(view) => (
           <>
+            <MeCard view={view} page={page} />
+            {view.tastes && (
+              <RowsCard
+                title="Your options"
+                rows={[
+                  {
+                    href: view.tastes,
+                    title: 'How you like things',
+                    detail: 'Your tastes, and anything you cannot have',
+                  },
+                ]}
+              />
+            )}
             <Show page={page} />
+            <Passkeys view={view} page={page} />
             {page.inviting && (
               <InviteCard
                 inviting={page.inviting}
@@ -75,14 +105,7 @@ export function DevicesScreen({ page }: { page: DevicesPage }) {
                 disabled={page.busy || !page.showing.ready}
               />
             )}
-            <Passkeys view={view} page={page} />
-            <Card label="Signed-in devices">
-              <SectionTitle>Signed-in devices</SectionTitle>
-              <Caption>
-                If you lose one, sign it out here, and remove any passkey you do not know.
-              </Caption>
-              <RemovableRows rows={view.devices} disabled={page.busy} onRemove={page.remove} />
-            </Card>
+            <Devices view={view} page={page} />
             <Assistants view={view} page={page} />
           </>
         )}
