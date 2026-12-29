@@ -17,12 +17,26 @@ export interface CopiedFile extends StoredFile {
   content: string;
 }
 
-const isCopied = (path: string) => /^(recipes|menus|config)\/[a-z0-9-]+\.json$/.test(path);
+const isCopied = (path: string) => /^(recipes|menus|config|cooks)\/[a-z0-9-]+\.json$/.test(path);
 
+const COLUMNS = 'path, blob, commit_id AS "commit", content';
+
+/** All but the cook records, which are long, only ever grow in number, and are read one at a time. */
 export async function copiedFiles(env: Env): Promise<CopiedFile[]> {
   const { results } = await env.DB.prepare(
-    'SELECT path, blob, commit_id AS "commit", content FROM data_files ORDER BY path',
+    `SELECT ${COLUMNS} FROM data_files WHERE path NOT LIKE 'cooks/%' ORDER BY path`,
   ).all<CopiedFile>();
+  return results;
+}
+
+export async function copiedFile(env: Env, path: string): Promise<CopiedFile | null> {
+  return env.DB.prepare(`SELECT ${COLUMNS} FROM data_files WHERE path = ?`)
+    .bind(path)
+    .first<CopiedFile>();
+}
+
+async function copiedNames(env: Env): Promise<StoredFile[]> {
+  const { results } = await env.DB.prepare('SELECT path, blob FROM data_files').all<StoredFile>();
   return results;
 }
 
@@ -44,7 +58,7 @@ const copiedHead = (env: Env) =>
 
 /** Brings in every file that differs. A first read too big for one request finishes on the next. */
 async function bringIn(env: Env, head: Head, now: number) {
-  const known = new Map((await copiedFiles(env)).map(({ path, blob }) => [path, blob]));
+  const known = new Map((await copiedNames(env)).map(({ path, blob }) => [path, blob]));
   const wanted = (await listFiles(env, head)).filter(({ path }) => isCopied(path));
   const present = new Set(wanted.map(({ path }) => path));
   const changed = wanted.filter(({ path, blob }) => known.get(path) !== blob);

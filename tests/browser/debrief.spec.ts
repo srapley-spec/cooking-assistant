@@ -255,3 +255,32 @@ test('a cook that has not ended cannot be published', async ({ page }) => {
   await expect(page.getByText('This cook has not ended yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish this cook' })).toHaveCount(0);
 });
+
+test('a meal written up afterwards opens with what is missing, and is public already', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const debrief = agreed<Debrief>('cooks-debrief');
+  const { cook } = debrief;
+  worker.answer('cooks-debrief', {
+    status: 200,
+    body: { ...debrief, cook: { ...cook, finished: true, published: true } },
+  });
+  const place = { v: 1, plan: null, menu: 'example-lunch', name: 'Example lunch', date: cook.date };
+  worker.answer('cooks-meal', {
+    status: 200,
+    body: { ...place, cook: { id: COOK, state: 'finished' } },
+  });
+  await page.goto(DEBRIEF);
+  await expect(page.getByText(/You are on After, which is as far as this meal/)).toBeVisible();
+  await expect(page.getByText('This cook has been published.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish this cook' })).toHaveCount(0);
+});
+
+test('a meal with no record at all says so', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('cooks-debrief', 'not-found');
+  await page.goto(DEBRIEF);
+  await expect(page.getByText('The app has no record of this meal')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
