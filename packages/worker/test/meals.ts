@@ -6,13 +6,12 @@ import { newPlan, privateClient, type PrivateClient } from './private.ts';
 export const FIRST_DAY = '2031-01-05';
 export const NEXT_DAY = '2031-01-06';
 
-/** One dish of the invented menu, on its own. */
+/** The first course of the invented menu on its own: one dish. */
 export function soupAlone(date = NEXT_DAY) {
   const { v, kitchen, headCount, courses } = newPlan;
   const alone = courses.slice(0, 1).map((course) => ({
     ...course,
     serveAt: course.serveAt.replace(newPlan.date, date),
-    dishes: ['example-soup'],
   }));
   return { v, date, kitchen, headCount, courses: alone };
 }
@@ -27,7 +26,7 @@ export interface TwoMeals {
   list: (query?: string) => Promise<MealsShopping>;
   line: (id: string, query?: string) => Promise<LineForMeals>;
   say: (id: string, mark: string, plans?: string[]) => Promise<Response>;
-  /** As a screen does it: everything on the line, at the amount each meal needs now. */
+  /** As a screen does it: the meals that still have it to buy, at the amount each needs now. */
   send: (id: string) => Promise<void>;
 }
 
@@ -46,7 +45,9 @@ export async function twoMeals(): Promise<TwoMeals> {
   }
   async function send(id: string) {
     const { meals } = await line(id);
-    const lines = meals.map(({ plan, needed }) => ({ plan, line: id, quantity: needed }));
+    const lines = meals
+      .filter(({ state }) => state === 'to-buy')
+      .map(({ plan, needed }) => ({ plan, line: id, quantity: needed }));
     expect((await client.ask('POST', '/shopping/sent', { lines })).status).toBe(204);
   }
   return {
