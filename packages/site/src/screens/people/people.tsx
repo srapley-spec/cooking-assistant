@@ -92,6 +92,9 @@ export function PeopleScreen({ page }: { page: PeoplePage }) {
         </Caption>
       </Card>
       <Notice>{page.problem}</Notice>
+      <a class="text-link" href={ROUTES.devices}>
+        Face ID and signed-in devices
+      </a>
       <LoadedView state={page.state}>{(ready) => <Ready ready={ready} page={page} />}</LoadedView>
     </Page>
   );

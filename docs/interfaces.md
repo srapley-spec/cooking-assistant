@@ -74,13 +74,22 @@ Base `/api/v1`. JSON. Errors: `{ "v": 1, "error": { "code": "…", "message": "�
 - **A device signs in once.** `POST /devices` with `{ code, name }` where `code` is the household code and `name` is what the person calls the device ("Kitchen iPad"). The Worker answers `{ id, token, people }`: `people` are the names to offer in the next step, and `token` is 32 random bytes, shown once, stored by the Worker only as a hash. The site keeps it in `localStorage`. Every other request sends `Authorization: Bearer <token>`.
 - Phones, iPads and the HomeView all sign in this way. T1 checks that the HomeView keeps the token between visits; if it does not, the fallback is a pairing step approved from a phone.
 - The household code is at least 20 random characters, made by Sam, not chosen. Wrong codes: five attempts per address per 15 minutes, and 20 in total per hour from anywhere, then `429 rate-limited`. Comparison is constant-time.
-- **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **One limit for the code.** `POST /devices` and the voice connector's page check the code in the same place and share these limits, and so do invites. An attempt is counted before it is judged, so guesses sent together are all counted.
+- **Invites** (D215 to D217). A signed-in device that is one person's lets in one more device, as the person named, with nobody typing the code there. `POST /invites` `{ person, kind }` gives `{ secret, expiresAt }`, and `POST /invites/accept` `{ secret, name }` on the new device gives `{ id, token, person }`, as a passkey does. It works once. A second invite of the same kind for the same person takes the place of the first, and signing out the device that made one takes it back.
+  - `kind` is `link`, a long secret the site puts after the `#` of an address, so that it reaches no server log; good for a day. Or `number`, 8 digits to type on a screen that cannot open a link; good for 10 minutes. The figures are in `packages/worker/config/invites.json`.
+  - Making one needs the same recent sign-in, passkey or code as adding a passkey. Wrong secrets count towards the one limit on wrong codes, and are answered with `401`.
+- **Passkeys** (D210 to D214). A passkey signs in a new device with Face ID, Touch ID or the device's passcode instead of the code. `POST /passkeys/sign-in/options` gives `{ options }` to hand to the browser, and `POST /passkeys/sign-in` with the browser's `response` and a `name` for the device gives `{ id, token, person }`: the same kind of token as the code does, for a device that counts as that person's from the start. `401` here means that the passkey was not accepted.
+  - **Adding one** takes a signed-in device that is one person's, not a shared one: `POST /passkeys/options`, then `POST /passkeys`. The passkey belongs to whoever the device does. If the device signed in more than 10 minutes ago the first of these also needs the household `code`, or as `proof` an answer from that person's passkey to the question for signing in. Without either the answer is `409`, and a wrong one is `422`, not `401`, which would sign the device out. `needsProof` in `GET /passkeys` says which. These tries count towards the one limit on wrong codes.
+  - Each question is good for one answer within 5 minutes, from the device and the person it was put to. At most 20 are open per address and 500 in total, then `429`. The numbers are in `packages/worker/config/passkeys.json`.
+  - The Worker keeps only the public half of a passkey. Removing one (`DELETE /passkeys/:id`) signs no device out, and removing a device removes no passkey, so the screen that does either shows both.
+  - A passkey belongs to the host in `PUBLIC_ORIGIN` for good. On another domain every passkey has to be made again, and the code is the way in.
+  - `/.well-known/apple-app-site-association` names the iPhone and iPad app to Apple, from `APNS_TEAM_ID` and `APNS_TOPIC`; it is `404` until both are set. Passkeys do not work inside the app without it. It also has addresses under `/join/` open in the app, for invites.
 - **Who is using it.** After sign-in the person picks who mainly uses the device and the site sends `PUT /devices/me` `{ person }`. Until then the device counts as `shared`. The person fills `by` on marks, hearts and feedback. Shared devices such as the kitchen iPad and the HomeView pick "shared", and ask who when a heart or feedback is given.
 - **Where the site lives** (D60, Proposed). The Worker serves the site's static files itself, so the screens and the API share one origin that belongs to this app alone. This avoids GitHub Pages, where a project site shares its origin, and so its stored sign-in, with every other Pages site on the same account. It also removes the cross-origin rules below. Sam may add his own domain later; nothing else changes when he does.
 - `GET /devices` lists names and last-used times; `DELETE /devices/:id` revokes one. Changing the household code revokes none; revoking is per device.
 - **The live connection.** A browser cannot attach a header to a WebSocket, so the site first calls `POST /cooks/:id/ticket` (with its token) and gets `{ ticket }`, valid once and for 30 seconds, then opens `wss://…/api/v1/cooks/:id/live?ticket=…`. The token itself never appears in an address.
 - **When a connection is refused or ended.** The socket opens and closes at once with a code: `4401` the ticket is wrong, used or late (get a new one); `4403` this device was signed out; `4410` the cook has ended, after a last state with `finished: true`; `4429` too many screens are watching. Signing a device out also cancels tickets it has not used.
-- **`401` means one thing**: the token is missing, wrong or revoked. The exception is `POST /devices`, where it means a wrong code.
+- **`401` means one thing**: the token is missing, wrong or revoked. The exceptions are `POST /devices`, where it means a wrong code, `POST /passkeys/sign-in` and `POST /invites/accept`.
 - **Cross-origin.** None is needed while the Worker serves the site. The Worker sends no cross-origin allowance at all.
 - The household code is never stored on a device and never sent after sign-in.
 
@@ -154,7 +163,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record, fingerprint }`: the public record exactly as it would be committed, and what to send back to publish it, or `422` with what must not be public |
 | `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id], fingerprint }`, from the preview | 201 `{ id, commit }`. `409` until the cook is finished, if it has no plan, or if the record is no longer what was previewed: look again first. Can be sent again: the record is replaced |
 | `POST /cooks/:id/finish` | `{ publish? }`, the same as publishing | `{ cook }`. Ends the cook. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
-| `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
+| `POST /assistant` | `{ job, context, text, image?, images? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
 | `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
 | `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
@@ -178,7 +187,10 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /shopping?from=&to=` or `?plan=` | days as `2031-01-05`, `to` optional and both included; or one plan's id | `{ meals, lines }`, one list for all of those meals. `meals[]` is `{ plan, problems[], total, sent, have }`: a meal that no longer works gives its reasons, adds no lines, and does not stop the others. `lines[]` are those of `shoppingAcross`. `422` with neither a plan nor a first day |
 | `PUT /shopping/:lineId` | `{ plans[], mark: "have" \| "undo-have" \| "undo-sent" }` | 204. The same record as `/plans/:id/shopping/:lineId`, for several meals at once. A plan that has gone is passed over |
 | `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is all the meal needed when it was sent, as in `lines[].meals[]`, not only what was added this time |
+| `GET /library` | | `{ recipes, menus, categories }`: every recipe and menu as stored now, each by id, and the lists they are filed under. The site's own catalogue is written when it is built, so the screens lay this over it and a recipe saved since then is listed and found at once (D201), under a new type of meal or time of year too (D321). The screens give up on it after 3 seconds (`storedNowLimitMs`) and use what the site was built with |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
+| `POST /recipes/:id/cooked` | | 204. Takes `untested` off the recipe and every part of it, in one commit. Saying it again changes nothing |
+| `PUT /recipes/:id/filing` | `{ typeOfMeal: [], timeOfYear: [] }`, every name the recipe is to be filed under | 201 `{ id, commit }`. Changes the recipe as it is stored now and nothing else about it, so a screen drawn from an old copy cannot undo a newer change. A name the lists lack is added to `config/categories.json` in the same commit; one that differs only in capitals or accents is written as the list has it. `422` naming the file if it is there but not valid: it is never written over. The same happens to the names on any recipe or menu a person saves or confirms |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
 | `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
@@ -187,6 +199,14 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/confirm/:changeId`, `/undo/:changeId` | | state; for changes made by the voice assistant |
 | `GET /cooks/active` | | `{ id }` or 204 |
 | `POST`, `GET`, `DELETE /devices` | see signing in | |
+| `POST /passkeys/sign-in/options` | | `{ options }`. No sign-in |
+| `POST /passkeys/sign-in` | `{ name, response }` | 201 `{ id, token, person }`. No sign-in |
+| `GET /passkeys` | | `{ passkeys: [{ id, person, name, addedAt, lastUsedAt }], needsProof }`. `name` is the device it was added on |
+| `POST /passkeys/options` | `{ code?, proof? }` | `{ options }` |
+| `POST /passkeys` | `{ response }` | 201 `{ id }`; `409` if it is already here |
+| `DELETE /passkeys/:id` | | 204 |
+| `POST /invites` | `{ person, kind: link or number, code?, proof? }` | 201 `{ secret, expiresAt }` |
+| `POST /invites/accept` | `{ secret, name }` | 201 `{ id, token, person }`. No sign-in |
 | `GET`, `PUT /devices/me` | `{ person }` | this device, with the names to offer; 204 |
 | `GET /connectors`, `DELETE /connectors/:id` | | the voice assistants people have let in; 204. Removing a lost phone does not remove an assistant on it, so the screen that removes devices should show both |
 | `POST /cooks/:id/ticket` | | `{ ticket }` |
@@ -196,7 +216,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or photos), `invent` (text, and optionally `coming: { ids, others }`: who will eat it), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has every photo in `images` and the first in `image`.
 
 ### The assistant, drafts and proposals
 
@@ -205,6 +227,7 @@ The types are in `packages/core/src/assistant/types.ts`, and an example of every
 - **Nothing an assistant says is applied.** A job ends in a draft, proposals or words. Both the app's assistant and the voice connector propose through `packages/worker/proposals/propose.ts`, which works out the title, `before` and `after` from the recipe itself, so an assistant cannot misdescribe a change. A step or an ingredient replaced whole shows every field that differs, one to a line, and a change whose `before` and `after` would read the same is refused.
 - **Kinds of proposal.** `meal` changes one plan, `recipe` commits a change to the recipe, `preference` adds to the household, and `feedback` is what the assistant understood from what somebody said. Feedback a person types themselves is saved at once.
 - **What an assistant cannot propose:** anything that removes, lowers or goes round a safe minimum; a target below the food-safety table; removing something from `contains`, declaring it for the first time, or adding to `diet`; and, for a meal, anything that breaks a need of somebody who is eating. The refusal never says whose need it is.
+- **Made-up recipes** (`invent`, D340 to D345). The draft's recipe and its new parts carry `untested: true`, and confirming keeps it whatever is sent. `coming` is as for a plan, and without it the needs of everyone listed count; `409` when it is given and there is no household. A draft that breaks a need, or sets a safe minimum of its own, is never stored. Publishing a cook takes `untested` off every recipe with a step marked done, in the same commit as the record. No assistant can set or remove it.
 - **Made-up answers.** Until a model is connected, drafts and proposals are marked `example`, and cannot be confirmed or accepted.
 
 ### Private documents
@@ -294,6 +317,8 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
 - The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
+- `invent` is told what somebody eating cannot have and must have, how many are eating, the food-safety table and the names of generic equipment. It is not told whose need it is, or what is in this kitchen, because the recipe it writes is public.
+- `capture` and `invent` are given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
 The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (D110). `packages/worker/adapters/claude.ts` is the only file that knows this. Until `MODEL_API_KEY` exists, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`.
@@ -312,7 +337,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 - The Worker reads from its own copy, kept in its database and checked against the branch. Screens that only read go on working while GitHub is down; saving answers `503`.
 - Folders: `recipes/`, `menus/`, `cooks/`, `photos/`, `config/`. The Worker validates against the schema and runs the privacy check first, and strips location and device data from photos.
 - Plans are never committed. A cook record leaves out rows and timers that somebody typed, the reasons for a meal's changes, and hearts. It is committed only when the cook is finished and a person has seen what will be public.
-- The data repository holds no code. A small workflow there validates every commit against the schemas published by this repository and, on success, asks this repository to rebuild the recipe pages.
+- The data repository holds no code and no workflow. This repository looks about every ten minutes whether it has been pushed to since the last deploy, and starts one if so (`data-changed.yml`, D220). The build checks every file against the schemas, so data that does not fit fails the deploy and leaves the live site as it was. GitHub often runs schedules late, so the built pages can be half an hour behind. What must show at once comes from the Worker's own copy.
 - This repository keeps `schemas/`, `tests/fixtures/` and one example recipe for documentation. `recipes/trifle.json` moves to the data repository when it exists.
 - Sam creates the data repository, or asks an agent to (an agent can create only a private one, which he then makes public).
 
@@ -343,7 +368,7 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 11. I11: recipe pages
 
-For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
+For each recipe the build generates `recipes/<id>.html` with schema.org `Recipe` markup (name, ingredients, instructions as `HowToStep`, times, yield) and `recipes/<id>.txt`. Menus get the same with their merged timeline. An index lists them all. No sign-in. Whether HomeView's cooking mode recognises the markup is unverified (T1). The page is complete without a script. A small one adds, for a signed-in device only, everyone's hearts and where the recipe is filed. The markup leaves out times: a recipe's own summary is words, and adding up steps that overlap would state a time nobody measured. `recipes/index.txt` lists every recipe. The build also writes `data/catalogue.json` (`{ v, recipes, menus, cooks, categories }`), which the screens read. Recipes and menus come from the folder named by `DATA_DIR`; without it the site is built from the invented recipes in `tests/fixtures/`.
 
 ## 12. I12: data files
 

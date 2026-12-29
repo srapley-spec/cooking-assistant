@@ -49,6 +49,13 @@ interface Opened extends MenuData {
   saved: SavedPlan | undefined;
 }
 
+/**
+ * Read before signing in, so the saved meal is not in it. Shown as if it were, a fresh meal could be
+ * changed and saved over the one already planned.
+ */
+const isWithoutPlan = (state: Loaded<Opened>): boolean =>
+  state.kind === 'ready' && state.value.saved === undefined;
+
 /** The menu, and what this household has saved if the device may see it. */
 function useOpened(menuId: string, planId: string | undefined, signedIn: boolean): Loading<Opened> {
   const { api, loadCatalogue } = useServices();
@@ -62,7 +69,10 @@ function useOpened(menuId: string, planId: string | undefined, signedIn: boolean
     if (!menu) throw new ApiFailure('not-found', `There is no menu "${menuId}"`);
     return { menu, catalogue, household: household?.value ?? null, saved };
   }, [api, loadCatalogue, signedIn, menuId, planId]);
-  return useLoaded(load);
+  const loading = useLoaded(load);
+  return isWithoutPlan(loading.state) && signedIn && planId !== undefined
+    ? { ...loading, state: { kind: 'loading' } }
+    : loading;
 }
 
 /** The meal as it stands: what has been changed here, or what was saved, or a fresh one. */

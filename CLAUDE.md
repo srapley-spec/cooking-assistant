@@ -10,7 +10,7 @@ Read these before changing anything, in this order:
 
 ## What this repository is
 
-A recipe and cooking app for two people: a static site with all the screens, a Cloudflare Worker, and a thin Swift app for iPhone and iPad that frames the site and adds notifications, speech and Reminders. Status: the workspace, the checks and the pipeline work, and nothing is deployed; the app itself is being built in the order in `docs/stories/slice-1.md`.
+A recipe and cooking app for two people: a static site with all the screens, a Cloudflare Worker, and a thin Swift app for iPhone and iPad that frames the site and adds notifications, speech and Reminders. Status: the workspace, the checks and the pipeline work, and every merge to `main` is deployed once its checks pass; the app itself is being built in the order in `docs/stories/slice-1.md`.
 
 ## Hard rules for this repository
 
@@ -29,15 +29,15 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - Workflow files, and the scripts in `tools/merge/` and `tools/deploy/` that decide what merges and deploys, are merged by Sam only.
 - **Checks:** Node as in `.nvmrc`, `npm ci`, then `npm run check:changed` before every push. `tools/README.md` explains them. Set `BROWSERS=chromium` where WebKit is not installed, and say so in the pull request.
 - **Every change to code needs an independent review** recorded as `9.1 PASS <full head commit>`. A new commit needs a new one.
-- **The pipeline merges; it has not deployed yet.** Aim a pull request at `main` once everything beneath it is there. It merges by itself when its checks pass and it has its `9.1 PASS`. Never merge by hand. What is proven is under "Done means" in `docs/stories/pipeline.md`. If `main` is red, mend that first, with `Mends main: <what>` in the description.
-- What merging to `main` deploys, once Sam has made the Cloudflare settings: the Worker, which also serves the site. Recipes and other data live in a separate data repository, not here.
+- **The pipeline merges and deploys.** Aim a pull request at `main` once everything beneath it is there. It merges by itself when its checks pass and it has its `9.1 PASS`. Never merge by hand. What is proven is under "Done means" in `docs/stories/pipeline.md`. If `main` is red, mend that first, with `Mends main: <what>` in the description.
+- What merging to `main` deploys: the Worker, which also serves the site. Recipes and other data live in a separate data repository, not here.
 - Every pull request that changes behaviour updates the docs it affects, adds a line to `docs/release-notes.md` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
 - What is exempt from review: `docs/review-paths.json`. Everything else is not.
 - Secrets are entered by Sam. Record every secret by name in `docs/secrets-and-keys.md` in the same pull request that starts using it.
 
 ## Things only Sam can do
 
-Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; write the app's signing and TestFlight workflow and release builds; install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
+Enter any credential; create the Cloudflare account resources and the model API key; merge workflow changes; start a TestFlight build of the app (the `release-app` workflow); install the Home Assistant automation; run the device tests in `docs/physical-tests.md`; decide anything marked as his in `docs/decisions.md`.
 
 ## Questions already answered
 

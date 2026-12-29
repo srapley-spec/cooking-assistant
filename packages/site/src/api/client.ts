@@ -9,6 +9,8 @@ import {
   type ProbeCurves,
   type Problem,
 } from '@cooking-assistant/core';
+import type { StoredNow } from '../catalogue/catalogue.ts';
+import catalogue from '../config/catalogue.json';
 import type { PushRegistration } from '../platform/index.ts';
 import type { Session } from '../session/session.ts';
 
@@ -130,6 +132,15 @@ export class ApiClient {
     return this.ask('GET', `${cookPath(cook)}/state`);
   }
 
+  /**
+   * Every recipe and menu as stored now, or null on a device that is not signed in. Every screen
+   * waits for it, so it is given up on quickly: the built recipes are already there.
+   */
+  storedNow(): Promise<StoredNow | null> {
+    if (this.session.token.value === null) return Promise.resolve(null);
+    return this.ask('GET', '/library', undefined, catalogue.storedNowLimitMs);
+  }
+
   signOut(): void {
     this.session.end();
   }
@@ -137,6 +148,11 @@ export class ApiClient {
   /** As a signed-in device. `limitMs` is for a request known to be slow, such as asking a model. */
   ask<T>(method: string, path: string, body?: object, limitMs?: number): Promise<T> {
     return this.signedIn((token) => this.send<T>(method, path, body, token, limitMs));
+  }
+
+  /** As a device whose session has not started here, or as nobody. */
+  askAs<T>(token: string | null, method: string, path: string, body?: object): Promise<T> {
+    return this.send<T>(method, path, body, token);
   }
 
   /** A picture, from the address the Worker gave. An image tag cannot send the sign-in itself. */

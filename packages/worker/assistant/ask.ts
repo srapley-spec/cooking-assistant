@@ -18,7 +18,7 @@ export interface Question<Shape extends z.ZodType, T> {
   text: string;
   /** Facts for the model, as data. Never a secret, a sign-in or a name. */
   facts: object;
-  image?: JpegImage | undefined;
+  images?: JpegImage[] | undefined;
   shape: Shape;
   /** Checks what a shape cannot express. */
   judge: (answer: z.infer<Shape>) => Judged<T> | Promise<Judged<T>>;
@@ -32,12 +32,13 @@ const asInput = (text: string, facts: object, errors: Problem[]) =>
   });
 
 /** More than it can come to, so that the cap holds. */
-const mostTokens = ({ instructions, input, answerSchema, image }: ModelRequest) => ({
+const mostTokens = ({ instructions, input, answerSchema, images }: ModelRequest) => ({
   inputTokens:
     Math.ceil(
       (instructions.length + input.length + JSON.stringify(answerSchema).length) /
         config.charactersPerToken,
-    ) + (image ? config.tokensPerImage : 0),
+    ) +
+    images.length * config.tokensPerImage,
   outputTokens: config.maxOutputTokens,
 });
 
@@ -70,7 +71,7 @@ async function send(env: Env, model: Model, request: ModelRequest): Promise<unkn
 export async function askModel<Shape extends z.ZodType, T>(
   env: Env,
   model: Model,
-  { job, text, facts, image, shape, judge }: Question<Shape, T>,
+  { job, text, facts, images = [], shape, judge }: Question<Shape, T>,
 ): Promise<T> {
   const answerSchema = z.toJSONSchema(shape, { unrepresentable: 'any' });
   let errors: Problem[] = [];
@@ -79,7 +80,7 @@ export async function askModel<Shape extends z.ZodType, T>(
       job,
       instructions: PROMPTS[job],
       input: asInput(text, facts, errors),
-      image,
+      images,
       answerSchema,
       maxOutputTokens: config.maxOutputTokens,
     });

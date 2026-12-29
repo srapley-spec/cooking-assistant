@@ -14,7 +14,7 @@ Unless marked, a statement is Decided.
 
 ## 1. What it is
 
-A recipe app for Sam and Laura. It collects recipes from any source into one format, plans a meal of several dishes as one timeline worked back from the time they want to eat, runs the cook with timers and live probe temperatures, and feeds what was learned into the next time.
+A recipe app for Sam and Laura. First of all it is a recipe box: a photo or a link becomes a card like every other card, filed and searchable (section 4.0). On top of that it plans a meal of several dishes as one timeline worked back from the time they want to eat, runs the cook with timers and live probe temperatures, and feeds what was learned into the next time.
 
 It runs on iPhone, iPad and an Apple HomeView in the kitchen. On iPhone and iPad it is a native Swift app that is a thin frame around web screens (D57). On the HomeView, and anywhere else, it is the same screens in a browser.
 
@@ -42,6 +42,25 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 - **HomeView** shows only the current step and the next step (D46). It opens the site in Safari; there is no way to install an app on it. Unverified: its screen size, and whether its Safari keeps a page updating.
 
 ## 4. What it does
+
+### 4.0 The recipe box comes first (D200)
+
+Laura, through Sam, 29 Dec 2026: she wants to take a picture of a recipe, or give a link to one, and get a card that looks the same as every other card in the app, file it, and search for it. Sam: this is "her kind of core basic requirement", the rest is his extension of it, and both must work, with hers "really obvious and easy to use". Decided.
+
+So the app has a base, **the recipe box**, and everything else in section 4 is built on it and never required by it:
+
+1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It takes a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Proposed: those two are the only actions offered first, and describing a recipe in words is a third, quieter way.
+2. **One card.** Every recipe, however it arrived, is shown by the same card: name, a sentence, ingredients, method, where it came from. A captured recipe needs only those. Timings, equipment, parts, probes and choices are optional detail; a recipe without them is complete as a card and can still be cooked from. The planner uses them when they are there and says what is missing when they are not.
+3. **Filing.** While checking a draft, and at any time afterwards, a person files the recipe under type of meal and time of year (D32) and gives it a heart. Proposed: a new entry can be added to either list there and then, and the assistant suggests where to file it for the person to decide.
+4. **Search.** A saved recipe can be found at once, from Home and from Recipes, by its name or an ingredient, and by how it is filed using the filters. Proposed: also by where it came from, and by its filing typed as words. "At once" means on the device that saved it as soon as Save answers, and on every other device the next time it opens Recipes.
+
+Checking the draft stays (rule 5), but it must be quick for a simple recipe. Proposed: the draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
+
+There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
+
+Navigation: Add is in the middle of the phone's bar and marked as the main action, Week and Cook stay in the bar beside it, and Kitchen and People move to the foot of Home (all on the card Sam chose). Proposed (D194): the order is Home, Recipes, Add, Week, Cook, and devices go to the foot of Home too. Home leads with search and then the photo and link actions, before anything about a meal. On an iPad the sidebar holds the same entries in the same order.
+
+What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
 ### 4.1 Structure: menu, course, dish, part (D39)
 
@@ -78,15 +97,17 @@ A meal's own Shop stage is the same list narrowed to that meal, with the same ti
 
 ### 4.3 Home and Recipes (D38, D44)
 
-**Home** stays the same length however many recipes exist: search; one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); add a recipe; "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
+**Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
-**Recipes** is the full list: menus with courses and dishes nested, or all dishes, or all parts; search by name or ingredient; filter by type of meal and time of year.
+**Recipes** opens on every recipe, newest first by the day it was added (D240). It can also show menus with courses and dishes nested, all dishes, or all parts. Search by name, ingredient, where a recipe came from or how it is filed; filter by type of meal and time of year.
 
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 
-From Home: paste a link, add a photo, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+
+A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
 
 ### 4.5 People and how they like things (D40)
 
@@ -156,7 +177,7 @@ The full design is in `docs/interfaces.md` section 2.
 | Action | Who |
 |---|---|
 | Read recipes, menus, finished cook records | Anyone |
-| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). |
+| Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). Sam or Laura can add a passkey, and then sign in another device with Face ID or Touch ID instead of the code (Sam, 29 Dec 2026). The code stays, as the first way in and the way back in. |
 | The voice connector | Its own sign-in, one per person, approved with the household code. It can read and change the live cook and save drafts and proposals. It cannot confirm a draft, delete anything, read a secret, or reach Home Assistant. |
 | Home Assistant | A separate secret held in Home Assistant, valid for exactly four requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken. |
 
@@ -170,7 +191,7 @@ The full design is in `docs/interfaces.md` section 2.
 | `menus/<id>.json` | A menu: `id`, `name`, `typeOfMeal[]`, `timeOfYear[]`, `courses[]`, each `{ id, name, dishes: [recipeId] }`, in the order they are served. A dish appears once in a menu. |
 | A plan (private store, not a file in the repo; D47) | One occasion: `menu`, `date`, `kitchen` (`home` or `away`), `headCount`, `cooks`, `courses[]`, each `{ id, name, serveAt, dishes: [recipeId] }` with only the dishes being made, `choices` (by recipe, then choice: the option chosen, or head counts per option for a split choice; numbers only, never names), `adaptations[]` (each an override: `recipe`, `path`, `value`, `reason`), `extraRows[]`, `pins` (recipe id to commit). How a plan becomes a timeline is in `docs/timeline.md`. |
 | `cooks/<id>.json` | What happened: `menu`, `date`, `away`, `headCount`, `courses[]` with planned and real serve times, `choices`, `adaptations[]` without their reasons, `pins`, `steps[]` with planned and real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts[]`. It does not name the private plan. |
-| `config/categories.json` | The two editable lists. |
+| `config/categories.json` | The two editable lists. Until it exists, they are the names the recipes and menus use. Filing something under a new name adds it (D321). |
 | `config/alerts.json` | Every alert timing in section 4.7. |
 | `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). A minimum can have `holdMinutes`, how long the food has to stay there: the step is not finished until it has. A food can have `sear: true` in place of a minimum, for a whole cut that is safe once its outside is cooked. A probe in it can then have any target, but only after a step of the same recipe that lists the food in `sears`. No adaptation or proposal can remove that step, and a captured recipe that uses such a food is always flagged, because the app cannot tell a whole joint from a rolled one. It can also hold `hotHolding`, the lowest temperature for food kept hot. Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
 
@@ -285,7 +306,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 | T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |
 | T6 | Do the probes reach Home Assistant, and is Bluetooth range from the kitchen enough? | A Bluetooth proxy near the kitchen. |
 | T7 | Is the Home Assistant Cloud webhook available on Sam's subscription? | No speaker fallback until another content-free route is found. |
-| T8 | How long does a committed recipe take to appear on the site? | Show confirmed data from the Worker until the site catches up. |
+| T8 | How long does a committed recipe take to appear on the site? | Built whatever the answer (D201): a signed-in device shows what the Worker holds now over what the site was built with. |
 | T9 | Can the app open Claude or ChatGPT with a request already written, for starting a voice conversation about the cook? | The app shows the sentence to say or paste. |
 | T10 | Does one announcement on the kitchen speaker work over music at a set volume, and is the delay tolerable? | Tune `config/alerts.json`, or drop the speaker fallback. |
 

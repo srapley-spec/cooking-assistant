@@ -18,7 +18,7 @@ const notAJpeg = () => new ApiError('invalid', 'That photo could not be read. Se
 
 function decode(data: string): Uint8Array {
   try {
-    return Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+    return Uint8Array.fromBase64(data);
   } catch {
     throw notAJpeg();
   }
@@ -35,10 +35,13 @@ function isKept(kind: number, body: Uint8Array): boolean {
 
 /** Inside picture data, a marker byte followed by 0 or a restart number is still picture. */
 function endOfScan(bytes: Uint8Array, from: number): number {
-  for (let at = from; at + 1 < bytes.length; at += 1) {
+  // Looking for the next marker byte is far quicker than reading a large photo byte by byte.
+  let at = bytes.indexOf(MARKER, from);
+  while (at !== -1 && at + 1 < bytes.length) {
     const next = bytes[at + 1] ?? 0;
     const isRestart = next >= 0xd0 && next <= 0xd7;
-    if (bytes[at] === MARKER && next !== 0 && next !== MARKER && !isRestart) return at;
+    if (next !== 0 && next !== MARKER && !isRestart) return at;
+    at = bytes.indexOf(MARKER, at + 1);
   }
   throw notAJpeg();
 }

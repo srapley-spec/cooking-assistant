@@ -1,7 +1,7 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
 import type { Heart } from '../library/up-next.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
-import type { Adaptation, CookRecord, Recipe, Target } from '../types.ts';
+import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
 
 export type { Heart };
 
@@ -20,6 +20,8 @@ export interface AssistantJobs {
   adjust: { plan: string };
   capture: { link?: string };
   debrief: { cook: string };
+  /** Who will eat it. Without it, what anybody listed cannot have is left out. */
+  invent: { coming?: Coming };
   'ask-step': { step: string } & ({ plan: string } | { cook: string });
   preference: Record<string, never>;
 }
@@ -30,7 +32,10 @@ export interface AssistantRequest<J extends AssistantJob = AssistantJob> {
   job: J;
   text: string;
   context?: AssistantJobs[J];
+  /** One photo. Send this or `images`, never both. */
   image?: JpegImage;
+  /** Several photos of one recipe, in reading order: at most `MAX_RECIPE_PHOTOS`. */
+  images?: JpegImage[];
 }
 
 export type ProposalStatus = 'waiting' | 'accepted' | 'rejected' | 'out-of-date';
@@ -91,7 +96,8 @@ export interface DraftContent {
 }
 
 export interface Draft extends Versioned, DraftSummary, DraftContent {
-  source?: { link?: string; text?: string; image?: JpegImage };
+  /** `images` holds every photo, in reading order. `image` is the first of them. */
+  source?: { link?: string; text?: string; image?: JpegImage; images?: JpegImage[] };
 }
 
 export type Verdict = 'keep' | 'change' | 'note';

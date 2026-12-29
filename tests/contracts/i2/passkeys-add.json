@@ -1,0 +1,59 @@
+{
+  "name": "passkeys-add",
+  "request": {
+    "method": "POST",
+    "path": "/passkeys",
+    "access": "device",
+    "body": {
+      "response": {
+        "id": "ZXhhbXBsZQ",
+        "rawId": "ZXhhbXBsZQ",
+        "type": "public-key",
+        "clientExtensionResults": {},
+        "response": {
+          "clientDataJSON": "e30",
+          "attestationObject": "AAAA"
+        }
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "passkey-1"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "That passkey is already here."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "That passkey could not be added. Try again."
+        }
+      }
+    }
+  }
+}

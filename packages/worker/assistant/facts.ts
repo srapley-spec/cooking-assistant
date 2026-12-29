@@ -1,7 +1,9 @@
 /** What a job may tell the model about a meal. No names, no sign-ins and nothing secret. */
 import {
   genericKitchen,
+  needsThatCount,
   recipesIn,
+  type Coming,
   type Household,
   type Kitchen,
   type Plan,
@@ -26,9 +28,9 @@ export const mealFacts = ({ kitchen, headCount, courses, choices, adaptations }:
   changes: withoutReasons(adaptations),
 });
 
-/** What has to be true for everybody eating, without saying who needs it. */
-export function needsWithoutNames(household: Household | null) {
-  const needs = household?.needs ?? [];
+/** What has to be true for everybody eating, or everybody listed, without saying who needs it. */
+export function needsWithoutNames(household: Household | null, coming?: Coming) {
+  const needs = household ? needsThatCount({ household, coming }) : [];
   const every = (lists: (string[] | undefined)[]) => [
     ...new Set(lists.flatMap((list) => list ?? [])),
   ];

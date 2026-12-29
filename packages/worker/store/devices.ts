@@ -45,6 +45,14 @@ export async function findDevice(
   return { id: row.id, name: row.name, person: row.person };
 }
 
+/** When the device was signed in, or 0 if it no longer is. */
+export async function signedInAt(env: Env, id: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT created_at AS at FROM devices WHERE id = ?')
+    .bind(id)
+    .first<{ at: number }>();
+  return row?.at ?? 0;
+}
+
 export async function listDevices(env: Env) {
   const { results } = await env.DB.prepare(
     'SELECT id, name, person, last_used_at AS lastUsed FROM devices ORDER BY last_used_at DESC',
@@ -57,7 +65,8 @@ export async function listDevices(env: Env) {
 
 /** Removes the device, and with it its push registration. */
 export async function removeDevice(env: Env, id: string): Promise<boolean> {
-  const [, removed] = await env.DB.batch([
+  const [, , removed] = await env.DB.batch([
+    env.DB.prepare('DELETE FROM passkey_challenges WHERE device_id = ?').bind(id),
     env.DB.prepare('DELETE FROM push_registrations WHERE device_id = ?').bind(id),
     env.DB.prepare('DELETE FROM devices WHERE id = ?').bind(id),
   ]);

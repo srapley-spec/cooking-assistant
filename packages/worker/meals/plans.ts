@@ -59,7 +59,8 @@ export async function savePlan(env: Env, json: unknown, revision: number): Promi
   return replacePlan(env, { revision, plan: counted, coming });
 }
 
-async function checkedComing(env: Env, json: unknown) {
+/** Who is coming, once everyone named is somebody listed. */
+export async function checkedComing(env: Env, json: unknown) {
   const message = 'Who is coming is not right yet.';
   refuseProblems(message, validateComing(json).errors);
   const coming = json as Coming;

@@ -6,6 +6,6 @@
 /* It answers a button that may be far down the page, so it stays in sight. */
 .page > .notice:not(:empty) {
   position: sticky;
-  top: var(--space-2);
+  top: calc(var(--space-2) + var(--sight-top));
   z-index: 1;
 }

@@ -49,9 +49,28 @@ export const PHOTO = {
   ),
 };
 
+/** Another, of a different shape, to tell the two apart by. */
+export const OTHER_PHOTO = {
+  ...PHOTO,
+  name: 'other.png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAIAAAAW4yFwAAAAEElEQVR4nGP4//8/g4CAAAASVgMuDYAb6gAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
 /** What a photo was sent as: its first bytes say whether it really is a JPEG. */
 export const isJpeg = ({ type, data }: { type: string; data: string }): boolean =>
   type === 'image/jpeg' && data.startsWith('/9j/');
+
+interface Asked {
+  job?: string;
+  images?: unknown[];
+}
+
+/** The same job is agreed once with photos and once without. */
+const isAlike = (agreedBody: Asked | null | undefined, body: Asked | null) =>
+  agreedBody?.job === body?.job && Boolean(agreedBody?.images) === Boolean(body?.images);
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);
@@ -84,13 +103,13 @@ export class ContractWorker {
     const method = request.method();
     const { pathname, search: query } = new URL(request.url());
     const path = pathname.slice(BASE.length);
-    const body = request.postDataJSON() as { job?: string } | null;
+    const body = request.postDataJSON() as Asked | null;
     this.sent.push({ method, path, query, body });
     const asked = CONTRACTS.filter(
       (one) =>
         one.request.method === method &&
         matches(one.request.path, path) &&
-        one.request.body?.job === body?.job,
+        isAlike(one.request.body, body),
     );
     // An exact address is a better match than one with a varying part.
     const best = asked.find((one) => one.request.path === path) ?? asked[0];
@@ -104,14 +123,21 @@ export class ContractWorker {
   }
 }
 
+/** Opens the site as a device that nobody has signed in on. */
+export async function signedOutWith(page: Page): Promise<ContractWorker> {
+  const worker = new ContractWorker();
+  // Nothing saved since the site was built, so the built recipes are the ones shown.
+  worker.answer('library-read', { status: 200, body: { v: 1, recipes: {}, menus: {} } });
+  await inventCategories(page);
+  await page.route(`**${BASE}/**`, (route) => worker.handle(route));
+  return worker;
+}
+
 /** Opens the site as a device that has already signed in. */
 export async function signedInWith(page: Page): Promise<ContractWorker> {
-  const worker = new ContractWorker();
   await page.addInitScript(([key, token]) => localStorage.setItem(key, token), [
     TOKEN_KEY,
     'example-token',
   ] as const);
-  await inventCategories(page);
-  await page.route(`**${BASE}/**`, (route) => worker.handle(route));
-  return worker;
+  return signedOutWith(page);
 }
