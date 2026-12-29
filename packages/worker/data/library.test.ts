@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { categories } from '../../../tests/fixtures/index.ts';
 import config from '../config/data-repository.json';
 import { freshStore } from '../test/app.ts';
 import { startClock } from '../test/clock.ts';
@@ -23,6 +24,16 @@ test('it holds every recipe, menu and the food-safety table, with a commit for e
   expect(menus['example-lunch']?.courses).toHaveLength(2);
   expect(foodSafety?.foods['example-bird']?.minimum).toBe(70);
   expect(commits['example-soup']).toBe(github.head);
+});
+
+test('the lists recipes are filed under are the ones kept, or else what is in use', async () => {
+  expect((await library(env)).categories).toEqual(categories);
+  for (const broken of [null, '{ "v": 1 }', 'not JSON']) {
+    await github.commitElsewhere({ 'config/categories.json': broken });
+    passCheckTime();
+    const { typeOfMeal } = (await library(env)).categories;
+    expect(typeOfMeal).toEqual(['Lunch']);
+  }
 });
 
 test('reading again soon asks GitHub nothing', async () => {

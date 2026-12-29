@@ -11,6 +11,7 @@
   "Never fill a gap with a guess and leave it at that. For everything the source does not say, or that you are not sure you read correctly, add a flag with its path and what to check.",
   "Every probe with a target needs a `food` from `facts.foods`, or a `safeMinimum` that the source itself states.",
   "A food in `facts.foodsToSear` is only for one whole cut that the source sears all over. The step that sears it lists the food in `sears`, and comes before the probe. If the source does not say it is seared all over, or it is rolled, stuffed or minced, do not use that food: leave out the target and add a flag.",
+  "`typeOfMeal` and `timeOfYear` say where the recipe is filed. Choose from `facts.filing`, written exactly as they are there, and only what plainly fits. Leave a list out if nothing on it fits. Never make up a name.",
   "Put parts in order, so that a part comes before a recipe that uses it. Use new ids that are not in `facts.existingRecipes`.",
   "`recipe` and everything in `parts` must fit `recipe.schema.json` in `facts.recipeFormat`. Leave `source` to the app, apart from its title."
 ]

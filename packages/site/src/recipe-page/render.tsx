@@ -2,6 +2,7 @@
 import type { Recipe, RecipeMap } from '@cooking-assistant/core';
 import { renderToString } from 'preact-render-to-string';
 import { toRecipeView } from '../recipe/recipe-view-model.ts';
+import { ACTIONS_PLACE } from './actions-place.ts';
 import { RecipePage } from './recipe-page.tsx';
 import { toMarkup } from './structured-data.ts';
 import { toText } from './text-copy.ts';
@@ -16,9 +17,10 @@ export interface RenderedRecipe {
 
 export function renderRecipe(recipe: Recipe, recipes: RecipeMap): RenderedRecipe {
   const view = toRecipeView(recipe, recipes);
+  const place = <div id={ACTIONS_PLACE} data-recipe={view.id} data-name={view.name} />;
   return {
     title: view.name,
-    body: renderToString(<RecipePage recipe={view} />),
+    body: renderToString(<RecipePage recipe={view} actions={place} />),
     markup: JSON.stringify(toMarkup(recipe, view)).replaceAll('<', '\\u003c'),
     text: toText(view),
   };

@@ -31,6 +31,11 @@ test('what is stored now is laid over what was built, and wins', () => {
   expect(both.categories).toBe(built.categories);
 });
 
+test('the lists as stored now win, because a name may have been added to them', () => {
+  const categories = { v: 1 as const, typeOfMeal: ['Picnic'], timeOfYear: [] };
+  expect(withStoredNow(built, { ...now, categories }).categories).toBe(categories);
+});
+
 test('a recipe saved or changed since the build opens inside Recipes, the rest on their own pages', () => {
   const linkTo = recipeLinks(withStoredNow(built, now));
   expect(linkTo(fresh.id)).toBe('/recipes/?open=new-soup');

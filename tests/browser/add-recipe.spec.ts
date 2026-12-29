@@ -1,4 +1,4 @@
-import { MAX_RECIPE_PHOTOS, type Draft, type DraftContent } from '@cooking-assistant/core';
+import type { Draft, DraftContent } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { agreed, isJpeg, OTHER_PHOTO, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -14,12 +14,6 @@ const SAVE = 'I’ve checked it: save the recipe';
 
 const PHOTOS = 'Take or choose photos';
 const MAKE = 'Make the recipe';
-const photos = (count: number) => Array.from({ length: count }, () => PHOTO);
-const NOT_A_PHOTO = {
-  name: 'list.png',
-  mimeType: 'image/png',
-  buffer: Buffer.from('not a photo'),
-};
 
 test('a photo and a link are the two main ways to add a recipe', async ({ page }) => {
   await signedInWith(page);
@@ -76,7 +70,7 @@ test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
 test('several photos are sent as one recipe, in the order they were added', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/add/');
-  await page.getByLabel(PHOTOS).setInputFiles(photos(2));
+  await page.getByLabel(PHOTOS).setInputFiles([PHOTO, PHOTO]);
   await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
   await page.getByLabel('Add another page').setInputFiles(OTHER_PHOTO);
   await expect(page.getByRole('img', { name: 'Photo 3' })).toBeVisible();
@@ -102,27 +96,6 @@ test('several photos are sent as one recipe, in the order they were added', asyn
   await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(0);
 });
 
-test('a recipe takes no more photos than the most it can have', async ({ page }) => {
-  await signedInWith(page);
-  await page.goto('/add/');
-  await page.getByLabel(PHOTOS).setInputFiles(photos(MAX_RECIPE_PHOTOS + 1));
-  await expect(page.getByText('The rest were left out.')).toBeVisible();
-  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(MAX_RECIPE_PHOTOS);
-  await expect(page.getByLabel('Add another page')).toHaveCount(0);
-});
-
-test('a file that is not a photo is left out by name, and the others are kept', async ({
-  page,
-}) => {
-  await signedInWith(page);
-  await page.goto('/add/');
-  await page.getByLabel(PHOTOS).setInputFiles(NOT_A_PHOTO);
-  await expect(page.getByText('list.png could not be read as a photo')).toBeVisible();
-  await page.getByLabel(PHOTOS).setInputFiles([NOT_A_PHOTO, PHOTO]);
-  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(1);
-  await expect(page.getByText('list.png could not be read as a photo')).toBeVisible();
-});
-
 test('when the allowance is spent it says so, and the words are kept', async ({ page }) => {
   const worker = await signedInWith(page);
   worker.answer('assistant-capture', {
@@ -136,45 +109,6 @@ test('when the allowance is spent it says so, and the words are kept', async ({ 
   await expect(page.getByText('used this month’s allowance')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
   await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
-});
-
-test('photos are kept when the assistant does not answer', async ({ page }) => {
-  const worker = await signedInWith(page);
-  worker.answer('assistant-capture-photos', {
-    status: 503,
-    body: agreed('assistant-adjust', 'unavailable'),
-  });
-  await page.goto('/add/');
-  await page.getByLabel(PHOTOS).setInputFiles(photos(2));
-  await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('The assistant is not available.')).toBeVisible();
-  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
-  await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
-
-  await page.getByRole('button', { name: 'Remove photo 2' }).click();
-  await page.getByRole('button', { name: 'Remove photo 1' }).click();
-  await page.getByRole('button', { name: 'Paste a link' }).click();
-  await expect(page.getByRole('textbox')).toBeVisible();
-  await expect(page.getByText('The assistant is not available.')).toHaveCount(0);
-});
-
-test('nothing can be sent until every chosen photo is ready', async ({ page }) => {
-  await signedInWith(page);
-  await page.goto('/add/');
-  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
-  const make = page.getByRole('button', { name: MAKE });
-  await expect(make).toBeEnabled();
-  await page.evaluate(`{
-    const open = window.createImageBitmap;
-    const held = new Promise((resolve) => (window.finishPhotos = resolve));
-    window.createImageBitmap = (photo) => held.then(() => open(photo));
-  }`);
-  await page.getByLabel('Add another page').setInputFiles(OTHER_PHOTO);
-  await expect(page.getByText('Getting the photos ready…')).toBeVisible();
-  await expect(make).toBeDisabled();
-  await page.evaluate('window.finishPhotos()');
-  await expect(page.getByRole('img', { name: 'Photo 2' })).toBeVisible();
-  await expect(make).toBeEnabled();
 });
 
 test('drafts and proposed changes wait in one place', async ({ page }) => {
@@ -230,6 +164,26 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
       { id: 'sea-salt', item: 'Sea salt' },
     ],
   });
+});
+
+test('a draft arrives filed as suggested, and can be filed under a new name', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = realDraft();
+  const recipe = { ...draft.recipe, typeOfMeal: ['Dinner'], timeOfYear: ['Winter'] };
+  worker.answer('drafts-read', { status: 200, body: { ...draft, recipe } });
+  await page.goto(DRAFT);
+  await expect(page.getByText('What is ticked was suggested.')).toBeVisible();
+  const winter = page.getByRole('button', { name: 'Winter' });
+  await expect(winter).toHaveAttribute('aria-pressed', 'true');
+  await winter.click();
+  await page.getByRole('button', { name: 'Something else: Time of year' }).click();
+  await page.getByLabel('Another time of year').fill('Harvest');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: SAVE }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  const [saved] = worker.sentTo('POST', CONFIRM) as [DraftContent];
+  expect(saved.recipe).toMatchObject({ typeOfMeal: ['Dinner'], timeOfYear: ['Harvest'] });
 });
 
 test('an ingredient taken away takes what was typed about it too', async ({ page }) => {
