@@ -40,6 +40,7 @@ const live = (cook: Partial<CookState>, link: LiveCook['link'] = 'live'): LiveCo
     mode: 'home',
     degraded: false,
     finished: false,
+    prepOnly: false,
     now: '2027-01-03T14:00:00Z',
     courses: [],
     shiftMinutes: 0,
