@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
 import { inventStore, mealChanges, PLAN } from './invented-store.ts';
+import { inventWeek, LUNCH } from './invented-week.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -42,22 +43,24 @@ test('choices made over an older save are not put over a newer one', async ({ pa
 test('each screen of a meal says which meal it is, which stage, and how far it has got', async ({
   page,
 }) => {
-  const home = await inventStore(page);
-  await page.goto(`/shop/?id=${PLAN}`);
+  const week = await inventWeek(page);
+  await page.goto(`/shop/?id=${LUNCH}`);
   await signIn(page);
   await expect(page.getByText('Sun 5 Jan · Example lunch')).toBeVisible();
-  await expect(
-    page.getByText('You are looking at Shop. This meal has got as far as Plan.'),
-  ).toBeVisible();
+  await expect(page.getByText('You are looking at Shop. This meal is planned.')).toBeVisible();
   await expectSoundScreen(page);
+  await page.getByRole('checkbox').first().click();
+  await expect(
+    page.getByText('You are on Shop, which is as far as this meal has got.'),
+  ).toBeVisible();
 
-  home.cook = { id: 'example-cook', state: 'finished' };
+  week.store.cook = { id: 'example-cook', state: 'finished' };
   await page.reload();
   await expect(page.getByText('You are looking at Shop. This meal has been cooked.')).toBeVisible();
 
-  const wayOut = page.getByRole('main').getByRole('link', { name: 'Home' });
+  const wayOut = page.getByRole('main').getByRole('link', { name: 'Week', exact: true });
   await wayOut.click();
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('To buy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
 });
 
 test('when who is coming is not saved, the choices stay with the meal that was', async ({

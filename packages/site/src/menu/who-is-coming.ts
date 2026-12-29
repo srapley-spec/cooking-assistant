@@ -3,13 +3,13 @@ import {
   countComing,
   type Coming,
   type Household,
-  type Menu,
   type RecipeMap,
   type UndecidedReason,
 } from '@cooking-assistant/core';
 import type { Option } from '../components/choices.tsx';
 import { count } from '../format/words.ts';
 import { toPlan, type MealDraft } from './meal-draft.ts';
+import type { MealSource } from './meal-source.ts';
 
 export const NOBODY: Coming = { ids: [], others: 0 };
 
@@ -48,8 +48,11 @@ export interface Counted {
   undecided: string[];
 }
 
+/** Counting needs a whole plan, which has an id once it is saved. */
+const NOT_SAVED = 'not-saved';
+
 interface Meal {
-  menu: Menu;
+  menu: MealSource;
   draft: MealDraft;
   recipes: RecipeMap;
   household: Household;
@@ -59,7 +62,7 @@ interface Meal {
 export function countNamed({ menu, draft, recipes, household }: Meal): Counted | null {
   const { coming } = draft;
   if (!coming || coming.ids.length === 0) return null;
-  const plan = { ...toPlan(menu, draft, recipes), id: menu.id };
+  const plan = { ...toPlan(menu, draft, recipes), id: NOT_SAVED };
   const { plan: counted, undecided } = countComing(plan, { recipes, household, coming });
   const describe = (recipeId: string, choiceId: string) => {
     const recipe = recipes[recipeId];

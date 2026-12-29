@@ -1,0 +1,24 @@
+.segments {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.segments a {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font: var(--type-body-strong);
+  text-decoration: none;
+}
+
+.segments a[aria-current] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
