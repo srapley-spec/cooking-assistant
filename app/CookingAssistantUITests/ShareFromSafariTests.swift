@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Shares a page from the real Safari through the real share sheet.
@@ -35,9 +36,18 @@ final class ShareFromSafariTests: XCTestCase {
                 NSPredicate(format: "label == 'More' OR identifier == 'MoreMenuButton'")).firstMatch
             try await find(more)
             tap(more)
+            try await Task.sleep(for: .seconds(3))
+            logScreen("after a tap on More")
+            if !share.exists {
+                more.press(forDuration: 0.5)
+                try await Task.sleep(for: .seconds(3))
+                logScreen("after a press on More")
+            }
         }
         try await find(share)
         tap(share)
+        try await Task.sleep(for: .seconds(5))
+        logScreen("after a tap on Share")
     }
 
     /// Taps the middle of where it is drawn. Safari's floating buttons do not give a point to tap.
@@ -47,8 +57,21 @@ final class ShareFromSafariTests: XCTestCase {
 
     private func find(_ element: XCUIElement) async throws {
         guard element.waitForExistence(timeout: Self.patience) else {
+            logScreen("missing \(element)")
             throw NotOnScreen(description: "\(element) is not in:\n\(safari.debugDescription)")
         }
+    }
+
+    /// The runner keeps no files, so the picture goes in the log.
+    private func logScreen(_ when: String) {
+        let whole = XCUIScreen.main.screenshot().image
+        let size = CGSize(width: 390, height: 390 * whole.size.height / whole.size.width)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.5) { _ in
+            whole.draw(in: CGRect(origin: .zero, size: size))
+        }
+        print("SCREEN \(when): \(jpeg.base64EncodedString())")
     }
 
     private struct NotOnScreen: Error, CustomStringConvertible {
