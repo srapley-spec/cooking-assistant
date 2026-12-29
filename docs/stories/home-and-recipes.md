@@ -15,7 +15,7 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - What is searched and filtered is in the address, so a link or a reload returns to it.
 - On an iPad a recipe opens beside the list. On a phone the same tap opens its page (F20).
 - Whatever Recipes is showing can be a list or cards, with a switch between them straight above the list (F29, D360). As cards, each recipe is its whole card, one at a time, in the order of the list; a swipe, Previous and Next, or the arrow keys move between them; the next card's edge shows; and it says "2 of 6". On an iPad the cards are beside the choices, on a phone under them.
-- The search and the type of meal are always in view. The time of year, allergens and what to show are behind "More ways to choose", which is open from the start when one of them is chosen (D361).
+- The search and the type of meal are always in view. The time of year, allergens and what to show are behind "More ways to choose", which is open from the start when one of them is chosen, and cannot be put away while one is (D361).
 - Choosing Cards brings them to the top of the screen, with one line saying to swipe. Opening Recipes on cards does not move the page.
 - On Recipes a recipe's heart and where it is filed come after the recipe, on a card and beside the list alike, so that a card starts with what there is to cook. A recipe's own page still has them first (pending Sam).
 - Where the top of the screen is covered, as under an iPhone's clock, the cards arrive and move clear of it.

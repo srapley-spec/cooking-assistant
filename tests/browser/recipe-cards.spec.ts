@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
+import { cards, finger, fit, place, swipe, track } from './cards.ts';
 
 const nameOf = (id: string): string => recipes[id]?.name ?? '';
 const soup = nameOf('example-soup');
@@ -17,46 +18,6 @@ async function listedNames(page: Page): Promise<string[]> {
 }
 const idOf = (name: string): string =>
   Object.values(recipes).find((recipe) => recipe.name === name)?.id ?? '';
-const cards = (page: Page) => page.getByRole('region', { name: 'Recipes as cards' });
-const place = (page: Page) => cards(page).getByRole('status');
-const TRACK = '.carousel__track';
-const track = (page: Page) => cards(page).locator(TRACK);
-/** A swipe: the track is moved by part of its width and left to come to rest. */
-const swipe = (page: Page, widths: number) =>
-  page.evaluate(
-    `(() => {
-      const element = document.querySelector('${TRACK}');
-      element.scrollBy({ left: element.clientWidth * ${widths} });
-    })()`,
-  );
-/** What a finger does to the track besides move it. */
-const finger = (page: Page, event: 'touchstart' | 'touchend') =>
-  page.evaluate(
-    `document.querySelector('${TRACK}').dispatchEvent(new Event('${event}', { bubbles: true }))`,
-  );
-/** Measured on the page: how the track and the card looked at sit. */
-interface Fit {
-  /** How far the card's middle is from the track's. */
-  offCentre: number;
-  trackHeight: number;
-  cardHeight: number;
-  /** Where the top of the carousel is on the screen. */
-  top: number;
-}
-const fit = (page: Page): Promise<Fit> =>
-  page.evaluate(
-    `(() => {
-      const track = document.querySelector('${TRACK}');
-      const card = track.querySelector(':scope > :not([inert])');
-      const [outer, inner] = [track, card].map((element) => element.getBoundingClientRect());
-      return {
-        offCentre: Math.abs(outer.left + outer.width / 2 - (inner.left + inner.width / 2)),
-        trackHeight: outer.height,
-        cardHeight: inner.height,
-        top: track.closest('section').getBoundingClientRect().top,
-      };
-    })()`,
-  );
 /** At the top of the screen, give or take the little it keeps clear of the edge. */
 const TOP_WITHIN = 16;
 const atTop = async (page: Page): Promise<boolean> => {
@@ -204,31 +165,6 @@ test('a swipe keeps what was chosen, and another choice starts at the first card
   await page.getByRole('button', { name: 'All recipes' }).click();
   await expect(place(page)).toHaveText(/^1 of /);
   await expect(page).toHaveURL('/recipes/?as=cards');
-});
-
-/** A device so slow that the track stops half way to where it was sent, for longer than a swipe takes to settle. */
-const PAUSES_ON_THE_WAY = `
-  const scrollTo = Element.prototype.scrollTo;
-  Element.prototype.scrollTo = function (to) {
-    if (to?.behavior !== 'smooth') return scrollTo.call(this, to);
-    scrollTo.call(this, { left: (this.scrollLeft + to.left) / 2, behavior: 'instant' });
-    setTimeout(() => scrollTo.call(this, { left: to.left, behavior: 'instant' }), 600);
-  };
-`;
-
-test('where the track pauses on its way to a card is not taken for a swipe', async ({ page }) => {
-  await page.addInitScript(PAUSES_ON_THE_WAY);
-  await page.goto('/recipes/?as=cards&view=dishes');
-  await expect(place(page)).toHaveText(/^1 of /);
-  await swipe(page, 0.8);
-  await expect(place(page)).toHaveText(/^2 of /);
-  await swipe(page, 0.8);
-  await expect(place(page)).toHaveText(/^3 of /);
-  await page.getByRole('button', { name: 'All recipes' }).click();
-  await expect(place(page)).toHaveText(/^1 of /);
-  await page.waitForTimeout(400);
-  await expect(page).toHaveURL('/recipes/?as=cards');
-  await expect.poll(async () => (await fit(page)).offCentre).toBeLessThanOrEqual(1);
 });
 
 test('Next at the last card keeps the keyboard where it is', async ({ page }) => {

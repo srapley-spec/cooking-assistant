@@ -79,7 +79,9 @@ function useShown(track: Track, aim: Aim, { current, order }: Following): void {
   useLayoutEffect(() => {
     const { current: element } = track;
     if (!element) return;
-    if (nearest(element) !== current) {
+    /** Not there, or on its way somewhere else: a press can come before the last one has arrived. */
+    const elsewhere = aim.current !== null && aim.current !== current;
+    if (nearest(element) !== current || elsewhere) {
       aim.current = current;
       show(element, current, drawn.current ? 'smooth' : 'instant');
     }
