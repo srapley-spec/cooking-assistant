@@ -36,7 +36,7 @@ export function noticeFor(
 }
 
 /** A cook that is only prep, the day before or that morning, has nothing to serve. */
-export const isMeal = ({ courses }: CookState): boolean => courses.length > 0;
+export const isMeal = ({ prepOnly }: CookState): boolean => !prepOnly;
 
 export const servingText = (cook: CookState): string =>
   isMeal(cook)

@@ -23,6 +23,8 @@ declare const __SITE_VERSION__: string;
 const scope = self as unknown as WorkerScope;
 const FILES = `files-${__SITE_VERSION__}`;
 const CURRENT = [FILES, RECIPE_CACHE];
+/** Nobody should wait longer than this, mid-cook, for a page the device already has. */
+const PATIENCE_MS = 3_000;
 
 /** Looks in every cache: the site's own files, and the recipes of the cook in progress. */
 const kept: Kept = { match: (path) => caches.match(path) };
@@ -47,5 +49,6 @@ scope.addEventListener('fetch', (event) => {
   if (origin !== location.origin) return;
   const policy = policyFor(event.request.method, pathname);
   if (policy === 'network-only') return;
-  event.respondWith(answer(policy, pathname, { kept, ask: () => fetch(event.request) }));
+  const wait = () => new Promise<void>((done) => setTimeout(done, PATIENCE_MS));
+  event.respondWith(answer(policy, pathname, { kept, wait, ask: () => fetch(event.request) }));
 });

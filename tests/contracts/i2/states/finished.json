@@ -201,6 +201,10 @@
     "overdueAfterMinutes": 2,
     "hotHolding": {
       "minimum": 50
+    },
+    "alerts": {
+      "title": "Time to act",
+      "mergeWindowSeconds": 30
     }
   }
 }

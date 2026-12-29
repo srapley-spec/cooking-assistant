@@ -7,6 +7,7 @@ const alert = (over: object = {}) => ({
   id: 'a-1',
   text: 'Take it out.',
   due: at(10),
+  stepIds: ['a'],
   spokenBy: null,
   ...over,
 });

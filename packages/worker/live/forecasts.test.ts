@@ -1,5 +1,5 @@
 /** What the probes say reaches the cook: forecasts, new times, alerts and food kept hot. */
-import type { CookState } from '@cooking-assistant/core';
+import { carryAlerts, type CookState, type Marks } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from './outcome.ts';
@@ -59,6 +59,21 @@ test('a late probe is forecast, moves what waits for it, and says how late the m
   expect(step(state, REST)).toMatchObject({ status: 'not-started', start: at(27), end: at(32) });
   expect(step(state, SERVE)).toMatchObject({ start: at(32), end: at(34) });
   expect(state).toMatchObject({ behindMinutes: 4, shiftMinutes: 0, problems: [] });
+});
+
+test('a device that works the alerts out for itself gets the same ones, with the same ids', async () => {
+  const worksOut = (state: CookState) => {
+    const marks = state.steps.flatMap(({ id, marked }) => (marked ? [[id, marked]] : []));
+    return carryAlerts(state, state.steps, Object.fromEntries(marks) as Marks);
+  };
+  await client.post('/timers', { text: 'Turn the example bread', minutes: 14 });
+  await mark(HEAT, { mark: 'done' });
+  for (const minutes of [0, 5, 12, 20]) {
+    await until(minutes);
+    const state = await client.state();
+    expect(state.alerts.length).toBeGreaterThan(0);
+    expect(worksOut(state)).toEqual(state.alerts);
+  }
 });
 
 test('running late then moves the meal once, not twice', async () => {

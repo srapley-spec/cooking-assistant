@@ -5,7 +5,8 @@ import { Field } from './field.tsx';
 import { Form } from './form.tsx';
 
 interface NewTimerProps {
-  onAdd: (text: string, minutes: number) => void;
+  /** Answers whether it was saved. What was typed is kept if it was not. */
+  onAdd: (text: string, minutes: number) => Promise<boolean>;
   disabled?: boolean;
 }
 
@@ -15,15 +16,13 @@ export function NewTimer({ onAdd, disabled }: NewTimerProps) {
   const [typed, setTyped] = useState('');
   const minutes = parseNumber(typed);
   const ready = text.trim() !== '' && minutes !== null && minutes > 0;
+  const add = async () => {
+    if (!ready || !(await onAdd(text.trim(), minutes))) return;
+    setText('');
+    setTyped('');
+  };
   return (
-    <Form
-      onSubmit={() => {
-        if (!ready) return;
-        onAdd(text.trim(), minutes);
-        setText('');
-        setTyped('');
-      }}
-    >
+    <Form onSubmit={() => void add()}>
       <Field label="What to do when it ends" value={text} onInput={setText} />
       <Field label="Minutes from now" value={typed} onInput={setTyped} numeric />
       <SubmitButton cook disabled={disabled === true || !ready}>
