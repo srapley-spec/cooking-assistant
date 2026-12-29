@@ -5,7 +5,7 @@ import { expectSoundScreen } from './screen.ts';
 
 const HOST = 'localhost';
 const USE = 'Use Face ID or Touch ID';
-const CODE = 'Use the household code instead';
+const CODE = 'Sign in another way';
 const ADD = 'Add Face ID or Touch ID';
 
 interface Question {
@@ -15,10 +15,6 @@ interface Question {
 interface Lists {
   needsProof: boolean;
 }
-interface Devices {
-  devices: { person: string }[];
-}
-
 /** The agreed answers, with questions for the address these tests run at and a token that can be sent. */
 function answerHere(worker: ContractWorker): void {
   const signIn = agreed<Question>('passkeys-sign-in-options');
@@ -37,11 +33,10 @@ function answerHere(worker: ContractWorker): void {
 async function ownDevice(page: Page, needsCode = false): Promise<ContractWorker> {
   const worker = await signedInWith(page);
   answerHere(worker);
-  const devices = agreed<Devices>('devices-list');
-  for (const device of devices.devices) device.person = 'sam';
-  worker.answer('devices-list', { status: 200, body: devices });
-  const list = { ...agreed<Lists>('passkeys-list'), needsProof: needsCode };
+  const list = { ...agreed<Lists>('passkeys-list'), needsProof: needsCode, passkeys: [] };
   worker.answer('passkeys-list', { status: 200, body: list });
+  const me = { ...agreed<object>('devices-me-read'), person: 'sam' };
+  worker.answer('devices-me-read', { status: 200, body: me });
   return worker;
 }
 
@@ -63,7 +58,7 @@ async function typeTheCode(page: Page, person: string): Promise<void> {
   await page.getByRole('button', { name: person }).click();
 }
 
-test('a device without passkeys is offered only the code', async ({ page }) => {
+test('a device without passkeys is offered only typing', async ({ page }) => {
   await signedOut(page);
   await page.goto('/sign-in/');
   await expect(page.getByLabel('Household code')).toBeVisible();
@@ -156,7 +151,7 @@ test.describe('adding a passkey later', () => {
     await page.goto('/devices/');
     await expectSoundScreen(page);
     worker.answer('passkeys-options', 'wrong-code');
-    await page.getByLabel('Household code, to add your passkey').fill('wrong');
+    await page.getByLabel('Household code, to add or invite').fill('wrong');
     await page.getByRole('button', { name: ADD }).click();
     await expect(page.getByRole('status').first()).toContainText('That code is not right');
     answerHere(worker);

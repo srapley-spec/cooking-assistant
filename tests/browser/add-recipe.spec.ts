@@ -128,6 +128,26 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
   });
 });
 
+test('a draft arrives filed as suggested, and can be filed under a new name', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = realDraft();
+  const recipe = { ...draft.recipe, typeOfMeal: ['Dinner'], timeOfYear: ['Winter'] };
+  worker.answer('drafts-read', { status: 200, body: { ...draft, recipe } });
+  await page.goto(DRAFT);
+  await expect(page.getByText('What is ticked was suggested.')).toBeVisible();
+  const winter = page.getByRole('button', { name: 'Winter' });
+  await expect(winter).toHaveAttribute('aria-pressed', 'true');
+  await winter.click();
+  await page.getByRole('button', { name: 'Something else: Time of year' }).click();
+  await page.getByLabel('Another time of year').fill('Harvest');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: SAVE }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  const [saved] = worker.sentTo('POST', CONFIRM) as [DraftContent];
+  expect(saved.recipe).toMatchObject({ typeOfMeal: ['Dinner'], timeOfYear: ['Harvest'] });
+});
+
 test('an ingredient taken away takes what was typed about it too', async ({ page }) => {
   const worker = await signedInWith(page);
   worker.answer('drafts-read', { status: 200, body: realDraft() });

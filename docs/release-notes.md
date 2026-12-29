@@ -13,6 +13,7 @@ Nothing has been released. Waiting for the first release:
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
+- Let somebody in without the household code: send them a link that works once, or read them a short number to type on a screen that has no Face ID.
 - Home has a Sign in button until the device is signed in, and then says who it is signed in as.
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - In the iPhone and iPad app, Face ID works for signing in, and an invite opens in the app.
@@ -31,6 +32,7 @@ Nothing has been released. Waiting for the first release:
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
 - Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
+- Give a recipe a heart, or change where it is filed, from its card. Add a new type of meal or time of year as you file it. A recipe you add arrives with a suggestion of where to file it.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.

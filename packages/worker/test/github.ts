@@ -17,16 +17,19 @@ interface NewTree {
 
 const ROOT = `https://api.github.com/repos/${TEST_BINDINGS.DATA_REPOSITORY}/git/`;
 const fixtures = import.meta.glob<string>(
-  '../../../tests/fixtures/{recipes,menus,food-safety}/*.json',
+  '../../../tests/fixtures/{recipes,menus,food-safety,categories}/*.json',
   { query: '?raw', import: 'default', eager: true },
 );
+
+/** Fixtures that are one file of settings there, named after their folder here. */
+const CONFIG = ['food-safety', 'categories'];
 
 /** The invented fixtures, laid out as the data repository is. */
 export function inventedFiles(): Record<string, string> {
   const files: Record<string, string> = {};
   for (const [path, text] of Object.entries(fixtures)) {
     const [folder = '', name = ''] = path.split('/').slice(-2);
-    files[folder === 'food-safety' ? 'config/food-safety.json' : `${folder}/${name}`] = text;
+    files[CONFIG.includes(folder) ? `config/${folder}.json` : `${folder}/${name}`] = text;
   }
   return files;
 }

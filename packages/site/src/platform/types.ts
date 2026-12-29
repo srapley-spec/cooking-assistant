@@ -50,6 +50,8 @@ export interface Platform {
    */
   readonly speaksScheduledAlerts: boolean;
   readonly passkeys: Passkeys;
+  /** Offers an address to send with any app, or copies it where nothing can be offered. */
+  share: (title: string, url: string) => Promise<Outcome<{ copied: boolean }>>;
   info(): Promise<PlatformInfo>;
   requestNotificationPermission(): Promise<Outcome<{ state: Permission }>>;
   /** Replaces every pending notification with this list; an empty list clears them. */
