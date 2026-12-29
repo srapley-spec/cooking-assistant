@@ -1,10 +1,18 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
 import type { Heart, Plan, UnpublishedCook } from '@cooking-assistant/core';
-import { getDrafts, getHearts, getProposals, getUnpublishedCooks } from './assistant.ts';
+import {
+  getDeviceOwner,
+  getDrafts,
+  getHearts,
+  getProposals,
+  getUnpublishedCooks,
+} from './assistant.ts';
 import type { ApiClient } from './client.ts';
 import { getPlans } from './plans.ts';
 
 export interface Household {
+  /** Who mainly uses this device. Null if that could not be fetched. */
+  person: string | null;
   /** The cook under way. */
   cook: string | null;
   plans: Plan[];
@@ -26,7 +34,8 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
       return missing;
     });
 
-  const [cook, plans, drafts, proposals, hearts, unpublished] = await Promise.all([
+  const [owner, cook, plans, drafts, proposals, hearts, unpublished] = await Promise.all([
+    orElse(getDeviceOwner(api), null),
     orElse(api.activeCook(), null),
     orElse(getPlans(api), []),
     orElse(getDrafts(api), []),
@@ -35,6 +44,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     orElse(getUnpublishedCooks(api), []),
   ]);
   return {
+    person: owner?.person ?? null,
     cook,
     plans: plans.map(({ plan }) => plan),
     draftsToCheck: drafts.length,
