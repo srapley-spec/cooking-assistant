@@ -39,6 +39,12 @@ export const getTimeline = (api: Asker, id: string): Promise<PlanTimeline> =>
 export const markEarlyStep = (api: Asker, id: string, step: string, mark: Mark | 'undo') =>
   api.ask<{ marks: Marks }>('POST', `${planPath(id)}/steps/${encodeURIComponent(step)}`, { mark });
 
+/** Starts the timers of steps that are done together before the day. */
+export const startPrep = (api: Asker, { id, kitchen }: Plan, block: string) =>
+  api.ask<{ cook: string }>('POST', `${planPath(id)}/prep/${encodeURIComponent(block)}`, {
+    mode: kitchen,
+  });
+
 export const getShopping = (api: Asker, id: string): Promise<PlanShopping> =>
   api.ask('GET', `${planPath(id)}/shopping`);
 
