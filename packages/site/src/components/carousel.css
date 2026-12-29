@@ -1,0 +1,67 @@
+.carousel {
+  /* How far the track reaches past the page's own margin, and how much of the next slide shows. */
+  --carousel-bleed: var(--space-4);
+  --carousel-peek: var(--space-3);
+
+  display: flex;
+  flex-direction: column;
+  /* Brought to the top of the screen, it keeps a little clear of the edge. */
+  scroll-margin-top: var(--space-3);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.carousel__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.carousel__place {
+  color: var(--color-ink-muted);
+  font: var(--type-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The track reaches the edges of the screen, so the next card shows at the side as a card would
+   in a box, and each slide is narrower than the track by that much. */
+.carousel__track {
+  /* So that each slide's place is measured from the track, not from the page. */
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  /* Never eased: while the track is shorter than its slide, what is below is out of reach, and a
+     browser asked to show it scrolls the track itself. */
+  height: var(--carousel-height, auto);
+  margin-inline: calc(-1 * var(--carousel-bleed));
+  padding-inline: calc(var(--carousel-bleed) + var(--carousel-peek));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.carousel__slide {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* No more of a slide at the side is drawn than the track is tall, so that a taller neighbour
+   gives the track nothing to scroll down to. */
+.carousel__slide[inert] {
+  max-height: var(--carousel-height, none);
+  overflow: clip;
+}
+
+/* Where an iPad begins, as in page.css: the page's margin is no longer the screen's edge. */
+@media (min-width: 768px) {
+  .carousel {
+    --carousel-bleed: 0px;
+    --carousel-peek: var(--space-5);
+  }
+}

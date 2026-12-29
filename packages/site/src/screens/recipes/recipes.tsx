@@ -1,3 +1,7 @@
+import { useState } from 'preact/hooks';
+import { Card } from '../../components/card.tsx';
+import { Carousel } from '../../components/carousel.tsx';
+import { Button } from '../../components/button.tsx';
 import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
@@ -9,7 +13,8 @@ import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
-import type { RecipesView } from '../../library/recipes-view.ts';
+import { useDetailFits } from '../../components/use-detail-fits.ts';
+import type { CardSlide, RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
 import { readAllergenFilter, writeAllergenFilter } from '../../recipe/allergen-view.ts';
 import { ROUTES } from '../../routes.ts';
@@ -19,6 +24,11 @@ const VIEWS = [
   { id: 'menus', label: 'By menu' },
   { id: 'dishes', label: 'All dishes' },
   { id: 'parts', label: 'All parts' },
+] as const;
+
+const LAYOUTS = [
+  { id: 'list', label: 'List' },
+  { id: 'cards', label: 'Cards' },
 ] as const;
 
 function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
@@ -31,6 +41,48 @@ function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView 
         onSelect={(chosen) => page.change({ allergen: readAllergenFilter(chosen) })}
       />
       {view.leftOut && <Caption>{view.leftOut}</Caption>}
+    </>
+  );
+}
+
+interface PageAndView {
+  page: RecipesPage;
+  view: RecipesView;
+}
+
+function RarerRows({ page: { filters, change }, page, view }: PageAndView) {
+  return (
+    <>
+      <Choices
+        label="Time of year"
+        options={view.seasonOptions}
+        selected={filters.timeOfYear ?? ''}
+        onSelect={(timeOfYear) => change({ timeOfYear })}
+      />
+      <AllergenChoices page={page} view={view} />
+      <Choices
+        label="Show"
+        options={VIEWS}
+        selected={filters.view}
+        onSelect={(chosen) => change({ view: chosen })}
+      />
+    </>
+  );
+}
+
+/**
+ * The choices fewer people make. While one of them is made they are shown and cannot be put away,
+ * so that nothing narrows the recipes from out of sight.
+ */
+function RarerChoices({ page, view }: PageAndView) {
+  const [asked, setAsked] = useState(view.rarerChosen);
+  if (view.rarerChosen) return <RarerRows page={page} view={view} />;
+  return (
+    <>
+      <Button expanded={asked} onPress={() => setAsked(!asked)}>
+        {asked ? 'Fewer ways to choose' : 'More ways to choose'}
+      </Button>
+      {asked && <RarerRows page={page} view={view} />}
     </>
   );
 }
@@ -48,24 +100,12 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
         onInput={(text) => change({ text })}
       />
       <Choices
-        label="Show"
-        options={VIEWS}
-        selected={filters.view}
-        onSelect={(chosen) => change({ view: chosen })}
-      />
-      <Choices
         label="Type of meal"
         options={view.mealOptions}
         selected={filters.typeOfMeal ?? ''}
         onSelect={(typeOfMeal) => change({ typeOfMeal })}
       />
-      <Choices
-        label="Time of year"
-        options={view.seasonOptions}
-        selected={filters.timeOfYear ?? ''}
-        onSelect={(timeOfYear) => change({ timeOfYear })}
-      />
-      <AllergenChoices page={page} view={view} />
+      <RarerChoices page={page} view={view} />
     </>
   );
 }
@@ -76,6 +116,13 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
       <Caption>{view.counts}</Caption>
       <AddRecipeLink />
       <FilterChoices page={page} view={view} />
+      {/* Last, so that it sits on what it changes: the list here, or the cards after it. */}
+      <Choices
+        label="Show as"
+        options={LAYOUTS}
+        selected={page.filters.layout ?? null}
+        onSelect={(layout) => page.change({ layout })}
+      />
       {view.menus.map((menu) => (
         <MenuCard key={menu.href} {...menu} />
       ))}
@@ -99,32 +146,96 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
-      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
       <RecipeDetails recipe={recipe} />
+      {/* After the recipe, so that a card starts with what there is to cook. */}
+      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
     </>
   );
 }
 
-/** Every recipe, and the menus they are on. On an iPad the recipe opens beside the list. */
+/** One recipe as a card to hold: the same recipe as anywhere else, on a card's ground. */
+function RecipeCard({ name, recipe, page }: CardSlide & { page: RecipesPage }) {
+  return (
+    <Card>
+      {recipe ? <OpenRecipe recipe={recipe} page={page} /> : <SectionTitle>{name}</SectionTitle>}
+    </Card>
+  );
+}
+
+interface CardsProps {
+  cards: NonNullable<RecipesView['cards']>;
+  page: RecipesPage;
+}
+
+function Cards({ cards: { slides, current }, page }: CardsProps) {
+  if (slides.length === 0) return null;
+  return (
+    <Carousel
+      label="Recipes as cards"
+      hint="Swipe a card sideways for the next one."
+      arrives={page.cardsArrive}
+      current={current}
+      onMove={(to) => page.change({ open: slides[to]?.id })}
+      slides={slides.map((slide) => ({
+        id: slide.id,
+        name: slide.name,
+        content: <RecipeCard {...slide} page={page} />,
+      }))}
+    />
+  );
+}
+
+/** What is beside the choices on an iPad and under them on a phone: the cards, or the recipe open. */
+function Shown({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  if (view.cards) return <Cards cards={view.cards} page={page} />;
+  return view.open && <OpenRecipe recipe={view.open} page={page} />;
+}
+
+const hasShown = ({ cards, open }: RecipesView): boolean => (cards ?? open) !== null;
+
+/** A recipe with no page of its own yet, where there is no room beside the list. */
+function Alone({ recipe, page }: OpenRecipeProps) {
+  return (
+    <>
+      <a class="text-link" href={ROUTES.recipes}>
+        All recipes
+      </a>
+      <OpenRecipe recipe={recipe} page={page} />
+    </>
+  );
+}
+
+function Together({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const fits = useDetailFits();
+  const shown = <Shown page={page} view={view} />;
+  return (
+    <ListAndDetail
+      list={
+        <>
+          <List page={page} view={view} />
+          {!fits && shown}
+        </>
+      }
+      detail={fits && hasShown(view) ? shown : undefined}
+    />
+  );
+}
+
+/**
+ * Every recipe, and the menus they are on. On an iPad the recipe opens beside the list. As cards,
+ * the recipes are gone through one at a time: beside the choices on an iPad, under them on a phone.
+ */
 export function Recipes({ page }: { page: RecipesPage }) {
   return (
     <Page title="Recipes" current="recipes" wide>
       <LoadedView state={page.view}>
-        {(view) => (
+        {(view) =>
           view.alone && view.open ? (
-            <>
-              <a class="text-link" href={ROUTES.recipes}>
-                All recipes
-              </a>
-              <OpenRecipe recipe={view.open} page={page} />
-            </>
+            <Alone recipe={view.open} page={page} />
           ) : (
-            <ListAndDetail
-              list={<List page={page} view={view} />}
-              detail={view.open && <OpenRecipe recipe={view.open} page={page} />}
-            />
+            <Together page={page} view={view} />
           )
-        )}
+        }
       </LoadedView>
     </Page>
   );

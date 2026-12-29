@@ -6,15 +6,18 @@ Nothing has been released. Waiting for the first release:
 
 **Fixes**
 
+- A meal that was written up afterwards, not cooked with the app, opens from Home to talk over. It used to say it was not here any more.
 - In the iPhone and iPad app every screen starts below the clock, and what you scroll no longer shows behind it. The bar at the bottom sits a little lower.
 
 **Changes**
 
 - Not sure what to cook? Choose Ideas in the bar, or Get ideas for what to cook on Add. Say what you have or what you fancy, get a few ideas, answer back, and have the one you like written as a recipe to check. It is marked as not cooked yet until you have cooked it.
-- Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got.
+- Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.
+- Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
+- On Recipes, the time of year and the other less used choices are behind "More ways to choose", so the recipes start higher up the screen.
 - Keep a list of what is in the freezer. Open it from Week, which says when something in it is past its best. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
 - The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
