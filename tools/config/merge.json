@@ -11,13 +11,16 @@
     "tools/lib/config.ts",
     "docs/review-paths.json"
   ],
+  "startsPerCommit": 12,
   "requiredChecks": [
     {
       "name": "checks",
+      "workflow": "checks.yml",
       "paths": ["**"]
     },
     {
       "name": "app-checks",
+      "workflow": "app-checks.yml",
       "paths": ["app/**", "tests/contracts/**"]
     }
   ],

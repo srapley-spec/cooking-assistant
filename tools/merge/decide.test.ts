@@ -34,9 +34,10 @@ const facts: Facts = {
     method: 'merge',
     branchPrefixes: ['claude/', 'codex/'],
     neverMerges: ['.github/**'],
+    startsPerCommit: 2,
     requiredChecks: [
-      { name: 'tests', paths: ['**'] },
-      { name: 'phone', paths: ['app/**'] },
+      { name: 'tests', workflow: 'tests.yml', paths: ['**'] },
+      { name: 'phone', workflow: 'phone.yml', paths: ['app/**'] },
     ],
     afterMerge: [],
   },

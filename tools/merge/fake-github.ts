@@ -17,6 +17,13 @@ const CHECK_RUNS = [
   { ...PASSED, id: 2, conclusion: 'failure', app: { slug: 'someone-else' } },
 ];
 
+const runOnMain = (conclusion: string, index: number) => ({
+  ...PASSED,
+  id: index + 1,
+  conclusion,
+  app: { slug: 'github-actions' },
+});
+
 export const passBy = (login: string, number: number) => ({
   body: `9.1 PASS ${shaOf(number)}`,
   user: { login },
@@ -40,8 +47,17 @@ function pullResponse({ number, mergeable = [true], changedFiles = 1 }: FakePull
   };
 }
 
-/** `refuses` matches the writes that GitHub answers with an error. */
-export function fakeGitHub(pulls: FakePull[], refuses = /^nothing$/) {
+interface FakeAnswers {
+  /** Matches the writes that GitHub answers with an error. */
+  refuses?: RegExp;
+  /** How each run of the check on main ended, oldest first. */
+  mainConclusions?: string[];
+}
+
+export function fakeGitHub(
+  pulls: FakePull[],
+  { refuses = /^nothing$/, mainConclusions = ['success'] }: FakeAnswers = {},
+) {
   const writes: string[] = [];
   const waits: number[] = [];
   const find = (number: number): FakePull => {
@@ -62,6 +78,9 @@ export function fakeGitHub(pulls: FakePull[], refuses = /^nothing$/) {
     for (const [pattern, list] of lists) {
       const match = path.match(pattern);
       if (match) return list(Number(match[1])).slice(start, start + size);
+    }
+    if (path.startsWith('commits/main/check-runs')) {
+      return { check_runs: mainConclusions.map(runOnMain) };
     }
     if (path.includes('/check-runs')) return { check_runs: CHECK_RUNS };
     if (path.startsWith('collaborators/writer/')) return { permission: 'admin' };

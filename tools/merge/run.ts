@@ -1,6 +1,12 @@
 /** Looks at every open pull request and merges the first that is ready. Run by the workflow. */
 import { readJson, toolConfig } from '../lib/config.ts';
-import { reasonsNotToMerge, touches, type MergeRules, type PullRequest } from './decide.ts';
+import {
+  droppedWorkflows,
+  reasonsNotToMerge,
+  touches,
+  type MergeRules,
+  type PullRequest,
+} from './decide.ts';
 import { gitHubFromEnv, type GitHub } from './github.ts';
 import type { ReviewPaths } from './review.ts';
 
@@ -42,6 +48,10 @@ export async function mergeFirstReady(
     outcome.failures.push(...messages.map((message) => `#${number}: ${message}`));
   const { repository } = github;
   const baseChecks = await github.checks(rules.base);
+  const dropped = droppedWorkflows(baseChecks, rules);
+  outcome.log.push(...dropped.map((workflow) => `${rules.base}: starting ${workflow} again`));
+  const restarts = dropped.map((workflow) => github.startWorkflow(workflow, rules.base));
+  outcome.failures.push(...(await failuresOf(...restarts)));
 
   for (const number of await github.openPullRequests(rules.base)) {
     try {

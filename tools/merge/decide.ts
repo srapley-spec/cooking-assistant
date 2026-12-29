@@ -34,7 +34,9 @@ export interface MergeRules {
   method: 'merge' | 'squash' | 'rebase';
   branchPrefixes: string[];
   neverMerges: string[];
-  requiredChecks: { name: string; paths: string[] }[];
+  /** How often one check may be started on one commit of the base branch. */
+  startsPerCommit: number;
+  requiredChecks: { name: string; workflow: string; paths: string[] }[];
   afterMerge: { workflow: string; paths: string[] }[];
 }
 
@@ -63,6 +65,20 @@ export function checkProblem(
   if (!run) return `${name} has not run on ${where}`;
   if (run.status !== 'completed') return `${name} is still running on ${where}`;
   return run.conclusion === 'success' ? null : `${name} ended as ${run.conclusion} on ${where}`;
+}
+
+/**
+ * The workflows to start again on the base branch, where nothing else would. A run ends as
+ * cancelled when GitHub finds no machine for it, which says nothing about the code.
+ */
+export function droppedWorkflows(baseChecks: CheckRun[], rules: MergeRules): string[] {
+  const newest = newestByName(baseChecks);
+  return rules.requiredChecks
+    .filter(({ name }) => newest.get(name)?.conclusion === 'cancelled')
+    .filter(
+      ({ name }) => baseChecks.filter((run) => run.name === name).length < rules.startsPerCommit,
+    )
+    .map(({ workflow }) => workflow);
 }
 
 /** Things about the pull request itself that mean the pipeline leaves it alone. */
