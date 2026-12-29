@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import site from '../../packages/site/site.config.json' with { type: 'json' };
 import { menu, plan, recipes } from '../fixtures/index.ts';
 import { inventHousehold } from './invented-home.ts';
@@ -18,6 +18,8 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
   await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
+  await expect(page.getByText(/^Signed in/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -40,6 +42,8 @@ test('without signing in it shows only what is public', async ({ page }) => {
   await expect(page.getByText('Waiting for you')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Favourites' })).toHaveCount(0);
   await expectSoundScreen(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page.getByLabel('Household code')).toBeVisible();
 });
 
 test('one request failing hides nothing else, and is admitted', async ({ page }) => {
@@ -57,6 +61,26 @@ test('a search goes to Recipes with what was typed', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/recipes/?text=leeks');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
+});
+
+test('adding a recipe comes straight after the search, before anything about a meal', async ({
+  page,
+}) => {
+  const household = await inventHousehold(page);
+  household.cooking = true;
+  await page.goto('/');
+  const add = page.getByRole('link', { name: 'Add a recipe from a photo or a link' });
+  await expect(page.getByRole('region', { name: 'Cooking now' })).toBeVisible();
+  const top = async (of: Locator) => (await of.boundingBox())?.y ?? Number.NaN;
+  const [search, adding, cooking] = await Promise.all([
+    top(page.getByLabel('Search recipes')),
+    top(add),
+    top(page.getByRole('region', { name: 'Cooking now' })),
+  ]);
+  expect(adding).toBeGreaterThan(search);
+  expect(adding).toBeLessThan(cooking);
+  await add.click();
+  await expect(page).toHaveURL('/add/');
 });
 
 test('adding a recipe is in the bar, and the kitchen and people are at the foot of Home', async ({

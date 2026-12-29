@@ -46,10 +46,11 @@ Each row becomes an entry in `docs/features.md` with its proving tests (rule 11.
 | F18 | Cook record | Real step times, probe curves and gaps are written and committed; it pins recipe commits | Finish with unconfirmed steps; a cook abandoned part way |
 | F19 | Home | Carry-on shows the one thing in progress or nothing; Up next orders planned meals first, then seasonal ideas, favourites first | Nothing planned; nothing in season; two things in progress |
 | F20 | Same on every device | Every function reachable on a phone is reachable on an iPad, and the reverse | Checked by a route list compared across layouts |
+| F27 | Asking for a new recipe | A sentence becomes a draft marked untested; the mark survives confirming and goes when a cook that used it is published or somebody says it was cooked | A target below the table; a limit of the model's own; a need broken by an existing part; a name from People in the recipe; a screen or an assistant that leaves out the mark |
 | F21 | HomeView page | Shows the current and next step and updates | The last step; nothing cooking |
 | F22 | Recipe pages | Each recipe has an HTML page with valid schema.org Recipe markup and a text copy | A recipe with parts; a recipe with stages |
 | F23 | Meals across days | Meals on different days share one list, and each line says which meals it is for; what was sent is not sent again; a meal moved to another day keeps what was bought | A meal that grows or shrinks after sending; one in the house for one meal and not another; a meal whose recipe no longer works; a meal removed after sending |
-| F27 | Asking for a new recipe | A sentence becomes a draft marked untested; the mark survives confirming and goes when a cook that used it is published or somebody says it was cooked | A target below the table; a limit of the model's own; a need broken by an existing part; a name from People in the recipe; a screen or an assistant that leaves out the mark |
+| F24 | The recipe box | A photo or a link becomes a draft and then a card drawn by the same component as every other; it saves with only a name, ingredients and a method; it is filed under both lists; it is found by name, ingredient, source and filing as soon as it is saved | A recipe with no timings; two photos of one recipe; a link shared from the browser; a new category added while filing; a search made seconds after saving |
 
 ## 3. Interface tests
 

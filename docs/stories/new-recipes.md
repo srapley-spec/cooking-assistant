@@ -1,6 +1,6 @@
 # Story: asking for a new recipe
 
-Sam, 29 Dec 2026, said yes to asking the app for a recipe that does not exist yet, such as "a chicken traybake for four, under an hour", and getting a card like every other card. Feature F27, decisions D230 to D235.
+Sam, 29 Dec 2026, said yes to asking the app for a recipe that does not exist yet, such as "a chicken traybake for four, under an hour", and getting a card like every other card. Feature F27, decisions D340 to D345.
 
 Status: the server side is built and tested against a scripted stand-in for the model. The screens are not built. No real model has written a recipe with it.
 
