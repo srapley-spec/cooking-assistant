@@ -130,6 +130,14 @@ export function shiftCook(
   return { ...moved, changes: [...moved.changes, change] };
 }
 
+/** The ids of the steps with other times, compared at one moment: a late step's times follow the clock. */
+export function stepsMoved(before: RunningCook, after: RunningCook): string[] {
+  const was = new Map(before.steps.map((step) => [step.id, step]));
+  return after.steps
+    .filter(({ id, start, end }) => start !== was.get(id)?.start || end !== was.get(id)?.end)
+    .map(({ id }) => id);
+}
+
 export interface NewTimer {
   text: string;
   minutes: number;

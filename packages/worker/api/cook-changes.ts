@@ -35,9 +35,10 @@ export const cookChangeRoutes = [
       actor: 'person',
     }),
   ),
-  changeRoute('POST', '/shift', shapes.shift, (cook, { body }) =>
-    cook.shift({ minutes: body.minutes, actor: 'person' }),
-  ),
+  changeRoute('POST', '/shift', shapes.shift, async (cook, { body }) => {
+    const shifted = await cook.shift({ minutes: body.minutes, actor: 'person' });
+    return shifted.ok ? { ok: true, value: shifted.value.state } : shifted;
+  }),
   changeRoute('POST', '/timers', shapes.timer, async (cook, { body }) => {
     const added = await cook.addTimer({ ...body, actor: 'person' });
     return added.ok ? { ok: true, value: added.value.state } : added;
