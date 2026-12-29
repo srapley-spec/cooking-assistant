@@ -37,6 +37,7 @@ Nothing has been released. Waiting for the first release:
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.
+- In the iPhone and iPad app, you can share a web page, some text or a photo to it. The next time you open the app, Add a recipe has it filled in.
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
 - The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.

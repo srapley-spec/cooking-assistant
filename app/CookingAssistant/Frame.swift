@@ -8,10 +8,15 @@ final class Frame {
     let pushRegistration: PushRegistrar
     private let alerts: AlertCoordinator
     private let events = EventQueue()
+    private let shares: any SharesPort
     private let notifications = NotificationScheduler()
     private let notificationResponder: NotificationResponder
 
-    init(settings: AppSettings) {
+    init(
+        settings: AppSettings,
+        shares: any SharesPort = SharedWithApp(inbox: ShareSettings(bundle: .main).inbox)
+    ) {
+        self.shares = shares
         let audio = CookAudio()
         let session = KeychainSession()
         let links = AppLinks()
@@ -21,7 +26,7 @@ final class Frame {
             appVersion: settings.appVersion, kind: kind, notifications: notifications,
             pushRegistration: pushRegistration, reminders: RemindersList(), links: links,
             session: session, speech: Speaker(audio: audio, recordings: SentenceRecordings()),
-            presence: CookPresence(audio: audio))
+            presence: CookPresence(audio: audio), shares: shares)
         let service = AlertsService(
             site: settings.site.site, http: SiteRequests(), session: session, device: kind)
         alerts = AlertCoordinator(device: device, service: service)
@@ -40,6 +45,7 @@ final class Frame {
 
     func cameToForeground() {
         events.send(.appForeground)
+        if shares.count > 0 { events.send(.shareReceived) }
     }
 
     func received(_ push: PushPayload) async {

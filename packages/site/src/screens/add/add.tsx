@@ -8,6 +8,7 @@ import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
 import { Caption, Label } from '../../components/text.tsx';
+import { count } from '../../format/words.ts';
 import { ROUTES, withQuery } from '../../routes.ts';
 import { Source } from './source.tsx';
 
@@ -61,9 +62,15 @@ function Ask({ page }: { page: AddPage }) {
   );
 }
 
+/** What else was shared with the app from other apps. */
+function StillToAdd({ waiting }: Pick<AddPage, 'waiting'>) {
+  if (waiting === 0) return null;
+  return <Caption>{`${count(waiting, 'more shared recipe')} to add after this one.`}</Caption>;
+}
+
 /** From photos, a link or a description to a draft. It never saves a recipe. */
 export function Add({ page }: { page: AddPage }) {
-  const { conversation, startAgain, draft } = page;
+  const { conversation, another, draft, waiting } = page;
   const { exchange } = conversation;
   const asking = exchange.state === 'idle' || exchange.state === 'failed';
   return (
@@ -74,7 +81,7 @@ export function Add({ page }: { page: AddPage }) {
           exchange={exchange}
           waiting={READING}
           another="Add another recipe"
-          again={startAgain}
+          again={another}
           next={
             draft && (
               <LinkButton kind="primary" href={withQuery(ROUTES.drafts, { id: draft })}>
@@ -84,6 +91,7 @@ export function Add({ page }: { page: AddPage }) {
           }
         />
       </Card>
+      <StillToAdd waiting={waiting} />
     </Page>
   );
 }
