@@ -1,0 +1,37 @@
+{
+  "name": "shopping-mark",
+  "request": {
+    "method": "PUT",
+    "path": "/shopping/:lineId",
+    "access": "device",
+    "body": {
+      "plans": ["example-lunch-plan", "example-supper-plan"],
+      "mark": "have"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "mark: Invalid option: expected one of \"have\"|\"undo-have\"|\"undo-sent\""
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
