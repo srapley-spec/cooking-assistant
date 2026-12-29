@@ -1,6 +1,7 @@
 /** The whole site in one page. Every screen is the site's own. */
 import { recipePath } from '../../site/src/routes.ts';
 import { RecipePage } from '../../site/src/recipe-page/recipe-page.tsx';
+import { RecipePageActions } from '../../site/src/recipe-page/recipe-page-actions.tsx';
 import { toRecipeView } from '../../site/src/recipe/recipe-view-model.ts';
 import { useStore, type Services } from '../../site/src/services.ts';
 import { App } from '../../site/src/start.tsx';
@@ -24,7 +25,11 @@ export function Preview({ services, address, catalogue }: PreviewProps) {
     <>
       {address.path === ROUTES.home && <p class="preview-note">{invented.note}</p>}
       {recipe ? (
-        <RecipePage key={opened} recipe={toRecipeView(recipe, recipes)} />
+        <RecipePage
+          key={opened}
+          recipe={toRecipeView(recipe, recipes)}
+          actions={<RecipePageActions services={services} recipe={recipe} />}
+        />
       ) : (
         <App key={opened} services={services} />
       )}

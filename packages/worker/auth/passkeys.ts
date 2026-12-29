@@ -22,6 +22,8 @@ import { addPasskey, credentialsOf, findPasskey, passkeyUsed } from '../store/pa
 import { hashBytes } from './tokens.ts';
 
 const MINUTE = 60_000;
+/** Somebody signing in, who has yet to say which. */
+const NOBODY = { device: null, person: null };
 
 /** A passkey belongs to one address for ever, so it comes from the settings, never a request. */
 function site(env: Env): { origin: string; id: string } {
@@ -38,11 +40,11 @@ async function ask(env: Env, challenge: string, asked: Asked): Promise<void> {
   }
 }
 
-/** The question this answers, if it is still open and was put to this device. It then closes. */
+/** The question this answers, if it is still open and was put to this device and person. It then closes. */
 async function answered(
   env: Env,
   clientData: string,
-  device: string | null,
+  by: Omit<Asked, 'address'>,
 ): Promise<string | null> {
   let challenge: string;
   try {
@@ -51,7 +53,7 @@ async function answered(
     return null;
   }
   if (typeof challenge !== 'string') return null;
-  return (await takeChallenge(env, challenge, device)) ? challenge : null;
+  return (await takeChallenge(env, challenge, by)) ? challenge : null;
 }
 
 /** The library throws for an answer that is wrong, and a wrong answer is not a fault here. */
@@ -75,7 +77,7 @@ export async function newPasskeyOptions(env: Env, { id, person }: Device, addres
     excludeCredentials: mine.map((credential) => ({ id: credential })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
   });
-  await ask(env, options.challenge, { device: id, address });
+  await ask(env, options.challenge, { device: id, person, address });
   return options;
 }
 
@@ -85,7 +87,7 @@ export async function keepNewPasskey(
   response: RegistrationResponseJSON,
 ): Promise<string> {
   const { origin, id } = site(env);
-  const challenge = await answered(env, response.response.clientDataJSON, device);
+  const challenge = await answered(env, response.response.clientDataJSON, { device, person });
   const checked =
     challenge === null || person === SHARED
       ? null
@@ -119,7 +121,7 @@ export async function signInOptions(env: Env, address: string) {
     rpID: site(env).id,
     userVerification: 'required',
   });
-  await ask(env, options.challenge, { device: null, address });
+  await ask(env, options.challenge, { ...NOBODY, address });
   return options;
 }
 
@@ -129,7 +131,7 @@ export async function personWithPasskey(
   response: AuthenticationResponseJSON,
 ): Promise<string> {
   const { origin, id } = site(env);
-  const challenge = await answered(env, response.response.clientDataJSON, null);
+  const challenge = await answered(env, response.response.clientDataJSON, NOBODY);
   const passkey = await findPasskey(env, response.id);
   const refused = new ApiError('unauthorised', 'That passkey does not open this app.');
   if (challenge === null || !passkey || !PEOPLE.includes(passkey.person)) throw refused;

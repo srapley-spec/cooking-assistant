@@ -18,7 +18,7 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
   await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
-  await expect(page.getByText(/^Signed in/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Signed in/ })).toHaveAttribute('href', '/devices/');
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   await expect(page.getByText('6 dishes')).toHaveCount(0);
   await expectSoundScreen(page);
@@ -105,6 +105,10 @@ test('adding a recipe is in the bar, and the kitchen and people are at the foot 
   await page.goto('/');
   const bar = page.getByRole('navigation', { name: 'Main' });
   await expect(bar.getByRole('link').first()).toHaveText('Home');
+  const recipes = bar.getByRole('group', { name: 'Recipes' });
+  await expect(recipes.getByRole('link', { name: 'Add a recipe' })).toBeVisible();
+  await expect(recipes.getByRole('link', { name: 'Cook' })).toHaveCount(0);
+  await expect(bar.getByRole('group', { name: 'Cooking' }).getByRole('link')).toHaveText(['Cook']);
   const setUp = page.getByRole('region', { name: 'Set up' });
   await expect(setUp.getByRole('link', { name: /^Kitchen/ })).toHaveAttribute('href', '/kitchen/');
   await expect(setUp.getByRole('link', { name: /^People/ })).toHaveAttribute('href', '/people/');

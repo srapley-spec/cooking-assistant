@@ -17,10 +17,19 @@ export class Session {
     this.token = new Store(storage.getItem(TOKEN_KEY));
   }
 
-  /** The app keeps its own copy, to refresh alerts while the phone is locked and runs no page. */
-  start(token: string): void {
+  /**
+   * Signs the device in from the next page on, and leaves this one as it is. For a way in that
+   * works once, while the person still has something to answer here.
+   *
+   * The app keeps its own copy, to refresh alerts while the phone is locked and runs no page.
+   */
+  keep(token: string): void {
     this.storage.setItem(TOKEN_KEY, token);
     void this.platform.setSession(token);
+  }
+
+  start(token: string): void {
+    this.keep(token);
     this.token.set(token);
   }
 

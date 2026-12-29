@@ -38,6 +38,7 @@ export async function authorise(
       return requireHouse(request, env);
     case 'code':
     case 'passkey':
+    case 'invite':
     case 'ticket':
       return null;
   }

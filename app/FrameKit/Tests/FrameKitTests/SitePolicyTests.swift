@@ -23,6 +23,19 @@ final class SitePolicyTests: XCTestCase {
         }
     }
 
+    func testTellsAnotherPageFromAnotherPlaceInTheSameOne() throws {
+        let policy = try XCTUnwrap(policy)
+        let shown = try XCTUnwrap(URL(string: "https://site.example/join/#one"))
+        let same = ["https://site.example/join/#two", "https://site.example/join/"]
+        for address in same {
+            XCTAssertTrue(policy.isSamePage(try XCTUnwrap(URL(string: address)), as: shown), address)
+        }
+        for address in ["https://site.example/", "https://site.example/join/?x=1#one"] {
+            XCTAssertFalse(policy.isSamePage(try XCTUnwrap(URL(string: address)), as: shown), address)
+        }
+        XCTAssertFalse(policy.isSamePage(shown, as: nil))
+    }
+
     func testReadsTheOriginTheWayWebKitReportsIt() throws {
         let policy = try XCTUnwrap(policy)
         XCTAssertTrue(policy.isSite(scheme: "https", host: "site.example", port: 0))

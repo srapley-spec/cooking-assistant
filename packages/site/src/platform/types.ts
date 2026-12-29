@@ -1,4 +1,7 @@
+import type { Passkeys } from './passkeys.ts';
+
 /** What a screen may ask of the device it runs on. Screens use this, never the bridge itself. */
+import type { JpegImage } from '@cooking-assistant/core';
 
 export type Permission = 'allowed' | 'denied' | 'not-asked';
 
@@ -31,10 +34,19 @@ export interface PushRegistration {
   environment: 'sandbox' | 'production';
 }
 
+/** One thing shared from another app, such as a link from a browser. All empty when nothing waits. */
+export interface SharedThing {
+  text: string | null;
+  photo: JpegImage | null;
+  /** How many more are waiting. */
+  left: number;
+}
+
 export interface PlatformEvents {
   'notification.opened': { alertId: string; cook: string };
   'push.received': { cook: string };
   'app.foreground': Record<string, never>;
+  'share.received': Record<string, never>;
 }
 
 export type PlatformEventName = keyof PlatformEvents;
@@ -47,6 +59,9 @@ export interface Platform {
    * The screens must then do neither, or an alert would be said twice.
    */
   readonly speaksScheduledAlerts: boolean;
+  readonly passkeys: Passkeys;
+  /** Offers an address to send with any app, or copies it where nothing can be offered. */
+  share: (title: string, url: string) => Promise<Outcome<{ copied: boolean }>>;
   info(): Promise<PlatformInfo>;
   requestNotificationPermission(): Promise<Outcome<{ state: Permission }>>;
   /** Replaces every pending notification with this list; an empty list clears them. */
@@ -60,6 +75,8 @@ export interface Platform {
   openExternal(url: string): Promise<Outcome<{ opened: boolean }>>;
   /** Hands the sign-in token to the device's own secure storage, or clears it. */
   setSession(token: string | null): Promise<Outcome<void>>;
+  /** The oldest thing shared with the app, which then forgets it. */
+  takeShared(): Promise<Outcome<SharedThing>>;
   /** Returns a function that stops listening. */
   on<N extends PlatformEventName>(name: N, handler: PlatformEventHandler<N>): () => void;
   /** Call once, after subscribing. Events that arrived earlier are then delivered. */
@@ -73,3 +90,17 @@ export const failed = <T>(reason: FailureReason, message: string): Outcome<T> =>
   reason,
   message,
 });
+
+/** Why the device itself did not do something, in words for the person. */
+export class DeviceRefusal extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DeviceRefusal';
+  }
+}
+
+/** For work of several steps, where a refusal ends it. */
+export function valueOf<T>(outcome: Outcome<T>): T {
+  if (!outcome.ok) throw new DeviceRefusal(outcome.message);
+  return outcome.value;
+}

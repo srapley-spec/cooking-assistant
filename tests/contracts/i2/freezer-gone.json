@@ -1,0 +1,46 @@
+{
+  "name": "freezer-gone",
+  "request": {
+    "method": "PUT",
+    "path": "/private/freezer/:id/gone",
+    "access": "device",
+    "body": {
+      "gone": "used"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "gone: Invalid option: expected one of \"used\"|\"thrown-away\"|\"mistake\""
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "That is not in the freezer list."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

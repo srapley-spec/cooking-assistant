@@ -1,44 +1,41 @@
-import type { JpegImage } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
-import { toJpeg } from '../photos/to-jpeg.ts';
+import { toFile } from '../photos/to-jpeg.ts';
+import { linkIn } from './link-in.ts';
+import { useRecipePhotos, type RecipePhotos } from './use-recipe-photos.ts';
+import { useShared } from './use-shared.ts';
 
-const LINK = /https?:\/\/\S+/i;
 const DRAFT_READY =
   'Draft ready. Check it against where it came from. Nothing is saved until then.';
-const NO_DRAFT = 'No recipe came back. Try describing it another way.';
-const READ_PHOTO = 'Read the recipe in this photo.';
-const NOT_A_PHOTO = 'That photo could not be read. Choose another.';
+const NO_DRAFT = 'No recipe came back. Try again, or add it another way.';
+const READ_PHOTOS = 'Read the recipe in what I have photographed.';
+const SHARED_PHOTO = 'The photo you shared';
 
-const count = (text: string, letter: string): number => text.split(letter).length - 1;
-
-/** A closing bracket belongs to an address that opened one, as many encyclopedia pages do. */
-function withoutPunctuation(link: string): string {
-  const last = link.at(-1) ?? '';
-  const stray = last === ')' ? count(link, ')') > count(link, '(') : /[.,;:!?\]]/.test(last);
-  return stray ? withoutPunctuation(link.slice(0, -1)) : link;
-}
-
-/** The first web address in what was typed or pasted, without the full stop after it. */
-export function linkIn(text: string): string | undefined {
-  const link = LINK.exec(text)?.[0];
-  return link && withoutPunctuation(link);
-}
+/** Where the recipe comes from. Null until the person has said. */
+export type Way = 'photos' | 'link' | 'words' | null;
 
 export interface AddPage {
+  way: Way;
+  choose: (way: 'link' | 'words') => void;
+  /** Back to the choice, with nothing kept. */
+  startAgain: () => void;
+  /** On to the next recipe: whatever was shared with the app next, or else the choice. */
+  another: () => void;
+  photos: RecipePhotos;
   conversation: Conversation;
-  photo: { name: string } | null;
-  pickPhoto: (photo: File) => void;
-  removePhoto: () => void;
-  photoProblem: string | null;
+  /** Whether there is enough to make a recipe from. */
+  ready: boolean;
   /** The id of the draft that came back. */
   draft: string | null;
+  /** How many more recipes were shared with the app and wait their turn. */
+  waiting: number;
 }
 
 export function useAddPage(): AddPage {
-  const [photo, setPhoto] = useState<{ name: string; image: JpegImage } | null>(null);
-  const [photoProblem, setPhotoProblem] = useState<string | null>(null);
+  const [typed, setTyped] = useState<'link' | 'words' | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const photos = useRecipePhotos();
+  const way = photos.pages.length > 0 ? 'photos' : typed;
 
   const conversation = useAssistant({
     job: 'capture',
@@ -46,33 +43,52 @@ export function useAddPage(): AddPage {
       const link = linkIn(text);
       return link === undefined ? {} : { link };
     },
-    picture: photo && { image: photo.image, ask: READ_PHOTO },
+    pictures:
+      way === 'photos'
+        ? { images: photos.pages.map(({ image }) => image), ask: READ_PHOTOS }
+        : null,
     inWords: (reply) => (reply.draft ? DRAFT_READY : NO_DRAFT),
     onReply: (reply) => setDraft(reply.draft?.id ?? null),
   });
 
-  async function pickPhoto(file: File): Promise<void> {
-    setPhotoProblem(null);
-    try {
-      setPhoto({ name: file.name, image: await toJpeg(file) });
-    } catch {
-      setPhotoProblem(NOT_A_PHOTO);
+  const startAgain = () => {
+    photos.clear();
+    setTyped(null);
+    setDraft(null);
+    conversation.again();
+  };
+
+  // The way stays chosen under an answer, so this covers an answer on the screen too.
+  const inUse = way !== null || photos.preparing;
+
+  const { waiting, next } = useShared(inUse, ({ text, photo }) => {
+    if (text !== null) {
+      // Words can hold a link and more besides, and the box for a link has only one line.
+      setTyped(linkIn(text) === text.trim() ? 'link' : 'words');
+      conversation.setText(text);
     }
-  }
+    if (photo) photos.add([toFile(photo, SHARED_PHOTO)]);
+  });
 
   return {
-    conversation: {
-      ...conversation,
-      again: () => {
-        setPhoto(null);
-        setDraft(null);
-        conversation.again();
-      },
+    way,
+    choose: setTyped,
+    startAgain,
+    another: () => {
+      startAgain();
+      void next();
     },
-    photo,
-    pickPhoto: (file) => void pickPhoto(file),
-    removePhoto: () => setPhoto(null),
-    photoProblem,
+    photos: {
+      ...photos,
+      // Taking away the last one goes back to the choice, where an earlier failure means nothing.
+      remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : startAgain()),
+    },
+    conversation,
+    ready:
+      conversation.canSend &&
+      !photos.preparing &&
+      (way !== 'link' || linkIn(conversation.text) !== undefined),
     draft,
+    waiting,
   };
 }

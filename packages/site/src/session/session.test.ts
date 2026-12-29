@@ -22,6 +22,15 @@ test('signing in is kept here and handed to the app', () => {
   expect(open().token.value).toBe('example-token');
 });
 
+test('a token that is kept signs in the next page, and leaves this one as it is', () => {
+  const { setSession, open } = invent();
+  const session = open();
+  session.keep('example-token');
+  expect(session.token.value).toBeNull();
+  expect(setSession).toHaveBeenLastCalledWith('example-token');
+  expect(open().token.value).toBe('example-token');
+});
+
 test('signing out leaves the token nowhere: not on screen, in storage or in the app', () => {
   const { values, setSession, open } = invent();
   const session = open();

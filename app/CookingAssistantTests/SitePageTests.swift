@@ -37,6 +37,24 @@ final class SitePageTests: XCTestCase {
         XCTAssertEqual(name as? String, "app.foreground")
     }
 
+    func testTellsThePageThatSomethingWasShared() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let inbox = ShareInbox(folder: folder)
+        try inbox.add(.text("https://example.com/soup"))
+        let frame = Frame(settings: settings, shares: SharedWithApp(inbox: inbox))
+        frame.cameToForeground()
+        frame.page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)
+        _ = try await value(of: "received[0]?.id", in: frame.page)
+        _ = try await frame.page.webView.evaluateJavaScript("ask('second', 'ready'); 0")
+        _ = try await value(of: "received.some(message => message.event === 'share.received')", in: frame.page)
+        _ = try await frame.page.webView.evaluateJavaScript("ask('third', 'share.take'); 0")
+        let text = try await value(
+            of: "received.find(message => message.id === 'third')?.result.text", in: frame.page)
+        XCTAssertEqual(text as? String, "https://example.com/soup")
+        XCTAssertEqual(inbox.count, 0)
+    }
+
     func testDoesNotAnswerAFrameInsideThePage() async throws {
         let page = Frame(settings: settings).page
         page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)
@@ -62,6 +80,32 @@ final class SitePageTests: XCTestCase {
         page.webView.loadHTMLString(Self.page, baseURL: nil)
         try await Task.sleep(for: .seconds(2))
         XCTAssertEqual(page.state, .loading)
+    }
+
+    func testALinkOfTheSiteIsLoadedAndNotReplacedByTheFirstPage() throws {
+        let page = Frame(settings: settings).page
+        let link = try XCTUnwrap(URL(string: "join/#example", relativeTo: settings.site.site)).absoluteURL
+        page.open(link)
+        page.loadIfEmpty()
+        XCTAssertEqual(page.webView.url, link)
+        page.load()
+        XCTAssertEqual(page.webView.url, link)
+    }
+
+    func testALinkFromElsewhereOpensNothing() throws {
+        let page = Frame(settings: settings).page
+        page.open(try XCTUnwrap(URL(string: "https://elsewhere.example/join/#example")))
+        XCTAssertNil(page.webView.url)
+    }
+
+    func testAnInviteIsNotOpenedAgainOnceItWasShown() async throws {
+        let page = Frame(settings: settings).page
+        page.open(settings.site.site.appending(path: "join/"))
+        page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)
+        _ = try await value(of: "received[0]?.id", in: page)
+        while page.state != .shown { try await Task.sleep(for: .milliseconds(100)) }
+        page.load()
+        XCTAssertEqual(page.webView.url, settings.site.site)
     }
 
     /// Waits until the expression is something other than nothing or false.

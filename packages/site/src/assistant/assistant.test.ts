@@ -1,6 +1,6 @@
 import type { AssistantReply, Plan, Proposal } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import { linkIn } from '../add/use-add-page.ts';
+import { linkIn } from '../add/link-in.ts';
 import { mealSummary } from '../meal/meal-summary.ts';
 import { fitWithin } from '../photos/to-jpeg.ts';
 import { addressFor } from './use-hand-off.ts';

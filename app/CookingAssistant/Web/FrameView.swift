@@ -16,7 +16,7 @@ struct FrameView: View {
             case .shown: EmptyView()
             }
         }
-        .onAppear(perform: page.load)
+        .onAppear(perform: page.loadIfEmpty)
     }
 }
 

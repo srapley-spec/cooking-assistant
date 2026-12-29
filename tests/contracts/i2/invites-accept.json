@@ -1,0 +1,53 @@
+{
+  "name": "invites-accept",
+  "request": {
+    "method": "POST",
+    "path": "/invites/accept",
+    "access": "invite",
+    "body": {
+      "secret": "example-secret",
+      "name": "iPhone"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "device-3",
+        "token": "example-token",
+        "person": "laura"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That invite has been used or is too old. Ask for another."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "secret: Too small: expected string to have >=1 characters"
+        }
+      }
+    },
+    "rate-limited": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "rate-limited",
+          "message": "Too many wrong codes. Wait a while and try again."
+        }
+      }
+    }
+  }
+}

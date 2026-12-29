@@ -27,6 +27,18 @@ public struct SitePolicy: Equatable, Sendable {
         isSite(scheme: url.scheme, host: url.host(), port: url.port)
     }
 
+    /// Whether two addresses differ at most in what follows the `#`, which loads nothing.
+    public func isSamePage(_ url: URL, as shown: URL?) -> Bool {
+        guard let shown else { return false }
+        return Self.withoutFragment(url) == Self.withoutFragment(shown)
+    }
+
+    private static func withoutFragment(_ url: URL) -> URL? {
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
+        parts?.fragment = nil
+        return parts?.url
+    }
+
     public func decision(for url: URL, inMainFrame: Bool) -> Decision {
         if isSite(url) { return .showHere }
         return inMainFrame ? .openOutside : .refuse

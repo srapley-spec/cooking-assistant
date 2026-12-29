@@ -13,19 +13,26 @@ const migrations = import.meta.glob<string>('../migrations/*.sql', {
   eager: true,
 });
 
-/** An empty store, as a new deployment would have. */
-export async function freshStore() {
-  const { results } = await env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_*' AND name NOT GLOB 'sqlite_*'",
-  ).all<{ name: string }>();
-  await env.DB.exec('PRAGMA foreign_keys = OFF');
-  for (const { name } of results) await env.DB.exec(`DROP TABLE ${name}`);
-  for (const [, sql] of Object.entries(migrations).sort()) {
+/** Applies the migrations whose file names, which begin with a number, come in this range. */
+export async function migrate({ from = '', before = '~' } = {}) {
+  for (const [path, sql] of Object.entries(migrations).sort()) {
+    const name = path.split('/').at(-1) ?? '';
+    if (name < from || name >= before) continue;
     const statements = sql.replaceAll(/--.*$/gm, '').split(';');
     for (const statement of statements.filter((text) => text.trim())) {
       await env.DB.prepare(statement).run();
     }
   }
+}
+
+/** An empty store, as a new deployment would have, or one not brought up to date yet. */
+export async function freshStore(upTo: { before?: string } = {}) {
+  const { results } = await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_*' AND name NOT GLOB 'sqlite_*'",
+  ).all<{ name: string }>();
+  await env.DB.exec('PRAGMA foreign_keys = OFF');
+  for (const { name } of results) await env.DB.exec(`DROP TABLE ${name}`);
+  await migrate(upTo);
 }
 
 export interface CallOptions {

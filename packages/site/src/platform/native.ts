@@ -48,6 +48,9 @@ export function createNativePlatform(
 
   return {
     speaksScheduledAlerts: true,
+    // The web view asks the device by itself, so the frame has no part in it.
+    passkeys: fallback.passkeys,
+    share: fallback.share,
     async info() {
       try {
         return (await bridge.call('info', {}, limits.infoMs)) as PlatformInfo;
@@ -67,6 +70,7 @@ export function createNativePlatform(
       ask('reminders.add', { list, items }, () => fallback.addReminders(list, items)),
     openExternal: (url) => ask('openExternal', { url }, () => fallback.openExternal(url), callMs),
     setSession: (token) => ask('session.set', { token }, () => fallback.setSession(token), callMs),
+    takeShared: () => ask('share.take', {}, () => fallback.takeShared(), callMs),
     on: <N extends PlatformEventName>(name: N, handler: PlatformEventHandler<N>) =>
       bridge.listen(name, (data) => (handler as (data: unknown) => void)(data)),
     ready: () => ask('ready', {}, () => fallback.ready(), callMs),

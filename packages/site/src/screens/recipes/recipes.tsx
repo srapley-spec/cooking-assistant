@@ -5,13 +5,16 @@ import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MenuCard } from '../../components/menu-card.tsx';
 import { Page } from '../../components/page.tsx';
+import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
+  { id: 'recipes', label: 'All recipes' },
   { id: 'menus', label: 'By menu' },
   { id: 'dishes', label: 'All dishes' },
   { id: 'parts', label: 'All parts' },
@@ -22,10 +25,10 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
   return (
     <>
       <Field
-        label="Search by name or ingredient"
+        label="Search by name, ingredient or source"
         hideLabel
         search
-        placeholder="Search by name or ingredient"
+        placeholder="Name, ingredient or source"
         value={filters.text ?? ''}
         onInput={(text) => change({ text })}
       />
@@ -60,7 +63,9 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
       {view.menus.map((menu) => (
         <MenuCard key={menu.href} {...menu} />
       ))}
-      <RowsCard {...view.rows} />
+      {view.lists.map((list) => (
+        <RowsCard key={list.title} {...list} />
+      ))}
       <div role="status">
         {view.isEmpty && <p>Nothing matches. Clear a filter or change the search.</p>}
       </div>
@@ -68,26 +73,41 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   );
 }
 
-function OpenRecipe({ recipe }: { recipe: NonNullable<RecipesView['open']> }) {
+interface OpenRecipeProps {
+  recipe: NonNullable<RecipesView['open']>;
+  filing: RecipesPage['filing'];
+}
+
+function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
+      <RecipeActions recipe={recipe} filing={filing} />
       <RecipeDetails recipe={recipe} />
     </>
   );
 }
 
-/** Every menu, dish and part. On an iPad the recipe opens beside the list. */
+/** Every recipe, and the menus they are on. On an iPad the recipe opens beside the list. */
 export function Recipes({ page }: { page: RecipesPage }) {
   return (
     <Page title="Recipes" current="recipes" wide>
       <LoadedView state={page.view}>
         {(view) => (
-          <ListAndDetail
-            list={<List page={page} view={view} />}
-            detail={view.open && <OpenRecipe recipe={view.open} />}
-          />
+          view.alone && view.open ? (
+            <>
+              <a class="text-link" href={ROUTES.recipes}>
+                All recipes
+              </a>
+              <OpenRecipe recipe={view.open} filing={page.filing} />
+            </>
+          ) : (
+            <ListAndDetail
+              list={<List page={page} view={view} />}
+              detail={view.open && <OpenRecipe recipe={view.open} filing={page.filing} />}
+            />
+          )
         )}
       </LoadedView>
     </Page>

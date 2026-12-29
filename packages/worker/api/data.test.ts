@@ -1,4 +1,4 @@
-import type { Menu, Recipe } from '@cooking-assistant/core';
+import type { Categories, Menu, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { menu, recipes } from '../../../tests/fixtures/index.ts';
 import privacyRules from '../../../tools/config/privacy.json';
@@ -25,6 +25,26 @@ test('a new recipe is one commit that says what and who', async () => {
   expect(await response.json()).toMatchObject({ v: 1, id: 'new-soup', commit: github.head });
   expect(github.json<Recipe>('recipes/new-soup.json').name).toBe('New soup');
   expect(github.message()).toBe('Add recipe: New soup\n\nConfirmed by: shared');
+});
+
+test('what was just saved is in the library at once, with everything already there', async () => {
+  await send('POST', '/recipes', { ...soup, id: 'new-soup', name: 'New soup' });
+  const response = await call('GET', '/library', { token });
+  const { recipes: stored, menus } = await response.json<{
+    recipes: Record<string, Recipe>;
+    menus: Record<string, Menu>;
+  }>();
+  expect(stored['new-soup']?.name).toBe('New soup');
+  expect(stored['example-soup']?.name).toBe(soup.name);
+  expect(menus[menu.id]?.name).toBe(menu.name);
+  expect((await call('GET', '/library')).status).toBe(401);
+});
+
+test('a name just added to the lists is in the library at once', async () => {
+  await send('PUT', '/recipes/example-soup/filing', { typeOfMeal: ['Picnic'], timeOfYear: [] });
+  const response = await call('GET', '/library', { token });
+  const { categories } = await response.json<{ categories: Categories }>();
+  expect(categories.typeOfMeal).toContain('Picnic');
 });
 
 test('what was just saved can be changed at once, and nothing else is touched', async () => {
