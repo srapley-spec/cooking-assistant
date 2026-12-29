@@ -21,8 +21,9 @@ concurrency:
 
 jobs:
   app-checks:
-    # The standard Mac runner, free on a public repository (rule 15.7).
-    runs-on: macos-latest
+    # The standard Mac runner, free on a public repository (rule 15.7). Intel, because
+    # GitHub kept running out of its Apple silicon ones and dropping the check (D313).
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

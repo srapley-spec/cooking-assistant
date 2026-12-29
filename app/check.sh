@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Every check of the app: the package's tests, then an unsigned simulator build and its tests.
+# Every check of the app: the package's tests, then an unsigned simulator build and its tests,
+# then an unsigned release build.
 # Runs from anywhere on a Mac with Xcode, and needs no secret or account. Off a Mac, only the first
 # part can run.
 set -euo pipefail
@@ -25,3 +26,8 @@ xcodebuild test \
   -project CookingAssistant.xcodeproj -scheme CookingAssistant \
   -destination "platform=iOS Simulator,id=$simulator" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+
+# A release is built for a real device and with other settings, so build one too.
+releases=$(mktemp -d)
+trap 'rm -rf "$releases"' EXIT
+bash archive.sh "$releases/check.xcarchive"

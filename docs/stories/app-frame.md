@@ -1,6 +1,6 @@
 # Story: the app frame
 
-Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for Sam's signing workflow (issue 6).
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for the first run of the `release-app` workflow (issue 6).
 
 ## Acceptance criteria
 
@@ -34,4 +34,4 @@ T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders,
 
 ## Not included
 
-Signing and TestFlight: Sam's workflow, raised as an issue. An icon design: the present one is a stand-in drawn from the design tokens. The server's side of pushes and alerts is in the Worker's stories.
+Signing and TestFlight: "Releasing the app" in `pipeline.md`. An icon design: the present one is a stand-in drawn from the design tokens. The server's side of pushes and alerts is in the Worker's stories.

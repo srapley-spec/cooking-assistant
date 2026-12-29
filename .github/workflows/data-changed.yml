@@ -1,0 +1,34 @@
+name: data-changed
+
+# New recipes reach the site's own pages through a deploy. This looks for them from here, so the
+# data repository needs no workflow and no token that reaches this one.
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: data-changed
+  cancel-in-progress: false
+
+jobs:
+  look:
+    if: vars.DEPLOY_ENABLED == 'true' && vars.DATA_REPOSITORY != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Uses nothing from npm, so no package runs with this token.
+      - run: node tools/deploy/data-changed.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DATA_REPOSITORY: ${{ vars.DATA_REPOSITORY }}

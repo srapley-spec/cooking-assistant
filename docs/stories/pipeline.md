@@ -1,6 +1,6 @@
 # Story: the pipeline and toolchain
 
-Status, 29 Dec 2026: the checks and the merging are live and have merged about fifteen pull requests. Nothing has been deployed: that waits for the settings below. "Done means" says what is proven. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
+Status, 29 Dec 2026: the checks, the merging and the deploying are live. The first deploy was at 09:24 that day. "Done means" says what is proven. Sam decided on 28 Dec 2026 that an agent writes every workflow, including the deploy workflow, and that the pipeline follows the Cartref rules restated in `docs/development-rules.md`. Sam still merges every change under `.github/workflows`.
 
 ## Toolchain (Proposed by Claude, 28 Dec 2026; put to Sam the same day)
 
@@ -26,7 +26,7 @@ Check the current version and documentation of each before installing. Record an
 
 ## Runners and cost
 
-The repository is public, so GitHub's standard hosted runners are free (rule 15.3). Use `ubuntu-latest` for everything except the Swift frame, which needs `macos-latest`. Mac runners are also free on a public repository (checked 28 Dec 2026). Never register or use a self-hosted runner here; that includes the machine in Sam's house.
+The repository is public, so GitHub's standard hosted runners are free (rule 15.3). Use `ubuntu-latest` for everything except the Swift frame, which uses `macos-26-intel` (D313). Mac runners are also free on a public repository (checked 28 Dec 2026). Never register or use a self-hosted runner here; that includes the machine in Sam's house.
 
 ## Workflows to write
 
@@ -37,7 +37,9 @@ One pull request holds the scaffold, the checks and the workflows, so that Sam m
 | `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything. On `main` it then starts `merge-when-green`, and `deploy` too if it passed. Reads no secrets. |
 | `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and merges the first that is ready, with a merge commit, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. If GitHub dropped a check on `main` before it had a machine, starts it again, up to `startsPerCommit` times (`tools/config/merge.json`). |
 | `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. On `main` it then starts `merge-when-green`. Reads no secrets. |
-| `deploy.yml` | when `checks` passes on `main`, and a request from the data repository after new data | Deploys only a commit of `main` whose `checks` run passed, and refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
+| `release-app.yml` | started by hand | Sends the app to TestFlight. See "Releasing the app". Reads `APP_STORE_CONNECT_KEY` from the `app-release` environment. |
+| `data-changed.yml` | about every ten minutes | Starts `deploy` if the data repository has been pushed to since the last deploy began. One push gets one deploy, even if that deploy failed, so bad data is not tried for ever. Reads no secrets. Does nothing until `DEPLOY_ENABLED` is `true` and `DATA_REPOSITORY` is set. |
+| `deploy.yml` | when `checks` passes on `main`, and when `data-changed` finds new data | Deploys the newest commit of `main` that has passed `checks` at least once, so a deploy never goes back to an older one. That may be one or two behind the newest, because the next merge can land before the deploy starts. Refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
 
 ### When a pull request merges
 
@@ -63,7 +65,11 @@ Rules for every workflow:
 
 ## Releasing the app
 
-Signing and upload to TestFlight read Apple signing secrets, so rule 3.5 applies in full: an agent does not write or edit that workflow, not even on a branch. Open an issue for Sam describing what is needed (build `app/`, sign, upload, on a tag or a manual run from `main`), and he adds it using the pattern from his other apps. Sam's exception for the Cloudflare deploy workflow (D49) does not extend to signing.
+`release-app.yml` builds, signs and uploads the app to TestFlight. An agent wrote it with Sam's agreement (D310); Sam merges changes to it. It is started by hand, from `main` only: Actions, `release-app`, Run workflow. It has not run yet.
+
+1. **find**: picks the newest commit of `main` that has passed `checks`, as a deploy does.
+2. **archive**: `app/archive.sh` builds that commit for a real device with the real settings. It runs the project's own build, so it is never given the key. `app/check.sh` runs the same script with placeholders, so a pull request that would break a release fails first.
+3. **upload**: `tools/deploy/upload-app.sh` has Apple sign the archive (D311) and uploads it, for internal testers only (D312). The build number is the run's number.
 
 A new build is needed only when `app/**` changes, and at least every 90 days because TestFlight builds expire. Put the expiry date in `docs/secrets-and-keys.md` beside the signing entries so it is not a surprise.
 
@@ -86,7 +92,8 @@ Confirmed recipes, menus, finished cook records and photos are committed by the 
 
 - **Proven.** A pull request that breaks a check cannot merge: 23 was held on 29 Dec 2026 with "checks ended as failure on this commit".
 - **Partly proven.** A draft was refused (7, 28 Dec 2026) and so was one that changes a workflow (25, 29 Dec 2026). A pull request from a fork is refused in the tests but has not been tried on GitHub.
-- **Not proven.** A merged change to the site or the Worker is deployed. Record how long each takes.
+- **Proven.** A merged change to the site or the Worker is deployed: 43, on 29 Dec 2026, was live about seven minutes after it merged. Nearly all of that is `checks` on `main`; the deploy takes under a minute.
+- **Not proven.** `data-changed` starts a deploy after a recipe is saved. Record how long it takes.
 - **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
-- **Not done.** `CLAUDE.md` no longer says that nothing has been deployed.
+- **Done.** `CLAUDE.md` no longer says that nothing has been deployed.
 - **Done.** `tools/config/compatibility.json` lists nothing as not in use (29 Dec 2026). From here a schema or a contract test may only change in ways old data survives.

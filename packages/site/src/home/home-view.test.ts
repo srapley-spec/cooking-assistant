@@ -14,6 +14,7 @@ const catalogue: Catalogue = {
   categories,
 };
 const household: Household = {
+  person: 'sam',
   cook: null,
   plans: [],
   draftsToCheck: 0,
@@ -31,6 +32,13 @@ const home = (over: Partial<Household>, days = 30, all = catalogue) => {
   if (!view.private) throw new Error('a household is signed in');
   return { ...view, private: view.private };
 };
+
+test('it says who the device is signed in as', () => {
+  const said = (person: string | null) => home({ person }).private.signedInAs;
+  expect(said('sam')).toBe('Signed in as Sam');
+  expect(said('shared')).toBe('Signed in, as a shared device');
+  expect(said(null)).toBe('Signed in');
+});
 
 test('nothing in progress is nothing, and a cook under way comes before a finished one', () => {
   expect(home({}).private.carryOn).toBeNull();

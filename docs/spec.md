@@ -62,9 +62,23 @@ Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tappe
 | **Cook** | One screen for everything going on (D43): every timer for every dish in time order, both ovens, all probes with a plot and a forecast. Things with no probe (vegetables) appear as timers. Each timer opens its steps in place. |
 | **Debrief** | A heart each, a one-line note, food photos. Then talk it over with the assistant, typed or by voice. It saves what was said against the cook and proposes recipe changes as before and after. Accepted changes are saved to the master recipe with the reason (D33). |
 
+### 4.2a Week: meals on days, and one shopping list (D190 to D194)
+
+Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on saturday and y on sunday which should then link back to food being bought." The behaviour below was proposed by Claude and drawn in the prototype, and Sam said on 29 Dec 2026 that the designs are fine. What the Worker stores and answers for it is in section 6.3 and `docs/interfaces.md`.
+
+**Week** is a screen of its own, called that because "Plan" is already a stage of one meal (D190). It has two views.
+
+- **Days.** Seven days from today, empty days included, then anything planned later. A day can hold several meals, in the order they are eaten. From a day a meal is added: a menu or a single dish, found by search, from favourites or from ideas for the time of year. Adding puts it on the day and nothing more; who is coming and when it is eaten are set in Choose. A meal can be moved to another day, which keeps its plan and what was bought for it, or removed.
+- **Each meal on a day** shows its name, whether it is a menu or a dish, when it is eaten and for how many, the row of six stages with how far each has got, and how much of its food is in the house. Every stage opens from there, reached or not (D191). A meal that no longer works, because a recipe changed after it was planned, says so and its shopping still shows.
+- **Shopping.** One list for every planned meal up to a chosen day (D192). The same food is one line with the total, and under it each meal's share. Amounts in different units are shown side by side and never added. A line is in one of three states: to buy, on the Reminders list, in the house. Sending adds only what is new. Where a later meal needs more of something already sent, the line says how much is on the list and how much is still to add, and only the difference is sent.
+- **In the house is said by a person** (D193): a tick on a line, or one button for a whole shop that moves everything on the Reminders list. The app cannot see a reminder being ticked off.
+- **Spare food.** When a meal is removed, what was ticked as in the house for it is kept in a group of its own. A line that needs the same food in the same unit offers it, and it is never used up without a person saying so.
+
+A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
+
 ### 4.3 Home and Recipes (D38, D44)
 
-**Home** stays the same length however many recipes exist: search; one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); add a recipe; "Up next" (planned meals soonest first, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
+**Home** stays the same length however many recipes exist: search; one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); add a recipe; "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
 **Recipes** is the full list: menus with courses and dishes nested, or all dishes, or all parts; search by name or ingredient; filter by type of meal and time of year.
 
@@ -116,7 +130,7 @@ Every step can be completed without either assistant. With no assistant, the app
 
 ### 4.11 Not in version 1
 
-Camera use while cooking, an AI changing anything without confirmation, a built-in voice assistant, meal planning across days, controlling appliances, native SwiftUI screens (the frame is native; the screens are web until one needs to be otherwise).
+Camera use while cooking, an AI changing anything without confirmation, a built-in voice assistant, controlling appliances, native SwiftUI screens (the frame is native; the screens are web until one needs to be otherwise).
 
 ## 5. Architecture
 
@@ -209,6 +223,10 @@ The prototype is the reference for layout and wording: `docs/prototype/` (source
 | Screen | Prototype file | Notes |
 |---|---|---|
 | Home | `Home.dc.html`, iPad `PadHome.dc.html` | |
+| Week, days | `Week.dc.html`, iPad `PadWeek.dc.html` | On iPad, days and shopping are one screen. |
+| Week, shopping | `Buy.dc.html`, iPad `PadWeek.dc.html` | |
+| Where you are in a meal | `MealNav.dc.html` | On every screen of a meal. |
+| The bar on a phone | `TabBar.dc.html` | Home, Recipes, Add, Week, Cook, with Add marked as the main action (D194). Kitchen, People and devices are links at the foot of Home. |
 | Recipes | `Library.dc.html`, iPad `PadHome.dc.html` (Recipes tab) | |
 | Menu, choose | `Main.dc.html` | |
 | Adjust | `Adjust.dc.html` | |
