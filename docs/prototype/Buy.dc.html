@@ -15,7 +15,7 @@ button,input{font:inherit}
 button{cursor:pointer}
 </style>
 </helmet>
-<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3640px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3730px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">THIS WEEK · SHOPPING</div>
@@ -72,6 +72,15 @@ button{cursor:pointer}
 <button onClick="{{it.use}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Use it</button>
 </div>
 </sc-if>
+<sc-if value="{{it.frOffer}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px 36px; background: #DDEDE3; border-radius: 12px; padding: 4px 4px 4px 12px">
+<span style="font-size: 15px; line-height: 22px">{{it.frText}}</span>
+<button onClick="{{it.frUse}}" aria-label="{{it.frAria}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Use it</button>
+</div>
+</sc-if>
+<sc-if value="{{it.frUsed}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 0 10px 36px; font-size: 13px; line-height: 18px; color: #5C5346">{{it.frUsedText}} <a href="Freezer.dc.html" style="font-weight: 600">See the freezer</a></div>
+</sc-if>
 <sc-if value="{{it.used}}" hint-placeholder-val="{{ false }}">
 <div style="margin: 0 0 10px 36px; font-size: 13px; line-height: 18px; color: #5C5346">{{it.usedText}}</div>
 </sc-if>
@@ -108,7 +117,7 @@ button{cursor:pointer}
 <div style="position: sticky; bottom: 12px"><dc-import name="TabBar" current="week" hint-size="100%,62px"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3640}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3730}}'>
 class Component extends DCLogic {
 constructor(props) {
 super(props);
@@ -147,7 +156,7 @@ const rows = [
 ['Mustard', 'have', 0, [[F, 1, 'tsp']]],
 ['Smoked paprika', 'have', 0, [[S, 2, 'tsp']]]
 ];
-this.state = { scope: 2, sent: '', spare: 3, items: rows.map((r) => ({ name: r[0], state: r[1], was: r[1], onList: r[2], parts: r[3], fromSpare: 0 })) };
+this.state = { scope: 2, sent: '', spare: 3, items: rows.map((r) => ({ name: r[0], state: r[1], was: r[1], onList: r[2], parts: r[3], fromSpare: 0, frozen: r[0] === 'Chicken stock' ? 500 : 0, fromFreezer: 0 })) };
 }
 renderVals() {
 const s = this.state;
@@ -166,15 +175,20 @@ if (!parts.length) return null;
 const tot = sum(parts);
 const first = tot[0];
 const spareHere = it.name === 'Onions' && first[1] === '';
-const left = Math.max(0, first[0] - it.fromSpare);
+const left = Math.max(0, first[0] - it.fromSpare - it.fromFreezer);
+const frOffer = it.frozen > 0 && !it.fromFreezer && it.state === 'buy';
+const frTake = Math.min(it.frozen, first[0]);
 const offer = spareHere && s.spare > 0 && it.state === 'buy';
 const extra = it.state === 'sent' ? first[0] - it.onList : 0;
 const grew = it.state === 'sent' && extra > 0;
 const need = it.state === 'buy' || grew;
 return {
 i: i, state: it.state, need: need, grew: grew, name: it.name,
-total: it.fromSpare ? fmt(left, first[1]) : tot.map((t) => fmt(t[0], t[1])).join(' + '),
+total: it.fromSpare || it.fromFreezer ? fmt(left, first[1]) : tot.map((t) => fmt(t[0], t[1])).join(' + '),
 offer: offer, offerText: s.spare + ' spare in the house',
+frOffer: frOffer, frText: 'In the freezer: ' + fmt(it.frozen, first[1]), frAria: 'Use the ' + it.name.toLowerCase() + ' from the freezer',
+frUsed: it.fromFreezer > 0, frUsedText: fmt(it.fromFreezer, first[1]) + ' comes from the freezer and is now kept for ' + (parts.length === 1 ? mealShort[parts[0][0]] : 'these meals') + '. ' + (left ? fmt(left, first[1]) + ' still to buy.' : 'Nothing left to buy.') + ' Defrost it in the fridge the day before.',
+frUse: () => set({ sent: '', items: s.items.map((x, xi) => xi !== i ? x : Object.assign({}, x, { fromFreezer: frTake }, frTake >= first[0] ? { state: 'have', was: 'have' } : {})) }),
 used: it.fromSpare > 0, usedText: it.fromSpare + ' of the ' + first[0] + ' come from spare. ' + (left ? left + ' still to buy.' : 'Nothing left to buy.'),
 use: () => { const take = Math.min(s.spare, first[0]); set({ spare: s.spare - take, sent: '', items: s.items.map((x, xi) => xi !== i ? x : Object.assign({}, x, { fromSpare: take }, take >= first[0] ? { state: 'have', was: 'have' } : {})) }); },
 forText: parts.length === 1 ? 'For ' + mealShort[parts[0][0]] : parts.map((p) => mealShort[p[0]] + ' ' + fmt(p[1], p[2])).join(' · '),

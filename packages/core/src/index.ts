@@ -2,6 +2,7 @@ export * from './api-error.ts';
 export type * from './api/private.ts';
 export * from './assistant/limits.ts';
 export type * from './assistant/types.ts';
+export * from './freezer/index.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
