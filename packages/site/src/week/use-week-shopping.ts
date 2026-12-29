@@ -8,7 +8,7 @@ import { ROUTES, withQuery } from '../routes.ts';
 import { forMeals, toShoppingView, type ShoppingView } from '../shop/shop-view.ts';
 import { useBuying, type Buying } from '../shop/use-buying.ts';
 import { dayTitle } from './day-words.ts';
-import type { OpenWeek } from './use-week-page.ts';
+import type { OpenWeek, WeekPage } from './use-week-page.ts';
 import { mealTags } from './week-view.ts';
 
 export interface WeekShopping {
@@ -36,13 +36,13 @@ export interface Scope {
 export function useWeekShopping(
   { plans, catalogue, view: week }: OpenWeek,
   { to, setTo, only, setOnly }: Scope,
-  { today, onChanged }: { today: string; onChanged: () => void },
+  { today, reload, mealChanges }: Pick<WeekPage, 'today' | 'reload' | 'mealChanges'>,
 ): WeekShopping {
   // A day whose meal has gone, or a meal that has, no longer says what to shop for.
   const lastDay = week.shopTo.find(({ id }) => id === to)?.id;
   const meal = plans.find(({ plan }) => plan.id === only)?.plan;
   const which: WhichMeals = meal ? { plan: meal.id } : { from: today, to: lastDay };
-  const buying = useBuying(which, onChanged);
+  const buying = useBuying(which, { onChanged: reload, changes: mealChanges });
 
   const { state } = buying;
   const view = useMemo((): Loaded<ShoppingView> => {

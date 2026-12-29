@@ -58,6 +58,12 @@ function Moving({ meal, page, moveTo }: MealProps) {
       <Caption>
         Its plan, and what is in the house for it, move with it. Any other day is under Choose.
       </Caption>
+      {page.hasUnsaved(meal.id) && (
+        <Caption>
+          Something you changed under Choose is not saved yet. Save it there first, or it is out of
+          date once the meal moves.
+        </Caption>
+      )}
     </>
   );
 }

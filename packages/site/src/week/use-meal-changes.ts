@@ -17,6 +17,8 @@ export interface MealChanges {
   problem: string | null;
   /** The last thing done, in a sentence. */
   done: string | null;
+  /** The meal that was added, if that is what was done. */
+  added: string | null;
   /** Null when it cannot be taken back. */
   undo: (() => void) | null;
   /** Each answers whether it was done. */
@@ -27,13 +29,18 @@ export interface MealChanges {
 
 interface Done {
   text: string;
+  added?: string;
   undo: (() => Promise<unknown>) | null;
 }
 
 export function useMealChanges(today: string, reload: () => void): MealChanges {
   const { api, drafts } = useServices();
-  const { saving, problem, run } = useSaving(reload);
   const [done, setDone] = useState<Done | null>(null);
+  const { saving, problem, run } = useSaving(() => {
+    // Somebody else changed the meal since, so there is nothing left to take back.
+    setDone(null);
+    reload();
+  });
 
   const change = (work: () => Promise<Done | null>): Promise<boolean> =>
     run(async () => {
@@ -48,6 +55,7 @@ export function useMealChanges(today: string, reload: () => void): MealChanges {
     saving,
     problem,
     done: done?.text ?? null,
+    added: done?.added ?? null,
     undo: done?.undo
       ? () => {
           const { undo } = done;
@@ -65,6 +73,7 @@ export function useMealChanges(today: string, reload: () => void): MealChanges {
         const who = count(plan.headCount, 'person', 'people');
         return {
           text: `${source.name} added to ${dayInWords(date, today)}, for ${who}${at}. Change that under Choose.`,
+          added: plan.id,
           undo: () => removePlan(api, plan.id),
         };
       }),

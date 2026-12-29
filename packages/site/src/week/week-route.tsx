@@ -8,8 +8,7 @@ import { useWeekPage, type OpenWeek, type WeekPage } from './use-week-page.ts';
 import { useWeekShopping, type Scope } from './use-week-shopping.ts';
 
 function Shopping({ week, page, scope }: { week: OpenWeek; page: WeekPage; scope: Scope }) {
-  const { today, reload } = page;
-  const shopping = useWeekShopping(week, scope, { today, onChanged: reload });
+  const shopping = useWeekShopping(week, scope, page);
   return <WeekShoppingView shopping={shopping} />;
 }
 

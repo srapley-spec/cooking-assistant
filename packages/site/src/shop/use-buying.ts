@@ -1,6 +1,6 @@
 /** A shopping list with everything that can be said about it. Each thing said is saved at once. */
 import type { MealsShopping } from '@cooking-assistant/core';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   clearSpare,
   getShoppingFor,
@@ -75,7 +75,8 @@ function useSaying(refresh: () => Promise<void>): Said {
       if (waiting.current > 0) return;
       // Nothing more is waiting, so what the Worker has now is how it was left.
       await attempt(refresh);
-      setTicks({});
+      // Something ticked meanwhile is not in that answer yet, so it stays as it was ticked.
+      if (waiting.current === 0) setTicks({});
     });
   }
 
@@ -84,12 +85,27 @@ function useSaying(refresh: () => Promise<void>): Said {
   return { problem, ticks, say, tick };
 }
 
+interface ListOptions {
+  /** Called when what is in the house, or sent, may have changed. */
+  onChanged?: () => void;
+  /** Counts the changes made to the meals here. Each one asks for the list again. */
+  changes?: number;
+}
+
 /** The list, asked for again when the app is opened again: somebody else may have been to the shop. */
-function useList(which: WhichMeals, onChanged: (() => void) | undefined) {
+function useList(which: WhichMeals, { onChanged, changes = 0 }: ListOptions) {
   const { api, platform } = useServices();
-  const key = JSON.stringify(which);
-  const load = useCallback(() => getShoppingFor(api, JSON.parse(key) as WhichMeals), [api, key]);
-  const { state, set, reload, problem } = useLoaded(load, { keep: true });
+  const key = JSON.stringify({ which, changes });
+  const load = useCallback(async () => {
+    const asked = JSON.parse(key) as { which: WhichMeals };
+    return { key, list: await getShoppingFor(api, asked.which) };
+  }, [api, key]);
+  const { state: loaded, set, reload, problem } = useLoaded(load, { keep: true });
+  const state = useMemo(
+    (): Loaded<MealsShopping> =>
+      loaded.kind === 'ready' ? { kind: 'ready', value: loaded.value.list } : loaded,
+    [loaded],
+  );
   useEffect(() => platform.on('app.foreground', reload), [platform, reload]);
 
   const latest = useRef(load);
@@ -100,7 +116,9 @@ function useList(which: WhichMeals, onChanged: (() => void) | undefined) {
     const fresh = await asked();
     if (latest.current === asked) set(fresh);
   };
-  return { state, problem, refresh };
+  // Until the answer is here, the list shown is the one from before.
+  const isCurrent = loaded.kind === 'ready' && loaded.value.key === key;
+  return { state, problem, refresh, isCurrent };
 }
 
 /** Sending what is new, and noting here that it was sent. */
@@ -131,13 +149,14 @@ function useSending(say: Said['say']) {
   };
 }
 
-/** `onChanged` is called when what is in the house, or sent, may have changed. */
-export function useBuying(which: WhichMeals, onChanged?: () => void): Buying {
+export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying {
   const { api } = useServices();
-  const { state, problem: notFresh, refresh } = useList(which, onChanged);
+  const { state, problem: notFresh, refresh, isCurrent } = useList(which, options);
   const { problem, ticks, say, tick } = useSaying(refresh);
+  const sending = useSending(say);
   return {
-    ...useSending(say),
+    ...sending,
+    canSend: sending.canSend && isCurrent,
     state,
     problem: problem ?? notFresh,
     isTicked: ({ id, inHouse }) => ticks[id] ?? inHouse,
