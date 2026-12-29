@@ -10,15 +10,13 @@ import { getHousehold } from '../../store/household.ts';
 import { addProposals, type NewProposal } from '../../store/proposals.ts';
 import { askModel } from '../ask.ts';
 import type { Job } from '../job.ts';
-import { pseudonyms } from '../pseudonyms.ts';
+import { NOBODY, pseudonyms } from '../pseudonyms.ts';
 
 const liking = z.object({ who: z.string(), kind: z.string(), option: z.string() });
 const answerShape = z.object({
   preferences: z.array(liking).max(config.maxProposals),
   answer: z.string().optional(),
 });
-
-const NOBODY = { people: [], groups: [] };
 
 export const preference: Job<unknown> = async ({ env, model, text }) => {
   const { recipes } = await library(env);

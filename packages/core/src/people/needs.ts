@@ -2,7 +2,7 @@ import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { eatersOf, isAbout } from './eaters.ts';
 import { recipesIn } from './recipes-in.ts';
-import { isSame, names } from './words.ts';
+import { isSame, mayBe, names } from './words.ts';
 
 /**
  * `contains`: the recipe says so. `mentions`: an ingredient names it, though the recipe does not
@@ -39,8 +39,10 @@ const isOnlyParts = ({ ingredients, parts = [] }: Recipe) =>
 
 function avoidFinding(recipe: Recipe, term: string, who: string): Finding[] {
   const { name, contains, ingredients } = recipe;
-  if (contains?.some((entry) => names(entry, term))) {
-    return [{ kind: 'contains', term, message: `${name} contains ${term}. ${who} can’t have it.` }];
+  const declared = contains?.find((entry) => mayBe(entry, term));
+  if (declared !== undefined) {
+    const message = `${name} contains ${declared}. ${who} can’t have ${term}.`;
+    return [{ kind: 'contains', term, message }];
   }
   const used = ingredients.find(({ item, note = '' }) => names(item, term) || names(note, term));
   if (used) {

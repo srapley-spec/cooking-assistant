@@ -3,7 +3,7 @@ import { plan as lunch, recipes as written } from '../../../../tests/fixtures/in
 import householdJson from '../../../../tests/private-examples/household.json' with { type: 'json' };
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
 import { brokenNeeds } from './needs.ts';
-import { names } from './words.ts';
+import { mayBe, names } from './words.ts';
 
 const SOUP = 'example-soup';
 function invented(id: string): Recipe {
@@ -51,7 +51,7 @@ test('a recipe that says it contains something is flagged, by name', () => {
       recipeId: SOUP,
       kind: 'contains',
       term: 'nuts',
-      message: `${soup.name} contains nuts. Robin can’t have it.`,
+      message: `${soup.name} contains tree nuts. Robin can’t have nuts.`,
     },
   ]);
 });
@@ -122,11 +122,56 @@ test.each([
   ['tree nuts', 'Nut', true],
   ['cherry tomato', 'tomatoes', true],
   ['berries', 'berry', true],
-  ['doughnut', 'nut', false],
+  ['walnuts', 'nuts', true],
+  ['peanuts', 'nuts', true],
+  ['shellfish', 'fish', true],
+  ['fishcakes', 'fish', true],
+  ['buttermilk', 'milk', true],
+  ['wheatgerm', 'wheat', true],
+  ['peaches', 'peach', true],
+  ['radishes', 'radish', true],
+  ['cookies', 'cookie', true],
+  ['brioches', 'brioche', true],
+  ['cheesecake', 'cheeses', true],
+  ['goat’s cheese', 'goat', true],
+  // A false alarm, and meant: from the letters alone it could as well be a walnut.
+  ['doughnut', 'nut', true],
+  ['pears', 'pea', false],
+  ['curry powder', 'rye', false],
+  ['milk, free range eggs', 'milk', true],
+  ['milk free range eggs', 'milk', true],
+  ['oil free from nuts', 'oil', true],
+  ['gluten free flour', 'gluten', false],
+  ['lactose-free milk', 'milk', true],
   ['gluten-free flour', 'gluten', false],
   ['egg-free mayonnaise and egg', 'egg', true],
   ['nuts of a tree', 'tree nuts', false],
-  ['watercress', 'cress', false],
+  ['watercress', 'cress', true],
 ])('"%s" names "%s": %s', (text, term, expected) => {
   expect(names(text, term)).toBe(expected);
+});
+
+test.each([
+  ['walnuts', 'tree nuts', true],
+  ['nuts', 'walnuts', true],
+  ['milk', 'cow’s milk', true],
+  ['eggs', 'raw egg', true],
+  ['celery', 'tree nuts', false],
+])('a recipe that declares "%s" may hold "%s": %s', (declared, term, expected) => {
+  expect(mayBe(declared, term)).toBe(expected);
+});
+
+test.each([
+  ['walnuts', 'nuts'],
+  ['peanuts', 'nuts'],
+  ['shellfish', 'fish'],
+  ['peaches', 'peach'],
+])('a recipe that contains %s is flagged for someone who avoids %s', (entry, term) => {
+  expect(kinds({ recipe: { contains: [entry] }, need: { avoid: [term] } })).toEqual(['contains']);
+});
+
+test('an ingredient that hides it in a longer word is flagged', () => {
+  const need = { avoid: ['milk'] };
+  expect(kinds({ need, recipe: using('buttermilk') })).toEqual(['mentions']);
+  expect(kinds({ need, recipe: using('milk, free range eggs') })).toEqual(['mentions']);
 });

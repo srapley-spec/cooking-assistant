@@ -4,6 +4,7 @@ import * as z from 'zod';
 import limits from '../../config/limits.json';
 import { cookedMeal, targetsOf, type CookedMeal } from '../../cooks/meal.ts';
 import { library } from '../../data/library.ts';
+import { withoutReasons } from '../../meals/reasons.ts';
 import { describeFeedback } from '../../proposals/describe-people.ts';
 import { judgeRecipeChange } from '../../proposals/judge.ts';
 import { showProposals } from '../../proposals/show.ts';
@@ -53,7 +54,7 @@ export const debrief: Job<{ cook: string }> = async ({ env, model, by, text, con
     text,
     facts: {
       recipes: meal.recipeIds.flatMap((id) => books.recipes[id] ?? []),
-      changesForThisMeal: meal.plan?.adaptations ?? [],
+      changesForThisMeal: withoutReasons(meal.plan?.adaptations),
       canBeAbout: targetsOf(meal),
     },
     shape: answerShape,

@@ -115,7 +115,7 @@ test.each([
     'publishing a cook that has no plan',
     'POST',
     '/finish',
-    { publish: { notes: true, feedback: false, photos: [] } },
+    { publish: { notes: true, feedback: false, photos: [], fingerprint: 'x' } },
     409,
   ],
 ] as const)('refuses %s', async (_name, method, path, body, status) => {
