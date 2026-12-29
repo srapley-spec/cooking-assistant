@@ -1,10 +1,7 @@
 name: deploy
 
 on:
-  # The data repository asks for a rebuild after new data.
-  repository_dispatch:
-    types: [data-changed]
-  # The checks start this once they have passed on main.
+  # The checks start this once they have passed on main, and data-changed after new data.
   workflow_dispatch:
 
 permissions:

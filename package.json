@@ -25,7 +25,8 @@
     "test:unit": "npm run build && vitest run",
     "test:browser": "npm run build && playwright test",
     "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p packages/preview && tsc -p packages/preview/server && tsc -p tools && tsc -p .",
-    "generate:types": "node tools/generate-types.ts"
+    "generate:types": "node tools/generate-types.ts",
+    "generate:icon": "node tools/icon/render.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
