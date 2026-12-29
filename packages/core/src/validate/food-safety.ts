@@ -1,5 +1,5 @@
 import { lookup } from '../lookup.ts';
-import { isSearedBefore } from '../meal/order.ts';
+import { isSearedBefore } from '../meal/searing.ts';
 import type { Problem } from '../problem.ts';
 import type { FoodSafety, Probe, Recipe, Step } from '../types.ts';
 
