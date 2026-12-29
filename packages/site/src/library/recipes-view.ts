@@ -7,7 +7,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
-import { recipePath } from '../routes.ts';
+import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { isFiltering, type Filters } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
 
@@ -29,6 +29,8 @@ export interface RecipesView {
   isEmpty: boolean;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
+  /** The open recipe has the screen to itself, because it has no page of its own yet. */
+  alone: boolean;
 }
 
 /** The choice that is no choice. */
@@ -55,8 +57,9 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     const names = uses[id]?.recipes.flatMap((dish) => catalogue.recipes[dish]?.name ?? []) ?? [];
     return names.length > 0 ? `Part of ${inWords(names)}` : '';
   };
+  const linkTo = recipeLinks(catalogue);
   return (recipe: Recipe): LinkRowProps => ({
-    href: recipePath(recipe.id),
+    href: linkTo(recipe.id),
     title: recipe.name,
     detail: [
       untestedFlag(recipe)?.text,
@@ -69,6 +72,22 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     current: recipe.id === openId,
     onOpen: openRecipe && (() => openRecipe(recipe.id)),
   });
+}
+
+/**
+ * Where there is room, the recipe asked for or else the first listed is open beside the list. Where
+ * there is not, only one with no page of its own is shown here, and it has the screen to itself.
+ */
+function whatIsOpen(
+  catalogue: Catalogue,
+  asked: string | undefined,
+  fits: boolean,
+  first?: Recipe,
+) {
+  const wanted = asked === undefined ? undefined : catalogue.recipes[asked];
+  if (fits) return { open: wanted ?? first, alone: false };
+  const alone = isUnbuilt(catalogue, wanted?.id);
+  return { open: alone ? wanted : undefined, alone };
 }
 
 export function toRecipesView(
@@ -86,8 +105,7 @@ export function toRecipesView(
   }[filters.view];
 
   const inOrder = [...(byMenu ? found.menus.flatMap(recipesOn) : []), ...listed.recipes];
-  const wanted = filters.open === undefined ? undefined : recipes[filters.open];
-  const open = openRecipe && (wanted ?? inOrder[0]);
+  const { open, alone } = whatIsOpen(catalogue, filters.open, openRecipe !== undefined, inOrder[0]);
 
   const toRow = rowsFor(catalogue, {
     openId: open?.id,
@@ -124,6 +142,7 @@ export function toRecipesView(
     menus,
     rows: { title: listed.title, rows: listed.recipes.map(toRow) },
     isEmpty: menus.length === 0 && listed.recipes.length === 0,
-    open: open ? toRecipeView(open, recipes) : null,
+    open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
+    alone,
   };
 }

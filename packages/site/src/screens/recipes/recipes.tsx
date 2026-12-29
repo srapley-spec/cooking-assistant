@@ -5,11 +5,13 @@ import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MenuCard } from '../../components/menu-card.tsx';
 import { Page } from '../../components/page.tsx';
+import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
   { id: 'menus', label: 'By menu' },
@@ -68,11 +70,17 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   );
 }
 
-function OpenRecipe({ recipe }: { recipe: NonNullable<RecipesView['open']> }) {
+interface OpenRecipeProps {
+  recipe: NonNullable<RecipesView['open']>;
+  filing: RecipesPage['filing'];
+}
+
+function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
+      <RecipeActions recipe={recipe} filing={filing} />
       <RecipeDetails recipe={recipe} />
     </>
   );
@@ -84,10 +92,19 @@ export function Recipes({ page }: { page: RecipesPage }) {
     <Page title="Recipes" current="recipes" wide>
       <LoadedView state={page.view}>
         {(view) => (
-          <ListAndDetail
-            list={<List page={page} view={view} />}
-            detail={view.open && <OpenRecipe recipe={view.open} />}
-          />
+          view.alone && view.open ? (
+            <>
+              <a class="text-link" href={ROUTES.recipes}>
+                All recipes
+              </a>
+              <OpenRecipe recipe={view.open} filing={page.filing} />
+            </>
+          ) : (
+            <ListAndDetail
+              list={<List page={page} view={view} />}
+              detail={view.open && <OpenRecipe recipe={view.open} filing={page.filing} />}
+            />
+          )
         )}
       </LoadedView>
     </Page>

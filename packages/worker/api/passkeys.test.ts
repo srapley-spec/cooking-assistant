@@ -137,6 +137,24 @@ test('the same passkey cannot be added twice', async () => {
   expect((await list()).passkeys).toHaveLength(1);
 });
 
+test('a device that changes hands cannot finish adding a passkey for either person', async () => {
+  const answer = await (await PretendPhone.make()).create(await addOptions(token));
+  const becomes = (person: string) =>
+    call('PUT', '/devices/me', { token, body: { person } }).then(({ status }) => status);
+  expect(await becomes('laura')).toBe(204);
+  expect((await sendNew(token, answer)).status).toBe(422);
+  const another = await (await PretendPhone.make()).create(await addOptions(token));
+  expect(await becomes('shared')).toBe(204);
+  expect((await sendNew(token, another)).status).toBe(422);
+  expect((await list()).passkeys).toEqual([]);
+});
+
+test('the passkey of somebody who no longer uses the app opens nothing', async () => {
+  const { phone } = await addPasskey(token);
+  await env.DB.prepare("UPDATE passkeys SET person = 'someone else'").run();
+  expect((await signInWith(phone)).status).toBe(401);
+});
+
 test('a shared device has no passkey of its own', async () => {
   const shared = await signIn('Kitchen iPad');
   expect((await askToAdd(shared.token)).status).toBe(409);
@@ -150,6 +168,17 @@ test('a device signed in a while ago needs the household code to add one', async
   // Not 401, which would sign the device out.
   expect((await askToAdd(token, { code: 'wrong' })).status).toBe(422);
   expect((await askToAdd(token, { code: TEST_BINDINGS.HOUSEHOLD_CODE })).status).toBe(200);
+});
+
+test('instead of the code, the passkey of the person whose device it is will do', async () => {
+  const { phone } = await addPasskey(token);
+  const { phone: hers } = await addPasskey((await signInAs('laura')).token);
+  later(config.freshSignInMinutes);
+  const prove = async (from: PretendPhone, odd?: Oddity) =>
+    askToAdd(token, { proof: await from.get(await signInQuestion(), odd) });
+  expect((await prove(phone)).status).toBe(200);
+  expect((await prove(phone, { verified: false })).status).toBe(422);
+  expect((await prove(hers)).status).toBe(422);
 });
 
 test('wrong codes here count towards the one limit', async () => {
@@ -175,7 +204,8 @@ test('a stranger cannot fill the store with questions', async () => {
 test('questions from everywhere are limited together', async () => {
   const rows = env.DB.prepare(
     `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
-     INSERT INTO passkey_challenges SELECT 'c' || i, NULL, 'a' || i, ? FROM n`,
+     INSERT INTO passkey_challenges (challenge, address, expires_at)
+     SELECT 'c' || i, 'a' || i, ? FROM n`,
   );
   await rows.bind(config.openChallenges.overall, Date.now() + MINUTE).run();
   expect((await call('POST', '/passkeys/sign-in/options')).status).toBe(429);

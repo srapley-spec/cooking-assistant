@@ -2,8 +2,8 @@ import type { Categories, Draft } from '@cooking-assistant/core';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
-import { ManyChoices } from '../../components/choices.tsx';
 import { DraftLineRow } from '../../components/draft-line.tsx';
+import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Rows } from '../../components/rows.tsx';
@@ -29,24 +29,13 @@ function Source({ source: { title, link, text, notes } }: { source: DraftSource 
   );
 }
 
-const byName = (name: string) => ({ id: name, label: name });
-
-function Tags({ editor, categories }: { editor: DraftEditor; categories: Categories }) {
-  const { typeOfMeal, timeOfYear } = editor.categories;
+function Filing({ editor, categories }: { editor: DraftEditor; categories: Categories }) {
   return (
     <Card>
-      <ManyChoices
-        label="Type of meal"
-        options={categories.typeOfMeal.map(byName)}
-        selected={typeOfMeal ?? []}
-        onToggle={(name, on) => editor.setCategory('typeOfMeal', name, on)}
-      />
-      <ManyChoices
-        label="Time of year"
-        options={categories.timeOfYear.map(({ name }) => byName(name))}
-        selected={timeOfYear ?? []}
-        onToggle={(name, on) => editor.setCategory('timeOfYear', name, on)}
-      />
+      <FilingChoices categories={categories} filing={editor.filing} onChange={editor.file} />
+      {editor.isFilingSuggested && (
+        <Caption>What is ticked was suggested. Change anything that does not fit.</Caption>
+      )}
     </Card>
   );
 }
@@ -132,7 +121,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
         <>
           <Source source={source} />
           <Notice>{editor.view.general.join(' ')}</Notice>
-          <Tags editor={editor} categories={categories} />
+          <Filing editor={editor} categories={categories} />
         </>
       }
       second={

@@ -128,7 +128,7 @@ test('only a web address becomes a link', () => {
 
 test('the title is escaped in the document', () => {
   const rendered = renderRecipe({ ...roast, name: '</title><script>x</script>' }, recipes);
-  const html = recipeDocument(rendered, 'Example site', []);
+  const html = recipeDocument(rendered, 'Example site', { stylesheets: [], script: '/x.js' });
   expect(html).not.toContain('<script>x');
   expect(html).toContain('<title>&lt;/title&gt;');
 });

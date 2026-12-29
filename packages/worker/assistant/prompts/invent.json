@@ -16,5 +16,6 @@
   "Raw or lightly cooked egg, shellfish, rice kept for later, dried beans and anything else that can make people ill if it is done wrong: say in the step's `detail` what has to be done.",
   "Add a flag, with its path and what to check, for each thing you are least sure will work.",
   "If it is useful, use a recipe in `facts.existingRecipes` as a part, by its id in `parts`. Otherwise write one recipe and leave the answer's own `parts` empty, unless a part would clearly be useful in other dishes. Use new ids that are not in `facts.existingRecipes`.",
+  "`typeOfMeal` and `timeOfYear` say where the recipe is filed. Choose from `facts.filing`, written exactly as they are there, and only what plainly fits. Leave a list out if nothing on it fits. Never make up a name.",
   "`recipe` and everything in `parts` must fit `recipe.schema.json` in `facts.recipeFormat`. Leave `source` and `untested` to the app: give `source` only a title."
 ]

@@ -107,10 +107,12 @@ function groupSteps(recipe: Recipe): MethodStage[] {
   return stages;
 }
 
-const toSection = (recipe: Recipe, note?: string): RecipeSection => ({
+type LinkTo = (id: string) => string;
+
+const toSection = (recipe: Recipe, linkTo: LinkTo, note?: string): RecipeSection => ({
   id: recipe.id,
   name: recipe.name,
-  href: recipePath(recipe.id),
+  href: linkTo(recipe.id),
   note,
   groups: groupIngredients(recipe),
   stages: groupSteps(recipe),
@@ -137,15 +139,20 @@ function partsOf(recipe: Recipe, recipes: RecipeMap): Recipe[] {
   return [...all];
 }
 
-export function toRecipeView(recipe: Recipe, recipes: RecipeMap): RecipeViewModel {
+/** `linkTo` says where a recipe opens. Without it, each has a page of its own. */
+export function toRecipeView(
+  recipe: Recipe,
+  recipes: RecipeMap,
+  linkTo: LinkTo = recipePath,
+): RecipeViewModel {
   const inside = partsOf(recipe, recipes);
   const noteOn = (id: string) => recipe.parts?.find((part) => part.recipe === id)?.note;
-  const parts = inside.map((part) => toSection(part, noteOn(part.id)));
+  const parts = inside.map((part) => toSection(part, linkTo, noteOn(part.id)));
   const contains = [...new Set([recipe, ...inside].flatMap((one) => one.contains ?? []))];
   /** What comes from a part says which, because the dish may have the same choice or gap itself. */
   const named = (from: Recipe, text: string) => (from === recipe ? text : `${from.name}: ${text}`);
   return {
-    ...toSection(recipe),
+    ...toSection(recipe, linkTo),
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
     untested: untestedFlag(recipe),

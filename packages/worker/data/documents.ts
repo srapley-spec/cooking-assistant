@@ -1,15 +1,20 @@
 /** What has to be true of a recipe or menu before it is saved. */
 import {
+  filedAs,
+  fileUnder,
+  filingOf,
   under,
   validateMenu,
   validateRecipe,
+  type Filing,
   type Menu,
   type Problem,
   type Recipe,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { refuseProblems } from '../api/refuse.ts';
-import type { Library } from './library.ts';
+import type { NewFile } from '../adapters/github.ts';
+import { CATEGORIES, type Library } from './library.ts';
 import { privacyProblems } from './privacy.ts';
 import { asFile, type Change } from './save.ts';
 
@@ -18,12 +23,14 @@ export type Saving = 'new' | 'existing';
 
 const has = (record: object, id: string) => Object.hasOwn(record, id);
 
+const noSuch = (kind: string) => new ApiError('not-found', `There is no such ${kind}.`);
+
 function requireState(kind: string, known: object, id: string, saving: Saving) {
   if (saving === 'new' && has(known, id)) {
     throw new ApiError('conflict', `There is already a ${kind} called ${id}.`);
   }
   if (saving === 'existing' && !has(known, id)) {
-    throw new ApiError('not-found', `There is no such ${kind}.`);
+    throw noSuch(kind);
   }
 }
 
@@ -53,6 +60,42 @@ export function recipeProblems(sent: NamedRecipe[], { recipes, foodSafety }: Lib
   );
 }
 
+/**
+ * Documents a person has agreed to, as files. A name they are filed under that the lists do not have
+ * is added to the lists in the same commit, so nothing is ever filed where it cannot be found.
+ */
+export function toFiles(
+  library: Library,
+  folder: 'recipes' | 'menus',
+  documents: (Recipe | Menu)[],
+): NewFile[] {
+  let { categories } = library;
+  const files = documents.map((document) => {
+    const filed = fileUnder(categories, filingOf(document));
+    ({ categories } = filed);
+    return asFile(`${folder}/${document.id}.json`, filedAs(document, filed.filing));
+  });
+  if (categories === library.categories) return files;
+  if (library.areCategoriesBroken) {
+    const message = `${CATEGORIES} in the recipe store has a mistake in it, so no new name can be added until it is put right`;
+    throw new ApiError('invalid', 'That name cannot be added yet.', [
+      { path: CATEGORIES, message },
+    ]);
+  }
+  return [...files, asFile(CATEGORIES, categories)];
+}
+
+/** Files a stored recipe elsewhere, as it is stored now. Nothing else about it can change. */
+export function filingChange(library: Library, id: string, filing: Filing): Change {
+  const recipe = has(library.recipes, id) ? library.recipes[id] : undefined;
+  if (!recipe) throw noSuch('recipe');
+  refuseProblems('This cannot be filed there.', privacyProblems(filing));
+  return {
+    summary: `File recipe: ${recipe.name}`,
+    files: toFiles(library, 'recipes', [filedAs(recipe, filing)]),
+  };
+}
+
 export function recipeChange(library: Library, sent: NamedRecipe[], saving: Saving): Change {
   const ids = sent.map(({ recipe }) => idOf(recipe));
   if (new Set(ids).size < ids.length) {
@@ -63,7 +106,7 @@ export function recipeChange(library: Library, sent: NamedRecipe[], saving: Savi
   const recipes = sent.map(({ recipe }) => recipe as Recipe);
   return {
     summary: `${saving === 'new' ? 'Add' : 'Change'} recipe: ${recipes[0]?.name ?? ''}`,
-    files: recipes.map((recipe) => asFile(`recipes/${recipe.id}.json`, recipe)),
+    files: toFiles(library, 'recipes', recipes),
   };
 }
 
@@ -76,6 +119,6 @@ export function menuChange(library: Library, sent: unknown, saving: Saving): Cha
   requireState('menu', library.menus, menu.id, saving);
   return {
     summary: `${saving === 'new' ? 'Add' : 'Change'} menu: ${menu.name}`,
-    files: [asFile(`menus/${menu.id}.json`, menu)],
+    files: toFiles(library, 'menus', [menu]),
   };
 }

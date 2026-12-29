@@ -1,6 +1,10 @@
 /** New recipes in a model's answer: their shape, and checking them before anyone sees the draft. */
 import {
+  filedAs,
+  filingNames,
+  filingOf,
   omit,
+  onTheLists,
   type DraftContent,
   type DraftFlag,
   type Problem,
@@ -51,7 +55,12 @@ export const recipeNames = ({ recipes }: Library) =>
 export const formatFacts = (books: Library) => ({
   recipeFormat: RECIPE_FORMAT,
   existingRecipes: recipeNames(books),
+  filing: filingNames(books.categories),
 });
+
+/** A suggestion for the person to change. Only a person can add a name to the lists. */
+const suggested = (recipe: Recipe, { categories }: Library): Recipe =>
+  filedAs(recipe, onTheLists(categories, filingOf(recipe)));
 
 type Said = Omit<Partial<Recipe>, 'untested'>;
 
@@ -72,7 +81,11 @@ export function judgeNewRecipes(
   const sent = inDraft(content);
   const errors = [...namesTaken(sent, books), ...recipeProblems(sent, books)];
   if (errors.length > 0) return { ok: false, errors };
-  const read = content as DraftContent;
+  const written = content as DraftContent;
+  const read = {
+    recipe: suggested(written.recipe, books),
+    parts: written.parts.map((part) => suggested(part, books)),
+  };
   const temperatures = withPaths(read).flatMap((one) =>
     temperatureFlags(one.recipe, one.at, books.foodSafety),
   );
