@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
-import { toBase64 } from '../adapters/github.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
 import { cleanPhoto } from './jpeg.ts';
 
-const clean = (bytes: Uint8Array) => cleanPhoto({ type: 'image/jpeg', data: toBase64(bytes) });
+const clean = (bytes: Uint8Array) => cleanPhoto({ type: 'image/jpeg', data: bytes.toBase64() });
 const wordsIn = (bytes: Uint8Array) => new TextDecoder('latin1').decode(bytes);
 
 test('everything that says where, when or on what it was taken is removed', () => {

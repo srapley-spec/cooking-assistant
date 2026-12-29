@@ -17,7 +17,7 @@ const iconLinks = ICON_LINKS.map(
 export function recipeDocument(
   { title, body, markup }: Omit<RenderedRecipe, 'text'>,
   siteName: string,
-  stylesheets: string[],
+  { stylesheets, script }: { stylesheets: string[]; script: string },
 ): string {
   return `<!doctype html>
 <html lang="en-GB">
@@ -30,7 +30,7 @@ ${iconLinks}
 ${stylesheets.map((href) => `    <link rel="stylesheet" href="${escapeHtml(href)}" />`).join('\n')}
     <script type="application/ld+json">${markup}</script>
   </head>
-  <body>${body}</body>
+  <body>${body}<script type="module" src="${escapeHtml(script)}"></script></body>
 </html>
 `;
 }

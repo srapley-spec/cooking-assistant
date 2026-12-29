@@ -9,12 +9,14 @@ import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MenuCard } from '../../components/menu-card.tsx';
 import { Page } from '../../components/page.tsx';
+import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { useDetailFits } from '../../components/use-detail-fits.ts';
 import type { CardSlide, RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
   { id: 'recipes', label: 'All recipes' },
@@ -106,19 +108,30 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   );
 }
 
-function OpenRecipe({ recipe }: { recipe: NonNullable<RecipesView['open']> }) {
+interface OpenRecipeProps {
+  recipe: NonNullable<RecipesView['open']>;
+  filing: RecipesPage['filing'];
+}
+
+function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
       <RecipeDetails recipe={recipe} />
+      {/* After the recipe, so that a card starts with what there is to cook. */}
+      <RecipeActions recipe={recipe} filing={filing} />
     </>
   );
 }
 
 /** One recipe as a card to hold: the same recipe as anywhere else, on a card's ground. */
-function RecipeCard({ name, recipe }: CardSlide) {
-  return <Card>{recipe ? <OpenRecipe recipe={recipe} /> : <SectionTitle>{name}</SectionTitle>}</Card>;
+function RecipeCard({ name, recipe, filing }: CardSlide & Pick<RecipesPage, 'filing'>) {
+  return (
+    <Card>
+      {recipe ? <OpenRecipe recipe={recipe} filing={filing} /> : <SectionTitle>{name}</SectionTitle>}
+    </Card>
+  );
 }
 
 interface CardsProps {
@@ -138,7 +151,7 @@ function Cards({ cards: { slides, current }, page }: CardsProps) {
       slides={slides.map((slide) => ({
         id: slide.id,
         name: slide.name,
-        content: <RecipeCard {...slide} />,
+        content: <RecipeCard {...slide} filing={page.filing} />,
       }))}
     />
   );
@@ -147,34 +160,54 @@ function Cards({ cards: { slides, current }, page }: CardsProps) {
 /** What is beside the choices on an iPad and under them on a phone: the cards, or the recipe open. */
 function Shown({ page, view }: { page: RecipesPage; view: RecipesView }) {
   if (view.cards) return <Cards cards={view.cards} page={page} />;
-  return view.open && <OpenRecipe recipe={view.open} />;
+  return view.open && <OpenRecipe recipe={view.open} filing={page.filing} />;
 }
 
 const hasShown = ({ cards, open }: RecipesView): boolean => (cards ?? open) !== null;
+
+/** A recipe with no page of its own yet, where there is no room beside the list. */
+function Alone({ recipe, filing }: OpenRecipeProps) {
+  return (
+    <>
+      <a class="text-link" href={ROUTES.recipes}>
+        All recipes
+      </a>
+      <OpenRecipe recipe={recipe} filing={filing} />
+    </>
+  );
+}
+
+function Together({ page, view }: { page: RecipesPage; view: RecipesView }) {
+  const fits = useDetailFits();
+  const shown = <Shown page={page} view={view} />;
+  return (
+    <ListAndDetail
+      list={
+        <>
+          <List page={page} view={view} />
+          {!fits && shown}
+        </>
+      }
+      detail={fits && hasShown(view) ? shown : undefined}
+    />
+  );
+}
 
 /**
  * Every recipe, and the menus they are on. On an iPad the recipe opens beside the list. As cards,
  * the recipes are gone through one at a time: beside the choices on an iPad, under them on a phone.
  */
 export function Recipes({ page }: { page: RecipesPage }) {
-  const fits = useDetailFits();
   return (
     <Page title="Recipes" current="recipes" wide>
       <LoadedView state={page.view}>
-        {(view) => {
-          const shown = <Shown page={page} view={view} />;
-          return (
-            <ListAndDetail
-              list={
-                <>
-                  <List page={page} view={view} />
-                  {!fits && shown}
-                </>
-              }
-              detail={fits && hasShown(view) ? shown : undefined}
-            />
-          );
-        }}
+        {(view) =>
+          view.alone && view.open ? (
+            <Alone recipe={view.open} filing={page.filing} />
+          ) : (
+            <Together page={page} view={view} />
+          )
+        }
       </LoadedView>
     </Page>
   );

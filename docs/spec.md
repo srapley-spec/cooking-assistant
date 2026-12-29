@@ -95,6 +95,18 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 
+### 4.2b The freezer (D400 to D405)
+
+Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away." Sam agreed the drawings (`Freezer.dc.html`, `FreezerAdd.dc.html`, `PadFreezer.dc.html`) and the keeping times on 29 Dec 2026.
+
+- **Making the list.** One drawer at a time: say or type what is in it, or take a photo, then check the list and save it. Speaking comes first (D405).
+- **What is kept.** For each thing: its name, how much, the drawer or shelf it is in, what kind of food it is, when it was frozen and any date on the packet. Everything but the name and the place can be unknown, and is shown as unknown.
+- **What to use first.** Things are ordered by when they stop being at their best, counted from the earliest day they can have been frozen. What cannot be judged is in a group of its own.
+- **Quality, not safety.** Food kept frozen at -18 C stays safe. The app says "past its best, still safe" and never tells anyone to throw something away because of its age.
+- **Private.** The list is in the private store and never in a public repository.
+
+What is built, and what is still to come, is in `docs/stories/freezer.md`.
+
 ### 4.3 Home and Recipes (D38, D44)
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
@@ -103,13 +115,15 @@ A meal's own Shop stage is the same list narrowed to that meal, with the same ti
 
 The type of meal is always in view; the time of year and what to show (every recipe, by menu, dishes, parts) are behind "More ways to choose", which starts open when one of them is already chosen (D361).
 
-**A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
+**A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
 
 Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 
 Section 4.0 says what adding must be for the person doing it; this section says how it works. From Home or Recipes: add a photo, paste a link, or describe it. The app sends it to the in-app assistant, which returns a draft in the recipe format, with a proposed split into parts. The draft appears under "Drafts to check". The user checks it against the source and confirms; uncertain values are flagged. Nothing is saved until confirmed. Order of build: web page, then photo, then voice note.
+
+A recipe that does not exist yet can be asked for too: "a chicken traybake for four, under an hour" (Sam, 29 Dec 2026). It comes back as the same kind of draft. It says Claude made it up, it suits what the people eating cannot have, and it is marked as not cooked yet until somebody has cooked it. How each works is Proposed (D340 to D345).
 
 ### 4.5 People and how they like things (D40)
 
@@ -193,7 +207,7 @@ The full design is in `docs/interfaces.md` section 2.
 | `menus/<id>.json` | A menu: `id`, `name`, `typeOfMeal[]`, `timeOfYear[]`, `courses[]`, each `{ id, name, dishes: [recipeId] }`, in the order they are served. A dish appears once in a menu. |
 | A plan (private store, not a file in the repo; D47) | One occasion: `menu`, `date`, `kitchen` (`home` or `away`), `headCount`, `cooks`, `courses[]`, each `{ id, name, serveAt, dishes: [recipeId] }` with only the dishes being made, `choices` (by recipe, then choice: the option chosen, or head counts per option for a split choice; numbers only, never names), `adaptations[]` (each an override: `recipe`, `path`, `value`, `reason`), `extraRows[]`, `pins` (recipe id to commit). How a plan becomes a timeline is in `docs/timeline.md`. |
 | `cooks/<id>.json` | What happened: `menu`, `date`, `away`, `headCount`, `courses[]` with planned and real serve times, `choices`, `adaptations[]` without their reasons, `pins`, `steps[]` with planned and real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts[]`. It does not name the private plan. |
-| `config/categories.json` | The two editable lists. |
+| `config/categories.json` | The two editable lists. Until it exists, they are the names the recipes and menus use. Filing something under a new name adds it (D321). |
 | `config/alerts.json` | Every alert timing in section 4.7. |
 | `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). A minimum can have `holdMinutes`, how long the food has to stay there: the step is not finished until it has. A food can have `sear: true` in place of a minimum, for a whole cut that is safe once its outside is cooked. A probe in it can then have any target, but only after a step of the same recipe that lists the food in `sears`. No adaptation or proposal can remove that step, and a captured recipe that uses such a food is always flagged, because the app cannot tell a whole joint from a rolled one. It can also hold `hotHolding`, the lowest temperature for food kept hot. Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
 
@@ -216,6 +230,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
 - `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
+- `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 
@@ -308,7 +323,7 @@ The order inside one go is Proposed by Claude and was put to Sam on 28 Dec 2026.
 | T5 | Do Claude and ChatGPT call the MCP server in voice mode, how fast, and will each start a timer by voice? | Fallback: the plain-text state page the assistant is asked to re-read. |
 | T6 | Do the probes reach Home Assistant, and is Bluetooth range from the kitchen enough? | A Bluetooth proxy near the kitchen. |
 | T7 | Is the Home Assistant Cloud webhook available on Sam's subscription? | No speaker fallback until another content-free route is found. |
-| T8 | How long does a committed recipe take to appear on the site? | Show confirmed data from the Worker until the site catches up. |
+| T8 | How long does a committed recipe take to appear on the site? | Built whatever the answer (D201): a signed-in device shows what the Worker holds now over what the site was built with. |
 | T9 | Can the app open Claude or ChatGPT with a request already written, for starting a voice conversation about the cook? | The app shows the sentence to say or paste. |
 | T10 | Does one announcement on the kitchen speaker work over music at a set volume, and is the delay tolerable? | Tune `config/alerts.json`, or drop the speaker fallback. |
 

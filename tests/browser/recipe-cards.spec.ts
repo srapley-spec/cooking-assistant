@@ -252,3 +252,23 @@ test('where the top of the screen is covered, a move brings the buttons out from
   await expect(place(page)).toHaveText(`2 of ${total}`);
   await expect.poll(async () => (await fit(page)).top).toBeGreaterThanOrEqual(covered);
 });
+
+test('under an iPhone clock, the cards arrive and move clear of it', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can cover the edges.');
+  const clock = 59;
+  const { width } = page.viewportSize() ?? { width: 0 };
+  await page.setViewportSize({ width, height: 420 });
+  await page.goto('/recipes/');
+  const tools = await page.context().newCDPSession(page);
+  await tools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: clock } });
+  await page.getByRole('button', { name: 'Cards' }).click();
+  await expect.poll(async () => (await fit(page)).top).toBeGreaterThanOrEqual(clock);
+  await page.evaluate(`scrollBy(0, ${clock / 2})`);
+  await expect.poll(async () => (await fit(page)).top).toBeLessThan(clock);
+  await swipe(page, 0.8);
+  await expect(place(page)).toHaveText(/^2 of /);
+  await expect.poll(async () => (await fit(page)).top).toBeGreaterThanOrEqual(clock);
+});

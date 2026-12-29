@@ -131,3 +131,18 @@ test('a choice already made is not hidden behind the button', async ({ page }) =
     page.getByRole('group', { name: 'Time of year' }).getByRole('button', { name: 'Winter' }),
   ).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a recipe saved since the site was built is listed, found and opened', async ({ page }) => {
+  const pie = { ...recipes['example-soup'], id: 'new-pie', name: 'New pie' };
+  await page.addInitScript(() => localStorage.setItem('device-token', 'example-token'));
+  await page.route('**/api/v1/library', (route) =>
+    route.fulfill({ json: { v: 1, recipes: { [pie.id]: pie }, menus: {} } }),
+  );
+  await page.goto('/recipes/?view=dishes&text=pie');
+  await row(page, pie.name).click();
+  await expect(page).toHaveURL(/open=new-pie/);
+  await expect(page.getByRole('heading', { name: pie.name })).toBeVisible();
+  await expect(page.getByText('Ingredients', { exact: true })).toBeVisible();
+  if (!isWide()) await expect(page.getByRole('link', { name: 'All recipes' })).toBeVisible();
+  await expectSoundScreen(page);
+});

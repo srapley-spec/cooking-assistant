@@ -98,3 +98,17 @@ test('a search with no recipes has no cards and says nothing matches', () => {
   expect(found.cards?.slides).toEqual([]);
   expect(found.isEmpty).toBe(true);
 });
+
+test('a recipe with no page yet has the screen to itself from a list, and is one of the cards', () => {
+  const [unbuilt = ''] = Object.keys(recipes);
+  const viewWith = (layout: Filters['layout']) =>
+    toRecipesView(
+      { ...catalogue, unbuilt: [unbuilt] },
+      { view: 'recipes', layout, open: unbuilt },
+      { openRecipe: undefined, folds: {}, fold: () => undefined },
+    );
+  expect(viewWith('list').alone).toBe(true);
+  const asCards = viewWith('cards');
+  expect(asCards.alone).toBe(false);
+  expect(asCards.cards?.slides[asCards.cards.current]?.id).toBe(unbuilt);
+});

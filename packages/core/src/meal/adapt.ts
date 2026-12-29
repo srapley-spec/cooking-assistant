@@ -3,7 +3,7 @@ import { withValueAt } from '../paths.ts';
 import type { Problem } from '../problem.ts';
 import type { Adaptation, RecipeMap } from '../types.ts';
 
-const FIXED_FIELDS = new Set(['id', 'v', 'source']);
+const FIXED_FIELDS = new Set(['id', 'v', 'source', 'untested']);
 
 export interface Adapted {
   recipes: RecipeMap;

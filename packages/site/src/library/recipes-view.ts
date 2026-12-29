@@ -13,7 +13,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import settings from '../config/recipes.json';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
-import { recipePath } from '../routes.ts';
+import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
 
@@ -39,12 +39,13 @@ export interface RecipesView {
   open: RecipeViewModel | null;
   /** What the list holds as cards to go through, or null while it is shown as a list. */
   cards: CardsView | null;
+  /** The open recipe has the screen to itself, because it has no page of its own yet. */
+  alone: boolean;
 }
 
 export interface CardSlide {
   id: string;
   name: string;
-  href: string;
   /** Worked out only for the card being looked at and those next to it. */
   recipe: RecipeViewModel | null;
 }
@@ -79,8 +80,9 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     const names = uses[id]?.recipes.flatMap((dish) => catalogue.recipes[dish]?.name ?? []) ?? [];
     return names.length > 0 ? `Part of ${inWords(names)}` : '';
   };
+  const linkTo = recipeLinks(catalogue);
   return (recipe: Recipe): LinkRowProps => ({
-    href: recipePath(recipe.id),
+    href: linkTo(recipe.id),
     title: recipe.name,
     detail: [
       tagsText(recipe),
@@ -158,7 +160,9 @@ const menuCardsFor =
   });
 
 /** Every recipe the list holds, once each, as cards. A recipe on two menus is one card. */
-function cardsOf(inOrder: Recipe[], openId: string | undefined, recipes: Catalogue['recipes']) {
+function cardsOf(inOrder: Recipe[], openId: string | undefined, catalogue: Catalogue) {
+  const { recipes } = catalogue;
+  const links = recipeLinks(catalogue);
   const each = [...new Set(inOrder)];
   const current = Math.max(
     0,
@@ -168,8 +172,7 @@ function cardsOf(inOrder: Recipe[], openId: string | undefined, recipes: Catalog
   const slides = each.map((recipe, at) => ({
     id: recipe.id,
     name: recipe.name,
-    href: recipePath(recipe.id),
-    recipe: isNear(at) ? toRecipeView(recipe, recipes) : null,
+    recipe: isNear(at) ? toRecipeView(recipe, recipes, links) : null,
   }));
   return { slides, current };
 }
@@ -187,6 +190,22 @@ const laidOut = (
 ): Rows & Pick<RecipesView, 'cards'> =>
   asCards ? { cards: cards(), menus: [], recipes: [] } : { cards: null, ...rows };
 
+/**
+ * Where there is room, the recipe asked for or else the first listed is open beside the list. Where
+ * there is not, only one with no page of its own is shown here, and it has the screen to itself.
+ */
+function whatIsOpen(
+  catalogue: Catalogue,
+  asked: string | undefined,
+  fits: boolean,
+  first?: Recipe,
+) {
+  const wanted = asked === undefined ? undefined : catalogue.recipes[asked];
+  if (fits) return { open: wanted ?? first, alone: false };
+  const alone = isUnbuilt(catalogue, wanted?.id);
+  return { open: alone ? wanted : undefined, alone };
+}
+
 export function toRecipesView(
   catalogue: Catalogue,
   filters: Filters,
@@ -198,12 +217,11 @@ export function toRecipesView(
   const { menusInFull = [], menusByName = [], saysWhatItIsIn = false } = shown;
 
   const inOrder = [...menusInFull.flatMap(recipesOn), ...shown.recipes];
-  const wanted = filters.open === undefined ? undefined : recipes[filters.open];
-  const open = openRecipe && (wanted ?? inOrder[0]);
+  const { open, alone } = whatIsOpen(catalogue, filters.open, openRecipe !== undefined, inOrder[0]);
   const rows = laidOut(
     filters.layout === 'cards',
     { menus: menusInFull, recipes: shown.recipes },
-    () => cardsOf(inOrder, filters.open, recipes),
+    () => cardsOf(inOrder, filters.open, catalogue),
   );
   const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
@@ -221,6 +239,8 @@ export function toRecipesView(
     ],
     cards: rows.cards,
     isEmpty: [menusInFull, menusByName, shown.recipes].every(({ length }) => length === 0),
-    open: open ? toRecipeView(open, recipes) : null,
+    open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
+    /** As cards, the recipe the address names is one of them, never a screen to itself. */
+    alone: alone && rows.cards === null,
   };
 }

@@ -7,6 +7,7 @@ import { propose } from '../proposals/propose.ts';
 import { addDraft } from '../store/drafts.ts';
 import { contract, expectKept } from '../test/contracts.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
+import { household } from '../test/private.ts';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -31,7 +32,10 @@ const newDraft = (isExample = false) =>
   addDraft(env, {
     recipe: { ...recipes['example-soup'], id: 'example-new-soup' } as never,
     ...{ parts: [], flags: [{ path: 'serves', text: 'Check.' }] },
-    ...{ source: { link: 'https://recipes.example.test/soup', text: 'Soup.' }, isExample },
+    ...{
+      source: { link: 'https://recipes.example.test/soup', text: 'Soup.', images: [] },
+      isExample,
+    },
   });
 
 async function newProposal(value = 20): Promise<string> {
@@ -44,9 +48,12 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'debrief', 'preference', 'ask-step'])(
+test.each(['adjust', 'capture', 'capture-photos', 'debrief', 'invent', 'preference', 'ask-step'])(
   'asking the assistant to %s answers as agreed',
   async (job) => {
+    if (job === 'invent') {
+      await client.ask('PUT', '/private/people', { revision: 0, household });
+    }
     if (job === 'capture') {
       client.github.elsewhere = () =>
         new Response('<p>Soup</p>', { headers: { 'Content-Type': 'text/html' } });
@@ -118,6 +125,21 @@ test('photos, the debrief and the record answer as agreed', async () => {
   const agreed = await client.ask('POST', publishing, { ...(body as object), fingerprint });
   await expectKept(agreed, 'cooks-publish', 'ok');
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
+});
+
+test('saying a recipe has been cooked answers as agreed', async () => {
+  await expectKept(await send('recipes-cooked', 'example-soup'), 'recipes-cooked', 'ok');
+  await expectKept(await send('recipes-cooked', 'gone'), 'recipes-cooked', 'not-found');
+});
+
+test('filing a recipe answers as agreed', async () => {
+  await expectKept(await send('recipes-file', 'example-soup'), 'recipes-file', 'ok');
+  await expectKept(await send('recipes-file', 'gone'), 'recipes-file', 'not-found');
+});
+
+test('the library as stored now answers as agreed', async () => {
+  await expectKept(await send('library-read'), 'library-read', 'ok');
+  await expectKept(await send('library-with-lists'), 'library-with-lists', 'ok');
 });
 
 test('saving recipes and menus answers as agreed', async () => {
