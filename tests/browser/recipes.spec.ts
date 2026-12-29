@@ -83,3 +83,9 @@ test('if the recipes cannot be fetched it says so, and trying again works', asyn
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
 });
+
+test('a recipe can be added from the list of recipes', async ({ page }) => {
+  await page.goto('/recipes/');
+  await page.getByRole('link', { name: 'Add a recipe from a photo or a link' }).click();
+  await expect(page).toHaveURL('/add/');
+});
