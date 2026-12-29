@@ -13,5 +13,6 @@
   "maxTextLength": 20000,
   "maxBodyBytes": 1500000,
   "page": { "maxBytes": 3000000, "maxCharacters": 30000, "timeoutSeconds": 15 },
-  "maxProposals": 20
+  "maxProposals": 20,
+  "dietsWithoutMeat": ["vegetarian", "vegan"]
 }

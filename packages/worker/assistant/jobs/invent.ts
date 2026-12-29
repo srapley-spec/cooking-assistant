@@ -31,7 +31,7 @@ import {
   type ReadRecipes,
 } from '../new-recipes.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
-import { uncheckedFoods, writtenTemperatureFlags } from '../temperatures.ts';
+import { onlyTheseChecked, uncheckedFoods, writtenTemperatureFlags } from '../temperatures.ts';
 
 const answerShape = newRecipes.extend({ foodsUsed: z.array(z.string()) });
 
@@ -137,6 +137,7 @@ export const invent: Job<{ coming?: Coming | undefined }> = async (input) => {
       const flags = [
         ...leftOut(needs),
         ...read.flags,
+        ...onlyTheseChecked(recipes, books.foodSafety),
         ...uncheckedFoods(foodsUsed, recipes, books.foodSafety),
         ...withPaths(read).flatMap(({ at, recipe }) => writtenTemperatureFlags(recipe, at)),
         ...namesSomebody(read, household),

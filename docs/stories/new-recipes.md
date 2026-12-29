@@ -23,4 +23,4 @@ Status: the server side is built and tested against a scripted stand-in for the 
 - Whether what it writes tastes good, or takes the time it says, is unknown until somebody cooks it. That is what the mark is for.
 - Allergies are checked by the words in the recipe. It cannot know what a packet contains, and the draft says so.
 - A food missing from the food-safety table, such as fish, has no minimum to hold the recipe to, so a probe target in it is refused. The model is told to say in words how to tell that it is cooked, and any temperature in those words is flagged.
-- Which listed foods a recipe uses is the model's own word. If it leaves one out, nothing points that out.
+- Which foods a recipe uses is the model's own word, and so is that it is vegetarian. Unless it says it is vegetarian or vegan, the draft says which foods were checked and asks the person to look for any other meat or fish.

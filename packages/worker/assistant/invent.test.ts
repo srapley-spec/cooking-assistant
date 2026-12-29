@@ -177,10 +177,35 @@ test('a food nothing checks the temperature of is pointed out, and one that is c
   expect((await invented(answerWith(checked, { foodsUsed }))).flags).toEqual([]);
 });
 
+const chicken = {
+  ...bake,
+  diet: [],
+  ingredients: [...bake.ingredients, { id: 'chicken', item: 'chicken thighs', quantity: 8 }],
+};
+test('meat the model did not list is asked about, whatever else was checked', async () => {
+  const { flags } = await invented(answerWith(chicken));
+  expect(flags).toEqual([{ path: 'steps', text: expect.stringContaining('No step') as string }]);
+  const { steps } = probed({ food: 'example-bird', target: 75 });
+  const checked = await invented(answerWith({ ...chicken, steps }));
+  expect(checked.flags.map(({ text }) => text)).toEqual([
+    'The only food whose temperature is checked is: Example bird. Look for any other meat or fish in it.',
+  ]);
+});
+
+test('a part with meat in it is asked about, even if the dish says it has none', async () => {
+  const part = { ...chicken, id: 'new-part' };
+  const dish = { ...bake, parts: [{ recipe: 'new-part' }] };
+  const { flags } = await invented(answerWith(dish, { parts: [part] }));
+  expect(flags.map(({ text }) => text).join()).toContain('No step');
+});
+
 test.each([
   ['Cook until the middle is 60°C.', true],
   ['Cook it to 60 degrees.', true],
+  ['Cook until the middle is 140°F.', true],
+  ['Cook it to 140 degrees Fahrenheit.', true],
   ['Heat the oven to 200°C.', false],
+  ['Use 2 forks.', false],
   ['Cut it into 60 cubes.', false],
 ])('a step that says "%s" is flagged: %s', async (text, isFlagged) => {
   const { flags } = await invented(answerWith(withStep({ detail: [text] })));
