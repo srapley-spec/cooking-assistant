@@ -7,7 +7,6 @@ final class ShareFromSafariTests: XCTestCase {
     private let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
 
     func testAPageSharedFromSafariIsKeptForTheApp() async throws {
-        continueAfterFailure = false
         // Installs the app, and with it the extension.
         let app = XCUIApplication()
         app.launch()
@@ -23,9 +22,9 @@ final class ShareFromSafariTests: XCTestCase {
         try await openShareSheet()
         let ours = safari.cells.matching(NSPredicate(format: "label == %@", appName)).firstMatch
         try await find(ours)
-        ours.tap()
+        tap(ours)
         try await find(safari.staticTexts["Ready to add"])
-        safari.buttons["Done"].firstMatch.tap()
+        tap(safari.buttons["Done"].firstMatch)
     }
 
     /// Where there is little room, Safari keeps Share in a menu.
@@ -35,15 +34,24 @@ final class ShareFromSafariTests: XCTestCase {
             let more = safari.buttons.matching(
                 NSPredicate(format: "label == 'More' OR identifier == 'MoreMenuButton'")).firstMatch
             try await find(more)
-            more.tap()
+            tap(more)
         }
         try await find(share)
-        share.tap()
+        tap(share)
+    }
+
+    /// Taps the middle of where it is drawn. Safari's floating buttons do not give a point to tap.
+    private func tap(_ element: XCUIElement) {
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func find(_ element: XCUIElement) async throws {
-        if !element.waitForExistence(timeout: Self.patience) {
-            XCTFail("Not on the screen: \(element)\n\(safari.debugDescription)")
+        guard element.waitForExistence(timeout: Self.patience) else {
+            throw NotOnScreen(description: "\(element) is not in:\n\(safari.debugDescription)")
         }
+    }
+
+    private struct NotOnScreen: Error, CustomStringConvertible {
+        let description: String
     }
 }
