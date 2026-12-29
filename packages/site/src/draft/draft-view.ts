@@ -124,6 +124,8 @@ export function toDraftView(
 
 export interface DraftSource {
   title: string;
+  /** What saving it says the person has done. */
+  save: string;
   link: string | undefined;
   text: string | undefined;
   /** Said plainly, so a made-up recipe is never mistaken for a real one. */
@@ -137,6 +139,7 @@ const EXAMPLE = 'This is an example, because no assistant is connected to the ap
 
 export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource => ({
   title: recipe.untested ? 'You asked for' : 'Check it against',
+  save: `I’ve ${recipe.untested ? 'read' : 'checked'} it: save the recipe`,
   link: webAddress(source?.link),
   text: source?.text,
   notes: [...(example ? [EXAMPLE] : []), recipe.untested ? MADE_UP : MISREAD],

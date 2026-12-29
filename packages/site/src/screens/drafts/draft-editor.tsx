@@ -51,12 +51,12 @@ function Tags({ editor, categories }: { editor: DraftEditor; categories: Categor
   );
 }
 
-function Decide({ editor }: { editor: DraftEditor }) {
+function Decide({ editor, save }: { editor: DraftEditor; save: string }) {
   return (
     <Section>
       <Notice>{editor.problem}</Notice>
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
-        I’ve checked it: save the recipe
+        {save}
       </Button>
       {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
       <SureButton
@@ -125,11 +125,12 @@ interface CheckDraftProps {
 /** The draft beside where it came from: every line can be corrected before it is saved. */
 export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
+  const source = toDraftSource(draft);
   return (
     <SideBySide
       first={
         <>
-          <Source source={toDraftSource(draft)} />
+          <Source source={source} />
           <Notice>{editor.view.general.join(' ')}</Notice>
           <Tags editor={editor} categories={categories} />
         </>
@@ -139,7 +140,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
           {editor.view.recipes.map((recipe) => (
             <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
           ))}
-          <Decide editor={editor} />
+          <Decide editor={editor} save={source.save} />
         </>
       }
     />

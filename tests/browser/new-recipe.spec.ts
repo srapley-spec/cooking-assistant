@@ -29,6 +29,7 @@ test('asking for a new recipe brings back a draft that says nobody has cooked it
   await expect(page.getByText('You asked for')).toBeVisible();
   await expect(page.getByText(ASKED)).toBeVisible();
   await expect(page.getByText('nobody has cooked it')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I’ve read it: save the recipe' })).toBeVisible();
 });
 
 test('with nobody chosen it says whose needs count, and sends no names', async ({ page }) => {
