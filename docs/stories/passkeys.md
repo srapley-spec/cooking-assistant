@@ -7,10 +7,10 @@ Sam, 29 Dec 2026: "Can we signin using face id?", and "yes" to passkeys. Status:
 | | Proved by |
 |---|---|
 | A passkey signs a new device in as the person it belongs to | `packages/worker/api/passkeys.test.ts` |
+| Somebody signed in can let in another person or a shared screen, once, without the code being typed there | `packages/worker/api/invites.test.ts`; the screens follow |
 | An answer from another site, for another site, without a face, finger or passcode, late, or used twice signs nobody in | the same |
 | Adding a passkey needs a recent sign-in or the household code, and wrong codes count towards the one limit | the same |
 | The household code works as before, with or without passkeys | the same, and `devices.test.ts` |
-| Somebody signed in can let in another person or a shared screen, once, without the code being typed there | `packages/worker/api/invites.test.ts`; the screens follow |
 | A person can see and remove passkeys and devices in one place | The screens' pull request |
 | A device with no passkeys, such as an older browser, is offered only the code | The screens' pull request |
 
