@@ -132,10 +132,14 @@ test('a choice that is made cannot be put out of sight, and making one moves not
   const fewer = page.getByRole('button', { name: 'Fewer ways to choose' });
   const season = page.getByRole('group', { name: 'Time of year' });
   const winter = season.getByRole('button', { name: 'Winter' });
-  const before = await winter.boundingBox();
+  /** Measured from the search above them, which stays whatever the page under it does. */
+  const search = page.getByRole('searchbox');
+  const below = async () =>
+    ((await winter.boundingBox())?.y ?? NaN) - ((await search.boundingBox())?.y ?? NaN);
+  const before = await below();
   await winter.click();
   await expect(winter).toHaveAttribute('aria-pressed', 'true');
-  expect(await winter.boundingBox()).toEqual(before);
+  expect(await below()).toBe(before);
   await expect(fewer).toHaveAttribute('aria-disabled', 'true');
   await fewer.click({ force: true });
   await expect(season).toBeVisible();
