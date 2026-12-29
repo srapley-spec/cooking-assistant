@@ -99,6 +99,13 @@ test.each([
   expect((await answer(second, 'accept')).status).toBe(409);
 });
 
+test('a change that would read as no change is refused', async () => {
+  const change = { path: 'steps/roast/minutes', value: { max: 130, min: 100 } };
+  await expect(proposed(forGood(change))).rejects.toThrow();
+  await expect(proposed(forMeal(change))).rejects.toThrow();
+  expect(await listed()).toEqual([]);
+});
+
 test('when GitHub is down the proposal goes on waiting', async () => {
   const id = await proposed(forGood());
   client.github.isDown = true;

@@ -6,7 +6,7 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 
 - A link, a photo or a description becomes a draft that a person checks. Nothing is saved until they confirm it, and what is saved is what they corrected it to (F14).
 - Whatever the source did not say, and every safe temperature the model wrote down itself, is flagged (F14, N5).
-- A change to a meal or a recipe is shown as before and after with a reason. Accepting changes only its target; rejecting changes nothing (F15).
+- A change to a meal or a recipe is shown as before and after with a reason. When a step or an ingredient is replaced whole, every field that differs is shown, and a change that would read the same before and after is refused. Accepting changes only its target; rejecting changes nothing (F15).
 - A proposal is refused if it lowers a safe temperature or breaks the need of somebody who is eating, both when it is made and when it is accepted (F15, F16, N5).
 - "Robin likes carrots soft" becomes a preference without the model hearing a name (F16, N3).
 - Hearts are per person. Feedback is kept against a menu, course, recipe or step, and a part's shows on every dish that uses it (F17).
