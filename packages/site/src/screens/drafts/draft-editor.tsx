@@ -6,13 +6,14 @@ import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
 
-function Source({ source: { title, link, text, notes } }: { source: DraftSource }) {
+function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
   return (
     <Card tone="accent">
       <Label>{title}</Label>
@@ -22,6 +23,7 @@ function Source({ source: { title, link, text, notes } }: { source: DraftSource 
         </a>
       )}
       {text && <p>{text}</p>}
+      {images.length > 0 && <ReadablePhotos images={images} />}
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}

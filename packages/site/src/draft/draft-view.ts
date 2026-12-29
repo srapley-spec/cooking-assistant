@@ -3,6 +3,7 @@ import {
   valueAt,
   type Draft,
   type DraftContent,
+  type JpegImage,
   type Problem,
   type Recipe,
 } from '@cooking-assistant/core';
@@ -128,6 +129,8 @@ export interface DraftSource {
   save: string;
   link: string | undefined;
   text: string | undefined;
+  /** Every photo it was read from, in reading order. */
+  images: JpegImage[];
   /** Said plainly, so a made-up recipe is never mistaken for a real one. */
   notes: string[];
 }
@@ -142,5 +145,6 @@ export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource =
   save: `I’ve ${recipe.untested ? 'read' : 'checked'} it: save the recipe`,
   link: webAddress(source?.link),
   text: source?.text,
+  images: source?.images ?? [],
   notes: [...(example ? [EXAMPLE] : []), recipe.untested ? MADE_UP : MISREAD],
 });
