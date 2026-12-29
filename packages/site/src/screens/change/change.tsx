@@ -32,17 +32,15 @@ function OpenToChange({ page, open: { shown, declared } }: { page: ChangePage; o
   if (!shown) return <p>This recipe is not here any more.</p>;
   return (
     <SideBySide
-      first={
+      first={<ChangeIt page={page} />}
+      second={
         <>
-          <ChangeIt page={page} />
+          <Section>
+            <SectionTitle>The recipe now</SectionTitle>
+            <RecipeDetails recipe={shown} />
+          </Section>
           <WhoCanEatIt page={page} declared={declared} />
         </>
-      }
-      second={
-        <Section>
-          <SectionTitle>The recipe now</SectionTitle>
-          <RecipeDetails recipe={shown} />
-        </Section>
       }
     />
   );
