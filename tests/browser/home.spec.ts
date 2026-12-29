@@ -58,3 +58,23 @@ test('a search goes to Recipes with what was typed', async ({ page }) => {
   await expect(page).toHaveURL('/recipes/?text=leeks');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
 });
+
+test('adding a recipe is in the bar, and the kitchen and people are at the foot of Home', async ({
+  page,
+}) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  await expect(bar.getByRole('link').first()).toHaveText('Home');
+  const setUp = page.getByRole('region', { name: 'Set up' });
+  await expect(setUp.getByRole('link', { name: /^Kitchen/ })).toHaveAttribute('href', '/kitchen/');
+  await expect(setUp.getByRole('link', { name: /^People/ })).toHaveAttribute('href', '/people/');
+  await bar.getByRole('link', { name: 'Add a recipe' }).click();
+  await expect(page).toHaveURL('/add/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a recipe');
+  await expect(bar.getByRole('link', { name: 'Add a recipe' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expectSoundScreen(page);
+});
