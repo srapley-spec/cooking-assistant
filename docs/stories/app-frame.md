@@ -1,6 +1,6 @@
 # Story: the app frame
 
-Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: that waits for the first run of the `release-app` workflow (issue 6).
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 Dec 2026 (pull request 5). Its tests pass on the Mac runner. Not on any device yet: build 1 reached TestFlight on 29 Dec 2026 (issue 6).
 
 ## Acceptance criteria
 
