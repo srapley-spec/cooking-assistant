@@ -44,7 +44,7 @@ test('the recipes can be gone through as cards, and the address keeps the place'
   await expect(place(page)).toHaveText(`2 of ${names.length}`);
   await expect(cardFor(page, second).getByRole('heading', { name: second })).toBeInViewport();
   await expect(cardFor(page, second).getByText('Where it came from')).toBeVisible();
-  await expect(page).toHaveURL(`/recipes/?as=cards&open=${idOf(second)}`);
+  await expect(page).toHaveURL(`/recipes/?open=${idOf(second)}`);
 
   await page.reload();
   await expect(place(page)).toHaveText(`2 of ${names.length}`);

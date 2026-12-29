@@ -5,12 +5,12 @@ import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { RemovableRows } from '../../components/removable-rows.tsx';
-import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { DevicesView } from '../../session/devices-view.ts';
 import type { DevicesPage } from '../../session/use-devices-page.ts';
 import { InviteCard } from './invite-card.tsx';
 import { MeCard } from './me-card.tsx';
+import { OptionsCard } from './options-card.tsx';
 
 interface ReadyProps {
   view: DevicesView;
@@ -84,18 +84,7 @@ export function DevicesScreen({ page }: { page: DevicesPage }) {
         {(view) => (
           <>
             <MeCard view={view} page={page} />
-            {view.tastes && (
-              <RowsCard
-                title="Your options"
-                rows={[
-                  {
-                    href: view.tastes,
-                    title: 'How you like things',
-                    detail: 'Your tastes, and anything you cannot have',
-                  },
-                ]}
-              />
-            )}
+            <OptionsCard tastes={view.tastes} recipes={page.recipes} />
             <Show page={page} />
             <Passkeys view={view} page={page} />
             {page.inviting && (

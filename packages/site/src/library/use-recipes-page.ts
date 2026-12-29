@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
-import settings from '../config/recipes.json';
 import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
 import { useCooked, type RecipeCooked } from './use-cooked.ts';
 import { useFiling, type RecipeFiling } from './use-filing.ts';
+import { useLastLayout } from './use-last-layout.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
 
 export interface RecipesPage {
@@ -19,16 +19,16 @@ export interface RecipesPage {
 }
 
 export function useRecipesPage(): RecipesPage {
-  const { address, loadCatalogue, keep } = useServices();
-  /** List or cards, as last chosen on this device. What the address says comes first. */
-  const lastLayout = useMemo(() => keep<unknown>(settings.layoutKey), [keep]);
+  const { address, loadCatalogue } = useServices();
+  /** What the address says comes first. */
+  const last = useLastLayout();
   const catalogue = useLoaded(loadCatalogue);
   const { state } = catalogue;
-  /** As the address has it. It names a layout only once somebody has chosen one on this page. */
+  /** As the address has it. It names a layout only in a link that asked for one. */
   const [asked, setAsked] = useState(() => readFilters(address.search));
   const filters = useMemo(
-    (): Filters => ({ ...asked, layout: layoutShown(asked.layout, lastLayout.read()) }),
-    [asked, lastLayout],
+    (): Filters => ({ ...asked, layout: layoutShown(asked.layout, last.layout) }),
+    [asked, last.layout],
   );
   const justChoseCards = useRef(false);
   const cardsArrive = () => {
@@ -39,10 +39,17 @@ export function useRecipesPage(): RecipesPage {
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const detailFits = useDetailFits();
 
-  /** The address is replaced, not added to, so Back leaves the screen rather than undoing letters. */
+  /**
+   * The address is replaced, not added to, so Back leaves the screen rather than undoing letters.
+   * List or cards, once chosen, is kept by the device and not in the address, so that it can be
+   * changed on another screen and Back shows it as last chosen.
+   */
   const change = (over: Partial<Filters>) => {
-    const next = { ...asked, ...startAgain(filters, over), ...over };
-    if (over.layout) lastLayout.write(over.layout);
+    const next: Filters = { ...asked, ...startAgain(filters, over), ...over };
+    if (over.layout) {
+      next.layout = undefined;
+      last.choose(over.layout);
+    }
     justChoseCards.current = over.layout === 'cards';
     address.note(recipesPath(next));
     setAsked(next);

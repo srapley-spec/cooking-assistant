@@ -19,7 +19,7 @@ Nothing has been released. Waiting for the first release is everything below and
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.
-- Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose.
+- Recipes can be shown as cards as well as a list. Choose Cards under "Show as" and swipe from one recipe to the next; the phone remembers which you chose. The same choice is on your own page, opened from your picture on Home.
 - On Recipes, the time of year and the other less used choices are behind "More ways to choose", so the recipes start higher up the screen.
 - Keep a list of what is in the freezer. Open it from Week, which says when something in it is past its best. Do it a drawer at a time by speaking, typing or taking a photo, check it, and save it. The list says what to use first and which of your recipes use it.
 - The shopping list says when something you need is already in the freezer. Choose Use it, and it is kept there for the meal and not bought again. The freezer list shows which meals each thing is kept for, and Get ideas asks what to cook with it.

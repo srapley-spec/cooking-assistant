@@ -123,6 +123,56 @@ test('while a picture is being saved no other can be tapped and lost', async ({ 
     .toEqual([{ face: 'hooded' }, { face: 'tousled' }]);
 });
 
+test('list or cards is one choice, on a person’s page and in Recipes', async ({ page }) => {
+  await signedInWith(page);
+  const on = (name: string) => page.getByRole('button', { name, exact: true, pressed: true });
+  const choose = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await page.goto('/devices/');
+  await expect(on('List')).toBeVisible();
+  await choose('Cards');
+  await expect(on('Cards')).toBeVisible();
+  await page.goto('/recipes/');
+  await expect(on('Cards')).toBeVisible();
+  await choose('List');
+  await choose('Cards');
+  // Changed on the other page, then Back to Recipes, whose address must not hold the old choice.
+  await page.goto('/devices/');
+  await expect(on('Cards')).toBeVisible();
+  await choose('List');
+  await page.goBack();
+  await expect(page).toHaveURL('/recipes/');
+  await expect(on('List')).toBeVisible();
+});
+
+test('a page brought back as it was left shows list or cards as chosen since', async ({ page }) => {
+  await signedInWith(page);
+  for (const path of ['/recipes/', '/devices/']) {
+    await page.goto(path);
+    const on = (name: string) => page.getByRole('button', { name, exact: true, pressed: true });
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.evaluate(`
+      localStorage.setItem('recipes-layout', '"cards"');
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    `);
+    await expect(on('Cards')).toBeVisible();
+  }
+});
+
+test('another tab shows list or cards as soon as it is chosen in this one', async ({ page }) => {
+  await signedInWith(page);
+  const other = await page.context().newPage();
+  await signedInWith(other);
+  await other.goto('/recipes/');
+  await expect(
+    other.getByRole('button', { name: 'List', exact: true, pressed: true }),
+  ).toBeVisible();
+  await page.goto('/devices/');
+  await page.getByRole('button', { name: 'Cards', exact: true }).click();
+  await expect(
+    other.getByRole('button', { name: 'Cards', exact: true, pressed: true }),
+  ).toBeVisible();
+});
+
 test('a shared device has no picture to choose, and can sign out', async ({ page }) => {
   await signedInWith(page);
   await page.goto('/devices/');

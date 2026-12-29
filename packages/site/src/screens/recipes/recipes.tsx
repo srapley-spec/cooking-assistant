@@ -8,6 +8,7 @@ import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
 import { CookedLine } from '../../components/cooked-line.tsx';
 import { CountedSwitch } from '../../components/counted-switch.tsx';
 import { Field } from '../../components/field.tsx';
+import { LayoutChoices } from '../../components/layout-choices.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MenuCard } from '../../components/menu-card.tsx';
@@ -28,11 +29,6 @@ const VIEWS = [
   { id: 'menus', label: 'By menu' },
   { id: 'dishes', label: 'All dishes' },
   { id: 'parts', label: 'All parts' },
-] as const;
-
-const LAYOUTS = [
-  { id: 'list', label: 'List' },
-  { id: 'cards', label: 'Cards' },
 ] as const;
 
 function AllergenChoices({ page, view }: { page: RecipesPage; view: RecipesView }) {
@@ -153,11 +149,10 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
       <AddRecipeLink />
       <FilterChoices page={page} view={view} />
       {/* Last, so that it sits on what it changes: the list here, or the cards after it. */}
-      <Choices
+      <LayoutChoices
         label="Show as"
-        options={LAYOUTS}
-        selected={page.filters.layout ?? null}
-        onSelect={(layout) => page.change({ layout })}
+        layout={page.filters.layout}
+        onChoose={(layout) => page.change({ layout })}
       />
       {view.menus.map((menu) => (
         <MenuCard key={menu.href} {...menu} />

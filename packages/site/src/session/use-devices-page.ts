@@ -8,6 +8,7 @@ import {
   type Ask,
   type WaysIn,
 } from '../api/passkeys.ts';
+import { useLastLayout, type LastLayout } from '../library/use-last-layout.ts';
 import { asSaid, type ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
@@ -30,6 +31,8 @@ export interface DevicesPage {
   /** Null on a shared device, which can invite nobody. */
   inviting: Inviting | null;
   chooseFace: (face: Face) => void;
+  /** List or cards, the same choice as in Recipes. */
+  recipes: LastLayout;
   remove: (row: RemovableRow) => void;
 }
 
@@ -67,6 +70,7 @@ export function useDevicesPage(): DevicesPage {
   return {
     ...{ state, busy, problem: problem ?? loading.problem },
     showing,
+    recipes: useLastLayout(),
     add: canAdd ? () => void change(add) : null,
     inviting: isOnePersons ? inviting : null,
     chooseFace: (face) => void change(() => chooseFace(ask, face)),
