@@ -7,6 +7,7 @@ import { useDebriefPage } from '../debrief/use-debrief-page.ts';
 import { useDraftPage } from '../draft/use-draft-page.ts';
 import { useDraftsPage } from '../draft/use-drafts-page.ts';
 import { useNewRecipePage } from '../new-recipe/use-new-recipe-page.ts';
+import { stageAhead } from '../meal/stage-ahead.tsx';
 import { Add } from '../screens/add/add.tsx';
 import { Adjust } from '../screens/adjust/adjust.tsx';
 import { Ask } from '../screens/ask/ask.tsx';
@@ -43,6 +44,7 @@ export const AdjustScreen = signedIn(
   fromAddress(
     (valueOf) => valueOf('plan'),
     ({ of }) => <Adjust page={useAdjustPage(of)} />,
+    stageAhead('adjust'),
   ),
 );
 export const AskScreen = signedIn(
@@ -52,5 +54,6 @@ export const DebriefRoute = signedIn(
   fromAddress(
     (valueOf) => valueOf('id'),
     ({ of }) => <DebriefScreen page={useDebriefPage(of)} />,
+    stageAhead('after'),
   ),
 );

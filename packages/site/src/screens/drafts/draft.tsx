@@ -31,6 +31,11 @@ export function DraftScreen({ page }: { page: DraftPage }) {
   const { loading, outcome, finish } = page;
   return (
     <Page title="Check the draft" label="Draft · not saved yet" current="add" wide>
+      {!outcome && (
+        <a class="text-link" href={ROUTES.drafts}>
+          Back to drafts
+        </a>
+      )}
       {outcome ? (
         <Outcome outcome={outcome} />
       ) : (

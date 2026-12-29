@@ -1,0 +1,40 @@
+/** Which meal a plan or a cook belongs to, so that any screen of a meal can lead to the others. */
+import type { MealCook, MealPlace } from '@cooking-assistant/core';
+import { ApiError } from '../api/api-error.ts';
+import { nameOf } from '../cooks/meal.ts';
+import { copiedLibrary } from '../data/library.ts';
+import type { Env } from '../env.ts';
+import { cookObject, cookOfPlan, cookStatus, type CookStatus } from '../store/cooks.ts';
+import { getPlan } from '../store/plans.ts';
+import { requirePlan } from './plans.ts';
+
+async function toMealCook(env: Env, cook: CookStatus | null): Promise<MealCook | null> {
+  if (!cook || cook.status === 'prepared') return null;
+  if (cook.status === 'finished') return { id: cook.id, state: 'finished' };
+  const state = await cookObject(env, cook.id).state();
+  // Not there in the moment between a cook being listed and being started.
+  if (!state.ok) return null;
+  return { id: cook.id, state: state.value.prepOnly ? 'prep' : 'cooking' };
+}
+
+export async function placeOfPlan(env: Env, id: string): Promise<MealPlace> {
+  const { plan } = await requirePlan(env, id);
+  const { menus } = await copiedLibrary(env);
+  const cook = await toMealCook(env, await cookOfPlan(env, id));
+  return { plan: id, menu: plan.menu ?? null, name: nameOf(plan, menus) ?? '', cook };
+}
+
+export async function placeOfCook(env: Env, id: string): Promise<MealPlace> {
+  const found = await cookStatus(env, id);
+  if (!found) throw new ApiError('not-found', 'There is no such cook.');
+  const saved = found.plan === null ? null : await getPlan(env, found.plan);
+  const plan = saved?.plan ?? null;
+  const { menus } = await copiedLibrary(env);
+  const cook = await toMealCook(env, found);
+  return {
+    plan: plan?.id ?? null,
+    menu: plan?.menu ?? null,
+    name: nameOf(plan, menus) ?? '',
+    cook,
+  };
+}

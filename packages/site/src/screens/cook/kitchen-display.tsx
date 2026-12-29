@@ -1,4 +1,5 @@
 import { Button } from '../../components/button.tsx';
+import { MealSteps } from '../../components/meal-steps.tsx';
 import { KitchenPage } from '../../components/page.tsx';
 import { StepCard } from '../../components/step-card.tsx';
 import { StepRow, StepRows } from '../../components/step-row.tsx';
@@ -60,6 +61,7 @@ function SelectedStep({ view, page }: Props) {
 export function KitchenDisplay({ view, page }: Props) {
   return (
     <KitchenPage title={`${view.clock} · ${view.serving}`}>
+      <MealSteps meal={page.meal} />
       <div class="cook__columns">
         <WholeMeal view={view} page={page} />
         <SelectedStep view={view} page={page} />

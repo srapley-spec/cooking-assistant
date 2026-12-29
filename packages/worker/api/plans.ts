@@ -1,4 +1,5 @@
 import { createPlan, requirePlan, savePlan, setComing } from '../meals/plans.ts';
+import { placeOfPlan } from '../meals/place.ts';
 import { markPrep } from '../meals/prep.ts';
 import { shoppingFor } from '../meals/shopping.ts';
 import { startPrepBlock } from '../meals/start.ts';
@@ -61,6 +62,12 @@ export const planRoutes = [
     access: 'device',
     shape: shapes.saveComing,
     handle: async ({ env, param, body }) => json(await setComing(env, param('id'), body)),
+  }),
+  route({
+    method: 'GET',
+    path: '/plans/:id/meal',
+    access: 'device',
+    handle: async ({ env, param }) => json(await placeOfPlan(env, param('id'))),
   }),
   route({
     method: 'GET',
