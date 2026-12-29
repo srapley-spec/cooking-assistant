@@ -20,22 +20,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # GitHub is short of Mac machines, so only a change to the app waits for one (D230). Both a merge
+  # to main and what a pull request is tested as are merge commits: the first parent is main before.
+  machine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.look.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: look
+        name: See whether the app itself changed
+        # A repair of main may be mending what failed on the Mac, so it is always tried there.
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+        run: |
+          mac=true
+          if [ "$GITHUB_EVENT_NAME" != schedule ] &&
+            ! grep -qi '^[[:space:]]*mends main:' <<<"$DESCRIPTION" &&
+            git rev-parse --quiet --verify HEAD^2 >/dev/null &&
+            git diff --quiet HEAD^1 HEAD -- app .github/workflows/app-checks.yml; then
+            mac=false
+          fi
+          echo "mac=$mac" | tee -a "$GITHUB_OUTPUT"
+
   app-checks:
-    # The standard Mac runner, free on a public repository (rule 15.7). Intel, because
-    # GitHub kept running out of its Apple silicon ones and dropping the check (D313).
-    runs-on: macos-26-intel
+    needs: machine
+    # The standard Mac runner, free on a public repository (rule 15.7). Intel, because GitHub kept
+    # running out of its Apple silicon ones and dropping the check (D313). The Linux one is named by
+    # its version because that image comes with Swift. A newer one may not.
+    runs-on: ${{ needs.machine.outputs.mac == 'true' && 'macos-26-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build the frame, unsigned, and run its tests
-        run: |
-          if [ ! -d app ]; then
-            echo "::notice::There is no app folder yet, so there is nothing to check."
-            exit 0
-          fi
-          bash app/check.sh
+        if: runner.os == 'macOS'
+        run: bash app/check.sh
+      # All the app has that reads the contracts, and it is made to run on Linux too.
+      - name: Test the frame's own package
+        if: runner.os == 'Linux'
+        run: swift test --package-path app/FrameKit
 
   # Runs started by the built-in token are only certain to start others through this request.
   # It runs however the check ended: the merge workflow starts a check that found no machine again.
