@@ -6,7 +6,8 @@ import type {
 } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { askAssistant } from '../api/assistant.ts';
-import type { AssistantCardProps, Exchange } from '../components/assistant-card.tsx';
+import type { AssistantCardProps } from '../components/assistant-card.tsx';
+import type { Exchange } from '../components/assistant-reply.tsx';
 import { problemText } from '../loading/problem-text.ts';
 import { useServices } from '../services.ts';
 import { ASSISTANT_PROBLEMS } from './words.ts';
@@ -16,8 +17,8 @@ export interface AssistantTask<J extends AssistantJob> {
   job: J;
   /** Worked out from the person's words when they press Send. */
   context: (text: string) => AssistantJobs[J];
-  /** Sent with the words, and what to ask when there is a picture and no words. */
-  picture?: { image: JpegImage; ask: string } | null;
+  /** Sent with the words, and what to ask when there are pictures and no words. */
+  pictures?: { images: JpegImage[]; ask: string } | null;
   /** The answer in a sentence, for the person. */
   inWords: (reply: AssistantReply) => string;
   /** Runs once the answer has arrived, to show what came with it. */
@@ -34,15 +35,15 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
   const { api } = useServices();
   const [text, setText] = useState('');
   const [exchange, setExchange] = useState<Exchange>({ state: 'idle' });
-  const { job, context, picture, inWords, onReply } = task;
-  const asked = text.trim() || (picture?.ask ?? '');
+  const { job, context, pictures, inWords, onReply } = task;
+  const asked = text.trim() || (pictures?.ask ?? '');
 
   async function send(): Promise<void> {
     if (asked === '' || exchange.state === 'waiting') return;
     setExchange({ state: 'waiting', asked });
     try {
-      const image = picture?.image;
-      const request = { job, text: asked, context: context(asked), ...(image && { image }) };
+      const images = pictures?.images;
+      const request = { job, text: asked, context: context(asked), ...(images && { images }) };
       const reply = await askAssistant(api, request);
       const example = reply.example ?? false;
       setExchange({ state: 'answered', asked, reply: inWords(reply), example });

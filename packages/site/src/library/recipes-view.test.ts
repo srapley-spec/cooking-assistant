@@ -12,14 +12,42 @@ const catalogue: Catalogue = {
   cooks: [],
   categories,
 };
+const viewOf = (filters: Filters) =>
+  toRecipesView(catalogue, filters, { openRecipe: undefined, folds: {}, fold: () => undefined });
 const anyOpen = (over: Partial<Filters>) =>
-  toRecipesView(
-    catalogue,
-    { view: 'menus', ...over },
-    { openRecipe: undefined, folds: {}, fold: () => undefined },
-  ).menus.map(({ courses }) => courses.some(({ open }) => open));
+  viewOf({ view: 'menus', ...over }).menus.map(({ courses }) => courses.some(({ open }) => open));
 
 test('with several menus courses start folded, and a search opens what it found', () => {
   expect(anyOpen({})).toEqual([false, false]);
   expect(anyOpen({ text: 'leeks' })).toEqual([true, true]);
+});
+
+const listed = (filters: Omit<Filters, 'view'>) =>
+  Object.fromEntries(
+    viewOf({ view: 'recipes', ...filters }).lists.map(({ title, rows }) => [
+      title,
+      rows.map((row) => row.title),
+    ]),
+  );
+const ALL_RECIPES = 'All recipes, newest first';
+
+test('all recipes are every dish and part, with menus only when one is looked for', () => {
+  const everything = listed({});
+  expect(everything[ALL_RECIPES]).toHaveLength(Object.keys(recipes).length);
+  expect(everything['Menus']).toEqual([]);
+  expect(listed({ text: menu.name })['Menus']).toEqual([menu.name]);
+  expect(listed({ text: 'leeks' })['Menus']).toEqual([]);
+});
+
+test('finding only a menu is not finding nothing', () => {
+  const found = viewOf({ view: 'recipes', text: 'another menu' });
+  expect(found.lists.map(({ rows }) => rows.length)).toEqual([1, 0]);
+  expect(found.isEmpty).toBe(false);
+  expect(viewOf({ view: 'recipes', text: 'nothing like it' }).isEmpty).toBe(true);
+});
+
+test('among all recipes, a part says which dish it belongs to', () => {
+  const rows = viewOf({ view: 'recipes' }).lists.flatMap((list) => list.rows);
+  const butter = rows.find(({ title }) => title === recipes['example-butter']?.name);
+  expect(butter?.detail).toContain(`Part of ${recipes['example-roast']?.name ?? '?'}`);
 });
