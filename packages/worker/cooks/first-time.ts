@@ -3,21 +3,24 @@ import { library } from '../data/library.ts';
 import { save } from '../data/save.ts';
 import { nowCooked } from '../data/untested.ts';
 import type { Env } from '../env.ts';
+import { unwrap } from '../live/outcome.ts';
 import type { CookHistory } from '../live/record.ts';
-import { cookedMeal } from './meal.ts';
+import { cookObject } from '../store/cooks.ts';
 
 /** A step is named by the recipes it was reached through: dish/part/step. */
 export const recipesOfSteps = (steps: readonly string[]): string[] => [
   ...new Set(steps.flatMap((id) => id.split('/').slice(0, -1))),
 ];
 
-const doneSteps = ({ steps, marks }: CookHistory): string[] =>
-  steps
-    .filter(({ id, recipeId }) => recipeId !== null && marks[id]?.mark === 'done')
+/** What was done beforehand carries its own mark, and counts as much as the rest. */
+const doneSteps = ({ prep, steps, marks }: CookHistory): string[] =>
+  [...prep, ...steps.map(({ id, recipeId }) => ({ id, recipeId, marked: marks[id] }))]
+    .filter(({ recipeId, marked }) => recipeId !== null && marked?.mark === 'done')
     .map(({ id }) => id);
 
 async function markWhatWasCooked(env: Env, cook: string, by: string): Promise<void> {
-  const ids = recipesOfSteps(doneSteps((await cookedMeal(env, cook)).history));
+  const history = unwrap(await cookObject(env, cook).history());
+  const ids = recipesOfSteps(doneSteps(history));
   const books = await library(env);
   if (nowCooked(books, ids).length === 0) return;
   // Only the recipes are named. That there was a meal, and who was at it, stays private.

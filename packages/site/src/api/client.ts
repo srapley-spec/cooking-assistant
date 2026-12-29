@@ -17,6 +17,8 @@ import type { Session } from '../session/session.ts';
 const BASE = '/api/v1';
 const NO_CONTENT = 204;
 const REQUEST_LIMIT_MS = 10_000;
+/** What is saved for good is committed to GitHub first. */
+export const COMMIT_LIMIT_MS = 60_000;
 
 /** `offline` means no answer came at all, so nothing is known about whether it took effect. */
 export type FailureCode = ApiErrorCode | 'offline';
@@ -111,8 +113,10 @@ export class ApiClient {
     return this.ask('POST', `${cookPath(cook)}/${as}/${encodeURIComponent(change)}`);
   }
 
+  /** Slow, because the recipes cooked for the first time are saved as cooked before it answers. */
   async finishCook(cook: string): Promise<CookState> {
-    const answer = await this.ask<{ cook: CookState }>('POST', `${cookPath(cook)}/finish`, {});
+    const path = `${cookPath(cook)}/finish`;
+    const answer = await this.ask<{ cook: CookState }>('POST', path, {}, COMMIT_LIMIT_MS);
     return answer.cook;
   }
 

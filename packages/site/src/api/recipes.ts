@@ -1,7 +1,6 @@
 /** Requests that change a saved recipe. */
 import type { Declaration, Filing } from '@cooking-assistant/core';
-import { COMMIT_LIMIT_MS } from './assistant.ts';
-import type { ApiClient } from './client.ts';
+import { COMMIT_LIMIT_MS, type ApiClient } from './client.ts';
 
 /** Files a saved recipe elsewhere. Only where it is filed is sent: the rest may be out of date here. */
 export const fileRecipe = (api: Pick<ApiClient, 'ask'>, id: string, filing: Filing) =>
