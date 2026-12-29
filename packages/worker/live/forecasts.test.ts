@@ -70,6 +70,19 @@ test('running late then moves the meal once, not twice', async () => {
   expect(state.probes[0]?.behindMinutes).toBe(-1);
 });
 
+test('a meal ahead of its plan can be moved earlier than its finished rest was meant to end', async () => {
+  await reads(10, 60);
+  await until(12);
+  for (const id of ['example-vegetables/chop', 'example-vegetables/put-on', REST]) {
+    await mark(id, { mark: 'done' });
+  }
+  const state = await (await client.post('/shift', { minutes: -3 })).json<CookState>();
+  expect(step(state, 'example-vegetables/steam')).toMatchObject({ start: at(13), end: at(23) });
+  expect(step(state, SERVE)).toMatchObject({ start: at(25), end: at(27) });
+  expect(step(state, REST)).toMatchObject({ start: at(10), end: at(12) });
+  expect(state.behindMinutes).toBe(0);
+});
+
 test('what waits for a late probe starts when it gets there', async () => {
   await runLate();
   await reads(27, 45);

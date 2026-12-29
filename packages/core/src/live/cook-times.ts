@@ -68,14 +68,20 @@ export function cookTimes(
   const settled: Record<string, true> = Object.fromEntries(
     plan.filter(({ timeSet }) => timeSet).map(({ id }) => [id, true]),
   );
+  const ended = endings(plan, marks);
   let rows = plan;
   const end = (stepId: string, at: string) => {
     rows = endStepAt(rows, kitchen, { stepId, at, marks: settled });
   };
-  for (const { id, at } of endings(plan, marks)) {
+  for (const { id, at } of ended) {
     end(id, at);
     settled[id] = true;
   }
+  // That says when each thing that has ended began. What has not ended goes back to its plan and
+  // waits only for what really happened, not for what was once expected of a step that is over.
+  const happened = new Map(rows.map((row) => [row.id, row]));
+  rows = plan.map((step) => (settled[step.id] ? (happened.get(step.id) ?? step) : step));
+  for (const { id, at } of ended) end(id, at);
 
   const time = toMs(now);
   const unprompted: Record<string, string> = {};

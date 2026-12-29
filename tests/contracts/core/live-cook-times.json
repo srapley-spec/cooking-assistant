@@ -201,6 +201,22 @@
       "why": "A reading can be dated ahead by a fast clock. These would forecast 22:00.",
       "moved": {},
       "estimated": ["rest", "roast"]
+    },
+    {
+      "name": "time lost to a late step is won back when the next one is cut short",
+      "now": "26:00",
+      "reached": {
+        "roast": "24:00"
+      },
+      "marks": {
+        "rest": ["done", "26:00"]
+      },
+      "why": "With 5 minutes of rest, serving would have waited until 29:00. The rest ended at 26:00, so it is back at 28:00.",
+      "moved": {
+        "roast": ["02:00", "24:00"],
+        "rest": ["24:00", "26:00"]
+      },
+      "estimated": []
     }
   ]
 }
