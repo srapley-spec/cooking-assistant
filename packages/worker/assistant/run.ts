@@ -4,6 +4,7 @@ import type { Env } from '../env.ts';
 import { cleanPhoto } from '../photos/jpeg.ts';
 import { toBase64 } from '../adapters/github.ts';
 import { adjust } from './jobs/adjust.ts';
+import { changeRecipe } from './jobs/change-recipe.ts';
 import { askStep } from './jobs/ask-step.ts';
 import { capture } from './jobs/capture.ts';
 import { debrief } from './jobs/debrief.ts';
@@ -17,6 +18,8 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
   switch (asked.job) {
     case 'adjust':
       return adjust({ ...given, context: asked.context });
+    case 'change-recipe':
+      return changeRecipe({ ...given, context: asked.context });
     case 'ask-step':
       return askStep({ ...given, context: asked.context });
     case 'capture': {

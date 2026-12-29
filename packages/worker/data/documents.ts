@@ -6,6 +6,7 @@ import {
   under,
   validateMenu,
   validateRecipe,
+  type Declared,
   type Filing,
   type Menu,
   type Problem,
@@ -78,10 +79,25 @@ export function toFiles(
   return categories === library.categories ? files : [...files, asFile(CATEGORIES, categories)];
 }
 
+function stored({ recipes }: Library, id: string): Recipe {
+  const recipe = has(recipes, id) ? recipes[id] : undefined;
+  if (!recipe) throw noSuch('recipe');
+  return recipe;
+}
+
+/** Changes what a stored recipe says about who can eat it. A list that is not sent stays as it is. */
+export function declaredChange(library: Library, id: string, declared: Declared): Change {
+  const recipe = { ...stored(library, id), ...declared };
+  refuseProblems('The recipe cannot say that.', recipeProblems([{ at: '', recipe }], library));
+  return {
+    summary: `Change what recipe contains or suits: ${recipe.name}`,
+    files: toFiles(library, 'recipes', [recipe]),
+  };
+}
+
 /** Files a stored recipe elsewhere, as it is stored now. Nothing else about it can change. */
 export function filingChange(library: Library, id: string, filing: Filing): Change {
-  const recipe = has(library.recipes, id) ? library.recipes[id] : undefined;
-  if (!recipe) throw noSuch('recipe');
+  const recipe = stored(library, id);
   refuseProblems('This cannot be filed there.', privacyProblems(filing));
   return {
     summary: `File recipe: ${recipe.name}`,

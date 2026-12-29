@@ -4,7 +4,8 @@ import { tagsText } from '../library/library-text.ts';
 import type { RecipeFiling } from '../library/use-filing.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices, useStore } from '../services.ts';
-import { Button } from './button.tsx';
+import { ROUTES, withQuery } from '../routes.ts';
+import { Button, LinkButton } from './button.tsx';
 import { Card } from './card.tsx';
 import { FilingChoices } from './filing-choices.tsx';
 import './filing.css';
@@ -76,6 +77,7 @@ export function RecipeActions({ recipe: { id, name }, filing }: RecipeActionsPro
     <Card key={id}>
       <HeartsFor target={{ level: 'recipe', id }} name={name} />
       {filing && <FiledUnder id={id} filing={filing} />}
+      <LinkButton href={withQuery(ROUTES.change, { recipe: id })}>Change this recipe</LinkButton>
     </Card>
   );
 }

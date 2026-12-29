@@ -7,7 +7,7 @@ import {
   applyTyped,
   idFrom,
   removeIngredient,
-  withoutIngredient,
+  withoutFieldsOf,
 } from './edit-draft.ts';
 
 const recipe: Recipe = {
@@ -113,7 +113,7 @@ test('what was typed about an ingredient goes when it does, and nothing else', (
     ...kept,
     'recipe/ingredients/leeks/quantity': { kind: 'number' as const, text: 'lots' },
   };
-  expect(withoutIngredient(typed, 'recipe', 'leeks')).toEqual(kept);
+  expect(withoutFieldsOf(typed, 'recipe', 'leeks')).toEqual(kept);
 });
 
 test('a range of minutes, and both probe temperatures, can be corrected', () => {

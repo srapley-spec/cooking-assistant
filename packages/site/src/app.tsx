@@ -4,6 +4,7 @@ import {
   AddScreen,
   AdjustScreen,
   AskScreen,
+  ChangeScreen,
   DebriefRoute,
   DraftsRoute,
 } from './assistant/screens.tsx';
@@ -73,6 +74,7 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
   kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
   adjust: AdjustScreen,
+  change: ChangeScreen,
   add: AddScreen,
   drafts: DraftsRoute,
   proposals: DraftsRoute,

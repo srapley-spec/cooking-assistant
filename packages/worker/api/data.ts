@@ -1,9 +1,15 @@
 /** Recipes and menus a person typed or edited. Their own change, so it needs no proposal. */
-import { filingChange, menuChange, recipeChange, type Saving } from '../data/documents.ts';
+import {
+  declaredChange,
+  filingChange,
+  menuChange,
+  recipeChange,
+  type Saving,
+} from '../data/documents.ts';
 import type { Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
 import { ApiError } from './api-error.ts';
-import { document, filing } from './data-shapes.ts';
+import { declared, document, filing } from './data-shapes.ts';
 import { json } from './respond.ts';
 import { route } from './route.ts';
 
@@ -54,8 +60,22 @@ const filingRoute = route({
   },
 });
 
+/** A person's own word, which is why an assistant has no way to send it. */
+const declaredRoute = route({
+  method: 'PUT',
+  path: '/recipes/:id/declared',
+  access: 'device',
+  shape: declared,
+  async handle({ env, body, param, device }) {
+    const id = param('id');
+    const commit = await save(env, device.person, (library) => declaredChange(library, id, body));
+    return json({ id, commit }, 201);
+  },
+});
+
 export const dataRoutes = [
   filingRoute,
+  declaredRoute,
   ...savingRoutes('recipes', (library, recipe, saving) =>
     recipeChange(library, [{ at: '', recipe }], saving),
   ),

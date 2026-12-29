@@ -9,10 +9,12 @@ import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { getPlan } from '../store/plans.ts';
 import type { StoredProposal } from '../store/proposals.ts';
+import { cautionsFor } from './cautions.ts';
 import { asText, recipesForMeal } from './judge.ts';
 
-function toProposal(stored: StoredProposal, status: ProposalStatus): Proposal {
+function toProposal(stored: StoredProposal, status: ProposalStatus, written: RecipeMap): Proposal {
   const { id, change, shown, reason, from, at, isExample } = stored;
+  const cautions = status === 'waiting' ? cautionsFor(change, written) : [];
   const common = { id, status, kind: change.kind, ...shown, reason, from, at };
   return {
     ...common,
@@ -22,6 +24,7 @@ function toProposal(stored: StoredProposal, status: ProposalStatus): Proposal {
     ...('path' in change && {
       change: { recipe: change.recipe, path: change.path, value: change.value },
     }),
+    ...(cautions.length > 0 && { cautions }),
     ...(isExample && { example: true }),
   };
 }
@@ -46,6 +49,6 @@ export async function showProposals(env: Env, stored: StoredProposal[]): Promise
   );
   const written = isAboutRecipes ? (await library(env)).recipes : {};
   return Promise.all(
-    stored.map(async (one) => toProposal(one, await statusNow(env, one, written))),
+    stored.map(async (one) => toProposal(one, await statusNow(env, one, written), written)),
   );
 }

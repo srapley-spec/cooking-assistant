@@ -1,5 +1,10 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
-import { withValueAt, type DraftContent, type Recipe } from '@cooking-assistant/core';
+import {
+  withoutIngredient,
+  withValueAt,
+  type DraftContent,
+  type Recipe,
+} from '@cooking-assistant/core';
 import { parseNumber } from '../format/parse.ts';
 import type { FieldKind } from './draft-fields.ts';
 
@@ -71,18 +76,11 @@ export const addIngredient = (content: DraftContent, where: Where, item: string)
     return { ...recipe, ingredients: [...recipe.ingredients, { id, item: item.trim() }] };
   });
 
-/** Steps stop using it too, because a step cannot use something that is not there. */
 export const removeIngredient = (content: DraftContent, where: Where, id: string): DraftContent =>
-  changeRecipe(content, where, (recipe) => ({
-    ...recipe,
-    ingredients: recipe.ingredients.filter((one) => one.id !== id),
-    steps: recipe.steps.map((step) =>
-      step.uses ? { ...step, uses: step.uses.filter((used) => used !== id) } : step,
-    ),
-  }));
+  changeRecipe(content, where, (recipe) => withoutIngredient(recipe, id));
 
 /** What was typed about an ingredient goes with it, or it would lock Save or come back later. */
-export const withoutIngredient = (typed: TypedFields, where: Where, id: string): TypedFields => {
+export const withoutFieldsOf = (typed: TypedFields, where: Where, id: string): TypedFields => {
   const under = `${where}/ingredients/${id}/`;
   return Object.fromEntries(Object.entries(typed).filter(([path]) => !path.startsWith(under)));
 };

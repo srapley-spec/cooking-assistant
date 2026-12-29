@@ -33,5 +33,8 @@ export type Preference = Household['preferences'][number];
 export type Need = Household['needs'][number];
 export type Minutes = NonNullable<Step['minutes']>;
 
+/** What a recipe says about who can eat it. Only a person may take away from it. */
+export type Declared = Partial<Pick<Recipe, 'contains' | 'diet'>>;
+
 /** Recipes by id. */
 export type RecipeMap = Readonly<Record<string, Recipe>>;
