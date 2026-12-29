@@ -13,23 +13,25 @@ const SIGNS = FRACTIONS.map(([, sign]) => sign).join('');
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
 /** "2", "½", "1½", "1/2" or "1 1/2", and then anything that is not more of a number. */
 const TYPED = new RegExp(
-  String.raw`^(?:(?<top>\d+)/(?<bottom>\d+)|(?<whole>${NUMBER})(?:\s*(?<sign>[${SIGNS}])|\s+(?<over>\d+)/(?<under>\d+))?|(?<only>[${SIGNS}]))\s*(?<unit>\p{L}.*)?$`,
+  String.raw`^(?:(?<top>\d+)/(?<bottom>\d+)|(?<whole>${NUMBER})(?:\s*(?<sign>[${SIGNS}])|\s+(?<over>\d+)/(?<under>\d+))?|(?<only>[${SIGNS}]))\s*(?<unit>(?!and\s)\p{L}.*)?$`,
   'u',
 );
 const WORDS = 'a one two three four five six seven eight nine ten eleven twelve'.split(' ');
-const SAID = new RegExp(`^(half(?: an?)?|an|${WORDS.join('|')})(?:\\s+(.*))?$`, 'i');
+const COUNT = new RegExp(`^(?:an|${WORDS.join('|')})(?=\\s|$)`, 'i');
+const HALF = /^(?:(?:an?|one)\s+)?half(?:\s+an?)?(?=\s|$)/i;
+const AND_A_HALF = /^(\d+)\s+and\s+a\s+half(?=\s|$)/i;
 
 const signed = (sign: string | undefined): number =>
   FRACTIONS.find(([, mark]) => mark === sign)?.[0] ?? 0;
 const divided = (top = '0', bottom = '1'): number => Number(top) / Number(bottom);
 
-/** "Two tubs" and "half a loaf", with the number written as one. */
+/** "Two tubs", "half a loaf" and "two and a half loaves", with the number written as one. */
 function withNumber(text: string): string {
-  const [, word = '', rest = ''] = SAID.exec(text) ?? [];
-  const said = word.toLowerCase();
-  if (said === '') return /^\p{L}/u.test(text) ? `1 ${text}` : text;
-  const number = said.startsWith('half') ? '½' : String(Math.max(1, WORDS.indexOf(said)));
-  return `${number} ${rest}`.trim();
+  const said = text
+    .replace(HALF, '½')
+    .replace(COUNT, (word) => String(Math.max(1, WORDS.indexOf(word.toLowerCase()))))
+    .replace(AND_A_HALF, '$1½');
+  return /^\p{L}/u.test(said) ? `1 ${said}` : said;
 }
 
 /**
