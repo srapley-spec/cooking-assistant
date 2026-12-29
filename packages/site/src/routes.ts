@@ -9,6 +9,7 @@ export const ROUTES = {
   week: '/week/',
   menu: '/menu/',
   adjust: '/adjust/',
+  change: '/change/',
   plan: '/plan/',
   shop: '/shop/',
   people: '/people/',

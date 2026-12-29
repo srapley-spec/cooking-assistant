@@ -1,0 +1,54 @@
+{
+  "name": "recipes-declare",
+  "request": {
+    "method": "PUT",
+    "path": "/recipes/:id/declared",
+    "access": "device",
+    "body": {
+      "list": "contains",
+      "entry": "celery",
+      "on": true
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "id": "example-soup",
+        "commit": "0123abc",
+        "entries": ["celery"]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such recipe."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
