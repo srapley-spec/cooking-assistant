@@ -48,6 +48,8 @@ export function createNativePlatform(
 
   return {
     speaksScheduledAlerts: true,
+    // The web view asks the device by itself, so the frame has no part in it.
+    passkeys: fallback.passkeys,
     async info() {
       try {
         return (await bridge.call('info', {}, limits.infoMs)) as PlatformInfo;

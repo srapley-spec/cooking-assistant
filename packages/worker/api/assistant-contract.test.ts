@@ -120,6 +120,10 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 
+test('the library as stored now answers as agreed', async () => {
+  await expectKept(await send('library-read'), 'library-read', 'ok');
+});
+
 test('saving recipes and menus answers as agreed', async () => {
   for (const what of ['recipes', 'menus']) {
     await expectKept(await send(`${what}-add`), `${what}-add`, 'ok');
