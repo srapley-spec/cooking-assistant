@@ -163,7 +163,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record, fingerprint }`: the public record exactly as it would be committed, and what to send back to publish it, or `422` with what must not be public |
 | `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id], fingerprint }`, from the preview | 201 `{ id, commit }`. `409` until the cook is finished, if it has no plan, or if the record is no longer what was previewed: look again first. Can be sent again: the record is replaced |
 | `POST /cooks/:id/finish` | `{ publish? }`, the same as publishing | `{ cook }`. Ends the cook. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
-| `POST /assistant` | `{ job, context, text, image? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
+| `POST /assistant` | `{ job, context, text, image?, images? }` | `{ proposals[]?, draft?, answer?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected |
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
 | `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
 | `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
@@ -214,7 +214,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or image), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `capture` (a link, text or photos), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has every photo in `images` and the first in `image`.
 
 ### The assistant, drafts and proposals
 

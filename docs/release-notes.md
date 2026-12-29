@@ -22,7 +22,7 @@ Nothing has been released. Waiting for the first release:
 - A cook that is open carries on with no signal. What you mark as done is kept and sent when the connection returns.
 - Away from home, type in the temperatures you read from a thermometer.
 - With nothing cooking you can start a made-up meal, to hear how timers and alerts work.
-- Add a recipe from a link, a photo or a description. It comes back as a draft to check and correct before you save it.
+- Add a recipe by taking or choosing photos of it, or by pasting a link. A recipe that runs over several pages can have up to six photos. You can also describe one in words. It comes back as a draft to check and correct before you save it.
 - Ask for changes to a meal, and accept or reject each one after seeing everything that would differ, before and after.
 - Ask a question about any step.
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
