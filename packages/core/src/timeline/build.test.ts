@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import worked from '../../../../tests/contracts/core/example-lunch-timeline.json' with { type: 'json' };
 import { planFor } from '../../../../tests/fixtures/changes.ts';
+import worked from '../../../../tests/fixtures/core/example-lunch-timeline.json' with { type: 'json' };
 import { kitchen, plan, recipes } from '../../../../tests/fixtures/index.ts';
 import {
   clock,

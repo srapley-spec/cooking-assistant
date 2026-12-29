@@ -17,7 +17,7 @@ export interface Forecast {
 }
 
 /**
- * Chosen by replaying the recorded curves in `tests/contracts/core/probe-curves.json`; the
+ * Chosen by replaying the recorded curves in `tests/fixtures/core/probe-curves.json`; the
  * comparison is in `docs/forecast.md`. Shares are of the climb from the first reading to target.
  */
 export const FORECAST = {

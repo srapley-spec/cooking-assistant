@@ -1,6 +1,6 @@
 # How a probe's finish time is forecast
 
-**Proposed** (Claude, 28 Dec 2026). Built as `forecast` in `packages/core/src/probes/`. Tested by replaying the four cooking curves recorded at Christmas 2026 (`tests/contracts/core/probe-curves.json`).
+**Proposed** (Claude, 28 Dec 2026). Built as `forecast` in `packages/core/src/probes/`. Tested by replaying the four cooking curves recorded at Christmas 2026 (`tests/fixtures/core/probe-curves.json`).
 
 ## Method
 
