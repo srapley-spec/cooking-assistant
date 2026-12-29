@@ -7,7 +7,7 @@ import {
 } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
-import { forDishes, forMeals, toBuyCount, toShoppingView } from './shopping-view.ts';
+import { forDishes, forMeals, toBuyCount, toShoppingView } from './shop-view.ts';
 
 const worked = shoppingList(plan, recipes);
 const lunch: MealLine[] = worked.ok

@@ -5,7 +5,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import type { Loaded } from '../loading/use-loaded.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { ROUTES, withQuery } from '../routes.ts';
-import { forMeals, toShoppingView, type ShoppingView } from '../shop/shopping-view.ts';
+import { forMeals, toShoppingView, type ShoppingView } from '../shop/shop-view.ts';
 import { useBuying, type Buying } from '../shop/use-buying.ts';
 import { dayTitle } from './day-words.ts';
 import type { OpenWeek } from './use-week-page.ts';

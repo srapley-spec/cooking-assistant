@@ -9,7 +9,7 @@ import { useSaving } from '../loading/use-saving.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { useServices } from '../services.ts';
-import { forDishes, toShoppingView, type ShoppingView } from './shopping-view.ts';
+import { forDishes, toShoppingView, type ShoppingView } from './shop-view.ts';
 import { useBuying, type Buying } from './use-buying.ts';
 
 export interface ReadyShop {

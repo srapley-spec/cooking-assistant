@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
 import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
+import { inventWeek } from './invented-week.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
@@ -142,6 +143,23 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   await page.getByRole('button', { name: /15 minutes later/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:45');
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
+});
+
+// Registered as proof of F13 under this name. Since D184 a tick means "in the house", so unticking
+// is how something that is not there after all goes back to what is to be bought.
+test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {
+  const week = await inventWeek(page);
+  week.have = new Set([`${PLAN}/leeks-count`, `${PLAN}/butter-g`]);
+  await page.goto(`/shop/?id=${PLAN}`);
+  await signIn(page);
+  await expect(page.getByRole('button', { name: 'Add 9 new to Reminders' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^4\.5 leeks/ }).uncheck();
+  await expect.poll(() => [...week.have]).toEqual([`${PLAN}/butter-g`]);
+  await page.getByRole('button', { name: 'Add 10 new to Reminders' }).click();
+  const copy = page.getByLabel('The list, to copy');
+  await expect(copy).toHaveValue(/^4\.5 leeks\n1700 ml stock\n/);
+  await expect(copy).not.toHaveValue(/butter/);
+  await expectSoundScreen(page);
 });
 
 test('shopping can be skipped, and any step opened from any other', async ({ page }) => {

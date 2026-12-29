@@ -12,7 +12,9 @@ Nothing has been released. Waiting for the first release:
 - Adding a recipe is in the bar at the bottom of every screen, as its main button. Kitchen and People have moved to the foot of Home on a phone, and stay in the sidebar on an iPad.
 - Choosing a menu lets you leave dishes out, say where you are cooking, when each course is eaten and who is coming. How much of each to make follows from how those people like things.
 - The plan is one timeline for the whole meal. Each step opens to what you need and what to do, allergies and clashes are shown first, and running late moves everything. Steps for the day before and that morning can be marked done or skipped there, or started with timers in one tap.
-- The shopping list comes from the plan. Untick what you have, and send the rest to Reminders.
+- Week shows the days ahead and what is cooked on each. Put a menu or a single dish on a day, move it to another, or take it off. Every stage of every meal opens from there.
+- One shopping list covers every meal you have planned, up to the day you choose. The same food for two meals is one line that says how much each needs. Tick what is in the house, and send the rest to Reminders. Later, only what is new is sent.
+- Back from the shop, one button marks everything on the list as in the house. Food left over from a meal you took off is offered to the next meal that needs it.
 - People keeps how everyone likes things and what they cannot have. Kitchen keeps what you cook with. Both are private.
 - The live cook: every timer in order with what to do when it ends, probe temperatures plotted with a forecast, ovens against what the step needs, and buttons to run late, add a timer or give a step more time. A timer opens its steps in place. On an iPad the whole meal, the step in front of you and the temperatures sit side by side.
 - A cook that is open carries on with no signal. What you mark as done is kept and sent when the connection returns.

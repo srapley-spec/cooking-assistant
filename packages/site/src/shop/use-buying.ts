@@ -13,7 +13,7 @@ import {
 import { problemText } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
-import type { ShoppingRow, ToSend } from './shopping-view.ts';
+import type { ShoppingRow, ToSend } from './shop-view.ts';
 import { useReminders, type Reminders } from './use-reminders.ts';
 
 /** What was put on a list, and has not been noted here as sent. */

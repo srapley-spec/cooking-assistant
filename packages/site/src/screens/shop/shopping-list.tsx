@@ -8,7 +8,7 @@ import { Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { TextArea } from '../../components/text-area.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
-import type { ShoppingGroup, ShoppingRow, ShoppingView } from '../../shop/shopping-view.ts';
+import type { ShoppingGroup, ShoppingRow, ShoppingView } from '../../shop/shop-view.ts';
 import type { Buying } from '../../shop/use-buying.ts';
 
 interface ListProps {

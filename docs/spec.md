@@ -58,7 +58,7 @@ Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a ro
 | **Choose** | Open a menu. See last time's feedback first. Choose: at home or somewhere else, who is coming, which dishes in which courses, the eat-at time. |
 | **Adjust** | Type a change for this occasion to the assistant card. It returns proposals as before and after, each with a reason, to accept or reject. Master recipes are not changed. |
 | **Plan** | One merged timeline for every dish, worked back from the eat-at time. Each row has a time, the appliance, and a status: not started, due now, under way, done, time passed and not confirmed, skipped. A row opens to show what is needed and the method, and can be marked done or skipped. Rows changed by an adjustment are marked. "Running late" moves every later row. |
-| **Shop** | One merged list from the plan. Untick what you have. Send the rest to the Reminders list named "Shopping", one reminder per item with its quantity (D33). The app writes them directly; there is no Shortcut to install. |
+| **Shop** | One merged list from the plan, the same list as in Week but only for this meal. Tick what is in the house (D184). Send the rest to the Reminders list named "Shopping", one reminder per item with its quantity (D33). The app writes them directly; there is no Shortcut to install. |
 | **Cook** | One screen for everything going on (D43): every timer for every dish in time order, both ovens, all probes with a plot and a forecast. Things with no probe (vegetables) appear as timers. Each timer opens its steps in place. |
 | **Debrief** | A heart each, a one-line note, food photos. Then talk it over with the assistant, typed or by voice. It saves what was said against the cook and proposes recipe changes as before and after. Accepted changes are saved to the master recipe with the reason (D33). |
 
@@ -215,6 +215,7 @@ The prototype is the reference for layout and wording: `docs/prototype/` (source
 | Adjust | `Adjust.dc.html` | |
 | Plan | `Timeline.dc.html` | |
 | Shop | `Shop.dc.html` | |
+| Week: meals on days, and one shopping list | `Week.dc.html`, `Buy.dc.html`, iPad `PadWeek.dc.html` | |
 | Cook | `Live.dc.html`, iPad `Pad.dc.html`, HomeView `HomeView.dc.html` | On iPad, plan and cook are one screen. |
 | Debrief | `After.dc.html` | |
 | Dish | `Dish.dc.html`, `Trifle.dc.html` | |

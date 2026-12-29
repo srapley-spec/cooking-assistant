@@ -2,7 +2,7 @@
 
 Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on saturday and y on sunday which should then link back to food being bought." (Spelling corrected.)
 
-Status: the server side is built, awaiting independent review. The screens are not started; they follow the updated prototype.
+Status: built, not deployed. Sending to Reminders has not been tried on a real device.
 
 ## Done when
 
@@ -23,6 +23,7 @@ Screens:
 - Meals can be seen by day, added from a menu or a single dish, moved to another day, and removed.
 - The shopping list for one meal and the list for all of them show the same states.
 - From any of these screens it is clear where you are, and any stage of any meal can be opened.
+- A meal being cooked, or already cooked, stays on its day and cannot be moved or taken off.
 
 ## Not in this story
 
@@ -30,6 +31,14 @@ Screens:
 - Taking anything out of Reminders when a meal shrinks or is removed (D182).
 - Having the assistant suggest meals for the week.
 - Joining amounts in different units: 100 g of butter and 1 tbsp stay two lines.
+
+## How the screens differ from the drawings
+
+- Adding a meal does not ask how many people or when. It uses the usual ones and says so (D186).
+- Taking a meal off takes two taps and has no Undo (D185).
+- The row of stages does not mark Adjust as done, because the app does not record that a meal was looked at and left as it is.
+
+The number of days and suggestions shown is in `packages/site/src/config/week.json`.
 
 ## Known limits
 

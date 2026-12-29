@@ -7,7 +7,7 @@ import settings from '../config/week.json';
 import { dateOf, formatDay } from '../format/time.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
-import { toBuyCount } from '../shop/shopping-view.ts';
+import { toBuyCount } from '../shop/shop-view.ts';
 import type { MealIdea } from './meal-ideas.ts';
 import { useMealChanges, type MealChanges } from './use-meal-changes.ts';
 import { toWeekView, type WeekData, type WeekView } from './week-view.ts';
