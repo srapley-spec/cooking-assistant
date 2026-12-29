@@ -1,7 +1,8 @@
 /** Makes a change that a person has said yes to, after checking it again as things are now. */
 import { ApiError } from '../api/api-error.ts';
+import { toFiles } from '../data/documents.ts';
 import { library } from '../data/library.ts';
-import { asFile, save } from '../data/save.ts';
+import { save } from '../data/save.ts';
 import type { Env } from '../env.ts';
 import { addFeedback } from '../store/feedback.ts';
 import { addPreference } from '../store/household.ts';
@@ -34,7 +35,7 @@ const changeRecipe = (env: Env, change: RecipeChange, { was }: StoredProposal, b
     const { after } = stillGood(judgeRecipeChange(change, books), was);
     return {
       summary: `Change recipe: ${after.name}`,
-      files: [asFile(`recipes/${after.id}.json`, after)],
+      files: toFiles(books, 'recipes', [after]),
     };
   });
 

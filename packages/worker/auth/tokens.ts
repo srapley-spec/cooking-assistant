@@ -23,3 +23,10 @@ export async function sameSecret(given: string, expected: string): Promise<boole
   const [left, right] = await Promise.all([hashBytes(given), hashBytes(expected)]);
   return crypto.subtle.timingSafeEqual(left, right);
 }
+
+/** A number a person can read out, zeros at the front included. */
+export function randomDigits(count: number): string {
+  // 64 random bits for so few digits, so that no number is noticeably likelier than another.
+  const [value = 0n] = crypto.getRandomValues(new BigUint64Array(1));
+  return (value % 10n ** BigInt(count)).toString().padStart(count, '0');
+}

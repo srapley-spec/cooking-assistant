@@ -1,22 +1,11 @@
 import { render } from 'preact';
 import './styles/index.ts';
 import './components/recipe-details.tsx';
-import { browserAddress } from './address.ts';
-import { createCatalogueLoader } from './catalogue/load-catalogue.ts';
-import { openLiveSocket } from './live/live-socket.ts';
+import { browserServices } from './browser-services.ts';
 import { startServiceWorker } from './offline/offline.ts';
-import { createPlatform } from './platform/index.ts';
-import { App, createServices } from './start.tsx';
+import { App } from './start.tsx';
 
-const services = createServices({
-  address: browserAddress(window),
-  fetch: (path, init) => fetch(path, init),
-  openSocket: openLiveSocket,
-  loadCatalogue: createCatalogueLoader((path) => fetch(path)),
-  storage: localStorage,
-  caches: 'caches' in window ? caches : undefined,
-  platform: createPlatform(window),
-});
+const services = browserServices();
 
 const root = document.getElementById('app');
 if (!root) throw new Error('index.html has no #app element');

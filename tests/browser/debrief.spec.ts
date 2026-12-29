@@ -26,7 +26,10 @@ test('a heart, a line and a photo are saved for the dish they are about', async 
   await page.goto(DEBRIEF);
   await page.getByRole('combobox', { name: 'About' }).selectOption({ label: 'Example soup' });
 
-  const heart = page.getByRole('button', { name: 'Laura', exact: true }).first();
+  // "Who is this from?" has a button of the same name, and is there before the hearts are.
+  const heart = page
+    .getByRole('group', { name: /^Hearts/ })
+    .getByRole('button', { name: 'Laura', exact: true });
   await heart.click();
   await expect(page.getByRole('button', { name: 'Laura loves it' })).toBeVisible();
   expect(worker.sentTo('POST', '/hearts')).toEqual([{ by: 'laura', target: SOUP, on: true }]);
