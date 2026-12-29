@@ -26,7 +26,7 @@ function FilterChoices({ page, view }: { page: RecipesPage; view: RecipesView })
         label="Search by name, ingredient or source"
         hideLabel
         search
-        placeholder="Search by name, ingredient or source"
+        placeholder="Name, ingredient or source"
         value={filters.text ?? ''}
         onInput={(text) => change({ text })}
       />
