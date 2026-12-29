@@ -1,0 +1,7 @@
+/* Scrolls both ways inside itself, so the page never moves sideways. */
+.readable-photo {
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
