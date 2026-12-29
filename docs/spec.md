@@ -95,6 +95,18 @@ Sam, 29 Dec 2026: "We need a planning function as well. i.e. we're cooking x on 
 
 A meal's own Shop stage is the same list narrowed to that meal, with the same ticks.
 
+### 4.2b The freezer (D400 to D405)
+
+Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away." Sam agreed the drawings (`Freezer.dc.html`, `FreezerAdd.dc.html`, `PadFreezer.dc.html`) and the keeping times on 29 Dec 2026.
+
+- **Making the list.** One drawer at a time: say or type what is in it, or take a photo, then check the list and save it. Speaking comes first (D405).
+- **What is kept.** For each thing: its name, how much, the drawer or shelf it is in, what kind of food it is, when it was frozen and any date on the packet. Everything but the name and the place can be unknown, and is shown as unknown.
+- **What to use first.** Things are ordered by when they stop being at their best, counted from the earliest day they can have been frozen. What cannot be judged is in a group of its own.
+- **Quality, not safety.** Food kept frozen at -18 C stays safe. The app says "past its best, still safe" and never tells anyone to throw something away because of its age.
+- **Private.** The list is in the private store and never in a public repository.
+
+What is built, and what is still to come, is in `docs/stories/freezer.md`.
+
 ### 4.3 Home and Recipes (D38, D44)
 
 **Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (the next meals from Week, soonest first, with how much there still is to buy for all of them, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
@@ -216,6 +228,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `household`: `people`, `groups`, `preferences` (person or group, kind of choice or recipe id, option, where it came from), `needs` (`schemas/household.schema.json`).
 - `drafts` and `proposals` awaiting confirmation.
 - `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`) which shopping lines are already in the house, and how much of each has been sent to the shopping list.
+- `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
 - Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
 - `devices`: signed-in devices, for revoking.
 

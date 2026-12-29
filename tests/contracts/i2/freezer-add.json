@@ -1,0 +1,102 @@
+{
+  "name": "freezer-add",
+  "request": {
+    "method": "POST",
+    "path": "/private/freezer",
+    "access": "device",
+    "body": {
+      "things": [
+        {
+          "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01",
+          "name": "Example mince",
+          "amount": {
+            "quantity": 500,
+            "unit": "g"
+          },
+          "place": "Top drawer",
+          "kind": "meat",
+          "frozen": {
+            "from": "2030-10-01",
+            "to": "2030-10-31"
+          },
+          "bestBefore": null,
+          "unsure": false
+        },
+        {
+          "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a02",
+          "name": "Tub of something red",
+          "amount": {
+            "quantity": 1,
+            "unit": "tub"
+          },
+          "place": "Top drawer",
+          "kind": null,
+          "frozen": null,
+          "bestBefore": null,
+          "unsure": true
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "things": [
+          {
+            "name": "Example mince",
+            "amount": {
+              "quantity": 500,
+              "unit": "g"
+            },
+            "place": "Top drawer",
+            "kind": "meat",
+            "frozen": {
+              "from": "2030-10-01",
+              "to": "2030-10-31"
+            },
+            "bestBefore": null,
+            "unsure": false,
+            "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a01",
+            "revision": 1
+          },
+          {
+            "name": "Tub of something red",
+            "amount": {
+              "quantity": 1,
+              "unit": "tub"
+            },
+            "place": "Top drawer",
+            "kind": null,
+            "frozen": null,
+            "bestBefore": null,
+            "unsure": true,
+            "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a02",
+            "revision": 1
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "things: Too small: expected array to have >=1 items"
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
