@@ -1,3 +1,4 @@
+import { AddRecipeLink } from '../../components/add-recipe-link.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
@@ -54,6 +55,7 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
   return (
     <>
       <Caption>{view.counts}</Caption>
+      <AddRecipeLink />
       <FilterChoices page={page} view={view} />
       {view.menus.map((menu) => (
         <MenuCard key={menu.href} {...menu} />
