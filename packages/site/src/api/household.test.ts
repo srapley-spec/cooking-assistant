@@ -9,6 +9,7 @@ const ANSWERS: Record<string, object> = {
     proposals: [{ status: 'waiting' }, { status: 'accepted' }, { status: 'rejected' }],
   },
   '/hearts': { hearts: [] },
+  '/cooks/unpublished': { cooks: [] },
 };
 const api = {
   activeCook: () => Promise.resolve(null),

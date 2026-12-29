@@ -1,5 +1,5 @@
 /** Fills an empty server with an invented household, through the same requests the screens send. */
-import type { CookRecord, CookState, SavedPlan } from '@cooking-assistant/core';
+import type { CookRecord, CookState, RecordPreview, SavedPlan } from '@cooking-assistant/core';
 import kitchen from '../../../tests/contracts/i2/kitchen-read.json' with { type: 'json' };
 import people from '../../../tests/contracts/i2/people-read.json' with { type: 'json' };
 import heart from '../../../tests/contracts/i2/hearts-set.json' with { type: 'json' };
@@ -39,8 +39,8 @@ async function cookLastMeal(ask: Ask): Promise<CookRecord> {
   const path = `/cooks/${encodeURIComponent(id)}`;
   await confirmSteps(ask, path);
   await ask('POST', `${path}/finish`, {});
-  const { record } = await ask<{ record: CookRecord }>('GET', `${path}/record-preview`);
-  await ask('POST', `${path}/publish`, NOTHING_PRIVATE);
+  const { record, fingerprint } = await ask<RecordPreview>('GET', `${path}/record-preview`);
+  await ask('POST', `${path}/publish`, { ...NOTHING_PRIVATE, fingerprint });
   return record;
 }
 

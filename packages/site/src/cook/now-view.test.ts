@@ -14,6 +14,7 @@ const step = (over: Partial<CookStep>): CookStep => ({
   start: '2027-01-03T14:00:00Z',
   end: '2027-01-03T14:30:00Z',
   kind: 'action',
+  estimated: false,
   changed: false,
   status: 'due',
   ...over,
