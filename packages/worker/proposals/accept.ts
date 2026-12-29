@@ -1,4 +1,5 @@
 /** Makes a change that a person has said yes to, after checking it again as things are now. */
+import { withChecksStillTrue } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { toFiles } from '../data/documents.ts';
 import { library } from '../data/library.ts';
@@ -42,7 +43,11 @@ const changeRecipes = (env: Env, agreed: Agreed[], by: string) =>
     const changed = [...new Map(after.map((recipe) => [recipe.id, recipe])).values()];
     return {
       summary: `Change recipe: ${changed.map(({ name }) => name).join(', ')}`,
-      files: toFiles(books, 'recipes', changed),
+      files: toFiles(
+        books,
+        'recipes',
+        changed.map((recipe) => withChecksStillTrue(books.recipes[recipe.id], recipe)),
+      ),
     };
   });
 

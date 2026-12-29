@@ -136,6 +136,21 @@ test('a part there was already is checked for what somebody cannot have', async 
   expect(await refusal({ ...bake, parts: [{ recipe: 'example-butter' }] })).toContain('butter');
 });
 
+test.each([{ avoid: ['gluten'] }, { diet: ['gluten-free'] }])(
+  'for %j a new recipe has to claim it, and is still not checked',
+  async (need) => {
+    await addPeople({ needs: [{ id: 'n', who: 'ash', label: 'Need', ...need }] });
+    expect(await refusal(bake)).toContain('list that in diet');
+    const claimed = { ...bake, diet: ['gluten-free'] };
+    const flour = { id: 'flour', item: 'plain flour', quantity: 2 };
+    const floury = { ...claimed, ingredients: [...bake.ingredients, flour] };
+    expect(await refusal(floury)).toContain('it contains');
+    const { recipe } = await invented(answerWith({ ...claimed, checkedFree: ['gluten'] }));
+    expect(recipe.diet).toEqual(['gluten-free']);
+    expect(recipe).not.toHaveProperty('checkedFree');
+  },
+);
+
 test('somebody nobody has listed is refused before the model is asked', async () => {
   await addPeople();
   const model = scriptedModel();

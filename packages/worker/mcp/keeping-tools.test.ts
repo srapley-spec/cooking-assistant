@@ -1,6 +1,7 @@
 import type { Proposal } from '@cooking-assistant/core';
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, test } from 'vitest';
+import { recipes } from '../../../tests/fixtures/index.ts';
 import { call, freshStore, startCook, type Client } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 import { kitchen } from '../test/private.ts';
@@ -134,6 +135,27 @@ test('a recipe is read as it is written', async () => {
   for (const id of ['none', 'constructor']) {
     expect(wordsOf(await tell('get_recipe', { id }))).toBe('There is no recipe with that id.');
   }
+});
+
+test('a recipe read aloud says what was checked, and never what it only claims', async () => {
+  const soup = recipes[RECIPE];
+  const store = (over: object) =>
+    github.commitElsewhere({
+      [`recipes/${RECIPE}.json`]: JSON.stringify({ ...soup, diet: ['gluten-free'], ...over }),
+    });
+  await store({});
+  await env.DB.prepare('DELETE FROM data_head').run();
+  const claimed = await tell('get_recipe', { id: RECIPE });
+  expect(wordsOf(claimed)).toContain('Nobody has checked it for gluten');
+  expect(JSON.parse(wordsOf(claimed, 1))).toMatchObject({
+    diet: [],
+    allergens: [{ id: 'gluten', status: 'unchecked' }],
+  });
+  await store({ checkedFree: ['gluten'] });
+  await env.DB.prepare('DELETE FROM data_head').run();
+  const checked = await tell('get_recipe', { id: RECIPE });
+  expect(wordsOf(checked)).toContain('Somebody has checked it is free of gluten');
+  expect(wordsOf(checked, 1)).not.toContain('checkedFree');
 });
 
 test('the kitchen list is the one the app shows, once there is one', async () => {
