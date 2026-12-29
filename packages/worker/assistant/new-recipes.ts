@@ -1,6 +1,10 @@
 /** New recipes in a model's answer: their shape, and checking them before anyone sees the draft. */
 import {
+  filedAs,
+  filingNames,
+  filingOf,
   omit,
+  onTheLists,
   type DraftContent,
   type DraftFlag,
   type Problem,
@@ -45,10 +49,15 @@ const namesTaken = (sent: NamedRecipe[], { recipes }: Library): Problem[] =>
     .map(({ at }) => ({ path: `${at}/id`, message: 'is the id of a recipe there is already' }));
 
 /** What a model has to know to write a recipe that fits beside the ones there are. */
-export const formatFacts = ({ recipes }: Library) => ({
+export const formatFacts = ({ recipes, categories }: Library) => ({
   recipeFormat: RECIPE_FORMAT,
   existingRecipes: Object.values(recipes).map(({ id, name }) => ({ id, name })),
+  filing: filingNames(categories),
 });
+
+/** A suggestion for the person to change. Only a person can add a name to the lists. */
+const suggested = (recipe: Recipe, { categories }: Library): Recipe =>
+  filedAs(recipe, onTheLists(categories, filingOf(recipe)));
 
 type Said = Omit<Partial<Recipe>, 'untested'>;
 
@@ -69,7 +78,11 @@ export function judgeNewRecipes(
   const sent = inDraft(content);
   const errors = [...namesTaken(sent, books), ...recipeProblems(sent, books)];
   if (errors.length > 0) return { ok: false, errors };
-  const read = content as DraftContent;
+  const written = content as DraftContent;
+  const read = {
+    recipe: suggested(written.recipe, books),
+    parts: written.parts.map((part) => suggested(part, books)),
+  };
   const temperatures = withPaths(read).flatMap((one) =>
     temperatureFlags(one.recipe, one.at, books.foodSafety),
   );

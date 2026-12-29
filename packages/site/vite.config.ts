@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { icon } from './build/icon-plugin.ts';
 import { offline } from './build/offline-plugin.ts';
-import { pages } from './build/pages-plugin.ts';
+import { pages, RECIPE_SCRIPT } from './build/pages-plugin.ts';
 import { siteName } from './build/site-name-plugin.ts';
 import { designTokens } from './build/tokens-plugin.ts';
 import site from './site.config.json' with { type: 'json' };
@@ -16,8 +17,20 @@ export default defineConfig({
   plugins: [
     siteName(site.name),
     designTokens(here(site.tokens)),
+    icon(here(site.tokens), here(site.touchIcon)),
     pages(dataFolder, site.name),
     offline(),
   ],
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    // One stylesheet, in one order, for the app and for the recipe pages.
+    cssCodeSplit: false,
+    rolldownOptions: {
+      input: {
+        index: fileURLToPath(here('index.html')),
+        [RECIPE_SCRIPT]: fileURLToPath(here('src/recipe-page/main.tsx')),
+      },
+    },
+  },
 });

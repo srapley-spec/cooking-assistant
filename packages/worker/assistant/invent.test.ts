@@ -224,3 +224,9 @@ test('an assistant cannot propose that a recipe has been cooked', async () => {
   const change = { recipe: 'new-bake', path: 'untested', value: null };
   expect(judgeRecipeChange(change, await library(env)).ok).toBe(false);
 });
+
+test('it suggests where to file it from the lists there are, and adds nothing to them', async () => {
+  const { typeOfMeal: [listed = ''] = [] } = written;
+  const said = { ...bake, typeOfMeal: [listed, 'A made-up kind of meal'] };
+  expect((await invented(answerWith(said))).recipe.typeOfMeal).toEqual([listed]);
+});

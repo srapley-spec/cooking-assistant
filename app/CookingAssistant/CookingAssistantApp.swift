@@ -8,6 +8,7 @@ struct CookingAssistantApp: App {
     var body: some Scene {
         WindowGroup {
             FrameView(page: delegate.frame.page)
+                .onOpenURL { delegate.frame.page.open($0) }
         }
         .onChange(of: phase) { _, phase in
             if phase == .active { delegate.frame.cameToForeground() }

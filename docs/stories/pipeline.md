@@ -36,9 +36,9 @@ One pull request holds the scaffold, the checks and the workflows, so that Sam m
 |---|---|---|
 | `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything. On `main` it then starts `merge-when-green`, and `deploy` too if it passed. Reads no secrets. |
 | `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and merges the first that is ready, with a merge commit, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. If GitHub dropped a check on `main` before it had a machine, starts it again, up to `startsPerCommit` times (`tools/config/merge.json`). |
-| `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. On `main` it then starts `merge-when-green`. Reads no secrets. |
+| `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | When the app itself changed, on a pull request that says `Mends main:`, and nightly, runs `bash app/check.sh` on a Mac runner, unsigned. When only the contracts changed, tests the frame's own package (`app/FrameKit`) on Linux instead, because GitHub is short of Mac machines (D230). On `main` it then starts `merge-when-green`. Reads no secrets. |
 | `release-app.yml` | started by hand | Sends the app to TestFlight. See "Releasing the app". Reads `APP_STORE_CONNECT_KEY` from the `app-release` environment. |
-| `data-changed.yml` | about every ten minutes | Starts `deploy` if the data repository has been pushed to since the last deploy began. One push gets one deploy, even if that deploy failed, so bad data is not tried for ever. Reads no secrets. Does nothing until `DEPLOY_ENABLED` is `true` and `DATA_REPOSITORY` is set. |
+| `data-changed.yml` | about every ten minutes | Starts `deploy` if the data repository has been pushed to since the last deploy began. One push gets one deploy, even if that deploy failed, so bad data is not tried for ever. Reads no secrets. Does nothing until `DEPLOY_ENABLED` is `true` and `DATA_REPOSITORY` is set. GitHub turns every schedule off after 60 days without activity in this repository; then somebody turns each workflow on again under Actions. |
 | `deploy.yml` | when `checks` passes on `main`, and when `data-changed` finds new data | Deploys the newest commit of `main` that has passed `checks` at least once, so a deploy never goes back to an older one. That may be one or two behind the newest, because the next merge can land before the deploy starts. Refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
 
 ### When a pull request merges
@@ -65,11 +65,13 @@ Rules for every workflow:
 
 ## Releasing the app
 
-`release-app.yml` builds, signs and uploads the app to TestFlight. An agent wrote it with Sam's agreement (D310); Sam merges changes to it. It is started by hand, from `main` only: Actions, `release-app`, Run workflow. It has not run yet.
+`release-app.yml` builds, signs and uploads the app to TestFlight. An agent wrote it with Sam's agreement (D310); Sam merges changes to it. It is started by hand, from `main` only: Actions, `release-app`, Run workflow. Its first run, on 29 Dec 2026, signed and uploaded build 1 on the first try; Apple finished processing it two minutes later.
 
 1. **find**: picks the newest commit of `main` that has passed `checks`, as a deploy does.
 2. **archive**: `app/archive.sh` builds that commit for a real device with the real settings. It runs the project's own build, so it is never given the key. `app/check.sh` runs the same script with placeholders, so a pull request that would break a release fails first.
 3. **upload**: `tools/deploy/upload-app.sh` has Apple sign the archive (D311) and uploads it, for internal testers only (D312). The build number is the run's number.
+
+**By April 2027:** Apple will refuse uploads not built with the iOS 27 SDK (Xcode 27) or later. Build 1 used the iOS 26.5 SDK, from the `macos-26-intel` runner. Move `release-app.yml` and `app-checks.yml` to a runner that has Xcode 27 before then.
 
 A new build is needed only when `app/**` changes, and at least every 90 days because TestFlight builds expire. Put the expiry date in `docs/secrets-and-keys.md` beside the signing entries so it is not a surprise.
 
@@ -94,6 +96,6 @@ Confirmed recipes, menus, finished cook records and photos are committed by the 
 - **Partly proven.** A draft was refused (7, 28 Dec 2026) and so was one that changes a workflow (25, 29 Dec 2026). A pull request from a fork is refused in the tests but has not been tried on GitHub.
 - **Proven.** A merged change to the site or the Worker is deployed: 43, on 29 Dec 2026, was live about seven minutes after it merged. Nearly all of that is `checks` on `main`; the deploy takes under a minute.
 - **Not proven.** `data-changed` starts a deploy after a recipe is saved. Record how long it takes.
-- **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
+- **Done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
 - **Done.** `CLAUDE.md` no longer says that nothing has been deployed.
 - **Done.** `tools/config/compatibility.json` lists nothing as not in use (29 Dec 2026). From here a schema or a contract test may only change in ways old data survives.
