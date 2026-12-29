@@ -21,6 +21,7 @@ const line = (quantity: number | undefined, more: Partial<MealLine> = {}): MealL
   have: false,
   sent: null,
   held: null,
+  frozen: null,
   ...more,
 });
 const saturday = (...lines: MealLine[]) => ({ plan: 'saturday', lines });
@@ -118,7 +119,7 @@ test('fractions that do not quite add up leave nothing to buy', () => {
 
 test('spare food is offered only for the same thing, while some is still to buy', () => {
   const spare = [{ id: 'butter-g', text: '80 g butter', item: 'butter', unit: 'g', quantity: 80 }];
-  const offered = (one: MealLine) => shoppingAcross([saturday(one)], spare)[0]?.spare;
+  const offered = (one: MealLine) => shoppingAcross([saturday(one)], { spare })[0]?.spare;
   expect(offered(line(100))).toBe('80 g butter');
   expect(offered(line(100, { id: 'butter-tbsp' }))).toBeNull();
   expect(offered(line(100, { sent: some(100) }))).toBeNull();
@@ -180,4 +181,36 @@ test('what is on the list that was sent is said, whether or not it is enough', (
   });
   // Nobody is waiting for what is already in the house.
   expect(only(saturday({ ...sent, have: true }))).toMatchObject({ onList: null, toSend: null });
+});
+
+test('what a meal keeps in the freezer is not bought, and says so', () => {
+  const frozen = some(60);
+  expect(only(saturday(line(100, { frozen })), sunday(line(50)))).toMatchObject({
+    text: '90 g butter',
+    toSend: '90 g butter',
+    meals: [
+      { needed: 40, fromFreezer: '60 g butter' },
+      { needed: 50, fromFreezer: null },
+    ],
+  });
+  const enough = only(saturday(line(100, { held: some(40), frozen })));
+  expect(enough).toMatchObject({ text: '100 g butter', state: 'have', toSend: null });
+});
+
+test('something frozen is offered only while there is some to buy', () => {
+  const offer = { thing: 'pack', text: 'Butter, 1 pack', isMeasured: false };
+  const offered = (one: MealLine) =>
+    shoppingAcross([saturday(one)], { frozenFor: () => offer })[0]?.frozen;
+  expect(offered(line(100))).toEqual(offer);
+  expect(offered(line(100, { sent: some(100) }))).toBeNull();
+  expect(offered(line(100, { have: true }))).toBeNull();
+});
+
+test('what was kept in the freezer is never left as spare food', () => {
+  const left = (one: MealLine) => leftBy([one]).map(({ quantity }) => quantity);
+  expect(left(line(100, { frozen: some(100) }))).toEqual([]);
+  expect(left(line(100, { frozen: some(60), have: true }))).toEqual([40]);
+  expect(left(line(100, { frozen: some(100), have: true }))).toEqual([]);
+  expect(left(line(100, { frozen: some(60), held: some(40) }))).toEqual([40]);
+  expect(left(line(undefined, { frozen: some(null), have: true }))).toEqual([]);
 });

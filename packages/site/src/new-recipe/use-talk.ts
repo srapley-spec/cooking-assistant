@@ -6,12 +6,12 @@ import {
   type MealIdea,
   type Said,
 } from '@cooking-assistant/core';
-import { useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import { askAssistant } from '../api/assistant.ts';
 import { ASSISTANT_PROBLEMS } from '../assistant/words.ts';
 import { problemText } from '../loading/problem-text.ts';
 import { ROUTES, withQuery } from '../routes.ts';
-import { useServices } from '../services.ts';
+import { useServices, type Services } from '../services.ts';
 import { messagesLeft, NEW_TALK, type Talk, type Turn } from './kept-talk.ts';
 
 /** One request at a time. `writing` has no idea when the first message asked for the recipe. */
@@ -29,6 +29,8 @@ export interface TalkPage {
   left: number;
   text: string;
   setText: (text: string) => void;
+  /** Puts words in an empty box, unless this conversation has asked that already. */
+  offer: (words: string) => void;
   setEating: (id: string, on: boolean) => void;
   suggest: () => void;
   /** Has a recipe written for an idea, or without one for what is in the box. */
@@ -59,11 +61,24 @@ const withEater = (talk: Talk, id: string, on: boolean): Talk => {
   return { ...talk, eating: on ? [...others, id] : others };
 };
 
+/** What is being typed. */
+function useBox(kept: Services['talk']) {
+  const [text, setText] = useState('');
+  const offer = useCallback(
+    (words: string) => {
+      const isAsked = kept.read()?.turns.some((turn) => turn.asked === words);
+      if (!isAsked) setText((now) => now || words);
+    },
+    [kept],
+  );
+  return { text, setText, offer };
+}
+
 /** Talks over what to cook. It ends by opening a draft, and only the draft's screen can save one. */
 export function useTalk(): TalkPage {
   const { api, address, talk: kept } = useServices();
   const [talk, setTalk] = useState(() => kept.read() ?? NEW_TALK);
-  const [text, setText] = useState('');
+  const { text, setText, offer } = useBox(kept);
   const [doing, setDoing] = useState<Doing>({ state: 'idle' });
   const isBusy = doing.state === 'thinking' || doing.state === 'writing';
   const asked = text.trim();
@@ -109,7 +124,7 @@ export function useTalk(): TalkPage {
     });
 
   return {
-    ...{ talk, doing, isBusy, left: messagesLeft(talk), text, setText },
+    ...{ talk, doing, isBusy, left: messagesLeft(talk), text, setText, offer },
     setEating: (id, on) => setTalk(withEater(talk, id, on)),
     suggest: () => {
       if (asked !== '') void suggest();

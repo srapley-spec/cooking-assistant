@@ -9,19 +9,23 @@ export interface Using {
   ingredient: Ingredient;
 }
 
+type Named = Pick<FrozenThing, 'name' | 'kind' | 'unsure'>;
+
+/** Something to cook with: not a meal already, and not something nobody is sure of. */
+export const isCooking = ({ kind, unsure }: Named): boolean =>
+  !unsure && !(kind !== null && FREEZER_KINDS[kind]?.isMeal);
+
+/** Whether an ingredient says the whole name: "stock" could be any stock, and "ice cream" is not cream. */
+export const isNamedBy = (item: string, { name }: Named): boolean => says(item, name);
+
 /**
- * In order of name. A recipe has to say the whole name: "stock" could be any stock, and "ice cream"
- * is not cream. Nothing for a cooked meal, or for something nobody is sure of.
+ * In order of name. Nothing for a cooked meal, or for something nobody is sure of.
  */
-export function recipesUsing(
-  { name, kind, unsure }: Pick<FrozenThing, 'name' | 'kind' | 'unsure'>,
-  recipes: RecipeMap,
-): Using[] {
-  const isMeal = kind !== null && FREEZER_KINDS[kind]?.isMeal === true;
-  if (isMeal || unsure) return [];
+export function recipesUsing(thing: Named, recipes: RecipeMap): Using[] {
+  if (!isCooking(thing)) return [];
   return Object.values(recipes)
     .flatMap((recipe) => {
-      const ingredient = recipe.ingredients.find(({ item }) => says(item, name));
+      const ingredient = recipe.ingredients.find(({ item }) => isNamedBy(item, thing));
       return ingredient ? [{ recipe, ingredient }] : [];
     })
     .sort((one, other) => one.recipe.name.localeCompare(other.recipe.name));

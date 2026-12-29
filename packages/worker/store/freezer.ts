@@ -25,6 +25,14 @@ export async function listFrozen(env: Env): Promise<StoredFrozenThing[]> {
   return results.map(read);
 }
 
+/** Null when it is not there, or has gone. */
+export async function getFrozen(env: Env, id: string): Promise<StoredFrozenThing | null> {
+  const row = await env.DB.prepare(`${COLUMNS} WHERE id = ? AND gone IS NULL`)
+    .bind(id)
+    .first<Row>();
+  return row && read(row);
+}
+
 async function findFrozen(env: Env, id: string): Promise<Row> {
   const row = await env.DB.prepare(`${COLUMNS} WHERE id = ?`).bind(id).first<Row>();
   if (!row) throw new ApiError('not-found', 'That is not in the freezer list.');

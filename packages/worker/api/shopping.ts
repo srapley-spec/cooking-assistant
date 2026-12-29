@@ -1,4 +1,5 @@
 /** One shopping list for several meals. One meal's own list is with its plan. */
+import { useFrozen } from '../meals/use-frozen.ts';
 import { shoppingForMeals } from '../meals/shopping.ts';
 import { useSpare } from '../meals/spare.ts';
 import { forgetSent, recordSent, setInHouse, undoInHouse } from '../store/shopping.ts';
@@ -60,6 +61,16 @@ export const shoppingRoutes = [
     access: 'device',
     async handle({ env, param }) {
       await clearSpare(env, param('lineId'));
+      return noContent();
+    },
+  }),
+  route({
+    method: 'PUT',
+    path: '/shopping/:lineId/frozen',
+    access: 'device',
+    shape: shapes.useFrozenFor,
+    async handle({ env, param, body }) {
+      await useFrozen(env, param('lineId'), body);
       return noContent();
     },
   }),

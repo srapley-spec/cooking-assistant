@@ -14,6 +14,7 @@ import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';
 import { amountText } from './amounts.ts';
 import { applyWords, type ThingWords } from './edit-thing.ts';
+import { goneText } from './kept-text.ts';
 import { toFreezerView, type FreezerView, type Order } from './freezer-view.ts';
 
 /** What was just done, and how to take it back. */
@@ -41,9 +42,7 @@ export interface FreezerPage {
   gone: (thing: StoredFrozenThing, how: Exclude<FreezerExit, 'mistake'>) => void;
 }
 
-const GONE = { used: 'used up', 'thrown-away': 'thrown away' } as const;
-
-const plain = (thing: StoredFrozenThing): FrozenThing => omit(thing, ['id', 'revision']);
+const plain = (thing: StoredFrozenThing): FrozenThing => omit(thing, ['id', 'revision', 'keptFor']);
 
 export function useFreezerPage(asked: string | undefined): FreezerPage {
   const { api, loadCatalogue } = useServices();
@@ -67,7 +66,7 @@ export function useFreezerPage(asked: string | undefined): FreezerPage {
   const save = (was: StoredFrozenThing, thing: FrozenThing, said: Undo['text'] | null) =>
     run(async () => {
       const now = await changeFrozen(api, { id: was.id, revision: was.revision, thing });
-      list.change((things) => things.map((one) => (one.id === now.id ? now : one)));
+      list.change((things) => things.map((one) => (one.id === now.id ? { ...one, ...now } : one)));
       setUndo(said === null ? null : { text: said, back: () => void save(now, plain(was), null) });
     });
 
@@ -84,7 +83,7 @@ export function useFreezerPage(asked: string | undefined): FreezerPage {
       await setGone(api, thing.id, how);
       list.change((things) => things.filter(({ id }) => id !== thing.id));
       setUndo({
-        text: `${thing.name} ${GONE[how]} and taken off the list.`,
+        text: goneText(thing, how),
         back: () => void putBack(thing),
       });
     });

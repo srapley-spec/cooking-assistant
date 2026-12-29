@@ -84,6 +84,7 @@ const KEPT_WITH_A_PLAN = [
   'plan_shopping',
   'plan_shopping_sent',
   'plan_shopping_held',
+  'plan_freezer_kept',
   'plan_marks',
 ] as const;
 

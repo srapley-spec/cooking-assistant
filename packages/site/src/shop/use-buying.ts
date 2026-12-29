@@ -7,6 +7,7 @@ import {
   markLine,
   recordBought,
   recordSent,
+  useFrozenFor,
   type SentLine,
   type WhichMeals,
 } from '../api/shopping.ts';
@@ -31,6 +32,8 @@ export interface Buying {
   isTicked: (row: ShoppingRow) => boolean;
   tick: (row: ShoppingRow, inHouse: boolean) => void;
   useSpare: (row: ShoppingRow) => void;
+  /** `thing` is the id of what is in the freezer. */
+  useFrozen: (row: ShoppingRow, thing: string) => void;
   clearSpare: (line: string) => void;
   /** Says that all of it is in the house. */
   bring: (lines: { plan: string; line: string }[]) => void;
@@ -172,6 +175,7 @@ export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying 
       say(() => markLine(api, id, plans, inHouse ? 'have' : 'undo-have'));
     },
     useSpare: ({ id, plans }) => say(() => markLine(api, id, plans, 'use-spare')),
+    useFrozen: ({ id, plans }, thing) => say(() => useFrozenFor(api, id, plans, thing)),
     clearSpare: (line) => say(() => clearSpare(api, line)),
     bring: (lines) => say(() => recordBought(api, lines)),
   };

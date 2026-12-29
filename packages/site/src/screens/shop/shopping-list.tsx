@@ -1,10 +1,10 @@
-import type { SpareFood } from '@cooking-assistant/core';
+import type { FrozenOffer, SpareFood } from '@cooking-assistant/core';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
-import { Rows } from '../../components/rows.tsx';
+import { LinkRow, Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { TextArea } from '../../components/text-area.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
@@ -16,7 +16,43 @@ interface ListProps {
   buying: Buying;
 }
 
-function Line({ row, buying }: { row: ShoppingRow; buying: Buying }) {
+interface LineProps {
+  row: ShoppingRow;
+  buying: Buying;
+}
+
+/** "1 big bag" cannot be set against 200 g, so then the person says whether it is enough. */
+function Frozen({ offer, onUse }: { offer: FrozenOffer; onUse: (thing: string) => void }) {
+  const { thing, text, isMeasured } = offer;
+  const action = isMeasured ? 'Use it' : 'Yes, use it';
+  return (
+    <OfferRow
+      text={`In the freezer: ${text}${isMeasured ? '' : '. Is that enough?'}`}
+      action={action}
+      label={`${action}: ${text}, from the freezer`}
+      onPress={() => onUse(thing)}
+    />
+  );
+}
+
+/** What is in the house already that would do instead of buying. */
+function Offers({ row, buying }: LineProps) {
+  return (
+    <>
+      {row.spare && (
+        <OfferRow
+          text={`${row.spare} spare in the house`}
+          action="Use it"
+          label={`Use it: ${row.spare} spare`}
+          onPress={() => buying.useSpare(row)}
+        />
+      )}
+      {row.frozen && <Frozen offer={row.frozen} onUse={(thing) => buying.useFrozen(row, thing)} />}
+    </>
+  );
+}
+
+function Line({ row, buying }: LineProps) {
   return (
     <>
       <CheckRow
@@ -28,14 +64,8 @@ function Line({ row, buying }: { row: ShoppingRow; buying: Buying }) {
       >
         {row.noAmount && <StatusFlag text="Amount not recorded" tone="neutral" />}
       </CheckRow>
-      {row.spare && (
-        <OfferRow
-          text={`${row.spare} spare in the house`}
-          action="Use it"
-          label={`Use it: ${row.spare} spare`}
-          onPress={() => buying.useSpare(row)}
-        />
-      )}
+      {row.fromFreezer && <LinkRow {...row.fromFreezer} />}
+      <Offers row={row} buying={buying} />
     </>
   );
 }
