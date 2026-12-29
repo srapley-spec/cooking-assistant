@@ -20,7 +20,7 @@ Item 11 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
 - On Recipes a recipe's heart and where it is filed come after the recipe, on a card and beside the list alike, so that a card starts with what there is to cook. A recipe's own page still has them first (pending Sam).
 - Where the top of the screen is covered, as under an iPhone's clock, the cards arrive and move clear of it.
 - A card filed out of what is being shown stays where it was, saying where it is now filed, until somebody moves to another card or changes what is shown. Using the filing form never cuts off the top of the card.
-- The card being looked at is in the address. The device remembers list or cards. The same choice is on the person's own page, and the two always agree (D372). A link that names one comes first, until somebody chooses.
+- The card being looked at is in the address. The device remembers list or cards. The same choice is on the person's own page, and the two agree (D372), except after a link that names one: that comes first until somebody chooses in Recipes. Nothing in the app makes such a link.
 - Part of the way down one card, moving to the next starts it at its top.
 - A finger held still in the middle of a swipe has not finished it: nothing moves until the finger is up and the cards are at rest.
 - As cards, another search, filter or view starts at its first card. Next and Previous keep the keyboard's place when they reach an end.

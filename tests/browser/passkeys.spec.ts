@@ -158,6 +158,21 @@ test('a page brought back as it was left shows list or cards as chosen since', a
   }
 });
 
+test('another tab shows list or cards as soon as it is chosen in this one', async ({ page }) => {
+  await signedInWith(page);
+  const other = await page.context().newPage();
+  await signedInWith(other);
+  await other.goto('/recipes/');
+  await expect(
+    other.getByRole('button', { name: 'List', exact: true, pressed: true }),
+  ).toBeVisible();
+  await page.goto('/devices/');
+  await page.getByRole('button', { name: 'Cards', exact: true }).click();
+  await expect(
+    other.getByRole('button', { name: 'Cards', exact: true, pressed: true }),
+  ).toBeVisible();
+});
+
 test('a shared device has no picture to choose, and can sign out', async ({ page }) => {
   await signedInWith(page);
   await page.goto('/devices/');
