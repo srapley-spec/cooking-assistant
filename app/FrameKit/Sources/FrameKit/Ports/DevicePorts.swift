@@ -74,6 +74,13 @@ public protocol CookPresencePort {
     func setActive(_ active: Bool) throws
 }
 
+/// What other apps have shared with this one and the screens have not taken yet.
+public protocol SharesPort {
+    var count: Int { get }
+    /// Removes the oldest and answers with it, or nil when nothing waits.
+    func take() throws -> SharedItem?
+}
+
 /// Everything the frame needs from the device, so tests can stand in for it.
 @MainActor
 public struct DevicePorts {
@@ -86,12 +93,13 @@ public struct DevicePorts {
     public let session: any SessionPort
     public let speech: any SpeechPort
     public let presence: any CookPresencePort
+    public let shares: any SharesPort
 
     public init(
         appVersion: String, kind: DeviceKind, notifications: any NotificationsPort,
         pushRegistration: any PushRegistrationPort, reminders: any RemindersPort,
         links: any LinksPort, session: any SessionPort, speech: any SpeechPort,
-        presence: any CookPresencePort
+        presence: any CookPresencePort, shares: any SharesPort
     ) {
         self.appVersion = appVersion
         self.kind = kind
@@ -102,5 +110,6 @@ public struct DevicePorts {
         self.session = session
         self.speech = speech
         self.presence = presence
+        self.shares = shares
     }
 }

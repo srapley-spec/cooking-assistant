@@ -135,6 +135,21 @@ final class BridgeRouterTests: XCTestCase {
         XCTAssertEqual(bench.notifications.pending, [])
     }
 
+    func testTellsEveryPageWhileSomethingSharedIsWaiting() async throws {
+        let bench = Bench()
+        var received: [BridgeEvent] = []
+        bench.events.deliver = { received.append($0) }
+        bench.shares.items = [.text("https://example.com/soup")]
+        for _ in 1...2 {
+            _ = try await bench.result("ready")
+            bench.events.pageWentAway()
+        }
+        XCTAssertEqual(received, [.shareReceived, .shareReceived])
+        _ = try await bench.result("share.take")
+        _ = try await bench.result("ready")
+        XCTAssertEqual(received.count, 2)
+    }
+
     func testHoldsEventsUntilThePageIsReady() async throws {
         let bench = Bench()
         var received: [BridgeEvent] = []

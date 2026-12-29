@@ -37,6 +37,24 @@ final class SitePageTests: XCTestCase {
         XCTAssertEqual(name as? String, "app.foreground")
     }
 
+    func testTellsThePageThatSomethingWasShared() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let inbox = ShareInbox(folder: folder)
+        try inbox.add(.text("https://example.com/soup"))
+        let frame = Frame(settings: settings, shares: SharedWithApp(inbox: inbox))
+        frame.cameToForeground()
+        frame.page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)
+        _ = try await value(of: "received[0]?.id", in: frame.page)
+        _ = try await frame.page.webView.evaluateJavaScript("ask('second', 'ready'); 0")
+        _ = try await value(of: "received.some(message => message.event === 'share.received')", in: frame.page)
+        _ = try await frame.page.webView.evaluateJavaScript("ask('third', 'share.take'); 0")
+        let text = try await value(
+            of: "received.find(message => message.id === 'third')?.result.text", in: frame.page)
+        XCTAssertEqual(text as? String, "https://example.com/soup")
+        XCTAssertEqual(inbox.count, 0)
+    }
+
     func testDoesNotAnswerAFrameInsideThePage() async throws {
         let page = Frame(settings: settings).page
         page.webView.loadHTMLString(Self.page, baseURL: settings.site.site)

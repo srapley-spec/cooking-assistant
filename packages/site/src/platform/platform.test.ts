@@ -75,6 +75,7 @@ const calls: Record<string, (platform: Platform) => Promise<unknown>> = {
   },
   openExternal: (p) => p.openExternal(params('openExternal')['url'] as string),
   'session.set': (p) => p.setSession(params('session.set')['token'] as string),
+  'share.take': (p) => p.takeShared(),
   ready: (p) => p.ready(),
 };
 
