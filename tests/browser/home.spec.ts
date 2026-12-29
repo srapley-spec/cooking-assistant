@@ -63,6 +63,21 @@ test('a search goes to Recipes with what was typed', async ({ page }) => {
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
 });
 
+test('the bar holds what is used every day, and an iPad’s sidebar the kitchen and people too', async ({
+  page,
+}, { project }) => {
+  test.skip(project.name.endsWith('homeview'), 'The kitchen wall shows only the cook.');
+  await inventHousehold(page);
+  await page.goto('/');
+  const shown = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link')
+    .filter({ visible: true });
+  const everyDay = ['Home', 'Recipes', 'Add', 'Cook'];
+  const all = [...everyDay, 'Kitchen', 'People'];
+  await expect(shown).toHaveText(project.name.endsWith('ipad') ? all : everyDay);
+});
+
 test('adding a recipe comes straight after the search, before anything about a meal', async ({
   page,
 }) => {
