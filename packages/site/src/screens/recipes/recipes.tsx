@@ -10,6 +10,7 @@ import { RowsCard } from '../../components/rows-card.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
+import { ROUTES } from '../../routes.ts';
 
 const VIEWS = [
   { id: 'menus', label: 'By menu' },
@@ -84,10 +85,19 @@ export function Recipes({ page }: { page: RecipesPage }) {
     <Page title="Recipes" current="recipes" wide>
       <LoadedView state={page.view}>
         {(view) => (
-          <ListAndDetail
-            list={<List page={page} view={view} />}
-            detail={view.open && <OpenRecipe recipe={view.open} />}
-          />
+          view.alone && view.open ? (
+            <>
+              <a class="text-link" href={ROUTES.recipes}>
+                All recipes
+              </a>
+              <OpenRecipe recipe={view.open} />
+            </>
+          ) : (
+            <ListAndDetail
+              list={<List page={page} view={view} />}
+              detail={view.open && <OpenRecipe recipe={view.open} />}
+            />
+          )
         )}
       </LoadedView>
     </Page>

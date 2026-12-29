@@ -9,6 +9,7 @@ import {
   type ProbeCurves,
   type Problem,
 } from '@cooking-assistant/core';
+import type { StoredNow } from '../catalogue/catalogue.ts';
 import type { PushRegistration } from '../platform/index.ts';
 import type { Session } from '../session/session.ts';
 
@@ -128,6 +129,11 @@ export class ApiClient {
 
   cookState(cook: string): Promise<CookState> {
     return this.ask('GET', `${cookPath(cook)}/state`);
+  }
+
+  /** Every recipe and menu as stored now, or null on a device that is not signed in. */
+  storedNow(): Promise<StoredNow | null> {
+    return this.session.token.value === null ? Promise.resolve(null) : this.ask('GET', '/library');
   }
 
   signOut(): void {
