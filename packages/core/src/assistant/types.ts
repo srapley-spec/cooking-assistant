@@ -2,6 +2,7 @@
 import type { Heart } from '../library/up-next.ts';
 import type { ReadFrozenThing } from '../freezer/types.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { MealIdea, Said } from './conversation.ts';
 import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
 
 export type { Heart };
@@ -23,7 +24,9 @@ export interface AssistantJobs {
   capture: { link?: string };
   debrief: { cook: string };
   /** Who will eat it. Without it, what anybody listed cannot have is left out. */
-  invent: { coming?: Coming };
+  invent: { coming?: Coming; said?: Said[] };
+  /** `said` is the conversation before this message, oldest first. */
+  ideas: { coming?: Coming; said?: Said[] };
   'ask-step': { step: string } & ({ plan: string } | { cook: string });
   /** Needs nothing: the person has already said which drawer. */
   'list-freezer': Record<string, never>;
@@ -70,11 +73,12 @@ export interface Proposal {
   example?: boolean;
 }
 
-/** One of `proposals`, `draft`, `answer` and `frozen` is present, by job. */
+/** Exactly one of `proposals`, `draft`, `answer` and `frozen` is present, by job. `ideas` come with an `answer`. */
 export interface AssistantReply extends Versioned {
   proposals?: Proposal[];
   draft?: { id: string };
   answer?: string;
+  ideas?: MealIdea[];
   /** What was read at the freezer, to be checked. Nothing of it is stored. */
   frozen?: ReadFrozenThing[];
   usage: { spent: number; cap: number; currency: string };

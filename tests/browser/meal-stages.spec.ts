@@ -47,9 +47,7 @@ test('each screen of a meal says which meal it is, which stage, and how far it h
   await page.goto(`/shop/?id=${LUNCH}`);
   await signIn(page);
   await expect(page.getByText('Sun 5 Jan · Example lunch')).toBeVisible();
-  await expect(
-    page.getByText('You are looking at Shop. This meal has got as far as Plan.'),
-  ).toBeVisible();
+  await expect(page.getByText('You are looking at Shop. This meal is planned.')).toBeVisible();
   await expectSoundScreen(page);
   await page.getByRole('checkbox').first().click();
   await expect(

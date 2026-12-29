@@ -1,5 +1,6 @@
 import { RecipeActions } from '../components/recipe-actions.tsx';
 import { Notice } from '../components/notice.tsx';
+import { useCooked } from '../library/use-cooked.ts';
 import { useFiling } from '../library/use-filing.ts';
 import { useLoaded } from '../loading/use-loaded.ts';
 import type { NamedRecipe } from './actions-place.ts';
@@ -9,7 +10,7 @@ function Actions({ recipe }: { recipe: NamedRecipe }) {
   const catalogue = useLoaded(useServices().loadCatalogue);
   return (
     <>
-      <RecipeActions recipe={recipe} filing={useFiling(catalogue)} />
+      <RecipeActions recipe={recipe} filing={useFiling(catalogue)} cooked={useCooked(catalogue)} />
       {catalogue.state.kind === 'failed' && <Notice>{catalogue.state.text}</Notice>}
     </>
   );

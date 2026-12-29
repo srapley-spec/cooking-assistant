@@ -5,6 +5,7 @@ import askStep from '../data/example-replies/ask-step.json';
 import capture from '../data/example-replies/capture.json';
 import changeRecipe from '../data/example-replies/change-recipe.json';
 import debrief from '../data/example-replies/debrief.json';
+import ideas from '../data/example-replies/ideas.json';
 import invent from '../data/example-replies/invent.json';
 import listFreezer from '../data/example-replies/list-freezer.json';
 import preference from '../data/example-replies/preference.json';
@@ -16,6 +17,7 @@ const ANSWERS: Readonly<Record<AssistantJob, unknown>> = {
   'change-recipe': changeRecipe,
   capture,
   debrief,
+  ideas,
   invent,
   'list-freezer': listFreezer,
   preference,

@@ -1,5 +1,10 @@
 /** What the assistant, drafts, proposals, hearts, feedback and photos may be sent. */
-import { MAX_FREEZER_PHOTOS, MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
+import {
+  MAX_FREEZER_PHOTOS,
+  MAX_MESSAGES,
+  MAX_RECIPE_PHOTOS,
+  messagesIn,
+} from '@cooking-assistant/core';
 import * as z from 'zod';
 import config from '../config/assistant.json';
 import { document } from './data-shapes.ts';
@@ -12,6 +17,20 @@ const image = z.object({
   type: z.literal('image/jpeg'),
   data: z.base64().min(1).max(config.maxImageCharacters),
 });
+
+const coming = z.object({ ids: z.array(id), others: z.number().int().nonnegative() }).optional();
+/** The conversation so far, with room left for so many more messages. */
+const said = (room: number) =>
+  z
+    .array(
+      z.object({
+        by: z.enum(['person', 'assistant']),
+        text: z.string().max(config.maxSaidLength),
+      }),
+    )
+    .max(2 * MAX_MESSAGES)
+    .refine((all) => messagesIn(all) + room <= MAX_MESSAGES, 'has too many messages')
+    .optional();
 
 /** `level` and `id`: the menu, course, recipe or planned step something is about. */
 export const target = z.object({ level: z.enum(['menu', 'course', 'recipe', 'step']), id });
@@ -44,11 +63,12 @@ export const assistant = z.discriminatedUnion('job', [
   z.object({
     job: z.literal('invent'),
     text: words.min(1),
-    context: z
-      .object({
-        coming: z.object({ ids: z.array(id), others: z.number().int().nonnegative() }).optional(),
-      })
-      .default({}),
+    context: z.object({ coming, said: said(0) }).default({}),
+  }),
+  z.object({
+    job: z.literal('ideas'),
+    text: words.min(1).max(config.maxSaidLength),
+    context: z.object({ coming, said: said(1) }).default({}),
   }),
   z.object({
     job: z.literal('list-freezer'),
@@ -65,6 +85,9 @@ export const together = z.object({
     .min(1)
     .max(config.maxProposals * 2),
 });
+
+/** The same, saved as a new recipe that starts from `recipe`. */
+export const asNew = together.extend({ recipe: id, name: z.string().trim().min(1).max(120) });
 
 export const draft = z.object({ recipe: document, parts: z.array(document).max(50).default([]) });
 export const heart = z.object({ by: person, target, on: z.boolean() });

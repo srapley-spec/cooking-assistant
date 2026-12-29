@@ -73,7 +73,7 @@ test('the bar holds what is used every day, and an iPad’s sidebar the kitchen 
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link')
     .filter({ visible: true });
-  const everyDay = ['Home', 'Recipes', 'Add', 'Week', 'Cook'];
+  const everyDay = ['Home', 'Recipes', 'Add', 'Ideas', 'Week', 'Cook'];
   const all = [...everyDay, 'Kitchen', 'People'];
   await expect(shown).toHaveText(project.name.endsWith('ipad') ? all : everyDay);
 });
@@ -107,7 +107,7 @@ test('adding a recipe is in the bar, and the kitchen and people are at the foot 
   await expect(bar.getByRole('link').first()).toHaveText('Home');
   const recipes = bar.getByRole('group', { name: 'Recipes' });
   await expect(recipes.getByRole('link', { name: 'Add a recipe' })).toBeVisible();
-  await expect(recipes.getByRole('link', { name: 'Cook' })).toHaveCount(0);
+  await expect(recipes.getByRole('link')).toHaveText(['Home', 'Recipes', 'Add', 'Ideas']);
   await expect(bar.getByRole('group', { name: 'Cooking' }).getByRole('link')).toHaveText([
     'Week',
     'Cook',

@@ -7,6 +7,15 @@ import type { ApiClient } from './client.ts';
 export const fileRecipe = (api: Pick<ApiClient, 'ask'>, id: string, filing: Filing) =>
   api.ask<unknown>('PUT', `/recipes/${encodeURIComponent(id)}/filing`, filing, COMMIT_LIMIT_MS);
 
+/** Takes "Not cooked yet" off a recipe and everything in it. */
+export const markCooked = (api: Pick<ApiClient, 'ask'>, id: string) =>
+  api.ask<undefined>(
+    'POST',
+    `/recipes/${encodeURIComponent(id)}/cooked`,
+    undefined,
+    COMMIT_LIMIT_MS,
+  );
+
 /** Puts one entry on a list of what a saved recipe contains or suits, or takes it off. Answers the list. */
 export async function declareRecipe(
   api: Pick<ApiClient, 'ask'>,

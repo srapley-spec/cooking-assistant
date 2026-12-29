@@ -98,7 +98,8 @@ function stored({ recipes }: Library, id: string): Recipe {
   return recipe;
 }
 
-const isSame = (one: string, other: string) =>
+/** The same words, however they are written. */
+export const isSame = (one: string, other: string) =>
   one.localeCompare(other, 'en-GB', { sensitivity: 'base' }) === 0;
 
 /** A check is of what was on the screen. Whatever looks as if it has the allergen is named in it. */
