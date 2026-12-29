@@ -1,6 +1,7 @@
 /** What must stay true of a recipe's temperature checks when a meal changes the recipe. */
 import type { Problem } from '../problem.ts';
 import type { Probe, Recipe, Step } from '../types.ts';
+import { keepsSearing } from './searing.ts';
 
 const isGuarded = ({ safeMinimum, food }: Probe) => (safeMinimum ?? food) !== undefined;
 
@@ -50,17 +51,25 @@ function isAsSafe(was: Step, before: Recipe, after: Recipe): boolean {
 }
 
 /** What a change did to make a recipe less safe than it was written. */
-export const losesSafety = (before: Recipe, after: Recipe): Problem[] =>
-  before.steps
+export const losesSafety = (before: Recipe, after: Recipe): Problem[] => [
+  ...before.steps
     .filter(isCheck)
     .filter((was) => !isAsSafe(was, before, after))
     .map(({ id }) => ({
       path: `steps/${id}`,
       message: 'a change cannot remove, lower or go round a safe minimum',
-    }));
+    })),
+  ...before.steps
+    .filter(({ sears = [] }) => sears.length > 0)
+    .filter((was) => !keepsSearing(was, before, after))
+    .map(({ id }) => ({
+      path: `steps/${id}`,
+      message: 'a change cannot remove or go round a step that sears food to make it safe',
+    })),
+];
 
-/** Every step that waits for this one, directly or through the steps between. */
-function waitingFor({ steps }: Recipe, id: string): Set<string> {
+/** This step, and every step that waits for it, directly or through the steps between. */
+export function waitingFor(steps: readonly Step[], id: string): Set<string> {
   const waiting = new Set([id]);
   const isNew = (step: Step, index: number) => {
     const after = step.after ?? [steps[index - 1]?.id ?? ''];
@@ -73,8 +82,8 @@ function waitingFor({ steps }: Recipe, id: string): Set<string> {
 /** Steps that waited for a check as written, and no longer do. */
 export function goAheadOfChecks(before: Recipe, after: Recipe): { step: Step; check: Step }[] {
   return after.steps.filter(isCheck).flatMap((check) => {
-    const was = waitingFor(before, check.id);
-    const now = waitingFor(after, check.id);
+    const was = waitingFor(before.steps, check.id);
+    const now = waitingFor(after.steps, check.id);
     return after.steps
       .filter(({ id }) => was.has(id) && !now.has(id))
       .map((step) => ({ step, check }));

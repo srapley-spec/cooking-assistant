@@ -234,19 +234,36 @@ export interface Target {
   id: string;
 }
 /**
- * The lowest safe core temperature for each kind of food. Sam confirms every value before first use.
+ * What makes each kind of food safe to eat: a lowest core temperature, or searing it all over first. Sam confirms every value before first use.
  */
 export interface FoodSafety {
   v: 1;
   foods: {
-    [k: string]: {
+    [k: string]: (
+      | {
+          /**
+           * Degrees C. The lowest safe core temperature.
+           */
+          minimum: number;
+        }
+      | {
+          /**
+           * It has no safe minimum: any core temperature will do once the whole outside is seared. Only for a whole cut, never one that is rolled, stuffed or minced.
+           */
+          sear: true;
+        }
+    ) & {
       label?: string;
       /**
-       * Degrees C.
+       * Degrees C. The lowest safe core temperature.
        */
-      minimum: number;
+      minimum?: number;
       /**
-       * Where the figure comes from.
+       * It has no safe minimum: any core temperature will do once the whole outside is seared. Only for a whole cut, never one that is rolled, stuffed or minced.
+       */
+      sear?: true;
+      /**
+       * Where the rule comes from.
        */
       source: string;
     };
@@ -820,6 +837,14 @@ export interface Recipe {
      * Ingredient ids used in this step.
      */
     uses?: string[];
+    /**
+     * The foods this step sears all over, as keys of config/food-safety.json. A probe in a food whose rule is to be seared needs a step before it that does.
+     *
+     * @minItems 1
+     *
+     * Items: Lower-case words joined by hyphens.
+     */
+    sears?: string[];
     when?: When;
     status?: "confirmed" | "planned" | "not-recorded";
     /**
