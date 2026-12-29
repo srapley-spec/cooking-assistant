@@ -117,7 +117,7 @@ The type of meal is always in view; the time of year, allergens and what to show
 
 **A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
 
-Organising (D32): a heart per person on a menu or recipe. No ratings. Two category lists, type of meal and time of year, both editable data.
+Organising (D32): a heart per person on a menu or recipe, each on that person's face from the icon (D420). Somebody who does not sign in can have one too (D421). No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 
@@ -346,4 +346,4 @@ Not recorded, and marked as gaps in the data rather than guessed:
 - Christmas 2026: the starter, the puddings other than the trifle, and five details of the trifle (listed in `recipes/trifle.json`). Laura will supply these. Do not ask Sam again.
 - Christmas 2026: the gaps listed in `docs/christmas-dinner-2026.md`.
 
-Small choices left open: one heart each or one shared; the starting contents of the two category lists.
+Small choices left open: the starting contents of the two category lists.

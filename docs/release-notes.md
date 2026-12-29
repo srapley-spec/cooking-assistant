@@ -53,3 +53,4 @@ Nothing has been released. Waiting for the first release:
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
 - The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.
+- Hearts show your faces instead of your names: in colour with a red heart for whoever loves it, grey for whoever has not said so. Somebody without a phone can have a heart too. Give them one, and a picture, on their page under People.

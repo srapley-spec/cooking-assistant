@@ -1,26 +1,34 @@
 /** What people thought of a meal, and its photos: hearts, feedback, the debrief and publishing. */
-import type { PublishChoice } from '@cooking-assistant/core';
+import type { HeartPerson, PublishChoice } from '@cooking-assistant/core';
 import { cookedMeal, requireTarget } from '../cooks/meal.ts';
 import { debriefOf, previewRecord, publishCook, unpublishedCooks } from '../cooks/publish.ts';
 import config from '../config/assistant.json';
 import { cleanPhoto } from '../photos/jpeg.ts';
 import { addFeedback, allFeedback, feedbackOn } from '../store/feedback.ts';
+import { heartPeople } from '../store/heart-people.ts';
 import { listHearts, setHeart } from '../store/hearts.ts';
 import { addPhoto, addressOf, getImage, removePhoto } from '../store/photos.ts';
 import { ApiError } from './api-error.ts';
 import * as shapes from './assistant-shapes.ts';
 import { file, json, noContent } from './respond.ts';
 import { route } from './route.ts';
-import { publishSeen } from './shapes.ts';
+import { PEOPLE, publishSeen } from './shapes.ts';
 
 const noPhoto = () => new ApiError('not-found', 'There is no such photo.');
+
+const canGive = (people: readonly HeartPerson[], by: string): boolean =>
+  PEOPLE.includes(by) || people.some(({ id }) => id === by);
 
 const heartRoutes = [
   route({
     method: 'GET',
     path: '/hearts',
     access: 'device',
-    handle: async ({ env }) => json({ hearts: await listHearts(env) }),
+    async handle({ env }) {
+      const [people, hearts] = await Promise.all([heartPeople(env), listHearts(env)]);
+      // A heart taken away from somebody is kept, in case it is given back, and not shown.
+      return json({ people, hearts: hearts.filter(({ by }) => canGive(people, by)) });
+    },
   }),
   route({
     method: 'POST',
@@ -28,6 +36,9 @@ const heartRoutes = [
     access: 'device',
     shape: shapes.heart,
     async handle({ env, body: { on, ...heart } }) {
+      if (!canGive(await heartPeople(env), heart.by)) {
+        throw new ApiError('invalid', 'Not someone who has a heart to give.');
+      }
       await setHeart(env, heart, on);
       return noContent();
     },

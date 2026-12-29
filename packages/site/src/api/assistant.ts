@@ -9,6 +9,7 @@ import type {
   DraftSummary,
   Face,
   Heart,
+  HeartList,
   JpegImage,
   NewFeedback,
   Proposal,
@@ -110,10 +111,10 @@ export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe):
   return added.id;
 }
 
-export async function getHearts(api: Asker): Promise<Heart[]> {
-  const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
-  return hearts;
-}
+/** Every heart, and everyone who has one to give. */
+export const getHeartList = (api: Asker): Promise<HeartList> => api.ask('GET', '/hearts');
+
+export const getHearts = async (api: Asker): Promise<Heart[]> => (await getHeartList(api)).hearts;
 
 export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
   const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');

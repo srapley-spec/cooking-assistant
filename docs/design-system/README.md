@@ -88,7 +88,7 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Step row (meal) | Choose, Adjust, Plan, Shop, Cook, After as tappable steps, on the phone and the iPad, staying in reach while the page scrolls | the one being looked at; and for each, done, under way or its number | `Main.dc.html` |
 | Segmented choice, toggle, chip | Standard controls, pill shaped | | `Main.dc.html`, `Library.dc.html` |
 | Carousel | Things to go through one at a time: Previous, where you are ("2 of 6"), Next, then a track that is swiped, with the next slide's edge showing. As tall as the slide looked at | first, middle, last | Not drawn in the prototype; built in `packages/site/src/components/carousel.tsx` |
-| Heart | One per person | on, off | `After.dc.html` |
+| Heart | One per person, on their face from the icon or their initial. Off is a grey face and an empty heart; on is colour, a ring and a filled heart (D420) | on, off, saving | `After.dc.html`, which still has names |
 | Meal header | Back to Week, day and meal, the stage row, and where you are in words | the stage looked at; and for each stage: done, where the meal has got to, skipped, needs a look, not reached | `MealNav.dc.html` |
 | Bar (phone) | Home, Recipes, Add, Week, Cook | the part of the app you are in; Add always marked | `TabBar.dc.html` |
 | Day | A date, its meals, and Add a meal | today, empty, adding | `Week.dc.html` |

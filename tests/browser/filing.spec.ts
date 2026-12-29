@@ -113,6 +113,41 @@ test('a heart is given from the card', async ({ page }) => {
   ]);
 });
 
+test('somebody who does not sign in has a heart too, and a picture in place of a name', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  await openCard(page);
+  const hearts = page.getByRole('group', { name: `Hearts for ${NAME}` });
+  await expect(hearts.getByRole('button')).toHaveCount(3);
+  // One of the three has not chosen a picture, so their initial stands in for it.
+  await expect(hearts.locator('img')).toHaveCount(2);
+  await expect(hearts).toHaveText(/^Who loves it\?L$/);
+  const theirs = hearts.getByRole('button', { name: 'Kit loves it' });
+  await theirs.click();
+  await expect(theirs).toBeEnabled();
+  expect(heartsSent(worker)).toEqual([expect.objectContaining({ by: 'kit' })]);
+  await expectSoundScreen(page);
+});
+
+test('while one heart is being saved the others wait, so no tap is lost', async ({ page }) => {
+  await signedInWith(page);
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route('**/api/v1/hearts', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    return route.fallback();
+  });
+  await openCard(page);
+  await page.getByRole('button', { name: 'Sam loves it' }).click();
+  const other = page.getByRole('button', { name: 'Laura loves it' });
+  await expect(other).toBeDisabled();
+  letGo();
+  await expect(other).toBeEnabled();
+});
+
 test('somebody not signed in sees the card alone, and nothing private is asked for', async ({
   page,
 }) => {

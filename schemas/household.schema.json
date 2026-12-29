@@ -23,6 +23,17 @@
           "name": {
             "type": "string",
             "minLength": 1
+          },
+          "heart": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Given to somebody who does not sign in but has a heart of their own on recipes and menus.",
+            "properties": {
+              "face": {
+                "enum": ["tousled", "wavy", "hooded"],
+                "description": "Their picture. Their initial stands in for it until one is chosen."
+              }
+            }
           }
         }
       }
