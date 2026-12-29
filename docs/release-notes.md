@@ -39,3 +39,4 @@ Nothing has been released. Waiting for the first release:
 - A recipe is in Recipes and in search as soon as it is saved, on every signed-in device.
 - Adding a recipe from a photo or a link is the first thing under the search on Home, and is on Recipes too.
 - The bar is in two groups with a line between: recipes and adding on one side, cooking on the other.
+- A draft recipe reads in the order of the finished card, says at the top how many things to check, and a simple recipe is no longer padded with timers and parts.

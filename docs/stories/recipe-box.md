@@ -29,8 +29,8 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Describe it in words" smaller below. | `screens/add/add.tsx` |
 | 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Not met. The Swift frame has no share extension. | `app/` |
-| 5 | Partly. Every line has its own Change button and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
-| 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe, and the capture instructions push the model towards timers, equipment and parts. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
+| 5 | Partly. The draft now reads in the card's order (the recipe, then its filing, then saving), says at the top how many things are marked, and Change is a quiet link on each line. It is still the editor's rows and not the card's own layout. Saving is one button. | `screens/drafts/draft-editor.tsx` |
+| 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe. The capture instructions now say to keep a simple recipe simple: timings and equipment only where the source states them, and parts only where the source sets one apart. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
 | 7 | Met in code, not yet with a real model. The model is given the two lists and may suggest only names on them; the draft arrives with them ticked. "Something else" under either list adds a name, on a draft or on a saved card. | `components/filing-choices.tsx`, `packages/worker/assistant/jobs/capture.ts` |
 | 8 | Met. The card has everyone's heart and where it is filed, with Change, on its own page and beside the list. Only on a signed-in device. | `components/recipe-actions.tsx`, `PUT /recipes/:id/filing` in `docs/interfaces.md` |
 | 9 | Met on a signed-in device. The screens lay what the Worker holds now (`GET /library`) over the catalogue the build wrote, so a recipe is listed and found as soon as Save answers, and on any other signed-in device the next time a screen loads. Until the next deploy it opens inside Recipes, because it has no page of its own; after that it has one. A recipe changed since the build is treated the same way, because its own page is out of date. A device that is not signed in sees it after the next deploy. | `packages/site/src/catalogue/stored-now.ts`, `packages/worker/api/data.ts` |
@@ -52,7 +52,7 @@ Each is one small pull request with its own tests, and fills in F24's row in `do
 6. Several photos (point 3). Done, with the Add screen.
 7. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
 8. Search by source and filing (point 10). Done.
-9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
+9. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6). The order, the count of what is marked and the instructions are done. Laying the draft out with the card's own parts waits until a real model has read real photos and pages.
 10. Sharing a link from the browser (point 4). A share extension in the Swift frame.
 
 ## The two parts (D202)

@@ -111,7 +111,10 @@ interface CheckDraftProps {
   finish: DraftPage['finish'];
 }
 
-/** The draft beside where it came from: every line can be corrected before it is saved. */
+/**
+ * The draft beside where it came from, in the order of the finished card: the recipe, then
+ * where it is filed, then saving it. Every line can be corrected before it is saved.
+ */
 export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
   return (
@@ -119,8 +122,8 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
       first={
         <>
           <Source source={toDraftSource(draft)} />
+          <Caption>{editor.view.toCheck}</Caption>
           <Notice>{editor.view.general.join(' ')}</Notice>
-          <Filing editor={editor} categories={categories} />
         </>
       }
       second={
@@ -128,6 +131,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
           {editor.view.recipes.map((recipe) => (
             <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
           ))}
+          <Filing editor={editor} categories={categories} />
           <Decide editor={editor} />
         </>
       }

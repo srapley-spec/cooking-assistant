@@ -38,9 +38,18 @@ export interface DraftView {
   recipes: DraftRecipe[];
   /** Notes about nothing in particular. */
   general: string[];
+  /** One sentence saying how much there is to check, so a recipe with nothing marked is quick. */
+  toCheck: string;
 }
 
 type Line = Omit<DraftLine, 'notes'>;
+
+const NOTHING_MARKED = 'Nothing is marked. Read it through, then save it.';
+
+const sayToCheck = (marked: number): string => {
+  if (marked === 0) return NOTHING_MARKED;
+  return `${marked === 1 ? '1 thing' : `${marked} things`} to check, marked below.`;
+};
 
 const toAbout = (recipe: Recipe, where: Where): Line => ({
   path: where,
@@ -119,7 +128,11 @@ export function toDraftView(
     toRecipe(content.recipe, 'recipe'),
     ...content.parts.map((part, index) => toRecipe(part, `parts/${index}`)),
   ];
-  return { recipes, general: notes.filter((note) => !placed.has(note)).map(({ text }) => text) };
+  return {
+    recipes,
+    general: notes.filter((note) => !placed.has(note)).map(({ text }) => text),
+    toCheck: sayToCheck(notes.length),
+  };
 }
 
 export interface DraftSource {
