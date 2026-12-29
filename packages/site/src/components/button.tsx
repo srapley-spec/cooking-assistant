@@ -8,7 +8,7 @@ interface Look {
   /** Cook screens need bigger targets, for wet or floury hands. */
   cook?: boolean;
   /** Spoken name, when the visible words are not enough on their own. */
-  label?: string;
+  label?: string | undefined;
 }
 
 const look = ({ kind = 'secondary', cook }: Look) =>
