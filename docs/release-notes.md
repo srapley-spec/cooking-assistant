@@ -10,7 +10,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
-- Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got.
+- Every screen of a meal starts with the meal's day and name, and a sentence saying which stage you are on and how far the meal has got. The page no longer moves when that sentence fills in, and a meal with only its prep started says so.
 - Every screen of a meal, the cook included, shows the same row of stages: where you are, and how far the meal has got. Any stage opens at any time. One you have not reached shows what will be there and starts nothing.
 - Looking at another stage no longer loses what you were choosing on the menu, and a recipe opens there without leaving the meal.
 - On a phone, finished steps of a cook can be shown again, read and taken back.

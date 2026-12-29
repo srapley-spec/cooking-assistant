@@ -23,6 +23,10 @@ test('says which stage this is, and separately how far the meal has got', () => 
   expect(where({ cook: { id: 'c1', state: 'finished' } })).toBe(
     'You are looking at Plan. This meal has been cooked.',
   );
+  // Prep, which can be the day before, is not the meal being cooked.
+  expect(where({ cook: { id: 'c1', state: 'prep' }, current: 'cook' })).toBe(
+    'You are on Cook. Some of this meal’s prep has been started.',
+  );
   // With no answer from the Worker, nothing is claimed.
   expect(where({}, false)).toBe('You are on Plan.');
 });

@@ -17,6 +17,9 @@ export function whereabouts(meal: MealSoFar, isKnown: boolean): string {
   const here = nameOf(meal.current);
   const reached = reachedBy(meal);
   if (!isKnown) return `You are on ${here}. ${ANY_STAGE}`;
+  if (meal.cook?.state === 'prep') {
+    return `You are on ${here}. Some of this meal’s prep has been started. ${ANY_STAGE}`;
+  }
   if (reached === meal.current) {
     return `You are on ${here}, which is as far as this meal has got. ${ANY_STAGE}`;
   }
