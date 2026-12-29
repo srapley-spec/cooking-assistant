@@ -13,6 +13,12 @@
   background: var(--color-surface);
 }
 
+/* Each field that differs comes on its own line. */
+.proposal__before,
+.proposal__after {
+  white-space: pre-line;
+}
+
 .proposal__before {
   color: var(--color-ink-muted);
 }
