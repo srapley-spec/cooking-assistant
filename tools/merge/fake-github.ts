@@ -17,9 +17,18 @@ const CHECK_RUNS = [
   { ...PASSED, id: 2, conclusion: 'failure', app: { slug: 'someone-else' } },
 ];
 
-const runOnMain = (conclusion: string, index: number) => ({
-  ...PASSED,
+interface RunOnMain {
+  name?: string;
+  /** Null while it is queued or running. */
+  conclusion: string | null;
+  /** The machine it ran on. GitHub answers 0 for a run it dropped before it had one. */
+  machine?: number;
+}
+
+const checkRunOnMain = ({ name = PASSED.name, conclusion }: RunOnMain, index: number) => ({
   id: index + 1,
+  name,
+  status: conclusion ? 'completed' : 'queued',
   conclusion,
   app: { slug: 'github-actions' },
 });
@@ -50,13 +59,13 @@ function pullResponse({ number, mergeable = [true], changedFiles = 1 }: FakePull
 interface FakeAnswers {
   /** Matches the writes that GitHub answers with an error. */
   refuses?: RegExp;
-  /** How each run of the check on main ended, oldest first. */
-  mainConclusions?: string[];
+  /** Every run on main, oldest first. */
+  mainRuns?: RunOnMain[];
 }
 
 export function fakeGitHub(
   pulls: FakePull[],
-  { refuses = /^nothing$/, mainConclusions = ['success'] }: FakeAnswers = {},
+  { refuses = /^nothing$/, mainRuns = [{ conclusion: 'success' }] }: FakeAnswers = {},
 ) {
   const writes: string[] = [];
   const waits: number[] = [];
@@ -80,10 +89,12 @@ export function fakeGitHub(
       if (match) return list(Number(match[1])).slice(start, start + size);
     }
     if (path.startsWith('commits/main/check-runs')) {
-      return { check_runs: mainConclusions.map(runOnMain) };
+      return { check_runs: mainRuns.map(checkRunOnMain) };
     }
     if (path.includes('/check-runs')) return { check_runs: CHECK_RUNS };
     if (path.startsWith('collaborators/writer/')) return { permission: 'admin' };
+    const job = /^actions\/jobs\/(\d+)$/.exec(path);
+    if (job) return { runner_id: mainRuns[Number(job[1]) - 1]?.machine ?? 0 };
     const single = /^pulls\/(\d+)$/.exec(path);
     return single ? pullResponse(find(Number(single[1]))) : null;
   };

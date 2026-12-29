@@ -68,17 +68,21 @@ export function checkProblem(
 }
 
 /**
- * The workflows to start again on the base branch, where nothing else would. A run ends as
- * cancelled when GitHub finds no machine for it, which says nothing about the code.
+ * The newest runs on the base branch that may have been dropped, and what starts each again.
+ * Cancelled is also how a run that took too long ends, so the caller asks GitHub which it was.
  */
-export function droppedWorkflows(baseChecks: CheckRun[], rules: MergeRules): string[] {
+export function perhapsDropped(
+  baseChecks: CheckRun[],
+  rules: MergeRules,
+): { id: number; workflow: string }[] {
   const newest = newestByName(baseChecks);
-  return rules.requiredChecks
-    .filter(({ name }) => newest.get(name)?.conclusion === 'cancelled')
-    .filter(
-      ({ name }) => baseChecks.filter((run) => run.name === name).length < rules.startsPerCommit,
-    )
-    .map(({ workflow }) => workflow);
+  return rules.requiredChecks.flatMap(({ name, workflow }) => {
+    const run = newest.get(name);
+    const starts = baseChecks.filter((check) => check.name === name).length;
+    return run?.conclusion === 'cancelled' && starts < rules.startsPerCommit
+      ? [{ id: run.id, workflow }]
+      : [];
+  });
 }
 
 /** Things about the pull request itself that mean the pipeline leaves it alone. */

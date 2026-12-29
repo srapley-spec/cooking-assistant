@@ -11,7 +11,7 @@ const rules: MergeRules = {
   method: 'merge',
   branchPrefixes: ['claude/'],
   neverMerges: [],
-  startsPerCommit: 2,
+  startsPerCommit: 3,
   requiredChecks: [{ name: 'tests', workflow: 'tests.yml', paths: ['**'] }],
   afterMerge: [
     { workflow: 'tests.yml', paths: ['**'] },
@@ -33,21 +33,39 @@ test('the first ready pull request merges at the commit checked, and main is tes
   expect(started).toEqual(['POST actions/workflows/tests.yml/dispatches {"ref":"main"}']);
 });
 
+const DROPPED = { conclusion: 'cancelled' };
+const OTHER = { name: 'merge', conclusion: 'success' };
+const startsOnly = (writes: string[]) => writes.filter((write) => write.includes('/dispatches'));
+
 test('a check on main that GitHub dropped is started again, and nothing merges', async () => {
-  const { github, writes } = fakeGitHub([reviewed(1)], { mainConclusions: ['cancelled'] });
+  const mainRuns = [OTHER, OTHER, DROPPED];
+  const { github, writes } = fakeGitHub([reviewed(1)], { mainRuns });
   const { log } = await mergeFirstReady(github, rules, reviewPaths);
-  expect(log[0]).toBe('main: starting tests.yml again');
-  expect(writes).toContain('POST actions/workflows/tests.yml/dispatches {"ref":"main"}');
+  expect(log[0]).toBe('main: started tests.yml again');
+  expect(startsOnly(writes)).toEqual([
+    'POST actions/workflows/tests.yml/dispatches {"ref":"main"}',
+  ]);
   expect(merges(writes)).toEqual([]);
 });
 
 test.each([
-  ['failed', ['failure']],
-  ['was dropped as often as allowed', ['cancelled', 'cancelled']],
-])('a check on main that %s is not started again', async (_, mainConclusions) => {
-  const { github, writes } = fakeGitHub([reviewed(1)], { mainConclusions });
+  ['failed', [{ conclusion: 'failure' }]],
+  ['ran too long on a machine', [{ conclusion: 'cancelled', machine: 7 }]],
+  ['was dropped as often as allowed', [DROPPED, DROPPED, DROPPED]],
+  ['is already queued again', [DROPPED, { conclusion: null }]],
+])('a check on main that %s is not started again, and nothing merges', async (_, mainRuns) => {
+  const { github, writes } = fakeGitHub([reviewed(1)], { mainRuns });
   await mergeFirstReady(github, rules, reviewPaths);
-  expect(writes.filter((write) => !write.startsWith('POST statuses/'))).toEqual([]);
+  expect(startsOnly(writes)).toEqual([]);
+  expect(merges(writes)).toEqual([]);
+});
+
+test('a dropped check that has since passed does not hold up a merge', async () => {
+  const mainRuns = [DROPPED, { conclusion: 'success' }];
+  const { github, writes } = fakeGitHub([reviewed(1)], { mainRuns });
+  await mergeFirstReady(github, rules, reviewPaths);
+  expect(merges(writes)).toHaveLength(1);
+  expect(startsOnly(writes)).toHaveLength(1);
 });
 
 test('a comment from someone who cannot write merges nothing', async () => {

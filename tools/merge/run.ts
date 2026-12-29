@@ -1,9 +1,10 @@
 /** Looks at every open pull request and merges the first that is ready. Run by the workflow. */
 import { readJson, toolConfig } from '../lib/config.ts';
 import {
-  droppedWorkflows,
+  perhapsDropped,
   reasonsNotToMerge,
   touches,
+  type CheckRun,
   type MergeRules,
   type PullRequest,
 } from './decide.ts';
@@ -37,6 +38,21 @@ async function afterMerge(github: GitHub, merged: PullRequest, rules: MergeRules
   return [...failures, ...(await failuresOf(github.report(merged.headSha, true, 'Merged')))];
 }
 
+/** Nothing else starts a check again on main when GitHub found no machine for it. */
+async function restartDropped(
+  github: GitHub,
+  baseChecks: CheckRun[],
+  rules: MergeRules,
+  log: string[],
+): Promise<string[]> {
+  const restarts = perhapsDropped(baseChecks, rules).map(async ({ id, workflow }) => {
+    if (await github.hadMachine(id)) return;
+    await github.startWorkflow(workflow, rules.base);
+    log.push(`${rules.base}: started ${workflow} again`);
+  });
+  return failuresOf(...restarts);
+}
+
 /** At most one merge a run: main is tested before the next lands on it. */
 export async function mergeFirstReady(
   github: GitHub,
@@ -48,10 +64,7 @@ export async function mergeFirstReady(
     outcome.failures.push(...messages.map((message) => `#${number}: ${message}`));
   const { repository } = github;
   const baseChecks = await github.checks(rules.base);
-  const dropped = droppedWorkflows(baseChecks, rules);
-  outcome.log.push(...dropped.map((workflow) => `${rules.base}: starting ${workflow} again`));
-  const restarts = dropped.map((workflow) => github.startWorkflow(workflow, rules.base));
-  outcome.failures.push(...(await failuresOf(...restarts)));
+  outcome.failures.push(...(await restartDropped(github, baseChecks, rules, outcome.log)));
 
   for (const number of await github.openPullRequests(rules.base)) {
     try {

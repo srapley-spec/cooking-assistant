@@ -150,6 +150,12 @@ export class GitHub {
     return runs.filter(({ app }) => app?.slug === ACTIONS_APP);
   }
 
+  /** Whether a check run ever got a machine. GitHub gives up on one that waits too long. */
+  async hadMachine(checkRun: number): Promise<boolean> {
+    const job = await this.#call<{ runner_id: number | null }>('GET', `actions/jobs/${checkRun}`);
+    return Boolean(job.runner_id);
+  }
+
   /** GitHub refuses if the pull request has moved past `headSha`. */
   async merge({ number, headSha }: PullRequest, method: string): Promise<void> {
     await this.#call('PUT', `pulls/${number}/merge`, { merge_method: method, sha: headSha });
