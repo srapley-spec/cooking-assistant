@@ -13,6 +13,7 @@ export const browserServices = (): Services =>
     openSocket: openLiveSocket,
     loadCatalogue: createCatalogueLoader((path) => fetch(path)),
     storage: localStorage,
+    tabStorage: sessionStorage,
     caches: 'caches' in window ? caches : undefined,
     platform: createPlatform(window),
   });

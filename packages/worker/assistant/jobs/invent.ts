@@ -1,29 +1,19 @@
 /** Makes up a recipe nobody has cooked, as a draft for a person to check. */
 import {
-  allergenFor,
-  allergenInRecipe,
-  eatersOf,
-  flatten,
   genericKitchen,
-  needsBrokenBy,
-  resolveRecipe,
-  type Coming,
   type DraftContent,
   type DraftFlag,
-  type BrokenNeed,
   type Household,
-  type NeedKind,
   type Problem,
   type Recipe,
   type RecipeMap,
 } from '@cooking-assistant/core';
 import * as z from 'zod';
 import { library } from '../../data/library.ts';
-import { checkedComing } from '../../meals/plans.ts';
 import { addDraft } from '../../store/drafts.ts';
-import { getHousehold } from '../../store/household.ts';
 import { askModel } from '../ask.ts';
 import { needsWithoutNames } from '../facts.ts';
+import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
 import {
   formatFacts,
@@ -68,47 +58,9 @@ const ownLimits = (content: DraftContent): Problem[] =>
 /** The new recipe and everything in it, recipes there were already included. */
 function everythingIn({ recipe, parts }: DraftContent, known: RecipeMap): Recipe[] {
   const added = Object.fromEntries([recipe, ...parts].map((one) => [one.id, one]));
-  const resolution = resolveRecipe(recipe.id, { ...known, ...added });
-  const used = resolution.ok ? flatten(resolution.resolved).map((one) => one.recipe) : [];
-  return [...new Set([...used, ...parts])];
-}
-
-interface Eating {
-  household: Household | null;
-  coming: Coming | undefined;
-}
-
-const WHY: Readonly<Record<NeedKind, (term: string) => string>> = {
-  contains: (term) => `it contains something somebody eating cannot have: ${term}`,
-  mentions: (term) =>
-    `an ingredient or its note names something somebody eating cannot have: ${term}`,
-  unsuitable: (term) => `it has to be ${term}, and to list that in diet`,
-  'not-recorded': (term) => `it has to list what it contains and the diets it suits, for: ${term}`,
-};
-
-/**
- * Only a person can check for an allergen the app keeps track of, and nobody has seen this yet. So
- * here it is enough that the recipe claims to be free of it. The draft still says "Not checked".
- */
-function isLeftToAPerson({ recipeId, kind, term }: BrokenNeed, recipes: Recipe[]): boolean {
-  const allergen = allergenFor(term);
-  const recipe = recipes.find(({ id }) => id === recipeId);
-  if (kind !== 'not-recorded' || !allergen || !recipe) return false;
-  return allergenInRecipe(recipe, allergen).isClaimed;
-}
-
-function whyRefused({ kind, term }: BrokenNeed): string {
-  const allergen = allergenFor(term);
-  if (kind !== 'not-recorded' || !allergen) return WHY[kind](term);
-  return `it has to be ${allergen.free}, and to list that in diet. A recipe there was already that does not list it cannot be a part`;
-}
-
-/** The words go back to the model, so they never say whose need it is. */
-function brokenNeeds(recipes: Recipe[], { household, coming }: Eating): Problem[] {
-  if (!household) return [];
-  return needsBrokenBy(recipes, { household, coming })
-    .filter((need) => !isLeftToAPerson(need, recipes))
-    .map((need) => ({ path: `recipes/${need.recipeId}`, message: whyRefused(need) }));
+  // An answer with a part that cannot be found was refused before this.
+  const found = withParts(recipe.id, { ...known, ...added }) ?? [recipe];
+  return [...new Set([...found, ...parts])];
 }
 
 function namesSomebody(content: DraftContent, household: Household | null): DraftFlag[] {
@@ -127,21 +79,21 @@ function leftOut({ mustAvoid, mustSuit }: ReturnType<typeof needsWithoutNames>):
   return [{ path: 'name', text }];
 }
 
-export const invent: Job<{ coming?: Coming | undefined }> = async (input) => {
+export const invent: Job<Discussed> = async (input) => {
   const { env, model, text, context } = input;
   const books = await library(env);
-  const { household, coming } = context.coming
-    ? await checkedComing(env, context.coming)
-    : { ...(await getHousehold(env)), coming: undefined };
-  const eating = { household, coming };
+  const eating = await whoIsEating(env, context.coming);
+  const { household, coming } = eating;
   const needs = needsWithoutNames(household, coming);
+  const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
   const draft = await askModel(env, model, {
     job: 'invent',
-    text,
+    text: hide(text),
+    said: context.said?.map((one) => ({ ...one, text: hide(one.text) })),
     facts: {
       ...formatFacts(books),
       ...needs,
-      eating: household && coming ? eatersOf(coming, household).length : undefined,
+      eating: howMany(eating),
       foods: books.foodSafety?.foods ?? {},
       equipment: genericKitchen.equipment.map(({ id }) => id),
     },
@@ -151,7 +103,7 @@ export const invent: Job<{ coming?: Coming | undefined }> = async (input) => {
       if (!judged.ok) return judged;
       const read: ReadRecipes = judged.value;
       const recipes = everythingIn(read, books.recipes);
-      const errors = [...ownLimits(read), ...brokenNeeds(recipes, eating)];
+      const errors = [...ownLimits(read), ...repeatedIn(read), ...brokenNeeds(recipes, eating)];
       if (errors.length > 0) return { ok: false, errors };
       const flags = [
         ...leftOut(needs),
