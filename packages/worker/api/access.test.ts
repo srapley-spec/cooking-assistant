@@ -37,10 +37,12 @@ test.each(withAccess('house'))('$method $path refuses a signed-in device', async
   expect(response.status).toBe(401);
 });
 
-test('only the household code and the ticket open anything without a sign-in', () => {
-  const open = ROUTES.filter(({ access }) => access === 'code' || access === 'ticket');
+test('only the household code, a passkey and the ticket open anything without a sign-in', () => {
+  const open = ROUTES.filter(({ access }) => access !== 'device' && access !== 'house');
   expect(open.map(({ method, path }) => `${method} ${path}`)).toEqual([
     'POST /devices',
+    'POST /passkeys/sign-in/options',
+    'POST /passkeys/sign-in',
     'GET /cooks/:id/live',
   ]);
 });

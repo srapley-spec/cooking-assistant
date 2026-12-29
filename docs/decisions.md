@@ -164,3 +164,13 @@ Sam asked for both on 29 Dec 2026. How each is met below is Claude's proposal, d
 | D311 | Apple holds the signing certificate and signs in its cloud. The repository's secrets hold one App Store Connect team key with the Admin role, and no certificate or profile. | Nothing has to be exported from a Mac or renewed each year. The cost: developers report that cloud signing for distribution refuses any lower role, and an Admin key can act on the whole Apple team. So it sits in an environment of its own, is given to one step that runs none of the app's own build, and the script it is given to is merged only by Sam. | Proposed | |
 | D312 | Builds are marked for internal testing only. | The app plays silence during a cook (D87), which is acceptable only while it goes to Sam and Laura. This makes Apple refuse to send a build any further. | Proposed | |
 | D313 | Mac jobs run on GitHub's Intel runner, `macos-26-intel`. | On 29 Dec 2026 GitHub dropped three Mac checks after 15 minutes each, saying it had no Apple silicon machine free. The app is the same whichever Mac builds it. | Proposed | `macos-latest` |
+
+## Added 29 Dec 2026: signing in with Face ID
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D210 | Sam and Laura can each sign in with Face ID or Touch ID, using passkeys. The household code is only the first way in and a way back; nobody else in the household should have to see it. | Sam, 29 Dec 2026: "We can't have this household code for long. No one will understand it. It needs to be actived by faceID". One-time invites, so that a second person needs no code, are a later pull request. | Decided by Sam |
+| D211 | A device that signed in more than 10 minutes ago needs the household code again to add a passkey. | A passkey outlasts the device it was added on. Somebody who picks up an unlocked phone should not be able to leave with a way in that removing the phone does not close. | Proposed by Claude |
+| D212 | A shared device cannot add a passkey, but anybody can sign in on one with theirs. | A passkey is one person's, and the kitchen iPad is nobody's. | Proposed by Claude |
+| D213 | Passkeys are checked with the SimpleWebAuthn library. | Checking them by hand is easy to get subtly wrong. The cost is 24 more packages in the Worker, mostly for checks this app does not ask for. | Proposed by Claude |
+| D214 | A stranger can use up the open passkey questions and so stop passkey sign-in for a few minutes at a time. The code and signed-in devices are not affected. | Asking has to be open to anyone, and without a limit the store could be filled. Same trade as D83. | Proposed by Claude |

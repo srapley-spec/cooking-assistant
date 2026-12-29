@@ -1,0 +1,85 @@
+{
+  "name": "passkeys-options",
+  "request": {
+    "method": "POST",
+    "path": "/passkeys/options",
+    "access": "device",
+    "body": {
+      "code": "the household code"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "options": {
+          "rp": {
+            "name": "Cartref Recipes",
+            "id": "example.test"
+          },
+          "user": {
+            "id": "ZXhhbXBsZQ",
+            "name": "sam",
+            "displayName": "sam"
+          },
+          "challenge": "aW52ZW50ZWQ",
+          "pubKeyCredParams": [
+            {
+              "alg": -7,
+              "type": "public-key"
+            }
+          ],
+          "timeout": 60000,
+          "attestation": "none",
+          "excludeCredentials": [],
+          "authenticatorSelection": {
+            "residentKey": "required",
+            "userVerification": "required",
+            "requireResidentKey": true
+          }
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Type the household code to add a passkey."
+        }
+      }
+    },
+    "wrong-code": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "That code is not right."
+        }
+      }
+    },
+    "rate-limited": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "rate-limited",
+          "message": "Too many wrong codes. Wait a while and try again."
+        }
+      }
+    }
+  }
+}

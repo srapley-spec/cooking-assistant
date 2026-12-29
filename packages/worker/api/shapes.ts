@@ -14,7 +14,8 @@ export const person = z
   .string()
   .refine((name) => PEOPLE.includes(name), 'Not someone who uses this app');
 
-export const signIn = z.object({ code: z.string().min(1).max(200), name: text });
+export const householdCode = z.string().min(1).max(200);
+export const signIn = z.object({ code: householdCode, name: text });
 export const whoUses = z.object({ person });
 export const pushTarget = z.object({
   deviceToken: z.string().regex(/^[0-9a-f]{32,200}$/i),
