@@ -11,7 +11,7 @@ Status: built, awaiting independent review. Tested with invented recipes in Chro
 - A recipe with an ingredient that has gluten is never shown as gluten-free, whatever it says it suits. An ingredient whose own name says it is gluten-free does not count. Those words clear only the one food they are about: "gluten-free sausages wrapped in puff pastry" still has gluten, and so does "non-gluten-free flour".
 - A dish is gluten-free only if everything in it is, however deep the parts go. It names the parts nobody has checked.
 - Foods whose packet has to be read, such as stock, soy sauce, sausages and oats, are named beside "Not checked".
-- A new or changed ingredient, method step or choice puts the recipe back to "Not checked", whoever changed it through a proposal, a draft or an adjusted meal. A changed quantity or time does not. Taking out the ingredient that had gluten does not bring an old check back.
+- A new or changed ingredient, method step, choice or summary puts the recipe back to "Not checked", whoever changed it through a proposal, a draft or an adjusted meal. A changed number or time does not. Taking out the ingredient that had gluten does not bring an old check back.
 - What a source, an import or an assistant says is a claim, kept in `diet`. It shows as "Not checked for gluten", with "The recipe says it is gluten-free, but nobody has checked". A person's check is a field of its own, `checkedFree`, which no assistant can write.
 - An assistant that reads a recipe out, or answers a question about a step, is given what is known about each allergen in the whole dish, in place of the claim and the check.
 - A check is saved only if the recipe as stored says nothing that was not on the person's screen, and only if nothing in it has the allergen.

@@ -69,7 +69,8 @@ const changeRecipe = (content: DraftContent, where: Where, to: (recipe: Recipe) 
 };
 
 /** Where the words are that somebody reads when they check a recipe for an allergen. */
-export const isRead = (path: string): boolean => /\/(?:ingredients|steps|choices)\//.test(path);
+export const isRead = (path: string): boolean =>
+  /\/(?:(?:ingredients|steps|choices)\/|summary$)/.test(path);
 
 /** Whatever was said to be free of an allergen was said of the recipe as it was. */
 export const uncheckedAgain = ({ recipe, parts }: DraftContent): DraftContent => ({

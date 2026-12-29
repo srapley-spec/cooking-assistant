@@ -109,7 +109,7 @@ function clearClaimed(text: string, allergen: Allergen): string {
 /** One food at a time, so that "flour or gluten-free flour" is still flour. */
 const foodsNotFree = (text: string, allergen: Allergen): string[] =>
   joinClaim(text, allergen.free)
-    .split(/[,;/&+()]|\b(?:and|or|with)\b/i)
+    .split(/[,;:./&+()]|\b(?:and|or|with)\b/i)
     .map((food) => clearClaimed(food, allergen));
 
 function looksLike(text: string, allergen: Allergen): AllergenStatus | undefined {
@@ -200,12 +200,13 @@ export const withoutChecks = <T extends Recipe>(recipe: T): Omit<T, 'checkedFree
   omit(recipe, ['checkedFree']);
 
 /** Every word somebody reads when they check a recipe: its ingredients, its method, its choices. */
-export const whatIsChecked = ({ ingredients, steps, choices = [] }: Recipe): string[] => [
+export const whatIsChecked = ({ summary, ingredients, steps, choices = [] }: Recipe): string[] => [
   ...new Set([
-    ...ingredients.map(({ item, note, pack }) =>
-      [item, note, pack].filter((one) => one !== undefined).join('\n'),
+    ...ingredients.map(({ item, amount, note, pack }) =>
+      [item, amount, note, pack].filter((one) => one !== undefined).join('\n'),
     ),
     ...[
+      summary,
       ...steps.flatMap(({ text, detail = [], endText, setting }) => [
         ...[text, endText, setting?.note],
         ...detail,

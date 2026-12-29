@@ -69,6 +69,8 @@ test.each([
   ...['gluten-free flour plus 2 tbsp wheat flour', 'gluten-free sausages wrapped in puff pastry'],
   ...[
     'gluten-free flour wheat flour',
+    'gluten-free pasta. Spaghetti',
+    'gluten-free flour: wheat flour',
     'gluten-free oats rolled in wheat germ',
     'gluten-free baking powder in plain flour',
   ],
@@ -226,6 +228,8 @@ test('a changed method or choice means nobody has checked it, and a changed time
   expect(checked('steps/new', { ...fry, id: 'new', text: floured })).toBeUndefined();
   const topping = { id: 'topping', label: 'Topping', options: [{ id: 'one', label: 'Crumbs' }] };
   expect(checked('choices', [sizes, topping])).toBeUndefined();
+  expect(checked('summary', 'Serve on toast')).toBeUndefined();
+  expect(checked('ingredients/item-0/amount', 'coated in wheat flour')).toBeUndefined();
   expect(checked('steps/fry/minutes', 8)).toEqual(['gluten']);
 });
 
