@@ -1,0 +1,64 @@
+# Story: the recipe box
+
+Spec section 4.0, feature F23. Laura's requirement, through Sam, 29 Dec 2026: take a picture of a recipe or give a link to one, get a card that looks the same as every other card, file it, and search for it. Sam chose one app with the recipe box as its base, not a switch between a simple and a full app (D200).
+
+Status: partly built. This page is what was found in the built app on 29 Dec 2026 and what is left. No real model had been connected when it was checked, so reading a real photo or a real page had never been tried.
+
+## Done when
+
+1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
+2. The Add screen offers a photo and a link as two plain actions, and describing in words as a quieter third.
+3. A recipe that runs over several photos is sent as one recipe.
+4. A link can be shared to the app from the browser's share sheet, without copying and pasting.
+5. A draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
+6. A recipe saves with only a name, ingredients and a method.
+7. The assistant suggests the type of meal and the time of year; the person can change them, and can add a new entry to either list while filing.
+8. A saved recipe can be filed again, and given a heart, from its card.
+9. A saved recipe is in Recipes and in search on the device that saved it as soon as Save answers, and on any other device the next time Recipes is opened.
+10. Search finds a recipe by name, ingredient, where it came from and how it is filed.
+11. Recipes opens on every recipe, newest first, not on menus.
+12. None of this needs a plan, a timer, a person or the kitchen list.
+
+## What was found
+
+| # | State on 29 Dec 2026 | Evidence |
+|---|---|---|
+| 1 | Partly. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words. It is not yet in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
+| 2 | Partly. One text box takes a link or a description, under the heading "Where is it from?" and the label "Assistant · in this app". The photo button is below it. | `screens/add/add.tsx` |
+| 3 | Not met. One photo only. | `components/photo-picker.tsx`; `capture` takes one `image` |
+| 4 | Not met. The Swift frame has no share extension. | `app/` |
+| 5 | Partly. Every line has its own Change button and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
+| 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe, and the capture instructions push the model towards timers, equipment and parts. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
+| 7 | Partly. Both lists are on the draft and can be ticked. Nothing is suggested, and a new entry cannot be added from the screen. | `screens/drafts/draft-editor.tsx` |
+| 8 | Not met. Filing is only on the draft. The Worker accepts an edited recipe (`PUT /recipes/:id`) but no screen sends one. | `docs/interfaces.md` section 4 |
+| 9 | Not met. Recipes and search read a catalogue file written when the site is built and deployed, and a page asks for it once. A recipe saved a minute ago is in neither until the next deploy. Spec test T8's fallback ("show confirmed data from the Worker until the site catches up") is not built. | `packages/site/src/catalogue/load-catalogue.ts` |
+| 10 | Partly. Name and ingredient, including an ingredient of a part. Not the source. Filing is a filter, not searched as words. | `packages/core` search, `tests/browser/recipes.spec.ts` |
+| 11 | Not met. Recipes opens on "By menu", so a recipe in no menu is not on the first screen. | `packages/site/src/library/filters.ts` |
+| 12 | Met. Add, drafts, Recipes and the card ask for none of them. | The screens above |
+
+One card for every recipe is met: `components/recipe-details.tsx` draws every recipe on Recipes and on its own page.
+
+## Order of work
+
+Each is one small pull request with its own tests, and fills in F23's row in `docs/features.md`.
+
+1. Home and Recipes offer it first (point 1). Done with this story.
+1. The Add screen (point 2).
+2. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). After the prototype's bar is redrawn.
+3. Recipes opens on every recipe (point 11).
+4. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
+5. Several photos (point 3). Changes the `capture` contract.
+6. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8).
+7. Search by source and filing (point 10).
+8. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
+9. Sharing a link from the browser (point 4). A share extension in the Swift frame.
+
+## Not in this story
+
+- A photo of the finished dish on the card.
+- Importing a collection of recipes in one go.
+
+## Needs Sam
+
+- A TestFlight build with the share extension, when item 9 is written.
+- Laura trying it with a real cookbook page and a real link once the model is connected, because nothing here has been tried on one.
