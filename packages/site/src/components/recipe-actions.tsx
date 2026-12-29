@@ -1,11 +1,13 @@
 import type { Categories, Filing } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { tagsText } from '../library/library-text.ts';
+import type { RecipeCooked } from '../library/use-cooked.ts';
 import type { RecipeFiling } from '../library/use-filing.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices, useStore } from '../services.ts';
 import { Button } from './button.tsx';
 import { Card } from './card.tsx';
+import { CookedLine } from './cooked-line.tsx';
 import { FilingChoices } from './filing-choices.tsx';
 import './filing.css';
 import { HeartsFor } from './hearts-for.tsx';
@@ -66,14 +68,16 @@ interface RecipeActionsProps {
   recipe: { id: string; name: string };
   /** Null until the catalogue is here. */
   filing: RecipeFiling | null;
+  cooked: RecipeCooked | null;
 }
 
 /** What a household can do to a saved recipe from its card. Nothing, for anyone not signed in. */
-export function RecipeActions({ recipe: { id, name }, filing }: RecipeActionsProps) {
+export function RecipeActions({ recipe: { id, name }, filing, cooked }: RecipeActionsProps) {
   const token = useStore(useServices().session.token);
   if (token === null) return null;
   return (
     <Card key={id}>
+      {cooked && <CookedLine id={id} cooked={cooked} />}
       <HeartsFor target={{ level: 'recipe', id }} name={name} />
       {filing && <FiledUnder id={id} filing={filing} />}
     </Card>

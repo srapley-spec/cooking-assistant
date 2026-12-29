@@ -72,15 +72,15 @@ function List({ page, view }: { page: RecipesPage; view: RecipesView }) {
 
 interface OpenRecipeProps {
   recipe: NonNullable<RecipesView['open']>;
-  filing: RecipesPage['filing'];
+  page: RecipesPage;
 }
 
-function OpenRecipe({ recipe, filing }: OpenRecipeProps) {
+function OpenRecipe({ recipe, page }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
-      <RecipeActions recipe={recipe} filing={filing} />
+      <RecipeActions recipe={recipe} filing={page.filing} cooked={page.cooked} />
       <RecipeDetails recipe={recipe} />
     </>
   );
@@ -97,12 +97,12 @@ export function Recipes({ page }: { page: RecipesPage }) {
               <a class="text-link" href={ROUTES.recipes}>
                 All recipes
               </a>
-              <OpenRecipe recipe={view.open} filing={page.filing} />
+              <OpenRecipe recipe={view.open} page={page} />
             </>
           ) : (
             <ListAndDetail
               list={<List page={page} view={view} />}
-              detail={view.open && <OpenRecipe recipe={view.open} filing={page.filing} />}
+              detail={view.open && <OpenRecipe recipe={view.open} page={page} />}
             />
           )
         )}

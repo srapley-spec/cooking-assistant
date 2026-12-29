@@ -24,7 +24,8 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 1. The format, the job and the mark, on the server (points 1 to 5).
 2. The conversation, on the server and its screen, and the mark on the card (points 3 and 7 to 11).
-3. The button on Add and "We've cooked it" (points 3 and 6), after pull requests 49 and 55, which change the same files.
+3. "We've cooked it" on the card (point 3).
+4. The button on Add, after pull request 55, and "Ideas" in the bar, after pull request 73 (point 6).
 
 ## Known limits
 
@@ -34,4 +35,5 @@ Status: the server side is built and tested against a scripted stand-in for the 
 - Which foods a recipe uses is the model's own word, and so is that it is vegetarian. Unless it says it is vegetarian or vegan, the draft says which foods were checked and asks the person to look for any other meat or fish.
 - Nobody has measured what a conversation costs or how long a reply takes. The most one message can cost is counted against the monthly cap before it is sent.
 - The conversation is kept in the browser's tab, so it is gone when the tab or the app is closed, and it does not move to another device.
+- A recipe's own page is made when the site is built, so "Not cooked yet" stays in its text there until the next build, though the button goes at once.
 - Leaving the screen while a recipe is being written loses sight of it. If it finishes, it is under Drafts to check.
