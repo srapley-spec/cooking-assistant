@@ -47,7 +47,10 @@ export interface InventedStore {
   cookedIn: unknown;
   /** Every change sent, as `PUT /plans/example`. */
   changes: string[];
-  /** While set, every change is refused this way, or only those to an address like `refusing`. */
+  /**
+   * While set, every change is refused this way, or only those to an address like `refusing`. Signing
+   * in is let through: its last request can come after a test has set this.
+   */
   refuseWith: Answer | null;
   refusing: RegExp;
   /** The cook made from the plan. */
@@ -186,7 +189,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     cookedIn: null,
     changes: [],
     refuseWith: null,
-    refusing: /./,
+    refusing: /^\/(?!devices)/,
     cook: null,
   };
   await page.route('**/api/v1/**', async (route) => {
