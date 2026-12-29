@@ -195,6 +195,13 @@ export function shareSpare(
   return taken;
 }
 
+/** What is still spare once these have been taken, or null when it is gone. */
+export function leftOfSpare(spare: Portion, taken: readonly Portion[]): Portion | null {
+  if (spare.quantity === null) return null;
+  const left = taken.reduce((rest, { quantity }) => rest - (quantity ?? 0), spare.quantity);
+  return left > NOTHING ? { quantity: left } : null;
+}
+
 /** What a meal leaves in the house if it is not cooked after all. */
 export const leftBy = (lines: readonly MealLine[]): (Portion & { line: MealLine })[] =>
   lines.flatMap((line) => {
