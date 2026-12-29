@@ -12,12 +12,12 @@ import { ApiError } from './api-error.ts';
 import * as shapes from './assistant-shapes.ts';
 import { file, json, noContent } from './respond.ts';
 import { route } from './route.ts';
-import { PEOPLE, publishSeen } from './shapes.ts';
+import { publishSeen } from './shapes.ts';
 
 const noPhoto = () => new ApiError('not-found', 'There is no such photo.');
 
 const canGive = (people: readonly HeartPerson[], by: string): boolean =>
-  PEOPLE.includes(by) || people.some(({ id }) => id === by);
+  people.some(({ id }) => id === by);
 
 const heartRoutes = [
   route({

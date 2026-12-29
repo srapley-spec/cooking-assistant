@@ -141,9 +141,11 @@ test('while one heart is being saved the others wait, so no tap is lost', async 
     return route.fallback();
   });
   await openCard(page);
-  await page.getByRole('button', { name: 'Sam loves it' }).click();
+  const first = page.getByRole('button', { name: 'Sam loves it' });
+  await first.press('Enter');
   const other = page.getByRole('button', { name: 'Laura loves it' });
   await expect(other).toBeDisabled();
+  await expect(first).toBeFocused();
   letGo();
   await expect(other).toBeEnabled();
 });

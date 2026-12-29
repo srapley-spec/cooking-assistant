@@ -35,8 +35,9 @@ export function Hearts({ of, hearts, toggle, disabled }: HeartsProps) {
             aria-pressed={on}
             aria-label={`${name} loves it`}
             title={name}
-            disabled={disabled}
-            onClick={() => toggle(by, !on)}
+            // Not `disabled`, which would take the keyboard's place away while it saves.
+            aria-disabled={disabled}
+            onClick={() => disabled || toggle(by, !on)}
           >
             <Avatar me={{ face, initial }} large />
             <svg class="heart__shape" viewBox="0 0 24 24" aria-hidden="true">

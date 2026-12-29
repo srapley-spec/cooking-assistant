@@ -21,7 +21,7 @@
   cursor: pointer;
 }
 
-.heart:disabled {
+.heart[aria-disabled='true'] {
   cursor: default;
 }
 
