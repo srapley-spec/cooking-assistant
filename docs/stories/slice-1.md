@@ -40,7 +40,7 @@ Native SwiftUI screens, if any are wanted, come after Laura's feedback.
 
 ## Acceptance criteria
 
-Each item above is a heading, not a full story. Before starting an item, write its story file under `docs/stories/` with acceptance criteria taken from the matching rows of `docs/test-plan.md` and `docs/features.md`, its exclusions, and what needs Sam (rule 7.4). Keep each to one page.
+Each item above is a heading, not a full story. Before starting an item, write its story file under `docs/stories/` with acceptance criteria taken from the matching rows of `docs/test-plan.md` and files of `tests/features/`, its exclusions, and what needs Sam (rule 7.4). Keep each to one page.
 
 ## Screens not yet drawn
 
@@ -61,4 +61,4 @@ The prototype draws every phone screen, and on iPad the kitchen display, Home an
 - Every item merged through the pipeline and deployed.
 - The required core of `docs/test-plan.md` passes, and the rest is either passing or listed as not built with a reason.
 - T1 to T10 each have a result.
-- `docs/features.md`, `docs/secrets-and-keys.md` and `docs/release-notes.md` are current.
+- `docs/features.md`, `tests/features/`, `docs/secrets-and-keys.md` and `docs/release-notes.md` are current.

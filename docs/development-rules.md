@@ -186,7 +186,7 @@ Applies only when the native shell is built. Code under `ios/`; test builds are 
 
 16.2 Brief, and about what changed. One line per fix or change, in the words of the person using the app, under **Fixes** and **Changes**, each linking its pull request. A release with nothing anyone would notice says so in one line.
 
-16.3 Written with the change. Every pull request that releases something adds its note to `docs/release-notes.md` in the same pull request. A pull request that releases nothing says `Release note: none — <reason>` in its description.
+16.3 Written with the change. Every pull request that releases something adds its note, as a file of its own in `docs/release-notes/`, in the same pull request. A pull request that releases nothing says `Release note: none — <reason>` in its description.
 
 16.5 A release without notes is unfinished. Notes here are public: nothing about the household's routines, network or people.
 

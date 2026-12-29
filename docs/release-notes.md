@@ -2,7 +2,7 @@
 
 One line per fix or change, in the words of the person using the app, newest first (development rule 16). Public: nothing about the household.
 
-Nothing has been released. Waiting for the first release:
+Nothing has been released. Waiting for the first release is everything below and every file in `release-notes/`. Write new notes there, so that pull requests stop meeting in this list.
 
 **Fixes**
 

@@ -32,7 +32,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - **The pipeline merges and deploys.** Aim a pull request at `main` once everything beneath it is there. It merges by itself when its checks pass and it has its `9.1 PASS`. Never merge by hand. What is proven is under "Done means" in `docs/stories/pipeline.md`. If `main` is red, mend that first, with `Mends main: <what>` in the description.
 - **The iPhone app reaches phones only through a TestFlight build**, which an agent may start (D314; "Releasing the app" in `docs/stories/pipeline.md`).
 - What merging to `main` deploys: the Worker, which also serves the site. Recipes and other data live in a separate data repository, not here.
-- Every pull request that changes behaviour updates the docs it affects, adds a line to `docs/release-notes.md` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
+- Every pull request that changes behaviour updates the docs it affects, adds its own file to `docs/release-notes/` or says `Release note: none — <reason>`, and names its prototype screen with `Board: <file>` if it builds one.
 - What is exempt from review: `docs/review-paths.json`. Everything else is not.
 - Secrets are entered by Sam. Record every secret by name in `docs/secrets-and-keys.md` in the same pull request that starts using it.
 
