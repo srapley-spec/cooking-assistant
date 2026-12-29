@@ -153,7 +153,6 @@ export function changeTimer(
   return remember(changed, actor, { stepId: timerId, text: step.text, before: step }, now);
 }
 
-/** Confirms or undoes one thing the assistant did. */
 /** A change nobody has confirmed or undone yet. */
 export function findChange({ changes }: LiveRecord, changeId: string): Change {
   const change = changes.find(({ id }) => id === changeId);
@@ -161,6 +160,7 @@ export function findChange({ changes }: LiveRecord, changeId: string): Change {
   return change;
 }
 
+/** Confirms or undoes one thing the assistant did. */
 export function settleChange(
   record: LiveRecord,
   changeId: string,
