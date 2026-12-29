@@ -49,12 +49,12 @@ Laura, through Sam, 29 Dec 2026: she wants to take a picture of a recipe, or giv
 
 So the app has a base, **the recipe box**, and everything else in section 4 is built on it and never required by it:
 
-1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It offers exactly two plain actions first: a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Describing a recipe in words is a third, quieter way.
+1. **Photo or link in.** Adding a recipe is the most prominent action in the app, reachable in one tap from Home and from Recipes. It takes a photo (taken now or chosen, one or several pages) and a link (pasted, or shared from the browser). Proposed: those two are the only actions offered first, and describing a recipe in words is a third, quieter way.
 2. **One card.** Every recipe, however it arrived, is shown by the same card: name, a sentence, ingredients, method, where it came from. A captured recipe needs only those. Timings, equipment, parts, probes and choices are optional detail; a recipe without them is complete as a card and can still be cooked from. The planner uses them when they are there and says what is missing when they are not.
-3. **Filing.** While checking a draft, and at any time afterwards, a person files the recipe under type of meal and time of year (D32), gives it a heart, and can add a new entry to either list there and then. The assistant suggests where to file it; the person decides.
-4. **Search.** A saved recipe can be found at once, from Home and from Recipes, by its name, an ingredient, where it came from, or how it is filed. "At once" means on the device that saved it as soon as Save answers, and on every other device the next time it opens Recipes.
+3. **Filing.** While checking a draft, and at any time afterwards, a person files the recipe under type of meal and time of year (D32) and gives it a heart. Proposed: a new entry can be added to either list there and then, and the assistant suggests where to file it for the person to decide.
+4. **Search.** A saved recipe can be found at once, from Home and from Recipes, by its name or an ingredient, and by how it is filed using the filters. Proposed: also by where it came from, and by its filing typed as words. "At once" means on the device that saved it as soon as Save answers, and on every other device the next time it opens Recipes.
 
-Checking the draft stays (rule 5), but it must be quick for a simple recipe: the draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
+Checking the draft stays (rule 5), but it must be quick for a simple recipe. Proposed: the draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
