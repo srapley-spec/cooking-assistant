@@ -34,9 +34,9 @@ One pull request holds the scaffold, the checks and the workflows, so that Sam m
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything, and when that passes on `main` starts `deploy` and `merge-when-green`. Reads no secrets. |
-| `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and merges the first that is ready, with a merge commit, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. |
-| `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. Reads no secrets. |
+| `checks.yml` | every pull request, pushes to `main`, nightly, after each merge | On a pull request, runs the checks the changed paths need (`tools/config/checks.json`, from `docs/test-plan.md` section 5; a path with no rule needs all of them). Otherwise runs everything. On `main` it then starts `merge-when-green`, and `deploy` too if it passed. Reads no secrets. |
+| `merge-when-green.yml` | when `checks` or `app-checks` finishes, on a comment containing `9.1 `, and twice an hour in case one was missed | Looks at every open pull request, oldest first, and merges the first that is ready, with a merge commit, at the exact commit that was checked. The rules are below. Says why it is waiting in a `merge-when-green` status on the pull request. If GitHub dropped a check on `main` before it had a machine, starts it again, up to `startsPerCommit` times (`tools/config/merge.json`). |
+| `app-checks.yml` | changes to `app/**` or `tests/contracts/**`, nightly | Runs `bash app/check.sh` on a Mac runner, unsigned. On `main` it then starts `merge-when-green`. Reads no secrets. |
 | `deploy.yml` | when `checks` passes on `main`, and a request from the data repository after new data | Deploys only a commit of `main` whose `checks` run passed, and refuses while `tools/config/compatibility.json` lists anything as not in use. Fetches the data repository, builds the site from it and runs `npm run deploy`, which deploys the Worker with the site as its static files. Reads `CLOUDFLARE_API_TOKEN` from the `production` environment. Does nothing until the repository variable `DEPLOY_ENABLED` is `true`. |
 
 ### When a pull request merges
@@ -45,7 +45,7 @@ All of these, decided by `tools/merge/decide.ts`:
 
 - It is not a draft or from a fork, is aimed at `main`, its branch starts with `claude/` or `codex/`, and it changes none of the pipeline's own rules: `.github/`, `tools/merge/`, `tools/deploy/` and the files they load (`neverMerges` in `tools/config/merge.json`). Sam merges those.
 - Every required check has finished and passed on its latest commit. A skipped, cancelled or missing check is not a pass.
-- `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up.
+- `main` itself is green at its latest commit. After each merge `main` is tested in full before the next one lands, so two changes that pass alone but fail together stop the queue instead of piling up. The one exception is its repair: a pull request with `Mends main: <what>` on a line of its description has every check run on it, and may merge onto a failing `main` if it already holds `main`'s newest commit and passes the check that failed. What lands is then exactly what was tested. It is reviewed like any other.
 - It has no conflict with `main`.
 - If it changes anything that `docs/review-paths.json` does not exempt, which is all code, the latest review verdict is a comment starting `9.1 PASS <full commit>` for its latest commit, from an account that can write to the repository. A later `9.1 CHANGES NEEDED` holds it.
 

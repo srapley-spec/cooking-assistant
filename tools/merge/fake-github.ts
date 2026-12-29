@@ -9,6 +9,9 @@ export interface FakePull {
   /** Answers to one read after another; the last repeats. */
   mergeable?: (boolean | null)[];
   changedFiles?: number;
+  body?: string;
+  /** How many commits of main it does not have. */
+  behind?: number;
 }
 
 const PASSED = { id: 1, name: 'tests', status: 'completed', conclusion: 'success' };
@@ -16,6 +19,22 @@ const CHECK_RUNS = [
   { ...PASSED, app: { slug: 'github-actions' } },
   { ...PASSED, id: 2, conclusion: 'failure', app: { slug: 'someone-else' } },
 ];
+
+interface RunOnMain {
+  name?: string;
+  /** Null while it is queued or running. */
+  conclusion: string | null;
+  /** The machine it ran on. GitHub answers 0 for a run it dropped before it had one. */
+  machine?: number;
+}
+
+const checkRunOnMain = ({ name = PASSED.name, conclusion }: RunOnMain, index: number) => ({
+  id: index + 1,
+  name,
+  status: conclusion ? 'completed' : 'queued',
+  conclusion,
+  app: { slug: 'github-actions' },
+});
 
 export const passBy = (login: string, number: number) => ({
   body: `9.1 PASS ${shaOf(number)}`,
@@ -28,10 +47,11 @@ export const reviewed = (number: number, more: Partial<FakePull> = {}): FakePull
   ...more,
 });
 
-function pullResponse({ number, mergeable = [true], changedFiles = 1 }: FakePull) {
+function pullResponse({ number, mergeable = [true], changedFiles = 1, body }: FakePull) {
   return {
     number,
     title: 'A change',
+    body: body ?? null,
     draft: false,
     mergeable: mergeable.length > 1 ? mergeable.shift() : mergeable[0],
     changed_files: changedFiles,
@@ -40,8 +60,17 @@ function pullResponse({ number, mergeable = [true], changedFiles = 1 }: FakePull
   };
 }
 
-/** `refuses` matches the writes that GitHub answers with an error. */
-export function fakeGitHub(pulls: FakePull[], refuses = /^nothing$/) {
+interface FakeAnswers {
+  /** Matches the writes that GitHub answers with an error. */
+  refuses?: RegExp;
+  /** Every run on main, oldest first. */
+  mainRuns?: RunOnMain[];
+}
+
+export function fakeGitHub(
+  pulls: FakePull[],
+  { refuses = /^nothing$/, mainRuns = [{ conclusion: 'success' }] }: FakeAnswers = {},
+) {
   const writes: string[] = [];
   const waits: number[] = [];
   const find = (number: number): FakePull => {
@@ -55,6 +84,17 @@ export function fakeGitHub(pulls: FakePull[], refuses = /^nothing$/) {
     [/^pulls\/(\d+)\/files/, () => [{ filename: 'a.ts', previous_filename: 'old/a.ts' }]],
     [/^issues\/(\d+)\/comments/, (number) => find(number).comments ?? []],
   ];
+  const single: [RegExp, (id: string) => unknown][] = [
+    [/^commits\/main\/check-runs/, () => ({ check_runs: mainRuns.map(checkRunOnMain) })],
+    [/^commits\/.*\/check-runs/, () => ({ check_runs: CHECK_RUNS })],
+    [/^collaborators\/writer\//, () => ({ permission: 'admin' })],
+    [/^actions\/jobs\/(\d+)$/, (id) => ({ runner_id: mainRuns[Number(id) - 1]?.machine ?? 0 })],
+    [
+      /^compare\/main\.\.\.(\d+)$/,
+      (sha) => ({ behind_by: pulls.find(({ number }) => shaOf(number) === sha)?.behind ?? 0 }),
+    ],
+    [/^pulls\/(\d+)$/, (id) => pullResponse(find(Number(id)))],
+  ];
   const read = (path: string): unknown => {
     const { searchParams } = new URL(path, 'https://api.test');
     const size = Number(searchParams.get('per_page'));
@@ -63,10 +103,11 @@ export function fakeGitHub(pulls: FakePull[], refuses = /^nothing$/) {
       const match = path.match(pattern);
       if (match) return list(Number(match[1])).slice(start, start + size);
     }
-    if (path.includes('/check-runs')) return { check_runs: CHECK_RUNS };
-    if (path.startsWith('collaborators/writer/')) return { permission: 'admin' };
-    const single = /^pulls\/(\d+)$/.exec(path);
-    return single ? pullResponse(find(Number(single[1]))) : null;
+    for (const [pattern, answer] of single) {
+      const match = path.match(pattern);
+      if (match) return answer(match[1] ?? '');
+    }
+    return null;
   };
 
   const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {

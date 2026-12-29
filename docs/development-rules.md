@@ -46,7 +46,7 @@ Rules are agent-neutral. They apply to Claude, Codex and any person.
 
 4.2 **Required checks are chosen by path.** `docs/test-plan.md` lists which checks a change to which paths needs. Every check also runs nightly on `main`, so a path missing from the list is caught within a day.
 
-4.3 The merge waits for every required check that ran. A queued, cancelled, billing-blocked or unavailable check is a blocker, never a pass. Never merge on top of a red `main`: fixing it comes first.
+4.3 The merge waits for every required check that ran. A queued, cancelled, billing-blocked or unavailable check is a blocker, never a pass. Never merge on top of a red `main`: fixing it comes first. The fix itself says `Mends main: <what>` in its description, and the pipeline merges it once it is tested in full on top of that `main` (`docs/stories/pipeline.md`).
 
 4.4 Never skip a failing test, weaken an assertion or lower a gate to get green. If a test is wrong or obsolete, say why in the pull request.
 
