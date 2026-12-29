@@ -64,8 +64,9 @@ export function useAddPage(): AddPage {
     }
   }
 
-  const { text, setText, exchange } = conversation;
-  const inUse = text !== '' || photo !== null || exchange.state !== 'idle';
+  const { text, setText } = conversation;
+  // What was sent stays filled in under its answer, so this covers an answer on the screen too.
+  const inUse = text !== '' || photo !== null;
 
   const { waiting, next } = useShared(inUse, async (thing) => {
     if (thing.text !== null) setText(thing.text);

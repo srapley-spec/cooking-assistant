@@ -59,12 +59,27 @@ test('something shared never replaces what is being typed', async ({ page }) => 
   expect(asked('share.take')).toHaveLength(1);
 });
 
-test('something shared waits while the Cook page is open', async ({ page }) => {
-  const asked = await inventFrame(page, { 'share.take': { ...nothing, text: LINK } });
+test('something shared never replaces an answer that is on the screen', async ({ page }) => {
+  const answers: Record<string, unknown> = { 'share.take': { ...nothing, text: LINK } };
+  const asked = await inventFrame(page, answers);
   await signedInWith(page);
-  await page.goto('/cook/');
+  await page.goto('/add/');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Draft ready.')).toBeVisible();
   await tellPage(page);
   await page.waitForTimeout(500);
-  await expect(page).toHaveURL('/cook/');
-  expect(asked('share.take')).toEqual([]);
+  await expect(page.getByText('Draft ready.')).toBeVisible();
+  expect(asked('share.take')).toHaveLength(1);
 });
+
+for (const path of ['/cook/', '/now/']) {
+  test(`something shared waits while ${path} is open`, async ({ page }) => {
+    const asked = await inventFrame(page, { 'share.take': { ...nothing, text: LINK } });
+    await signedInWith(page);
+    await page.goto(path);
+    await tellPage(page);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(path);
+    expect(asked('share.take')).toEqual([]);
+  });
+}
