@@ -112,3 +112,44 @@ test('a recipe with no page yet has the screen to itself from a list, and is one
   expect(asCards.alone).toBe(false);
   expect(asCards.cards?.slides[asCards.cards.current]?.id).toBe(unbuilt);
 });
+
+test('a card filed out of what is shown stays where it was, and is gone once somebody moves on', () => {
+  const lunch = { view: 'recipes', layout: 'cards', text: 'invented for tests' } as const;
+  const before = cardsOf(lunch).slides.map(({ id }) => id);
+  const [first = '', held = ''] = before;
+  const refiled: Catalogue = {
+    ...catalogue,
+    recipes: { ...recipes, [held]: { ...recipes[held], source: { title: 'Elsewhere' } } as never },
+  };
+  const after = (open: string, cardsBefore?: string[]) =>
+    toRecipesView(
+      refiled,
+      { ...lunch, open },
+      {
+        openRecipe: undefined,
+        folds: {},
+        fold: () => undefined,
+        ...(cardsBefore && { cardsBefore }),
+      },
+    ).cards;
+  expect(before.length).toBeGreaterThan(1);
+  expect(after(held, before)?.slides.map(({ id }) => id)).toEqual(before);
+  expect(after(held, before)?.current).toBe(1);
+  expect(after(first, before)?.slides.map(({ id }) => id)).toEqual(
+    before.filter((id) => id !== held),
+  );
+  expect(after(held)?.current).toBe(0);
+});
+
+test('the only card, filed out of what is shown, is still there and not nothing', () => {
+  const only: Catalogue = { ...catalogue, recipes: {}, menus: {} };
+  const soup = recipes['example-soup'];
+  if (!soup) throw new Error('No soup');
+  const found = toRecipesView(
+    { ...only, recipes: { [soup.id]: { ...soup, typeOfMeal: ['Dinner'] } } },
+    { view: 'recipes', layout: 'cards', typeOfMeal: 'Lunch', open: soup.id },
+    { openRecipe: undefined, folds: {}, fold: () => undefined, cardsBefore: [soup.id] },
+  );
+  expect(found.cards?.slides.map(({ id }) => id)).toEqual([soup.id]);
+  expect(found.isEmpty).toBe(false);
+});

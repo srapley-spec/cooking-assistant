@@ -24,6 +24,11 @@ export interface ListActions {
   /** Courses the person has opened or closed, by menu and course. */
   folds: Readonly<Record<string, boolean>>;
   fold: (course: string, open: boolean) => void;
+  /**
+   * The cards as they were last drawn, by id. A card being looked at stays where it was when a
+   * change to it, such as filing it elsewhere, takes it out of what is being shown.
+   */
+  cardsBefore?: readonly string[];
 }
 
 export interface RecipesView {
@@ -160,10 +165,23 @@ const menuCardsFor =
   });
 
 /** Every recipe the list holds, once each, as cards. A recipe on two menus is one card. */
-function cardsOf(inOrder: Recipe[], openId: string | undefined, catalogue: Catalogue) {
+/** The recipes found, with the one being looked at put back where it was if it is no longer among them. */
+function withHeld(found: Recipe[], held: Recipe | undefined, before: readonly string[]): Recipe[] {
+  const was = held ? before.indexOf(held.id) : -1;
+  if (!held || was < 0 || found.includes(held)) return found;
+  return [...found.slice(0, was), held, ...found.slice(was)];
+}
+
+interface CardsAsked {
+  openId: string | undefined;
+  before: readonly string[] | undefined;
+}
+
+function cardsOf(inOrder: Recipe[], { openId, before = [] }: CardsAsked, catalogue: Catalogue) {
   const { recipes } = catalogue;
   const links = recipeLinks(catalogue);
-  const each = [...new Set(inOrder)];
+  const held = openId === undefined ? undefined : recipes[openId];
+  const each = withHeld([...new Set(inOrder)], held, before);
   const current = Math.max(
     0,
     each.findIndex(({ id }) => id === openId),
@@ -206,10 +224,13 @@ function whatIsOpen(
   return { open: alone ? wanted : undefined, alone };
 }
 
+const nothingIn = (...lists: (readonly unknown[] | undefined)[]): boolean =>
+  lists.every((list) => !list?.length);
+
 export function toRecipesView(
   catalogue: Catalogue,
   filters: Filters,
-  { openRecipe, folds, fold }: ListActions,
+  { openRecipe, folds, fold, cardsBefore }: ListActions,
 ): RecipesView {
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
@@ -221,7 +242,7 @@ export function toRecipesView(
   const rows = laidOut(
     filters.layout === 'cards',
     { menus: menusInFull, recipes: shown.recipes },
-    () => cardsOf(inOrder, filters.open, catalogue),
+    () => cardsOf(inOrder, { openId: filters.open, before: cardsBefore }, catalogue),
   );
   const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
@@ -238,7 +259,7 @@ export function toRecipesView(
       { title: shown.title, rows: rows.recipes.map(toRow) },
     ],
     cards: rows.cards,
-    isEmpty: [menusInFull, menusByName, shown.recipes].every(({ length }) => length === 0),
+    isEmpty: nothingIn(menusInFull, menusByName, shown.recipes, rows.cards?.slides),
     open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
     /** As cards, the recipe the address names is one of them, never a screen to itself. */
     alone: alone && rows.cards === null,

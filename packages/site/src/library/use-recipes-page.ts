@@ -46,13 +46,17 @@ export function useRecipesPage(): RecipesPage {
     setAsked(next);
   };
 
+  /** So that a card filed out of what is being shown stays where it was until somebody moves. */
+  const cardsDrawn = useRef<readonly string[]>([]);
   const view = useMemo((): Loaded<RecipesView> => {
     if (state.kind !== 'ready') return state;
     const value = toRecipesView(state.value, filters, {
       openRecipe: detailFits && filters.layout !== 'cards' ? (open) => change({ open }) : undefined,
       folds,
       fold: (course, open) => setFolds((held) => ({ ...held, [course]: open })),
+      cardsBefore: cardsDrawn.current,
     });
+    cardsDrawn.current = value.cards?.slides.map(({ id }) => id) ?? [];
     return { kind: 'ready', value };
   }, [state, filters, folds, detailFits]);
 

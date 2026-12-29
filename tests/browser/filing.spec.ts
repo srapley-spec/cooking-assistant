@@ -149,3 +149,34 @@ test('as a card to swipe through, a recipe has its heart and its filing after th
   await expect(card.getByRole('button', { name: 'Save where it is filed' })).toBeVisible();
   await expectSoundScreen(page);
 });
+
+test('filing from a card never cuts off its top, and a card filed elsewhere stays until you move on', async ({
+  page,
+}) => {
+  await signedInWith(page);
+  await page.goto(`/recipes/?as=cards&meal=Lunch&open=${ID}`);
+  const cards = page.getByRole('region', { name: 'Recipes as cards' });
+  const card = cards.getByRole('group', { name: new RegExp(`: ${NAME}$`) });
+  const where = cards.locator('.carousel__place');
+  await expect(where).toHaveText(/^\d+ of \d+$/);
+  const place = await where.textContent();
+  const scrolledDown = () => page.evaluate(`document.querySelector('.carousel__track').scrollTop`);
+
+  await card.getByRole('button', { name: 'Change where it is filed' }).click();
+  await card.getByRole('button', { name: 'Something else: Type of meal' }).click();
+  const another = card.getByLabel('Another type of meal');
+  await another.fill('Picnic');
+  await expect.poll(scrolledDown).toBe(0);
+  await expect(another).toBeInViewport();
+  await card.getByRole('button', { name: 'Add', exact: true }).click();
+  await card
+    .getByRole('group', { name: 'Type of meal' })
+    .getByRole('button', { name: 'Lunch' })
+    .click();
+  await card.getByRole('button', { name: 'Save where it is filed' }).click();
+
+  await expect(card.getByText('Filed under: Picnic')).toBeVisible();
+  await expect(card).not.toHaveAttribute('inert');
+  await expect(where).toHaveText(place ?? '');
+  await expect.poll(scrolledDown).toBe(0);
+});

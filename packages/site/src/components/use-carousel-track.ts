@@ -24,6 +24,18 @@ function show(track: HTMLElement, at: number, behavior: ScrollBehavior): void {
   track.scrollTo({ left, behavior: prefersStill() ? 'instant' : behavior });
 }
 
+/**
+ * The track hides what is taller than it, but a browser can still scroll it down to bring a field
+ * into view, which cuts off the top of the slide for good. It is put back, and the field is
+ * brought into view by scrolling the page instead.
+ */
+function keepLevel(track: HTMLElement | null): void {
+  if (!track || track.scrollTop === 0) return;
+  track.scrollTop = 0;
+  const { activeElement } = document;
+  if (track.contains(activeElement)) activeElement?.scrollIntoView({ block: 'nearest' });
+}
+
 interface Following {
   /** Which slide is being looked at. */
   current: number;
@@ -112,8 +124,12 @@ function useRest(track: Track, { current, onMove }: Following) {
     held.current = down;
     if (!down) wait();
   };
+  const onScroll = () => {
+    keepLevel(track.current);
+    wait();
+  };
   return {
-    onScroll: wait,
+    onScroll,
     onTouchStart: hold(true),
     onTouchEnd: hold(false),
     onTouchCancel: hold(false),
