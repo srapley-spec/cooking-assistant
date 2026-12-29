@@ -3,23 +3,11 @@ import { planIngredients, type PlannedIngredient } from '../meal/ingredients.ts'
 import type { MealOptions } from '../meal/meal.ts';
 import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
-import { writeAmount } from './quantity.ts';
+import { different, merge, type Merged, type Wanted } from './merge.ts';
 
-export interface ShoppingLine {
+export interface ShoppingLine extends Merged {
   /** The same each time the plan is rebuilt, so that an unticked line stays unticked. */
   id: string;
-  /** What to buy, ready to show or to send to a list. */
-  text: string;
-  item: string;
-  /** Missing when no recipe gives a number. */
-  quantity?: number;
-  unit?: string;
-  /** What the recipes say when it is not a number: to taste, enough to cover. */
-  amounts: string[];
-  /** The pack a recipe says it is sold in. */
-  pack?: string;
-  /** Every recipe that wants it can do without it. */
-  optional: boolean;
   /** The recipes that need it, and the dishes those are for. */
   recipeIds: string[];
   dishIds: string[];
@@ -35,25 +23,17 @@ function lineId({ item, quantity, unit }: PlannedIngredient): string {
   return [...words(item), ...words(measure)].join('-');
 }
 
-const different = <T>(values: readonly (T | undefined)[]): T[] => [
-  ...new Set(values.filter((value) => value !== undefined)),
-];
+const toWanted = ({ amount, optional = false, ...ingredient }: PlannedIngredient): Wanted => ({
+  ...ingredient,
+  optional,
+  amounts: amount === undefined ? [] : [amount],
+});
 
 function toLine(id: string, wanted: [PlannedIngredient, ...PlannedIngredient[]]): ShoppingLine {
-  const [{ item, unit }] = wanted;
-  const quantities = different(wanted.map(({ quantity }) => quantity)).length > 0;
-  const quantity = wanted.reduce((sum, line) => sum + (line.quantity ?? 0), 0);
-  const [pack] = different(wanted.map((line) => line.pack));
-  const amounts = different(wanted.map(({ amount }) => amount));
-  const measured = quantities ? { quantity, ...(unit === undefined ? {} : { unit }) } : {};
+  const [first, ...others] = wanted;
   return {
     id,
-    text: writeAmount({ item, amounts, ...measured }),
-    item,
-    ...measured,
-    amounts,
-    ...(pack === undefined ? {} : { pack }),
-    optional: wanted.every(({ optional }) => optional === true),
+    ...merge([toWanted(first), ...others.map(toWanted)]),
     recipeIds: different(wanted.map(({ recipeId }) => recipeId)),
     dishIds: different(wanted.map(({ dishId }) => dishId)),
   };

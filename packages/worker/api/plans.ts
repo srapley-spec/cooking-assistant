@@ -102,7 +102,7 @@ export const planRoutes = [
     shape: shapes.setHave,
     async handle({ env, param, body }) {
       const { plan } = await requirePlan(env, param('id'));
-      await setInHouse(env, plan.id, param('lineId'), body.have);
+      await setInHouse(env, [plan.id], param('lineId'), body.have);
       return noContent();
     },
   }),
