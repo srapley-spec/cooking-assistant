@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import config from '../config/invites.json';
 import limits from '../config/limits.json';
@@ -89,6 +90,12 @@ test('a shared device can invite nobody, and nobody unknown is invited', async (
   const shared = await signIn('Kitchen iPad');
   expect((await invite({}, shared.token)).status).toBe(409);
   expect((await invite({ person: 'someone else' })).status).toBe(422);
+});
+
+test('an invite for somebody who no longer uses the app lets nobody in', async () => {
+  const secret = await secretOf(await invite());
+  await env.DB.prepare("UPDATE invites SET person = 'someone else'").run();
+  expect((await accept(secret)).status).toBe(401);
 });
 
 test('some time after signing in, inviting takes a passkey or the code', async () => {

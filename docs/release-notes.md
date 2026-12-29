@@ -6,6 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Changes**
 
+- The app has its own icon: three cartoon faces above a pot with a heart, with dark and tinted versions. The site shows it in a browser tab and when added to a home screen.
 - Sign in with Face ID or Touch ID. Set it up straight after typing the household code once, and it is then the first thing Sign in offers on every device you own.
 - One page, from People or from your name on Home, lists every passkey, signed-in device and voice assistant, and removes any of them.
 - Let somebody in without the household code: send them a link that works once, or read them a short number to type on a screen that has no Face ID.
