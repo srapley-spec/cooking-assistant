@@ -1,0 +1,34 @@
+{
+  "name": "cook.active",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "cook.active",
+    "params": {
+      "active": true
+    }
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {}
+    },
+    "unsupported": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "unsupported",
+        "message": "This version of the app does not know that request."
+      }
+    },
+    "failed": {
+      "v": 1,
+      "id": "1",
+      "error": {
+        "code": "failed",
+        "message": "The audio session could not start."
+      }
+    }
+  }
+}

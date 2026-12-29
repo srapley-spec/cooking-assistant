@@ -1,0 +1,17 @@
+// Everything about the app that is a setting rather than code. The release build replaces the three
+// placeholders: xcodebuild … SITE_HOST=… PRODUCT_BUNDLE_IDENTIFIER=… DEVELOPMENT_TEAM=…
+
+// The host the site is served from, with no scheme or path. The app loads this and nothing else.
+SITE_HOST = cooking-assistant.invalid
+PRODUCT_BUNDLE_IDENTIFIER = invalid.cooking-assistant.app
+DEVELOPMENT_TEAM =
+
+APP_DISPLAY_NAME = Cartref Recipes
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1,2
+SDKROOT = iphoneos
+SWIFT_VERSION = 5.0
+SWIFT_STRICT_CONCURRENCY = targeted
