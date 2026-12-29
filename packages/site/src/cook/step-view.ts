@@ -14,6 +14,8 @@ export const isFinishedWith = ({ status }: CookStep): boolean =>
 /** The time that matters: when to begin a step, or once it has begun, when it needs someone. */
 export const stepTime = (step: CookStep): { at: string; isGuess: boolean } => ({
   at: step.status === 'not-started' ? step.start : attentionAt(step),
+  // The start of a probe step may be sure and only its end a guess. The state does not say which,
+  // so both are shown as guesses: a start may itself wait for an earlier probe.
   isGuess: step.estimated,
 });
 

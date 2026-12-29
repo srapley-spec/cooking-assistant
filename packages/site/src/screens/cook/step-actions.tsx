@@ -1,4 +1,5 @@
 import { Button } from '../../components/button.tsx';
+import { MarkButtons } from '../../components/mark-buttons.tsx';
 import type { StepChoices } from '../../cook/timer-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 
@@ -14,22 +15,9 @@ function MoreTime({ choices, page }: { choices: StepChoices; page: CookPage }) {
 
 /** What can be done about one step, the same wherever the step is shown. */
 export function StepActions({ choices, page }: { choices: StepChoices; page: CookPage }) {
-  if (choices.finished) {
-    return (
-      <Button cook onPress={() => page.mark(choices, 'undo')}>
-        Not done after all
-      </Button>
-    );
-  }
   return (
-    <>
-      <Button kind="primary" cook onPress={() => page.mark(choices, 'done')}>
-        Mark as done
-      </Button>
+    <MarkButtons finished={choices.finished} onMark={(mark) => page.mark(choices, mark)}>
       <MoreTime choices={choices} page={page} />
-      <Button cook onPress={() => page.mark(choices, 'skipped')}>
-        Skip
-      </Button>
-    </>
+    </MarkButtons>
   );
 }

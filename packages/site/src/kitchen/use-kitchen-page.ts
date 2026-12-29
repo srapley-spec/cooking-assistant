@@ -11,6 +11,8 @@ export interface KitchenPageState {
   state: Loaded<KitchenView>;
   saving: boolean;
   problem: string | null;
+  /** Which reading of the list this is. What is typed starts again with a new one. */
+  reading: number;
   save: (change: (kitchen: Kitchen) => Kitchen) => Promise<boolean>;
   open: (id: string | undefined) => void;
   add: (label: string) => Promise<boolean>;
@@ -42,6 +44,7 @@ export function useKitchenPage(asked: string | undefined): KitchenPageState {
     state: view,
     saving,
     problem,
+    reading: state.kind === 'ready' ? state.value.reading : 0,
     save,
     open,
     add,

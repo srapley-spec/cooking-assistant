@@ -6,7 +6,8 @@ import { Form } from './form.tsx';
 
 interface ReadingFormProps {
   label: string;
-  onReading: (value: number) => void;
+  /** Answers whether it was saved. What was typed is kept if it was not. */
+  onReading: (value: number) => Promise<boolean>;
   disabled?: boolean;
 }
 
@@ -14,15 +15,11 @@ interface ReadingFormProps {
 export function ReadingForm({ label, onReading, disabled }: ReadingFormProps) {
   const [typed, setTyped] = useState('');
   const value = parseNumber(typed);
+  const save = async () => {
+    if (value !== null && (await onReading(value))) setTyped('');
+  };
   return (
-    <Form
-      inline
-      onSubmit={() => {
-        if (value === null) return;
-        onReading(value);
-        setTyped('');
-      }}
-    >
+    <Form inline onSubmit={() => void save()}>
       <Field label={label} value={typed} onInput={setTyped} numeric />
       <SubmitButton cook disabled={disabled === true || value === null}>
         Save

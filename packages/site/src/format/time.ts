@@ -3,6 +3,7 @@ import { count } from './words.ts';
 
 const MINUTE = 60_000;
 const MINUTES_IN_HOUR = 60;
+const MINUTES_IN_DAY = 24 * MINUTES_IN_HOUR;
 const CLOCK = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /** The time on the wall where this device is. */
@@ -43,6 +44,15 @@ function withOffset(at: Date): string {
   return `${dateOf(at.getTime())}T${timeOf(at.getTime())}:${two(at.getSeconds())}${zone}`;
 }
 
+/** Midday, because a day is an hour longer or shorter when the clocks change. */
+const midday = (date: string): number => Date.parse(`${date}T12:00`);
+
+export const addDays = (date: string, days: number): string =>
+  dateOf(midday(date) + days * MINUTES_IN_DAY * MINUTE);
+
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((midday(to) - midday(from)) / (MINUTES_IN_DAY * MINUTE));
+
 /** A day and a clock time here, as one moment. */
 export const zonedTime = (date: string, time: string): string =>
   withOffset(new Date(`${date}T${time}`));
@@ -54,3 +64,7 @@ const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', 
 
 /** "Sunday 5 January". */
 export const formatDay = (at: string | number): string => DAY.format(new Date(at));
+
+/** "00:15 on Monday 6 January" when that is not the meal's own day, and otherwise only the time. */
+export const formatServing = (at: string, date: string): string =>
+  dateOf(at) === date ? formatClock(at) : `${formatClock(at)} on ${formatDay(at)}`;

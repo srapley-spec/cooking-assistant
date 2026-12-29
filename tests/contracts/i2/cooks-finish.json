@@ -17,6 +17,7 @@
           "mode": "home",
           "degraded": false,
           "finished": true,
+          "prepOnly": false,
           "now": "2027-01-03T12:06:00.000Z",
           "courses": [
             {
@@ -213,6 +214,10 @@
             "overdueAfterMinutes": 2,
             "hotHolding": {
               "minimum": 50
+            },
+            "alerts": {
+              "title": "Time to act",
+              "mergeWindowSeconds": 30
             }
           }
         }

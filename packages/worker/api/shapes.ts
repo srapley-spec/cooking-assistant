@@ -44,7 +44,9 @@ export const publish = z.object({
   feedback: z.boolean().default(false),
   photos: z.array(z.string()).max(limits.maxReadings).default([]),
 });
-export const finish = z.object({ publish: publish.optional() });
+/** Publishing names the preview somebody looked at, so nothing they did not see goes public. */
+export const publishSeen = publish.extend({ fingerprint: z.string().min(1).max(100) });
+export const finish = z.object({ publish: publishSeen.optional() });
 
 const temperature = z.number().min(limits.temperature.min).max(limits.temperature.max);
 const measured = (kind: 'core-temperature' | 'ambient-temperature') =>

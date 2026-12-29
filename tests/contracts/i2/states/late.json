@@ -4,6 +4,7 @@
   "mode": "home",
   "degraded": false,
   "finished": false,
+  "prepOnly": false,
   "now": "2027-01-03T12:12:00.000Z",
   "courses": [
     {
@@ -199,18 +200,21 @@
     {
       "id": "a-4a0cf8751431eb2f",
       "text": "Put the example vegetables on to steam.",
+      "stepIds": ["example-vegetables/put-on"],
       "due": "2027-01-03T12:14:00.000Z",
       "spokenBy": null
     },
     {
       "id": "a-e0318eddc1059879",
       "text": "Steam the example vegetables.",
+      "stepIds": ["example-vegetables/steam"],
       "due": "2027-01-03T12:16:00.000Z",
       "spokenBy": null
     },
     {
       "id": "a-0403b02c79f215a1",
       "text": "Take the example vegetables off the heat.",
+      "stepIds": ["example-vegetables/steam"],
       "due": "2027-01-03T12:26:00.000Z",
       "spokenBy": null
     }
@@ -223,6 +227,10 @@
     "overdueAfterMinutes": 2,
     "hotHolding": {
       "minimum": 50
+    },
+    "alerts": {
+      "title": "Time to act",
+      "mergeWindowSeconds": 30
     }
   }
 }

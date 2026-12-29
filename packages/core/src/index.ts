@@ -9,7 +9,13 @@ export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './
 export type { Notice } from './meal/notices.ts';
 export * from './minutes.ts';
 export { comingProblems } from './people/eaters.ts';
-export { brokenNeeds, type BrokenNeed, type NeedKind, type NeedsInput } from './people/needs.ts';
+export {
+  brokenNeeds,
+  isNeedKnown,
+  type BrokenNeed,
+  type NeedKind,
+  type NeedsInput,
+} from './people/needs.ts';
 export {
   countComing,
   countMissing,
@@ -28,6 +34,13 @@ export {
   type ClashKind,
   type ClashOptions,
 } from './timeline/clashes.ts';
+export {
+  prepBlocks,
+  startPrep,
+  type Busy,
+  type PrepBlock,
+  type PrepStart,
+} from './timeline/start-prep.ts';
 export { startsAlone } from './timeline/hand-over.ts';
 export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';

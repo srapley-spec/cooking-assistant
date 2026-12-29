@@ -65,6 +65,10 @@ test('a meal that has just ended is offered before the last one with a record', 
   expect(older?.action.href).toBe(`/debrief/?id=${cook.id}`);
 });
 
+test('a meal dated later than today is not offered as if it had been eaten', () => {
+  expect(home({}, -1).private.carryOn).toBeNull();
+});
+
 test('a plan is named by itself, then its menu, then what is in it', () => {
   const without: Plan = { ...plan };
   delete without.menu;

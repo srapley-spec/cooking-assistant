@@ -46,6 +46,63 @@ describe('carryOn', () => {
   });
 });
 
+describe('the alerts of a device with marks of its own', () => {
+  const done = (stepId: string, minute: number) => ({
+    stepId,
+    mark: { mark: 'done', at: at(minute), by: 'this device' } as const,
+  });
+  const forStep = (cook: CookState, id: string) =>
+    cook.alerts.filter(({ stepIds }) => stepIds.includes(id));
+
+  test('with no marks here they are left as the Worker sent them', () => {
+    expect(carryOn(state, at(20)).alerts).toBe(state.alerts);
+  });
+
+  test('a step marked here is no longer announced, and the others keep their ids', () => {
+    const { alerts } = carryOn(state, at(7), [done(CHOP, 7)]);
+    expect(forStep(state, CHOP)).toHaveLength(1);
+    expect(alerts).toEqual(state.alerts.filter(({ stepIds }) => !stepIds.includes(CHOP)));
+  });
+
+  test('taking a mark back brings its alert back', () => {
+    const marked = carryOn(state, at(7), [done(CHOP, 7)]);
+    expect(forStep(carryOn(marked, at(7), [{ stepId: CHOP, mark: null }]), CHOP)).toHaveLength(1);
+  });
+
+  test('what was waiting for a probe is announced once the probe’s step is marked', () => {
+    const rest = 'example-roast/rest';
+    expect(forStep(state, rest)).toEqual([]);
+    const [alert] = forStep(carryOn(state, at(20), [done('example-roast/roast', 20)]), rest);
+    expect(Date.parse(alert?.due ?? '')).toBeGreaterThan(Date.parse(at(20)));
+  });
+
+  test('who has said one is remembered', () => {
+    const alerts = state.alerts.map((alert) => ({ ...alert, spokenBy: 'phone' }));
+    const carried = carryOn({ ...state, alerts }, at(7), [done(CHOP, 7)]);
+    expect(new Set(carried.alerts.map(({ spokenBy }) => spokenBy))).toEqual(new Set(['phone']));
+  });
+
+  test('a request to check a temperature stays until its step is marked', () => {
+    const roast = 'example-roast/roast';
+    const check = { id: 'check', text: 'Check it.', due: at(18), stepIds: [roast], spokenBy: null };
+    const asked = { ...state, alerts: [...state.alerts, check] };
+    expect(carryOn(asked, at(7), [done(CHOP, 7)]).alerts).toContainEqual(check);
+    expect(carryOn(asked, at(17), [done(roast, 17)]).alerts).not.toContainEqual(check);
+  });
+});
+
+test('a step the Worker already has as done does not move the others again', () => {
+  const mark = { mark: 'done', at: at(6), by: 'phone' } as const;
+  const known = {
+    ...state,
+    steps: state.steps.map((step) => (step.id === CHOP ? { ...step, marked: mark } : step)),
+  };
+  const again = carryOn(known, at(9), [{ stepId: CHOP, mark: { ...mark, at: at(9) } }]);
+  expect(again.steps.map(({ start, end }) => [start, end])).toEqual(
+    state.steps.map(({ start, end }) => [start, end]),
+  );
+});
+
 const probe = (number: number, eta: string | null, over: Partial<ProbeState> = {}): ProbeState => ({
   number,
   label: `Joint ${number}`,

@@ -1,7 +1,7 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
 import type { Heart } from '../library/up-next.ts';
 import type { CONTRACT_VERSION } from '../api-error.ts';
-import type { Adaptation, Recipe, Target } from '../types.ts';
+import type { Adaptation, CookRecord, Recipe, Target } from '../types.ts';
 
 export type { Heart };
 
@@ -150,4 +150,15 @@ export interface PublishChoice {
   notes: boolean;
   feedback: boolean;
   photos: string[];
+}
+
+/** The public record as it would be, and what to send back to publish exactly that. */
+export interface RecordPreview {
+  record: CookRecord;
+  fingerprint: string;
+}
+
+export interface PublishRequest extends PublishChoice {
+  /** From the preview. If the record would be different by now, nothing is published. */
+  fingerprint: string;
 }

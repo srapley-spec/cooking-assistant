@@ -16,7 +16,7 @@ import type { StepRowView } from '../components/step-row.tsx';
 import { STEP_FLAGS } from '../cook/step-flags.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { certaintyFlag } from '../format/certainty.ts';
-import { formatClock } from '../format/time.ts';
+import { formatClock, formatServing } from '../format/time.ts';
 import { count, readable } from '../format/words.ts';
 import type { StepNeeds } from '../meal/step-needs.ts';
 
@@ -148,13 +148,13 @@ export function toPlanView(parts: PlanParts): PlanView {
     clashes.filter((clash) => clash.severity === severity).map(({ message }) => message);
   const last = plan.courses.at(-1);
   return {
-    title: last ? `Eat at ${formatClock(last.serveAt)}` : name,
+    title: last ? `Eat at ${formatServing(last.serveAt, plan.date)}` : name,
     label: `${name} · the plan`,
     courses:
       plan.courses.length < 2
         ? null
         : plan.courses
-            .map((course) => `${course.name} at ${formatClock(course.serveAt)}`)
+            .map((course) => `${course.name} at ${formatServing(course.serveAt, plan.date)}`)
             .join(' · '),
     changed: changesIn(plan),
     needs: parts.needLines,

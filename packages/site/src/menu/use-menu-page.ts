@@ -8,7 +8,7 @@ import { useLoaded, type Loaded, type Loading } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices, useStore } from '../services.ts';
-import { dishesChosen, draftOf, newDraft, type MealDraft } from './meal-draft.ts';
+import { draftOf, missingFrom, newDraft, type MealDraft } from './meal-draft.ts';
 import { saveMeal } from './save-meal.ts';
 import { countNamed, onlyListed, type Counted } from './who-is-coming.ts';
 
@@ -24,8 +24,8 @@ export interface OpenMenu extends MenuData {
   draft: MealDraft;
   /** What the people named add up to, or null while it is only a number. */
   counted: Counted | null;
-  /** Nothing can be planned with no dishes. */
-  canPlan: boolean;
+  /** What has to be chosen before it can be planned, or null when nothing is. */
+  missing: string | null;
 }
 
 export interface MenuPage {
@@ -38,7 +38,7 @@ export interface MenuPage {
   problem: string | null;
   /** Saves the meal and goes on: to adjust it, or straight to the plan. */
   next: (to: 'adjust' | 'plan') => void;
-  /** Planning a meal needs a sign-in; reading a menu does not. */
+  /** Planning a meal needs a sign-in, and so does opening one already planned. A menu does not. */
   needsSignIn: boolean;
 }
 
@@ -69,7 +69,7 @@ function openMenu({ saved, ...data }: Opened, edited: MealDraft | null): OpenMen
   const made = edited ?? (saved ? draftOf(saved, menu, now) : newDraft(menu, now));
   const draft = household ? onlyListed(made, household) : made;
   const counted = household && countNamed({ menu, draft, recipes: catalogue.recipes, household });
-  return { ...data, draft, counted, canPlan: dishesChosen(menu, draft) > 0 };
+  return { ...data, draft, counted, missing: missingFrom(menu, draft) };
 }
 
 const AFTER = {
@@ -119,6 +119,6 @@ export function useMenuPage(menuId: string, planId: string | undefined): MenuPag
     saving,
     problem,
     next,
-    needsSignIn: wanted && !signedIn,
+    needsSignIn: !signedIn && (wanted || planId !== undefined),
   };
 }

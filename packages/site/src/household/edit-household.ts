@@ -64,7 +64,22 @@ export const setOthers = (household: Household, group: string, others: number) =
 /** What a need can be about: something to keep out, or something the food has to be. */
 export type NeedIs = 'avoid' | 'diet';
 
-export function addNeed(household: Household, who: string, is: NeedIs, term: string): Household {
+const BETWEEN = /[,;/&+\n]|\b(?:and|or)\b/i;
+const LEADING_NO = /^(?:no|not|any|without)\s+/i;
+
+/**
+ * Each thing in what was typed. Recipes are checked for one thing at a time, so "nuts and celery"
+ * kept whole would match neither.
+ */
+export function termsIn(text: string, is: NeedIs): string[] {
+  const terms = text
+    .split(BETWEEN)
+    .map((term) => term.trim().replace(/[.!]+$/, ''))
+    .map((term) => (is === 'avoid' ? term.replace(LEADING_NO, '') : term));
+  return [...new Set(terms)].filter((term) => /\p{L}/u.test(term));
+}
+
+function addTerm(household: Household, who: string, is: NeedIs, term: string): Household {
   const label = is === 'avoid' ? `No ${term}` : term;
   const need: Need = {
     ...(is === 'avoid' ? { avoid: [term] } : { diet: [term] }),
@@ -77,6 +92,10 @@ export function addNeed(household: Household, who: string, is: NeedIs, term: str
   };
   return { ...household, needs: [...household.needs, need] };
 }
+
+/** One need for each thing typed, so that what is checked is what is on the screen. */
+export const addNeeds = (household: Household, who: string, is: NeedIs, text: string): Household =>
+  termsIn(text, is).reduce((all, term) => addTerm(all, who, is, term), household);
 
 export const removeNeed = (household: Household, id: string): Household => ({
   ...household,

@@ -3,6 +3,7 @@ import type {
   CookRecord,
   Debrief,
   Feedback,
+  RecordPreview,
   Target,
   UnpublishedCook,
 } from '@cooking-assistant/core';
@@ -40,8 +41,19 @@ const addPhoto = (change: object = {}) =>
   client.ask('POST', '/photos', { image: taken, target: SOUP, cook: client.cook, ...change });
 const photo = async () => (await addPhoto()).json<{ id: string; url: string }>();
 const debrief = () => client.get<Debrief>('GET', `${at}/debrief`);
-const publish = (choice: object = {}) =>
-  client.ask('POST', `${at}/publish`, { ...NOTHING_EXTRA, ...choice });
+type Choice = Partial<typeof NOTHING_EXTRA>;
+function look(choice: Choice = {}) {
+  const { notes, feedback, photos } = { ...NOTHING_EXTRA, ...choice };
+  const ticks = `notes=${notes}&feedback=${feedback}&photos=${photos.join(',')}`;
+  return client.ask('GET', `${at}/record-preview?${ticks}`);
+}
+/** Looks at the preview, then agrees to exactly that. */
+async function agreed(choice: Choice = {}) {
+  const { fingerprint = 'none' } = await (await look(choice)).json<Partial<RecordPreview>>();
+  return { ...NOTHING_EXTRA, ...choice, fingerprint };
+}
+const publish = async (choice: Choice = {}) =>
+  client.ask('POST', `${at}/publish`, await agreed(choice));
 const recordFile = () => client.github.json<CookRecord>(`cooks/${client.cook}.json`);
 
 test('each person has one heart for a thing, and can take it back', async () => {
@@ -131,7 +143,7 @@ test('the record says what was planned and done, and nothing private', async () 
   await client.ask('POST', `${at}/notes`, { text: 'A private note.' });
   await say('A private word.', SOUP);
   await photo();
-  await client.ask('POST', `${at}/finish`, { publish: NOTHING_EXTRA });
+  await client.ask('POST', `${at}/finish`, { publish: await agreed() });
   const record = recordFile();
   const done = record.steps.find(({ id }) => id === 'example-soup/simmer');
   expect(done).toMatchObject({ status: 'done', planned: {}, actual: {} });
@@ -149,7 +161,7 @@ test('the record says what was planned and done, and nothing private', async () 
 test('what was done the day before is in the record, and can be talked about', async () => {
   const mix = 'example-roast/example-butter/mix';
   expect((await say('Easier warm.', { level: 'step', id: mix })).status).toBe(204);
-  await client.ask('POST', `${at}/finish`, { publish: NOTHING_EXTRA });
+  await client.ask('POST', `${at}/finish`, { publish: await agreed() });
   const { steps, gaps } = recordFile();
   const row = steps.find(({ id }) => id === mix);
   expect(row).toMatchObject({ status: 'not-confirmed' });
@@ -163,13 +175,39 @@ test('what was ticked is published, exactly as previewed', async () => {
   const { id } = await photo();
   const { id: other } = await photo();
   await client.ask('POST', `${at}/finish`);
-  const query = `notes=true&feedback=true&photos=${id}`;
-  const preview = await client.get<{ record: CookRecord }>('GET', `${at}/record-preview?${query}`);
-  await publish({ notes: true, feedback: true, photos: [id] });
+  const ticked = { notes: true, feedback: true, photos: [id] };
+  const preview = await (await look(ticked)).json<RecordPreview>();
+  await publish(ticked);
   expect(recordFile()).toEqual(preview.record);
   expect(preview.record.feedback?.map(({ text }) => text)).toEqual(['Served late.', 'Just right.']);
   expect(client.github.text(`photos/${id}.jpg`)).toBe(new TextDecoder().decode(jpeg()));
   expect(client.github.files()).not.toHaveProperty([`photos/${other}.jpg`]);
+});
+
+test('what was added after somebody looked is not published until they look again', async () => {
+  await client.ask('POST', `${at}/notes`, { text: 'Served late.' });
+  const seen = await agreed({ notes: true });
+  await client.ask('POST', `${at}/notes`, { text: 'Added since.' });
+  const ended = await client.ask('POST', `${at}/finish`, { publish: seen });
+  expect(ended.status).toBe(409);
+  expect((await client.ask('POST', `${at}/publish`, seen)).status).toBe(409);
+  expect(client.github.files()).not.toHaveProperty([`cooks/${client.cook}.json`]);
+  expect((await publish({ notes: true })).status).toBe(201);
+});
+
+test('publishing without having looked is refused', async () => {
+  await client.ask('POST', `${at}/finish`);
+  expect((await client.ask('POST', `${at}/publish`, NOTHING_EXTRA)).status).toBe(422);
+});
+
+test('a row somebody typed for the day before is not in the record', async () => {
+  vi.useRealTimers();
+  const text = 'Ring Robin.';
+  client = await cooking({ extraRows: [{ id: 'ring', text, anchor: { to: 'day-before' } }] });
+  at = `/cooks/${client.cook}`;
+  const { record } = await (await look()).json<RecordPreview>();
+  expect(record.steps.map(({ id }) => id)).not.toContain('extra/ring');
+  expect(JSON.stringify(record)).not.toContain('Robin');
 });
 
 test('a photo of another cook cannot be published with this one', async () => {
@@ -188,7 +226,7 @@ test('a note that names an equipment make cannot be published', async () => {
 
 test('if GitHub is down when a cook ends, it has ended and can be published later', async () => {
   client.github.isDown = true;
-  const ended = await client.ask('POST', `${at}/finish`, { publish: NOTHING_EXTRA });
+  const ended = await client.ask('POST', `${at}/finish`, { publish: await agreed() });
   expect(ended.status).toBe(503);
   expect((await debrief()).cook).toMatchObject({ finished: true, published: false });
   client.github.isDown = false;

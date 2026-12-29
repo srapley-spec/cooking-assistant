@@ -8,7 +8,7 @@ import { Stepper } from '../../components/stepper.tsx';
 import { Caption, CardTitle, SectionTitle } from '../../components/text.tsx';
 import meal from '../../config/meal.json';
 import {
-  addNeed,
+  addNeeds,
   removeNeed,
   removePreference,
   removeWho,
@@ -49,7 +49,7 @@ function Needs({ who, page }: WhoProps) {
           label={ask}
           button="Add this need"
           disabled={page.saving}
-          onAdd={(term) => page.save((household) => addNeed(household, who.id, id, term))}
+          onAdd={(term) => page.save((household) => addNeeds(household, who.id, id, term))}
         />
       ))}
     </Card>
