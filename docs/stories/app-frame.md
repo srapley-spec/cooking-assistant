@@ -18,7 +18,7 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 
 ## The icon
 
-Two recipe cards with a heart, chosen by Sam on 29 Dec 2026 (D300). `packages/site/build/app-icon.ts` draws it from the design tokens in three appearances: light, dark and tinted. `npm run generate:icon` writes the pictures the app keeps, listed in `tools/config/icon.json`; `tools/icon/pictures.test.ts` checks their size, that none is see-through, and that the app lists each one. Not seen on a device: how the system cuts and shades it, and whether the dark and tinted pictures are used as drawn.
+Three cartoon heads over a pot with a heart, Sam's idea and approved by him on 29 Dec 2026 (D300). `packages/site/build/app-icon.ts` draws it in three appearances: light, dark and tinted. `npm run generate:icon` writes the pictures the app keeps, listed in `tools/config/icon.json`; `tools/icon/pictures.test.ts` checks their size, that none is see-through, and that the app lists each one. Not seen on a device: how the system cuts and shades it, and whether the dark and tinted pictures are used as drawn.
 
 ## What only a device can show
 

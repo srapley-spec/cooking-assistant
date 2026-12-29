@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { APPEARANCES, appIcon } from './app-icon.ts';
+import { HEAD_COLOURS } from './icon-heads.ts';
 import site from '../site.config.json' with { type: 'json' };
 import type { DesignTokens } from './tokens-to-css.ts';
 
@@ -13,20 +14,29 @@ const coloursIn = (drawing: string): string[] => [
   ...new Set([...drawing.matchAll(/#[0-9a-f]{6}/gi)].map(([found]) => found)),
 ];
 
-test('every colour in the icon is one of the design tokens', () => {
-  const known = tokens.color.tokens.flatMap(({ value }) => [value.light, value.dark]);
+test('every colour in the icon is a design token, or one the heads list as their own', () => {
+  const known = [
+    ...tokens.color.tokens.flatMap(({ value }) => [value.light, value.dark]),
+    ...Object.values(HEAD_COLOURS).flat(),
+  ];
   for (const appearance of ['light', 'dark'] as const) {
     expect(known).toEqual(expect.arrayContaining(coloursIn(appIcon(tokens, appearance))));
   }
 });
 
-test('the icon is the accent with paper cards in light, and the dark ground in dark', () => {
-  expect(appIcon(tokens, 'light')).toContain(
-    `<rect width="1024" height="1024" fill="${colour('ember', 'light')}"/>`,
-  );
-  expect(appIcon(tokens, 'light')).toContain(`fill="${colour('paper', 'light')}"`);
-  expect(appIcon(tokens, 'dark')).toContain(
-    `<rect width="1024" height="1024" fill="${colour('paper', 'dark')}"/>`,
+test('the ground is paper and the pot the accent, in the theme of the appearance', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    const drawing = appIcon(tokens, theme);
+    expect(drawing).toContain(
+      `<rect width="1024" height="1024" fill="${colour('paper', theme)}"/>`,
+    );
+    expect(drawing).toContain(`fill="${colour('ember', theme)}"`);
+  }
+});
+
+test('the heart is cut out of the pot: it is the colour of the ground', () => {
+  expect(appIcon(tokens, 'light')).toMatch(
+    new RegExp(`<path transform="translate[^>]*fill="${colour('paper', 'light')}"/>\\n</svg>`),
   );
 });
 
@@ -50,7 +60,9 @@ test('a changed token changes the icon, so nothing in it is a copy', () => {
 });
 
 test('a token that is missing stops the build and is named', () => {
-  expect(() => appIcon({ ...tokens, color: { tokens: [] } }, 'light')).toThrow(/ember|paper/);
+  expect(() => appIcon({ ...tokens, color: { tokens: [] } }, 'light')).toThrow(
+    /no colour called \w+/,
+  );
 });
 
 test.each(APPEARANCES)(
