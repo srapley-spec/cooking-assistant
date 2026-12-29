@@ -19,6 +19,13 @@ test('each thing is under its dish, with what several dishes need first', () => 
   expect(groups.flatMap(({ rows }) => rows)).toHaveLength(all.length);
 });
 
+test('something that can be left out says so', () => {
+  const [line] = all;
+  if (!line) throw new Error('the invented list is empty');
+  const rows = toShopView([{ ...line, optional: true }], plan, recipes).groups[0]?.rows;
+  expect(rows?.[0]?.detail).toContain('Optional');
+});
+
 test('only what is still to buy is sent', () => {
   const { toBuy, total } = toShopView(all, plan, recipes);
   expect(toBuy).toHaveLength(total - 1);

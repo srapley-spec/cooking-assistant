@@ -23,6 +23,12 @@ test('describing a piece keeps its id and its other facts, and never saves an em
   expect(wordsOf({ id: 'main-oven' }).label).toBe('Main oven');
 });
 
+test('what a piece also stands in for outlives a new description', () => {
+  const standsIn = setAlsoFor(kitchen, 'main-oven', 'grill', true);
+  const [oven] = describeEquipment(standsIn, 'main-oven', words).equipment;
+  expect(oven?.alsoFor).toEqual(['grill']);
+});
+
 test('what recipes ask for is offered until something answers to it', () => {
   const without = removeEquipment(kitchen, 'steamer');
   const missing = (list = without) =>
