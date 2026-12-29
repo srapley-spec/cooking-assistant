@@ -107,6 +107,20 @@ test('a draft says how much there is to check, and says so when there is nothing
   );
 });
 
+test('a line marked only by its own flag counts as something to check', () => {
+  const ingredients = recipe.ingredients.map((ingredient) =>
+    ingredient.id === 'leeks' ? { ...ingredient, status: 'not-recorded' as const } : ingredient,
+  );
+  const unsure: DraftContent = {
+    recipe: { ...recipe, ingredients },
+    parts: [],
+  };
+  expect(toDraftView(unsure, [], []).toCheck).toBe('1 thing to check, marked below.');
+  // A flag and a note on the same line are one thing, not two.
+  const noted = [{ path: 'ingredients/leeks', text: 'How many?' }];
+  expect(toDraftView(unsure, noted, []).toCheck).toBe('1 thing to check, marked below.');
+});
+
 test('only a web address is offered as a link, and an example says it is one', () => {
   const draft = { source: { link: 'javascript:alert(1)' }, example: true } as Draft;
   const source = toDraftSource(draft);

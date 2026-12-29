@@ -128,10 +128,14 @@ export function toDraftView(
     toRecipe(content.recipe, 'recipe'),
     ...content.parts.map((part, index) => toRecipe(part, `parts/${index}`)),
   ];
+  /** A line that only carries its own flag, such as "Not recorded", is marked too. */
+  const flaggedOnly = recipes
+    .flatMap(({ about, ingredients, steps }) => [about, ...ingredients, ...steps])
+    .filter((line) => line.flag && line.notes.length === 0).length;
   return {
     recipes,
     general: notes.filter((note) => !placed.has(note)).map(({ text }) => text),
-    toCheck: sayToCheck(notes.length),
+    toCheck: sayToCheck(notes.length + flaggedOnly),
   };
 }
 
