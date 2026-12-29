@@ -26,6 +26,12 @@ const use = (plans: string[], checked?: string[]) =>
   meals.client.ask('PUT', `/shopping/${LEEKS}/frozen`, { plans, thing: BAG, checked });
 const keptFor = async () =>
   (await meals.client.get<FreezerContents>('GET', FREEZER)).things[0]?.keptFor ?? [];
+/** Ash, and others about whom nothing is known. */
+const onlyAsh = (id: string, others = 0) =>
+  meals.client.get('PUT', `/plans/${id}/coming`, {
+    revision: 1,
+    coming: { ids: ['ash'], others },
+  });
 const both = () => [meals.lunch, meals.soup];
 
 test('what nobody has checked says so, and is not used until somebody says they have', async () => {
@@ -56,12 +62,20 @@ test('what its name says it has is not offered, and cannot be used whatever is s
 test('only whoever is coming to the meal counts', async () => {
   await live([need('gluten')]);
   const id = await meals.add(soupAlone('2031-01-07'));
-  const coming = { ids: ['ash'], others: 0 };
-  await meals.client.get('PUT', `/plans/${id}/coming`, { revision: 1, coming });
+  await onlyAsh(id);
   const { frozen } = await meals.line(LEEKS, `plan=${id}`);
   expect(frozen).toMatchObject({ thing: BAG });
   expect(frozen).not.toHaveProperty('checks');
   expect((await use([id])).status).toBe(204);
   expect((await use([meals.soup])).status).toBe(409);
   expect((await meals.line(LEEKS, `from=${NEXT_DAY}`)).frozen).toHaveProperty('checks');
+});
+
+test('a meal that gets none of it does not have to be checked for', async () => {
+  await live([need('gluten')]);
+  // So many are coming that this soup takes all twenty leeks.
+  const crowd = await meals.add(soupAlone('2031-01-07'));
+  await onlyAsh(crowd, 40);
+  expect((await use([crowd, meals.soup])).status).toBe(204);
+  expect(await keptFor()).toMatchObject([{ plan: crowd, quantity: 20 }]);
 });

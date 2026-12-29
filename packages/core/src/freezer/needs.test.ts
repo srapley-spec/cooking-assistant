@@ -1,10 +1,12 @@
 import { expect, test } from 'vitest';
-import type { Household, Need } from '../types.ts';
+import type { Household } from '../types.ts';
 import { frozenFor } from './for-meals.ts';
 import { checksFor } from './needs.ts';
 import type { StoredFrozenThing } from './types.ts';
 
-const household = (...needs: Omit<Need, 'id' | 'label'>[]): Household => ({
+type Wanted = { who: string } & ({ avoid: string[] } | { diet: string[] });
+
+const household = (...needs: Wanted[]): Household => ({
   v: 1,
   people: [
     { id: 'robin', name: 'Robin' },

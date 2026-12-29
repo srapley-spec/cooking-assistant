@@ -37,6 +37,21 @@ test('it is never used in one tap: the packet has to be read first', async ({ pa
   expect(week.frozenSent).toMatchObject({ thing: 'leeks', checked: ['gluten'] });
 });
 
+test('what was being checked starts again when something else is offered', async ({ page }) => {
+  const week = await inventWeek(page);
+  const [leeks] = FROZEN.filter(({ id }) => id === 'leeks');
+  if (!leeks) throw new Error('the leeks are invented');
+  week.store.freezer = [leeks];
+  week.eating = NEEDS;
+  await page.goto('/week/?view=shopping');
+  await signIn(page);
+  await button(page, /^Check it/).click();
+  week.store.freezer = [{ ...leeks, id: 'other', amount: { quantity: 1, unit: 'tub' } }];
+  await page.getByRole('checkbox', { name: /butter/ }).click();
+  await expect(button(page, 'Check it: Leeks, 1 tub, from the freezer')).toBeVisible();
+  await expect(button(page, /^I’ve checked/)).toHaveCount(0);
+});
+
 test('asking for ideas for it says so too, for whoever is eating', async ({ page }) => {
   await inventFreezer(page);
   await page.route(/\/private\/people$/, (route) =>

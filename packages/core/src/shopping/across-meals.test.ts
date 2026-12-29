@@ -208,7 +208,7 @@ test('something frozen is offered only while there is some to buy', () => {
 
 test('whoever offers it is told which meals still have some to buy', () => {
   const asked: (readonly string[])[] = [];
-  const frozenFor = (_: MealLine, plans: readonly string[]) => {
+  const frozenFor = (_: unknown, plans: readonly string[]) => {
     asked.push(plans);
     return null;
   };
