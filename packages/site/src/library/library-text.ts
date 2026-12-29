@@ -33,8 +33,8 @@ export function countsText(library: Library): string {
   ].join(', ');
 }
 
-export const recipeTile = (recipe: Recipe): TileProps => ({
-  href: recipePath(recipe.id),
+export const recipeTile = (recipe: Recipe, linkTo = recipePath): TileProps => ({
+  href: linkTo(recipe.id),
   kind: 'Recipe',
   title: recipe.name,
   detail: tagsText(recipe) || (recipe.summary ?? ''),
