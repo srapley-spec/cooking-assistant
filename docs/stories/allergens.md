@@ -17,6 +17,7 @@ Status: built, reviewed and on `main` since pull request 70. Tested with invente
 - A check is saved only if the recipe as stored says nothing that was not on the person's screen, and only if nothing in it has the allergen.
 - Recipes can be filtered to those that are gluten-free, or to those nobody has checked. The first also says how many are not checked.
 - A person in People who has to avoid gluten, or needs food to be gluten-free, is flagged on every meal that has a recipe nobody has checked.
+- What an ingredient must be without is said in its name, because the shopping list, Reminders and the freezer leave notes out. A recipe with "gluten-free" or "without nuts" only in a note is not saved, and says which ingredient to change (D356).
 - Another allergen is added by adding one entry to `packages/core/src/data/allergens.json`. No code changes.
 
 ## Where the word lists come from
@@ -31,6 +32,7 @@ The lists put those sources into the words recipes use, and add everyday foods m
 
 - The app cannot know the brand somebody buys, what a packet says today, or whether crumbs from other food got in. The card says so.
 - It looks for gluten in ingredients and the notes on them, not in the words of the method. If flour is not an ingredient, "Dust with flour" in a step leaves the recipe "Not checked", not "Contains gluten". The person checking has to read the method too.
+- A note that also offers a choice, such as "gluten-free, white or brown", is taken for a remark, so it is not asked about.
 - A person who says a recipe is gluten-free is believed, except where an ingredient plainly says otherwise.
 - A whole recipe saved through `PUT /recipes/:id` keeps the check it is sent with. No screen sends one.
 - Rewording a step means checking again, even if the new words are harmless.
