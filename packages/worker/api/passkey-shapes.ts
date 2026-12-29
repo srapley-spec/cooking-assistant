@@ -13,11 +13,16 @@ const answer = <Response extends z.ZodType>(response: Response) =>
     response,
   });
 
-export const passkeySignIn = z.object({
-  name: text,
-  response: answer(z.object({ clientDataJSON: part, authenticatorData: part, signature: part })),
+const signInAnswer = answer(
+  z.object({ clientDataJSON: part, authenticatorData: part, signature: part }),
+);
+
+export const passkeySignIn = z.object({ name: text, response: signInAnswer });
+/** Shows that the person is there. Neither is needed just after signing in. */
+export const freshProof = z.object({
+  code: householdCode.optional(),
+  proof: signInAnswer.optional(),
 });
-export const passkeyProof = z.object({ code: householdCode.optional() });
 export const newPasskey = z.object({
   response: answer(z.object({ clientDataJSON: part, attestationObject: part })),
 });
