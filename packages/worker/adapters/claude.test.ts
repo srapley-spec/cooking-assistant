@@ -14,6 +14,7 @@ const request: ModelRequest = {
   input: '{"person":"Soup"}',
   answerSchema: { type: 'object' },
   maxOutputTokens: 500,
+  effort: 'low',
 };
 
 /** A reply as the API streams it: one event for each part. */

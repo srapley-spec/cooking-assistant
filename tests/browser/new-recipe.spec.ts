@@ -1,47 +1,128 @@
-import type { Draft } from '@cooking-assistant/core';
-import { expect, test } from '@playwright/test';
-import { agreed, signedInWith } from './contract-worker.ts';
+import type { AssistantReply, AssistantRequest, Draft } from '@cooking-assistant/core';
+import { expect, test, type Page } from '@playwright/test';
+import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
-const ASKED = 'A vegetable traybake for four, in under an hour.';
+const HAVE = 'Leeks, potatoes and half a tub of cream to use up.';
+const idea = (name: string, more: object = {}) => ({
+  ...{ name, about: 'Good on a cold day.', minutes: 40, uses: ['leeks', 'cream'] },
+  ...more,
+});
+const reply = (answer: string, ...ideas: ReturnType<typeof idea>[]): AssistantReply => ({
+  ...agreed<AssistantReply>('assistant-ideas'),
+  ...{ answer, ideas, example: false },
+});
+const answering = (worker: ContractWorker, body: AssistantReply) =>
+  worker.answer('assistant-ideas', { status: 200, body });
+const lastSent = (worker: ContractWorker) =>
+  worker.sentTo('POST', '/assistant').at(-1) as AssistantRequest<'ideas'>;
 
-test('asking for a new recipe brings back a draft that says nobody has cooked it', async ({
+async function say(page: Page, words: string, button: string): Promise<void> {
+  await page.getByRole('textbox').fill(words);
+  await page.getByRole('button', { name: button, exact: true }).click();
+}
+
+async function withIdeas(page: Page): Promise<ContractWorker> {
+  const worker = await signedInWith(page);
+  const soup = idea('Example soup', { recipe: 'example-soup' });
+  answering(worker, reply('Is the oven free?', idea('Leek pie'), soup));
+  await page.goto('/new-recipe/');
+  await say(page, HAVE, 'Suggest ideas');
+  await expect(page.getByText('Is the oven free?')).toBeVisible();
+  return worker;
+}
+
+test('what you have becomes ideas, an answer back changes them, and one becomes a draft', async ({
   page,
 }) => {
-  const worker = await signedInWith(page);
-  const draft = agreed<Draft>('drafts-read');
-  worker.answer('drafts-read', {
-    status: 200,
-    body: { ...draft, recipe: { ...draft.recipe, untested: true }, source: { text: ASKED } },
-  });
-  await page.goto('/new-recipe/');
-  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
-  await page.getByRole('textbox').fill(ASKED);
-  await page.getByRole('button', { name: 'Robin' }).click();
+  const worker = await withIdeas(page);
+  expect(lastSent(worker)).toEqual({ job: 'ideas', text: HAVE, context: {} });
   await expectSoundScreen(page);
-  await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('Your recipe is ready to look at.')).toBeVisible();
-  expect(worker.sentTo('POST', '/assistant')).toEqual([
-    { job: 'invent', text: ASKED, context: { coming: { ids: ['robin'], others: 0 } } },
-  ]);
 
-  await page.getByRole('link', { name: 'Look at the recipe' }).click();
-  await expect(page.getByText('You asked for')).toBeVisible();
-  await expect(page.getByText(ASKED)).toBeVisible();
+  answering(worker, reply('These are done on the hob.', idea('Leek and potato soup')));
+  await say(page, 'No oven.', 'Send');
+  await expect(page.getByText('These are done on the hob.')).toBeVisible();
+  expect(lastSent(worker).context?.said?.map(({ by }) => by)).toEqual(['person', 'assistant']);
+  await expect(page.getByText('Earlier ideas: Leek pie, Example soup')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Write this recipe: Leek pie' })).toBeHidden();
+  await expect(page.getByText('8 messages left')).toBeVisible();
+  await expectSoundScreen(page);
+
+  const draft = agreed<Draft>('drafts-read');
+  const recipe = { ...draft.recipe, untested: true };
+  worker.answer('drafts-read', { status: 200, body: { ...draft, recipe } });
+  await page.getByRole('button', { name: 'Write this recipe: Leek and potato soup' }).click();
+  await expect(page).toHaveURL(/\/drafts\/\?id=/);
   await expect(page.getByText('nobody has cooked it')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'I’ve read it: save the recipe' })).toBeVisible();
+  const asked = lastSent(worker);
+  expect(asked.job).toBe('invent');
+  expect(asked.text).toContain('Leek and potato soup');
+  expect(asked.context?.said).toHaveLength(4);
 });
 
-test('with nobody chosen it says whose needs count, and sends no names', async ({ page }) => {
+test('an earlier idea can still be chosen', async ({ page }) => {
+  const worker = await withIdeas(page);
+  answering(worker, reply('How about this?', idea('Leek and potato soup')));
+  await say(page, 'Something else.', 'Send');
+  await page.getByText('Earlier ideas:').click();
+  await page.getByRole('button', { name: 'Write this recipe: Leek pie' }).click();
+  await expect(page).toHaveURL(/\/drafts\/\?id=/);
+  expect(lastSent(worker).text).toContain('Leek pie');
+});
+
+test('somebody who knows what they want skips the ideas', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/new-recipe/');
+  await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeDisabled();
   await expect(page.getByText('With nobody chosen, that is everyone in People.')).toBeVisible();
-  await page.getByRole('textbox').fill(ASKED);
-  await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByRole('link', { name: 'Look at the recipe' })).toBeVisible();
+  await page.getByRole('button', { name: 'Robin' }).click();
+  await expectSoundScreen(page);
+  await say(page, 'A traybake for four.', 'Write the recipe');
+  await expect(page).toHaveURL(/\/drafts\/\?id=/);
   expect(worker.sentTo('POST', '/assistant')).toEqual([
-    { job: 'invent', text: ASKED, context: {} },
+    {
+      job: 'invent',
+      text: 'A traybake for four.',
+      context: { coming: { ids: ['robin'], others: 0 } },
+    },
   ]);
+});
+
+test('looking at a recipe you have does not lose the conversation, and starting again does', async ({
+  page,
+}) => {
+  await withIdeas(page);
+  await page.getByRole('link', { name: 'Open the recipe: Example soup' }).click();
+  await expect(page).toHaveURL(/\/recipes\/example-soup/);
+  await page.goto('/new-recipe/');
+  await expect(page.getByText('Is the oven free?')).toBeVisible();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.getByText('For example')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Is the oven free?')).toHaveCount(0);
+});
+
+test('when it fails the words are kept, and nothing is used up', async ({ page }) => {
+  const worker = await withIdeas(page);
+  worker.answer('assistant-ideas', {
+    status: 429,
+    body: { v: 1, error: { code: 'cap-reached', message: 'Used up.' } },
+  });
+  await say(page, 'No oven.', 'Send');
+  await expect(page.getByText('used this month’s allowance')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveValue('No oven.');
+  await expect(page.getByText('9 messages left')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Write this recipe: Leek pie' })).toBeEnabled();
+});
+
+test('after the last message an idea can still be written', async ({ page }) => {
+  await withIdeas(page);
+  for (let sent = 1; sent < 10; sent += 1) await say(page, `Message ${sent}`, 'Send');
+  await expect(page.getByText('That is all 10 messages.')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Write this recipe: Leek pie' }).last(),
+  ).toBeEnabled();
 });
 
 for (const [when, answer] of [
@@ -52,7 +133,7 @@ for (const [when, answer] of [
     const worker = await signedInWith(page);
     worker.answer('people-read', answer);
     await page.goto('/new-recipe/');
-    await page.getByRole('textbox').fill(ASKED);
-    await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+    await page.getByRole('textbox').fill(HAVE);
+    await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeEnabled();
     await expect(page.getByText('Who is eating?')).toHaveCount(0);
   });

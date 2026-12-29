@@ -13,7 +13,7 @@ export interface JobInput<Context> {
   image?: JpegImage | undefined;
 }
 
-/** A job answers with a draft, proposals or words. It never changes anything itself. */
+/** A job answers with a draft, proposals, ideas or words. It never changes anything itself. */
 export type Job<Context> = (
   input: JobInput<Context>,
-) => Promise<Pick<AssistantReply, 'proposals' | 'draft' | 'answer'>>;
+) => Promise<Pick<AssistantReply, 'proposals' | 'draft' | 'answer' | 'ideas'>>;

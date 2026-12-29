@@ -1,8 +1,10 @@
 # Story: asking for a new recipe
 
-Sam, 29 Dec 2026, said yes to asking the app for a recipe that does not exist yet, such as "a chicken traybake for four, under an hour", and getting a card like every other card. Feature F27, decisions D340 to D345.
+Sam, 29 Dec 2026, said yes to asking the app for a recipe that does not exist yet, such as "a chicken traybake for four, under an hour", and getting a card like every other card. Feature F27, decisions D340 to D349.
 
-Status: the server side is built and tested against a scripted stand-in for the model. The screens are not built. No real model has written a recipe with it.
+Later that day: "Under add - can you just describe what you want. For example listing some ingredients and getting some recommendations as to what to do, before saving is a recipe. This would need to be conversational at start."
+
+Status: the server side is built and tested against a scripted stand-in for the model. The screen for the conversation is built. No real model has written a recipe with it.
 
 ## Done when
 
@@ -11,12 +13,18 @@ Status: the server side is built and tested against a scripted stand-in for the 
 3. It is marked as not cooked yet, on its card and in lists, until a published cook has used it or somebody says they have cooked it. Neither a screen nor an assistant can first save it without the mark.
 4. A probe target is never below the food-safety table, and the model cannot set a limit of its own. A listed food that no step checks is pointed out on the draft.
 5. It suits what the people eating cannot have. The recipe never says who it is for or what was left out for them.
-6. Adding a recipe you already have stays the obvious thing on the Add screen. Asking for a new one is a quiet line below, with its own screen.
+6. Adding a recipe you already have stays the obvious thing on the Add screen: photo and link first and unchanged. "Get ideas for what to cook" is a smaller button below, with its own screen.
+7. Saying what you have or fancy brings up to three ideas. You can answer back, and each reply keeps to everything said before.
+8. Picking an idea has the recipe written, and opens the draft. Somebody who knows what they want can skip the ideas.
+9. An idea that is a recipe there is already opens it, and the conversation is still there on the way back.
+10. No idea breaks what the people eating cannot have.
+11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
 
 ## Order of work
 
 1. The format, the job and the mark, on the server (points 1 to 5).
-2. The screen, the line on Add, the mark on the card and "We've cooked it" (points 3 and 6). After pull requests 45 and 49 and the new Add screen, which change the same files.
+2. The conversation, on the server and its screen, and the mark on the card (points 3 and 7 to 11).
+3. The button on Add and "We've cooked it" (points 3 and 6), after pull requests 49 and 55, which change the same files.
 
 ## Known limits
 
@@ -24,3 +32,6 @@ Status: the server side is built and tested against a scripted stand-in for the 
 - Allergies are checked by the words in the recipe. It cannot know what a packet contains, and the draft says so.
 - A food missing from the food-safety table, such as fish, has no minimum to hold the recipe to, so a probe target in it is refused. The model is told to say in words how to tell that it is cooked, and any temperature in those words is flagged.
 - Which foods a recipe uses is the model's own word, and so is that it is vegetarian. Unless it says it is vegetarian or vegan, the draft says which foods were checked and asks the person to look for any other meat or fish.
+- Nobody has measured what a conversation costs or how long a reply takes. The most one message can cost is counted against the monthly cap before it is sent.
+- The conversation is kept in the browser's tab, so it is gone when the tab or the app is closed, and it does not move to another device.
+- Leaving the screen while a recipe is being written loses sight of it. If it finishes, it is under Drafts to check.

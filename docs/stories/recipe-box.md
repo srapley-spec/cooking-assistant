@@ -9,7 +9,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.
 
 1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
-2. The Add screen offers a photo and a link as two plain actions, and describing in words as a quieter third.
+2. The Add screen offers a photo and a link as two plain actions, with two smaller ones below: talking over what to cook (`new-recipes.md`) and typing a recipe in.
 3. A recipe that runs over several photos is sent as one recipe.
 4. A link can be shared to the app from the browser's share sheet, without copying and pasting.
 5. A draft reads as the finished card, with what the assistant was unsure of marked, and one button saves it.

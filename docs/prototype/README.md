@@ -6,6 +6,7 @@ These files are a design record, not app code. They run only inside the design c
 
 - `*.dc.html`: one file per screen. Phone screens, plus `Pad.dc.html` (the iPad kitchen display), `PadHome.dc.html` (iPad home and recipes) and `HomeView.dc.html`.
 - `Week.dc.html`, `Buy.dc.html`, iPad `PadWeek.dc.html`: added 29 Dec 2026. Meals on days, and one shopping list for all of them. The meals in them are invented.
+- `NewRecipe.dc.html`: added 29 Dec 2026. Talking over what to cook. The people and meals in it are invented.
 - `MealNav.dc.html`, `TabBar.dc.html`: the two parts every screen shares, added 29 Dec 2026: where you are in a meal, and the bar on every phone screen.
 - `canvas.json`: screen titles and layout.
 

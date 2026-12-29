@@ -1,0 +1,61 @@
+{
+  "name": "assistant-ideas",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "ideas",
+      "text": "No oven tonight.",
+      "context": {
+        "coming": {
+          "ids": ["robin"],
+          "others": 3
+        },
+        "said": [
+          {
+            "by": "person",
+            "text": "Leeks, potatoes and half a tub of cream to use up."
+          },
+          {
+            "by": "assistant",
+            "text": "Do you want the oven on?\nLeek and potato bake: Sliced thin and baked in cream. 60 minutes. Uses leeks, potatoes, cream."
+          }
+        ]
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "answer": "Both of these are done on the hob.",
+        "ideas": [
+          {
+            "name": "Leek and potato soup",
+            "about": "Simmered and blended, with the cream stirred in.",
+            "minutes": 35,
+            "uses": ["leeks", "potatoes", "cream"]
+          }
+        ],
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

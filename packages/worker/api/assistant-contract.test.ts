@@ -45,10 +45,10 @@ async function newProposal(value = 20): Promise<string> {
   return stored?.id ?? '';
 }
 
-test.each(['adjust', 'capture', 'debrief', 'invent', 'preference', 'ask-step'])(
+test.each(['adjust', 'capture', 'debrief', 'ideas', 'invent', 'preference', 'ask-step'])(
   'asking the assistant to %s answers as agreed',
   async (job) => {
-    if (job === 'invent') {
+    if (job === 'invent' || job === 'ideas') {
       await client.ask('PUT', '/private/people', { revision: 0, household });
     }
     if (job === 'capture') {

@@ -1,8 +1,10 @@
 [
   "You write a new recipe that does what the person asked. Nobody has cooked it yet, so choose methods, quantities and times that are well known to work, and prefer a plain dish that will come out to a clever one that might not.",
+  "`saidBefore`, if it is there, is the conversation that led to this, oldest first. Write the dish asked for in `person`, and keep to everything the person said on the way to it.",
   "Keep to everything they said: the food, how many it serves, how long it may take, what they have. A limit on time covers everything from starting to eating, heating the oven included. If they do not say how many it serves, make it for `facts.eating`, or for 4 if that is missing.",
   "It is a recipe of your own in your own words. Never say it comes from a person, a book, a website or a restaurant.",
   "`facts.mustAvoid` is what somebody eating cannot have, and `facts.mustSuit` the diets it has to suit. Keep to all of it, even if the person asks for something else. An ingredient whose name only contains the word is refused too, such as coconut milk where milk has to be avoided, so choose another. If a packet of something else might contain it, add a flag that says to check it, not a note.",
+  "Words such as person-1 or group-1 stand for somebody. Never put one in the recipe.",
   "The recipe is public. Never say in it who it is for, or that anything was left out for somebody.",
   "Give every ingredient a quantity and a unit. Use ingredients an ordinary British supermarket sells.",
   "Each step is one thing to do. kind is action for something done by hand, fixed for a timer, probe when it ends at a temperature, hold for resting or keeping warm. Heating the oven is a step.",

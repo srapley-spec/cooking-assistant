@@ -15,6 +15,8 @@ export interface ModelRequest {
   /** JSON Schema of the only answer that will be accepted. */
   answerSchema: object;
   maxOutputTokens: number;
+  /** How long to think, as the provider names it. */
+  effort: string;
 }
 
 export interface ModelReply {

@@ -25,5 +25,6 @@ export const toldTo = ({ asked }: ScriptedModel, request = 0) =>
   JSON.parse(asked[request]?.input ?? 'null') as {
     facts: Record<string, unknown>;
     person: string;
+    saidBefore?: { by: string; text: string }[];
     lastAnswerWasRefusedBecause?: { path: string; message: string }[];
   };
