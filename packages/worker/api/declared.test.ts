@@ -58,7 +58,7 @@ test('a person says they have checked for an allergen, and can take it back', as
   const checked = { list: 'checkedFree', entry: 'gluten', seen: whatIsChecked(soup) };
   expect((await declare({ ...checked, on: true })).status).toBe(201);
   expect(github.json<Recipe>(SOUP)).toEqual({ ...soup, checkedFree: ['gluten'] });
-  expect((await declare({ ...checked, on: false })).status).toBe(201);
+  expect((await declare({ ...checked, entry: 'Gluten', on: false })).status).toBe(201);
   expect(github.json<Recipe>(SOUP).checkedFree).toEqual([]);
 });
 
