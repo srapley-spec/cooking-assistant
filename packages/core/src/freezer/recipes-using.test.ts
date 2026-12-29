@@ -6,7 +6,9 @@ const recipe = (id: string, ...items: string[]) =>
   ({ id, name: id, ingredients: items.map((item) => ({ item })) }) as unknown as Recipe;
 const recipes = {
   pie: recipe('pie', 'frozen peas', 'salt'),
-  broth: recipe('broth', 'stock'),
+  broth: recipe('broth', 'fresh chicken stock'),
+  hummus: recipe('hummus', 'chickpeas'),
+  sauce: recipe('sauce', 'cream'),
   tart: recipe('tart', 'pears'),
   beef: recipe('beef', 'beef'),
 };
@@ -16,7 +18,7 @@ const using = (name: string, over = {}) =>
 test.each([
   ['Peas', ['pie']],
   ['Chicken stock', ['broth']],
-  ['Salt beef', ['beef']],
+  ['Ice cream', []],
   ['Raspberries', []],
 ])('%s is used by %j', (name, ids) => expect(using(name)).toEqual(ids));
 

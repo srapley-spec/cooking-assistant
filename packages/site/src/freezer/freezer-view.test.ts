@@ -41,6 +41,14 @@ test('age is never said to make food unsafe', () => {
   expect(view([old], { openId: 'old' }).open?.why).toContain('Frozen 2 August 2030. Meat');
 });
 
+test('something nobody can name is not called safe', () => {
+  for (const over of [{ frozen: null }, { frozen: old.frozen }]) {
+    const { open } = view([thing('tub', { ...over, unsure: true })], { openId: 'tub' });
+    expect(open?.why).not.toContain('safe');
+    expect(open?.flags.map(({ text }) => text).join()).not.toContain('safe');
+  }
+});
+
 test('it can be listed by place, and searched by name or place', () => {
   expect(view([old, undated], { order: 'by-place' }).groups.map(({ title }) => title)).toEqual([
     'Door · 1',

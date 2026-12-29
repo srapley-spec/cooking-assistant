@@ -50,12 +50,18 @@ export function useFreezerPage(asked: string | undefined): FreezerPage {
   const load = useCallback(() => getFreezer(api), [api]);
   const list = useLoaded(load, { keep: true });
   const catalogue = useLoaded(loadCatalogue);
-  const { saving, problem, run } = useSaving(list.reload);
   const fits = useDetailFits();
   const [order, setOrder] = useState<Order>('use-first');
   const [text, setText] = useState('');
   const [openId, setOpenId] = useState(asked);
   const [undo, setUndo] = useState<Undo | null>(null);
+  const { reload } = list;
+  const onConflict = useCallback(() => {
+    // Whatever could be undone is not there to go back to.
+    setUndo(null);
+    reload();
+  }, [reload]);
+  const { saving, problem, run } = useSaving(onConflict);
   const today = dateOf(Date.now());
 
   const save = (was: StoredFrozenThing, thing: FrozenThing, said: Undo['text'] | null) =>

@@ -46,17 +46,24 @@ export const GROUPS: { state: KeepingState; title: string; hint: string }[] = [
   { state: 'not-known', title: 'Date or kind not known', hint: 'Could be old' },
 ];
 
-export const PAST_BEST = 'Past its best, still safe';
+/** Nothing is said about whether something nobody can name is safe. */
+const orStillSafe = (text: string, { unsure }: FrozenThing) =>
+  unsure ? text : `${text}, still safe`;
 
 /** A best by, once there is one to give that has not gone. */
-function bestText(thing: Dated, { state, bestBy }: Keeping, today: string): string | undefined {
-  if (state === 'not-known' || state === 'past-best') return undefined;
-  if (bestBy === null || bestBy < today) return 'May be past its best, still safe';
+function bestText(
+  thing: FrozenThing,
+  { state, bestBy }: Keeping,
+  today: string,
+): string | undefined {
+  if (state === 'not-known') return undefined;
+  if (state === 'past-best') return orStillSafe('Past its best', thing);
+  if (bestBy === null || bestBy < today) return orStillSafe('May be past its best', thing);
   return `Best by ${isExact(thing) ? dayText(bestBy, today) : monthText(bestBy, today)}`;
 }
 
 export function keepingFlags(thing: FrozenThing, keeping: Keeping, today: string): Flag[] {
-  const best = keeping.state === 'past-best' ? PAST_BEST : bestText(thing, keeping, today);
+  const best = bestText(thing, keeping, today);
   return [
     ...(best === undefined ? [] : [{ tone: 'neutral' as const, text: best }]),
     ...(thing.unsure ? [{ tone: 'unconfirmed' as const, text: 'Not sure what it is' }] : []),
@@ -64,8 +71,9 @@ export function keepingFlags(thing: FrozenThing, keeping: Keeping, today: string
 }
 
 const SAFE = 'Kept frozen, it is still safe to eat.';
-const TIRED = `${SAFE} It may have lost some taste or texture, so use it soon.`;
-const NO_DATE = `Nobody recorded when this was frozen, so the app cannot say how good it still is. ${SAFE} If you remember roughly when it went in, add that with Change.`;
+const TIRED = 'It may have lost some taste or texture, so use it soon.';
+const NO_DATE =
+  'Nobody recorded when this was frozen, so the app cannot say how good it still is. If you remember roughly when it went in, add that with Change.';
 const NO_KIND =
   'The app does not know what kind of food this is, so it cannot say how long it stays good. Add that with Change.';
 
@@ -79,8 +87,12 @@ const ruleText = ({ kind, bestBefore }: FrozenThing): string => {
 
 /** Why it is where it is in the list. */
 export function whyText(thing: FrozenThing, { state, bestBy }: Keeping, today: string): string {
-  if (state === 'not-known') return thing.frozen ? NO_KIND : NO_DATE;
+  const safe = thing.unsure ? '' : SAFE;
+  if (state === 'not-known') {
+    return thing.frozen ? NO_KIND : [NO_DATE, safe].filter(Boolean).join(' ');
+  }
   // A rough date can have gone on its earliest day and not on its latest.
   const mayBePast = bestBy === null || bestBy < today;
-  return [`${whenText(thing, today)}.`, ruleText(thing), mayBePast ? TIRED : ''].join(' ').trim();
+  const past = mayBePast ? [safe, TIRED] : [];
+  return [`${whenText(thing, today)}.`, ruleText(thing), ...past].filter(Boolean).join(' ');
 }

@@ -32,6 +32,7 @@ function Line({ line, page }: PageProps & { line: CheckLine }) {
   const [editing, setEditing] = useState(false);
   const row = toCheckRow(line, page.when, page.today);
   const isAsking = row.isUnsure && !editing;
+  const { saving } = page;
   return (
     <OpeningRow
       title={row.name}
@@ -43,7 +44,7 @@ function Line({ line, page }: PageProps & { line: CheckLine }) {
     >
       {isAsking && (
         <ButtonRow>
-          <Button cook onPress={() => page.change(settled(line))}>
+          <Button cook disabled={saving} onPress={() => page.change(settled(line))}>
             That is right
           </Button>
           <Button cook onPress={() => setEditing(true)}>
@@ -56,12 +57,17 @@ function Line({ line, page }: PageProps & { line: CheckLine }) {
           start={wordsFor(line.read)}
           known={row.detail}
           today={page.today}
+          disabled={saving}
           onSave={(typed) => {
             page.change(corrected(line, typed));
             setEditing(false);
           }}
         >
-          <Button label={`Remove ${row.name}`} onPress={() => page.remove(line.id)}>
+          <Button
+            label={`Remove ${row.name}`}
+            disabled={saving}
+            onPress={() => page.remove(line.id)}
+          >
             Remove
           </Button>
         </EditForm>
@@ -84,12 +90,14 @@ function AddByHand({ page }: PageProps) {
     <Form onSubmit={add}>
       <WhatFields typed={typed} onType={setTyped} />
       <Notice>{problem}</Notice>
-      <SubmitButton cook>Add to the list</SubmitButton>
+      <SubmitButton cook disabled={page.saving}>
+        Add to the list
+      </SubmitButton>
     </Form>
   );
 }
 
-function AddByVoice({ page: { conversation, busy } }: PageProps) {
+function AddByVoice({ page: { conversation, busy, saving } }: PageProps) {
   return (
     <Form onSubmit={conversation.send}>
       <TextArea
@@ -100,7 +108,7 @@ function AddByVoice({ page: { conversation, busy } }: PageProps) {
         onInput={conversation.setText}
       />
       <AssistantProblem exchange={conversation.exchange} />
-      <SubmitButton cook disabled={busy !== null || !conversation.canSend}>
+      <SubmitButton cook disabled={saving || busy !== null || !conversation.canSend}>
         {busy ? 'Reading it…' : 'Add to the list'}
       </SubmitButton>
     </Form>
@@ -108,7 +116,8 @@ function AddByVoice({ page: { conversation, busy } }: PageProps) {
 }
 
 function Save({ page }: PageProps) {
-  const { lines, isExample, saving, place, save } = page;
+  const { lines, isExample, place, save } = page;
+  const cannot = page.saving || page.busy !== null || lines.length === 0;
   if (isExample) {
     return (
       <Notice>
@@ -119,7 +128,7 @@ function Save({ page }: PageProps) {
   }
   return (
     <>
-      <Button kind="primary" cook disabled={saving || lines.length === 0} onPress={save}>
+      <Button kind="primary" cook disabled={cannot} onPress={save}>
         {`Save ${things(lines.length)} to ${place}`}
       </Button>
       <Caption>
@@ -157,7 +166,7 @@ export function CheckList({ page }: PageProps) {
       </Caption>
       <Notice>{page.problem}</Notice>
       <Save page={page} />
-      <Button cook onPress={page.toWays}>
+      <Button cook disabled={page.saving} onPress={page.toWays}>
         Back: start this place again
       </Button>
     </>

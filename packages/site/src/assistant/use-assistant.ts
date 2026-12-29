@@ -4,7 +4,7 @@ import type {
   AssistantReply,
   JpegImage,
 } from '@cooking-assistant/core';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { askAssistant } from '../api/assistant.ts';
 import type { AssistantCardProps } from '../components/assistant-card.tsx';
 import type { Exchange } from '../components/assistant-reply.tsx';
@@ -35,20 +35,25 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
   const { api } = useServices();
   const [text, setText] = useState('');
   const [exchange, setExchange] = useState<Exchange>({ state: 'idle' });
+  /** Counts up when a new start is made, so that an answer to what came before is dropped. */
+  const start = useRef(0);
   const { job, context, pictures, inWords, onReply } = task;
   const asked = text.trim() || (pictures?.ask ?? '');
 
   async function send(): Promise<void> {
     if (asked === '' || exchange.state === 'waiting') return;
+    const from = start.current;
     setExchange({ state: 'waiting', asked });
     try {
       const images = pictures?.images;
       const request = { job, text: asked, context: context(asked), ...(images && { images }) };
       const reply = await askAssistant(api, request);
+      if (start.current !== from) return;
       const example = reply.example ?? false;
       setExchange({ state: 'answered', asked, reply: inWords(reply), example });
       onReply?.(reply);
     } catch (error) {
+      if (start.current !== from) return;
       setExchange({ state: 'failed', problem: problemText(error, ASSISTANT_PROBLEMS) });
     }
   }
@@ -59,6 +64,7 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
     canSend: asked !== '',
     send: () => void send(),
     again: () => {
+      start.current += 1;
       setText('');
       setExchange({ state: 'idle' });
     },

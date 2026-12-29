@@ -48,7 +48,8 @@ export const NEW_THING: Thing = {
 /** Why what is typed cannot be saved, or null when it can. */
 export function wordsProblem({ name, amount, frozen }: ThingWords, today: string): string | null {
   if (name.trim() === '') return 'Say what it is.';
-  if (parseAmount(amount) === undefined) return 'Say how much there is, or leave it empty.';
+  if (parseAmount(amount) === undefined)
+    return 'Say how much there is as one amount, such as 500 g, 1000 g or 2 tubs, or leave it empty.';
   if (frozen > today) return 'It cannot have been frozen on a day still to come.';
   return null;
 }

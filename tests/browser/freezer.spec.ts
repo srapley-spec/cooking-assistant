@@ -170,3 +170,61 @@ test('without the assistant, things are added one at a time', async ({ page }) =
   expect(freezer.worker.sentTo('POST', '/assistant')).toEqual([]);
   expect(freezer.things).toMatchObject([{ name: 'Example loaf', place: 'Garage', frozen: null }]);
 });
+
+test('an answer that comes after leaving a drawer is dropped', async ({ page }) => {
+  const { worker } = await inventFreezer(page, []);
+  const { promise: held, resolve: answer } = Promise.withResolvers<undefined>();
+  await page.route('**/api/v1/assistant', async (route) => {
+    if (worker.sentTo('POST', '/assistant').length > 0) await held;
+    await worker.handle(route);
+  });
+  await page.goto('/freezer/add/');
+  await button(page, 'Shelf').click();
+  await page.getByLabel('Say it or type it').fill('peas');
+  await button(page, 'Make the list').click();
+  await page.getByLabel(/^Missed something/).fill('mince');
+  await button(page, 'Add to the list').click();
+  await button(page, 'Back: start this place again').click();
+  await button(page, 'Back: a different place').click();
+  await button(page, 'Door').click();
+  const answered = page.waitForResponse('**/api/v1/assistant');
+  answer(undefined);
+  await answered;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Door: what is in it?');
+  await expect(button(page, 'Make the list')).toBeVisible();
+  await button(page, 'Add one thing at a time').click();
+  await expect(page.getByText('Nothing on the list yet.')).toBeVisible();
+});
+
+test('something removed after a save whose answer was lost is not kept', async ({ page }) => {
+  const freezer = await inventFreezer(page, []);
+  await page.goto('/freezer/add/');
+  await button(page, 'Shelf').click();
+  await button(page, 'Add one thing at a time').click();
+  for (const name of ['Example loaf', 'Example mince']) {
+    await page.getByLabel('What it is').fill(name);
+    await button(page, 'Add to the list').click();
+  }
+  freezer.loseAnswer = true;
+  await button(page, 'Save 2 things to Shelf').click();
+  await expect(page.getByText(/Can’t reach the app/)).toBeVisible();
+  expect(freezer.things).toHaveLength(2);
+  await button(page, /^Example mince/).click();
+  await button(page, 'Remove Example mince').click();
+  await button(page, 'Save 1 thing to Shelf').click();
+  await expect(page.getByText('✓ Shelf: 1 thing')).toBeVisible();
+  const gone = freezer.things.filter(({ id }) => freezer.gone[id]);
+  expect(gone.map(({ name }) => name)).toEqual(['Example mince']);
+});
+
+test('an undo that somebody else has overtaken is not offered again', async ({ page }) => {
+  const freezer = await inventFreezer(page);
+  await page.goto('/freezer/?id=thighs');
+  await button(page, 'Used some').click();
+  await button(page, 'Save: 7 left').click();
+  await expect(button(page, 'Undo that')).toBeVisible();
+  freezer.conflict = true;
+  await button(page, 'Undo that').click();
+  await expect(page.getByText(/Someone else changed this first/)).toBeVisible();
+  await expect(button(page, 'Undo that')).toHaveCount(0);
+});

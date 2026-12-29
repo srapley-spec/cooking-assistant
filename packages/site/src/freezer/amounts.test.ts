@@ -10,6 +10,18 @@ test.each([
   ['big bag', { quantity: 1, unit: 'big bag' }],
   ['6', { quantity: 6 }],
   ['  ', null],
+  ['1/2 loaf', { quantity: 0.5, unit: 'loaf' }],
+  ['1 1/2 loaves', { quantity: 1.5, unit: 'loaves' }],
+  ['half a loaf', { quantity: 0.5, unit: 'loaf' }],
+  ['Two tubs', { quantity: 2, unit: 'tubs' }],
+  ['a big bag', { quantity: 1, unit: 'big bag' }],
+  ['tent pack', { quantity: 1, unit: 'tent pack' }],
+  ['1000 g', { quantity: 1000, unit: 'g' }],
+  ['1,5 kg', { quantity: 1.5, unit: 'kg' }],
+  ['1,000 g', undefined],
+  ['3-4 fish fingers', undefined],
+  ['1/0 loaf', undefined],
+  ['-2 bags', undefined],
   ['0 bags', undefined],
 ])('"%s" is read as %j', (typed, amount) => expect(parseAmount(typed)).toEqual(amount));
 

@@ -1,5 +1,5 @@
 import { MAX_FREEZER_PHOTOS, type AssistantReply } from '@cooking-assistant/core';
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useRef, useState } from 'preact/hooks';
 import { getFreezer } from '../api/freezer.ts';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { dateOf } from '../format/time.ts';
@@ -10,7 +10,7 @@ import { useServices } from '../services.ts';
 import type { ThingWords } from './edit-thing.ts';
 import { toLines, toSave, typedLine, type CheckLine, type WhenFrozen } from './inventory.ts';
 import { placesFor } from './places.ts';
-import { saveDrawer } from './save-drawer.ts';
+import { DrawerSaver } from './save-drawer.ts';
 
 const PHOTO_LIMIT = {
   max: MAX_FREEZER_PHOTOS,
@@ -32,7 +32,7 @@ export interface InventoryPage {
   places: Loaded<string[]>;
   place: string;
   start: (place: string) => void;
-  /** Back to choosing a place. Whatever is on the list and not saved is dropped. */
+  /** Back to choosing a place. An answer still to come is dropped, and whatever is on the list and not saved is dropped. */
   toPlaces: () => void;
   /** Back to saying it, with the list dropped. */
   toWays: () => void;
@@ -123,6 +123,7 @@ export function useInventoryPage(): InventoryPage {
   const [byHand, setByHand] = useState(false);
   const [done, setDone] = useState<Done[]>([]);
   const drawer = useDrawer();
+  const saver = useRef(new DrawerSaver(api));
   const today = dateOf(Date.now());
 
   const { photos, conversation, forget } = useReading((reply) => {
@@ -139,9 +140,15 @@ export function useInventoryPage(): InventoryPage {
     empty();
     setStep(next);
   };
+  /** An earlier try at saving may have arrived, so it is taken back first. */
+  const leaveFor = (next: Step) => () =>
+    void run(async () => {
+      await saver.current.takeBack();
+      goTo(next)();
+    });
   const save = () =>
     void run(async () => {
-      await saveDrawer(api, toSave(drawer.lines, { place, when: drawer.when, today }));
+      await saver.current.save(toSave(drawer.lines, { place, when: drawer.when, today }));
       setDone((before) => [...before, { place, count: drawer.lines.length }]);
       places.reload();
       goTo('saved')();
@@ -157,8 +164,8 @@ export function useInventoryPage(): InventoryPage {
       setPlace(wanted);
       goTo('ways')();
     },
-    toPlaces: goTo('place'),
-    toWays: goTo('ways'),
+    toPlaces: leaveFor('place'),
+    toWays: leaveFor('ways'),
     oneAtATime: () => {
       setByHand(true);
       setStep('check');

@@ -33,6 +33,8 @@ export interface InventedFreezer {
   gone: Record<string, unknown>;
   /** While set, every change is refused as being out of date. */
   conflict: boolean;
+  /** The next change is kept, but its answer never arrives. */
+  loseAnswer: boolean;
   worker: ContractWorker;
 }
 
@@ -46,7 +48,8 @@ type Sent = { things: (FrozenThing & { id: string })[] } & {
 function change(freezer: InventedFreezer, path: string, body: Sent) {
   const [, id = '', isGone] = /freezer\/([^/]+)(\/gone)?$/.exec(path) ?? [];
   if (id === '') {
-    freezer.things.push(...body.things.map((one) => ({ ...one, revision: 1 })));
+    const isNew = (one: { id: string }) => freezer.things.every(({ id: is }) => is !== one.id);
+    freezer.things.push(...body.things.filter(isNew).map((one) => ({ ...one, revision: 1 })));
     return { status: 201, json: { v: 1, things: freezer.things } };
   }
   if (isGone) {
@@ -61,7 +64,13 @@ function change(freezer: InventedFreezer, path: string, body: Sent) {
 export async function inventFreezer(page: Page, things = FROZEN): Promise<InventedFreezer> {
   await page.clock.setFixedTime(NOW);
   const worker = await signedInWith(page);
-  const freezer: InventedFreezer = { things: [...things], gone: {}, conflict: false, worker };
+  const freezer: InventedFreezer = {
+    things: [...things],
+    gone: {},
+    conflict: false,
+    loseAnswer: false,
+    worker,
+  };
   await page.route(/\/api\/v1\/private\/freezer/, async (route) => {
     const request = route.request();
     if (request.method() === 'GET') {
@@ -70,7 +79,10 @@ export async function inventFreezer(page: Page, things = FROZEN): Promise<Invent
     }
     if (freezer.conflict) return route.fulfill(CONFLICT);
     const { pathname } = new URL(request.url());
-    return route.fulfill(change(freezer, pathname, request.postDataJSON() as Sent));
+    const answer = change(freezer, pathname, request.postDataJSON() as Sent);
+    if (!freezer.loseAnswer) return route.fulfill(answer);
+    freezer.loseAnswer = false;
+    return route.abort();
   });
   return freezer;
 }

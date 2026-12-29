@@ -27,7 +27,7 @@ Still to come:
 
 ## Limits
 
-- Recipes are found by the words of their ingredients, so one that says it another way is missed.
+- Recipes are found by the words of their ingredients, so one that says it another way, such as "stock" for chicken stock, is missed.
 - A photo and a spoken list have never been read by a real model, and the screens have not been used on a real phone or iPad.
 - The app trusts the date and place it is given. It does not know the freezer's temperature.
 - It says nothing about food frozen after its use-by date.
