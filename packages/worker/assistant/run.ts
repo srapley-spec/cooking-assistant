@@ -21,6 +21,10 @@ const cleaned = (image: JpegImage): JpegImage => ({
   data: cleanPhoto(image).toBase64(),
 });
 
+/** One photo or several, however they were sent. */
+const photosIn = ({ image, images }: Extract<AskedJob, { job: 'capture' }>): JpegImage[] =>
+  (images ?? (image ? [image] : [])).map(cleaned);
+
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
   const given = { env, model, by, text: asked.text };
   switch (asked.job) {
@@ -30,10 +34,8 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
       return changeRecipe({ ...given, context: asked.context });
     case 'ask-step':
       return askStep({ ...given, context: asked.context });
-    case 'capture': {
-      const images = asked.images ?? (asked.image ? [asked.image] : []);
-      return capture({ ...given, context: asked.context, images: images.map(cleaned) });
-    }
+    case 'capture':
+      return capture({ ...given, context: asked.context, images: photosIn(asked) });
     case 'debrief':
       return debrief({ ...given, context: asked.context });
     case 'ideas':
