@@ -73,6 +73,64 @@ describe('browse', () => {
   });
 });
 
+describe('finding a recipe by where it is from or how it is filed', () => {
+  const pie = loose('pie', {
+    name: 'Plain pie',
+    typeOfMeal: ['Supper'],
+    timeOfYear: ['Winter'],
+    source: {
+      title: 'A shelf of pies',
+      publisher: 'Example Press',
+      url: 'https://www.pie-pages.example/baking/crusty?from=list',
+      note: 'Kept in our words.',
+    },
+  });
+
+  test.each([
+    ['its source', 'shelf of pies'],
+    ['its publisher', 'example press'],
+    ['the website it is from', 'pie-pages'],
+    ['its type of meal', 'supper'],
+    ['its time of year', 'winter'],
+    ['words from several of these', 'winter pie press'],
+  ])('text finds a recipe by %s', (_, text) => {
+    expect(ids(browse(libraryOf([pie], []), { text }).recipes)).toEqual(['pie']);
+  });
+
+  test('the rest of a web address and the note on a source are not searched', () => {
+    for (const text of ['www', 'https', 'crusty', 'kept in our words']) {
+      expect(browse(libraryOf([pie], []), { text }).recipes).toEqual([]);
+    }
+  });
+
+  test('where a part is from, and how it is filed, does not find the dish it is in', () => {
+    const plate = loose('plate', { parts: [{ recipe: 'pie' }] });
+    const found = (text: string) => ids(browse(libraryOf([pie, plate], []), { text }).recipes);
+    expect(found('supper')).toEqual(['pie']);
+    expect(found('press')).toEqual(['pie']);
+    expect(found('plain pie')).toEqual(['pie', 'plate']);
+  });
+
+  test('text finds a menu by how it is filed, and says it was the menu that matched', () => {
+    const feast = { ...menu, typeOfMeal: ['Feast'] };
+    expect(browse(libraryOf([], [feast]), { text: 'feast' }).menus[0]?.isMatch).toBe(true);
+    expect(browse(library, { text: 'leeks' }).menus[0]?.isMatch).toBe(false);
+  });
+});
+
+test('every recipe is listed once, newest first, then by name, with undated ones last', () => {
+  const from = (id: string, captured?: string) =>
+    loose(id, { source: { title: 'T', ...(captured && { captured }) } });
+  const some = [from('undated'), from('b', '2031-01-02'), from('old', '2030-12-31')];
+  const all = Object.fromEntries(
+    [...some, from('a', '2031-01-02'), from('new', '2031-01-10')].map((item) => [item.id, item]),
+  );
+  const courses = [{ id: 'c', name: 'C', dishes: ['b'] }];
+  const listing = browse({ recipes: all, menus: { m: { ...menu, id: 'm', courses } } });
+  expect(ids(listing.recipes)).toEqual(['new', 'a', 'b', 'old', 'undated']);
+  expect(ids(browse(library).recipes)).toContain('example-butter');
+});
+
 describe('up next', () => {
   const winter = (id: string) => loose(id, { timeOfYear: ['Winter'] });
   const heart = (id: string, by = 'one'): Heart => ({ by, target: { level: 'recipe', id } });

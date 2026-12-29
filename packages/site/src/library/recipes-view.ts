@@ -1,5 +1,11 @@
 /** What the Recipes screen shows for a set of filters. */
-import { browse, usedIn, type ListedMenu, type Recipe } from '@cooking-assistant/core';
+import {
+  browse,
+  usedIn,
+  type ListedMenu,
+  type Listing,
+  type Recipe,
+} from '@cooking-assistant/core';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { Option } from '../components/choices.tsx';
 import type { MenuCardProps } from '../components/menu-card.tsx';
@@ -8,7 +14,7 @@ import { untestedFlag } from '../format/certainty.ts';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
-import { isFiltering, type Filters } from './filters.ts';
+import { isFiltering, type Filters, type View } from './filters.ts';
 import { countsText, dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
@@ -25,7 +31,7 @@ export interface RecipesView {
   mealOptions: Option[];
   seasonOptions: Option[];
   menus: MenuCardProps[];
-  rows: { title: string; rows: LinkRowProps[] };
+  lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
   /** The recipe beside the list. */
   open: RecipeViewModel | null;
@@ -74,6 +80,69 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
   });
 }
 
+interface Shown {
+  title: string;
+  recipes: Recipe[];
+  /** Menus drawn in full, with their courses and dishes. */
+  menusInFull?: ListedMenu[];
+  /** Menus offered by name, above the recipes. */
+  menusByName?: ListedMenu[];
+  saysWhatItIsIn?: boolean;
+}
+
+/** What each view lists, of what was found. */
+function shownIn(filters: Filters, found: Listing): Shown {
+  const views: Record<View, Shown> = {
+    recipes: {
+      title: 'All recipes, newest first',
+      recipes: found.recipes,
+      /** Only when a menu is itself what somebody looked for. */
+      menusByName: isFiltering(filters) ? found.menus.filter(({ isMatch }) => isMatch) : [],
+      saysWhatItIsIn: true,
+    },
+    menus: {
+      title: 'Dishes not in any menu',
+      recipes: found.looseDishes,
+      menusInFull: found.menus,
+    },
+    dishes: { title: 'All dishes', recipes: found.dishes },
+    parts: { title: 'All parts', recipes: found.parts, saysWhatItIsIn: true },
+  };
+  return views[filters.view];
+}
+
+const menuRow = ({ menu }: ListedMenu): LinkRowProps => ({
+  href: menuPath(menu.id),
+  title: menu.name,
+  detail: [count(menu.courses.length, 'course'), tagsText(menu)].filter(Boolean).join(' · '),
+});
+
+interface CardLook extends Pick<ListActions, 'folds' | 'fold'> {
+  startOpen: boolean;
+  toRow: (recipe: Recipe) => LinkRowProps;
+}
+
+const menuCardsFor =
+  ({ folds, fold, startOpen, toRow }: CardLook) =>
+  ({ menu, courses }: ListedMenu): MenuCardProps => ({
+    label: `Menu · ${count(menu.courses.length, 'course')}`,
+    name: menu.name,
+    detail: tagsText(menu),
+    href: menuPath(menu.id),
+    courses: courses.map(({ course, dishes: onIt }) => {
+      const key = `${menu.id}/${course.id}`;
+      const isOpen = folds[key] ?? startOpen;
+      return {
+        id: course.id,
+        name: course.name,
+        count: dishes(onIt.length),
+        open: isOpen,
+        toggle: () => fold(key, !isOpen),
+        dishes: onIt.map(toRow),
+      };
+    }),
+  });
+
 /**
  * Where there is room, the recipe asked for or else the first listed is open beside the list. Where
  * there is not, only one with no page of its own is shown here, and it has the screen to itself.
@@ -97,51 +166,25 @@ export function toRecipesView(
 ): RecipesView {
   const { recipes, categories } = catalogue;
   const found = browse(catalogue, filters);
-  const byMenu = filters.view === 'menus';
-  const listed = {
-    menus: { title: 'Dishes not in any menu', recipes: found.looseDishes },
-    dishes: { title: 'All dishes', recipes: found.dishes },
-    parts: { title: 'All parts', recipes: found.parts },
-  }[filters.view];
+  const shown = shownIn(filters, found);
+  const { menusInFull = [], menusByName = [], saysWhatItIsIn = false } = shown;
 
-  const inOrder = [...(byMenu ? found.menus.flatMap(recipesOn) : []), ...listed.recipes];
+  const inOrder = [...menusInFull.flatMap(recipesOn), ...shown.recipes];
   const { open, alone } = whatIsOpen(catalogue, filters.open, openRecipe !== undefined, inOrder[0]);
-
-  const toRow = rowsFor(catalogue, {
-    openId: open?.id,
-    openRecipe,
-    saysWhatItIsIn: filters.view === 'parts',
-  });
+  const toRow = rowsFor(catalogue, { openId: open?.id, openRecipe, saysWhatItIsIn });
 
   /** A few menus are shown in full. With many, or none being looked for, courses start folded. */
   const startOpen = isFiltering(filters) || found.menus.length === 1;
-  const toMenuCard = ({ menu, courses }: ListedMenu): MenuCardProps => ({
-    label: `Menu · ${count(menu.courses.length, 'course')}`,
-    name: menu.name,
-    detail: tagsText(menu),
-    href: menuPath(menu.id),
-    courses: courses.map(({ course, dishes: onIt }) => {
-      const key = `${menu.id}/${course.id}`;
-      const isOpen = folds[key] ?? startOpen;
-      return {
-        id: course.id,
-        name: course.name,
-        count: dishes(onIt.length),
-        open: isOpen,
-        toggle: () => fold(key, !isOpen),
-        dishes: onIt.map(toRow),
-      };
-    }),
-  });
-
-  const menus = byMenu ? found.menus.map(toMenuCard) : [];
   return {
     counts: countsText(catalogue),
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
-    menus,
-    rows: { title: listed.title, rows: listed.recipes.map(toRow) },
-    isEmpty: menus.length === 0 && listed.recipes.length === 0,
+    menus: menusInFull.map(menuCardsFor({ folds, fold, startOpen, toRow })),
+    lists: [
+      { title: 'Menus', rows: menusByName.map(menuRow) },
+      { title: shown.title, rows: shown.recipes.map(toRow) },
+    ],
+    isEmpty: [menusInFull, menusByName, shown.recipes].every(({ length }) => length === 0),
     open: open ? toRecipeView(open, recipes, recipeLinks(catalogue)) : null,
     alone,
   };
