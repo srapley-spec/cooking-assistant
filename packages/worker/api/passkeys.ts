@@ -9,7 +9,7 @@ import {
 import { addDevice } from '../store/devices.ts';
 import { listPasskeys, removePasskey } from '../store/passkeys.ts';
 import { ApiError } from './api-error.ts';
-import { newPasskey, passkeyProof, passkeySignIn } from './passkey-shapes.ts';
+import { freshProof, newPasskey, passkeySignIn } from './passkey-shapes.ts';
 import { json, noContent } from './respond.ts';
 import { route } from './route.ts';
 
@@ -42,10 +42,10 @@ export const passkeyRoutes = [
     method: 'POST',
     path: '/passkeys/options',
     access: 'device',
-    shape: passkeyProof,
+    shape: freshProof,
     async handle({ request, env, device, body }) {
       const address = callerAddress(request);
-      await requireFresh(env, device, body.code, address);
+      await requireFresh(env, device, body, address);
       return json({ options: await newPasskeyOptions(env, device, address) });
     },
   }),

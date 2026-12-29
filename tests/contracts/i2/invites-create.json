@@ -1,0 +1,62 @@
+{
+  "name": "invites-create",
+  "request": {
+    "method": "POST",
+    "path": "/invites",
+    "access": "device",
+    "body": {
+      "person": "laura",
+      "kind": "link"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "secret": "example-secret",
+        "expiresAt": "2026-01-05T12:00:00.000Z"
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Use your passkey or the household code first."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "person: Not someone who uses this app"
+        }
+      }
+    },
+    "rate-limited": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "rate-limited",
+          "message": "Too many wrong codes. Wait a while and try again."
+        }
+      }
+    }
+  }
+}
