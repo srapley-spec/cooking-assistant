@@ -1,5 +1,5 @@
 /** Meals keeping what is in the freezer instead of buying it. */
-import type { FreezerContents, StoredFrozenThing } from '@cooking-assistant/core';
+import { omit, type FreezerContents, type StoredFrozenThing } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { expectKept } from '../test/contracts.ts';
 import { NEXT_DAY, soupAlone, twoMeals, type TwoMeals } from '../test/meals.ts';
@@ -56,6 +56,21 @@ test('it stays in the freezer, which says which meals are keeping it', async () 
   });
   await expectKept(await meals.client.ask('GET', FREEZER), 'freezer-read-kept', 'ok');
   expect(await offered()).toBe('Leeks, 1.5');
+});
+
+test('a meal that keeps more of the same thing has both shares', async () => {
+  await freeze(3);
+  await keep([meals.soup]);
+  expect(await meals.line(LEEKS)).toMatchObject({ meals: [{}, { needed: 1.5 }] });
+  const now = await frozen();
+  if (!now) throw new Error('the leeks are in the freezer');
+  await meals.client.get('PUT', `${FREEZER}/${now.id}`, {
+    revision: now.revision,
+    thing: { ...omit(now, ['id', 'revision', 'keptFor']), amount: { quantity: 8 } },
+  });
+  await keep([meals.soup]);
+  expect((await frozen())?.keptFor).toMatchObject([{ plan: meals.soup, quantity: 4.5 }]);
+  expect(await meals.line(LEEKS)).toMatchObject({ meals: [{}, { state: 'have', needed: 0 }] });
 });
 
 test('a bag nobody measured is enough once somebody says it is, and is offered to no other meal', async () => {
