@@ -38,6 +38,12 @@ describe('timers', () => {
     expect(roast?.tags).toContain('Probe 1');
   });
 
+  test('an old reading is never given as what the probe reads now', () => {
+    const probes = (running as CookState).probes.map((probe) => ({ ...probe, stale: true }));
+    const roast = row(look({ ...running, probes }), 'example-roast/roast')?.row;
+    expect(roast?.detail).toBe('Target 60°C. Check by hand.');
+  });
+
   test('a timer says when to start it, then what to do when it ends', () => {
     const steam = 'example-vegetables/steam';
     expect(row(look(running), steam)?.row.text).toBe('Steam the example vegetables');
