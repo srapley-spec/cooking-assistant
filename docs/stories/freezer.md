@@ -2,7 +2,7 @@
 
 Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, because we have a lot of stuff in the freezer that I'd like to do an inventory of and that can be stored, and then the app can help us actually use it so we don't have stuff sitting and getting thrown away."
 
-Status: the list and the order to use things in are built on the server and in the core. The screens are built as Sam agreed them on 29 Dec 2026, at `/freezer/` and `/freezer/add/`. Week links to them. Features F30 and F34, decisions D400 to D405, D430 and D431.
+Status: the list and the order to use things in are built on the server and in the core. The screens are built as Sam agreed them on 29 Dec 2026, at `/freezer/` and `/freezer/add/`. Week links to them. Features F30 and F35, decisions D400 to D405, D430 and D431.
 
 ## Done when
 
