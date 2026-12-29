@@ -179,7 +179,7 @@ const dinner = {
         end: at(20),
         kind: 'hold',
         after: ['fry'],
-        minutes: { min: 5, max: 14 },
+        minutes: { min: 5, max: 14, planned: 14 },
       },
       { ...carve, start: at(20), end: at(25), kind: 'action' },
     ] satisfies LiveStep[],
