@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import type { Draft, Recipe } from '@cooking-assistant/core';
+import type { Categories, Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { categories, recipes } from '../../../tests/fixtures/index.ts';
 import { toBase64 } from '../adapters/github.ts';
@@ -65,6 +65,7 @@ test('a description becomes a draft, and nothing is saved', async () => {
 test('a link is read, and the recipe says where it is from whatever the model says', async () => {
   const model = scriptedModel(answerWith({ ...soup, source: { title: 'Mine', url: 'x' } }));
   const { draft } = await capture(model, { link: LINK });
+  expect(JSON.stringify(toldTo(model).facts['recipeFormat'])).toContain('activeMinutes');
   expect(toldTo(model).facts['page']).toEqual({
     title: 'Leek soup',
     content: 'Slice three leeks.',
@@ -86,6 +87,33 @@ test('the model may only suggest filing a recipe where the lists already have a 
   const { recipe } = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
   expect(recipe.typeOfMeal).toEqual(['Dinner']);
   expect(recipe).not.toHaveProperty('timeOfYear');
+});
+
+test('a suggestion on a part keeps to the lists too', async () => {
+  const part = { ...soup, id: 'new-part', typeOfMeal: ['Elevenses', 'Lunch'] };
+  const { parts } = await captured(
+    answerWith({ ...soup, parts: [{ recipe: 'new-part' }] }, [part]),
+  );
+  expect(parts[0]?.typeOfMeal).toEqual(['Lunch']);
+});
+
+test('a dish and its part can each bring a new name', async () => {
+  const model = scriptedModel(
+    answerWith({ ...soup, parts: [{ recipe: 'new-part' }] }, [{ ...soup, id: 'new-part' }]),
+  );
+  const { draft } = await capture(model, { text: 'Leek soup.' });
+  const path = `/drafts/${draft?.id}`;
+  const { recipe, parts } = await (await call('GET', path, { token })).json<Draft>();
+  const body = {
+    recipe: { ...recipe, typeOfMeal: ['Picnic'] },
+    parts: parts.map((one) => ({ ...one, typeOfMeal: ['Batch cooking'] })),
+  };
+  expect((await call('POST', `${path}/confirm`, { token, body })).status).toBe(201);
+  expect(github.json<Categories>('config/categories.json').typeOfMeal).toEqual([
+    ...categories.typeOfMeal,
+    'Picnic',
+    'Batch cooking',
+  ]);
 });
 
 test('a photo reaches the model without where it was taken', async () => {

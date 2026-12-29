@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week: one shopping list for every meal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#B4411C}a:hover{color:#8F3215}
+button,input{font:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 3640px; box-sizing: border-box; padding: 48px 16px 32px; background: #FAF6EF; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">THIS WEEK · SHOPPING</div>
+<h1 style="margin: 0; font-family: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif; font-size: 34px; line-height: 38px; font-weight: 700">To buy</h1>
+<div style="font-size: 15px; line-height: 22px; color: #5C5346">One list for every meal you have planned. The same food is one line with the total, and says which meals it is for.</div>
+</div>
+
+<div style="display: flex; gap: 4px; background: #F1EBE0; border-radius: 14px; padding: 4px">
+<a href="Week.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; color: #1F1A14; font-size: 15px; font-weight: 600; text-decoration: none">Days</a>
+<div aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; background: #1F1A14; color: #FFFFFF; font-size: 15px; font-weight: 600">{{shopTab}}</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">BUY FOR MEALS UP TO AND INCLUDING</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{scopes}}" as="o" hint-placeholder-count="3">
+<button aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #8A7F70; background: {{o.bg}}; color: {{o.ink}}; font-size: 15px; font-weight: 600">{{o.label}}</button>
+</sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 4px 16px">
+<sc-for list="{{meals}}" as="m" hint-placeholder-count="3">
+<a href="Shop.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid {{m.rule}}; text-decoration: none; color: #1F1A14">
+<span style="display: flex; flex-direction: column"><span style="font-size: 17px; line-height: 24px">{{m.name}}</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">{{m.when}}</span></span>
+<span style="flex: none; font-size: 13px; line-height: 18px; color: #5C5346; text-align: right">{{m.count}}</span>
+</a>
+</sc-for>
+</div>
+</div>
+
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0 4px">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346">{{g.name}}</h2>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">{{g.hint}}</div>
+</div>
+<sc-if value="{{g.none}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 15px; line-height: 22px; color: #5C5346; padding: 8px 0 12px; border-top: 1px solid #E3DACB">Nothing here.</div>
+</sc-if>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="6">
+<div style="border-top: 1px solid #E3DACB; display: flex; flex-direction: column">
+<label style="display: flex; align-items: flex-start; gap: 12px; min-height: 56px; box-sizing: border-box; padding: 10px 0; cursor: pointer">
+<input type="checkbox" checked="{{it.have}}" onChange="{{it.toggle}}" aria-label="{{it.aria}}" style="flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: #1F1A14">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><span style="font-size: 17px; line-height: 24px; color: {{it.ink}}">{{it.name}}</span><span style="flex: none; font-size: 17px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{it.ink}}">{{it.total}}</span></span>
+<span style="font-size: 13px; line-height: 18px; color: #5C5346">{{it.forText}}</span>
+<sc-if value="{{it.grew}}" hint-placeholder-val="{{ false }}">
+<span style="align-self: flex-start; font-size: 12px; line-height: 16px; font-weight: 600; background: #F6E9C8; color: #8A5A00; border-radius: 8px; padding: 3px 6px">{{it.grewText}}</span>
+</sc-if>
+</span>
+</label>
+<sc-if value="{{it.offer}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px 36px; background: #DDEDE3; border-radius: 12px; padding: 4px 4px 4px 12px">
+<span style="font-size: 15px; line-height: 22px">{{it.offerText}}</span>
+<button onClick="{{it.use}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Use it</button>
+</div>
+</sc-if>
+<sc-if value="{{it.used}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 0 10px 36px; font-size: 13px; line-height: 18px; color: #5C5346">{{it.usedText}}</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-for>
+
+<sc-if value="{{hasSpare}}" hint-placeholder-val="{{ true }}">
+<section style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 8px 16px 12px">
+<h2 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.08em; color: #5C5346; padding: 8px 0 4px">IN THE HOUSE, NOT NEEDED BY A MEAL · 1</h2>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid #E3DACB">
+<span style="display: flex; flex-direction: column"><span style="font-size: 17px; line-height: 24px">Onions · 3</span><span style="font-size: 13px; line-height: 18px; color: #5C5346">Bought for a meal you took off the week</span></span>
+<button onClick="{{clearSpare}}" style="flex: none; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #8A7F70; background: #FFFFFF; color: #1F1A14; font-size: 15px; font-weight: 600">Clear</button>
+</div>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346; border-top: 1px solid #E3DACB; padding-top: 10px">Spare food is never used up for you, because the app cannot know it is still good. Use it from a line that needs it, or clear it once it is eaten or gone.</div>
+</section>
+</sc-if>
+
+<div style="background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<div style="font-size: 17px; line-height: 24px; font-weight: 600">Reminders list</div>
+<div style="font-size: 17px; line-height: 24px; color: #5C5346">Shopping</div>
+</div>
+<button onClick="{{send}}" disabled="{{sendOff}}" style="min-height: 56px; padding: 8px 12px; border-radius: 12px; border: none; background: {{sendBg}}; color: {{sendInk}}; font-size: 17px; font-weight: 600">{{sendLabel}}</button>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div style="background: #DDEDE3; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 22px">✓ {{sentText}} This is a prototype, so nothing was really sent.</div>
+</sc-if>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Only what is new goes across. Where a later meal needs more of something already on the list, the extra is added as its own reminder.</div>
+<button onClick="{{bought}}" disabled="{{boughtOff}}" style="min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 1px solid #8A7F70; background: #FFFFFF; color: {{boughtInk}}; font-size: 17px; font-weight: 600">{{boughtLabel}}</button>
+<div style="font-size: 13px; line-height: 18px; color: #5C5346">Ticking a reminder off in Reminders does not reach this app yet, so say here when food is in the house: one tap for the whole shop, or a tick on a line.</div>
+</div>
+
+<div style="position: sticky; bottom: 12px"><dc-import name="TabBar" current="week" hint-size="100%,62px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":3640}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const F = 0, R = 1, S = 2;
+const rows = [
+['Whole chicken', 'buy', 0, [[R, 2000, 'g']]],
+['Sausages', 'buy', 0, [[S, 8, '']]],
+['White fish fillets', 'sent', 600, [[F, 600, 'g']]],
+['Smoked haddock', 'sent', 300, [[F, 300, 'g']]],
+['Raw prawns', 'sent', 200, [[F, 200, 'g']]],
+['Potatoes', 'sent', 1000, [[F, 1000, 'g'], [R, 1500, 'g']]],
+['Carrots', 'buy', 0, [[R, 600, 'g'], [S, 2, 'large']]],
+['Parsnips', 'buy', 0, [[R, 500, 'g']]],
+['Onions', 'buy', 0, [[R, 2, ''], [S, 2, '']]],
+['Garlic', 'buy', 0, [[R, 1, 'bulb'], [S, 3, 'cloves']]],
+['Leeks', 'sent', 2, [[F, 2, '']]],
+['Apples', 'buy', 0, [[R, 1000, 'g']]],
+['Lemon', 'buy', 0, [[R, 1, '']]],
+['Parsley', 'sent', 1, [[F, 1, 'small bunch']]],
+['Thyme', 'buy', 0, [[R, 1, 'small bunch']]],
+['Frozen peas', 'have', 0, [[F, 200, 'g'], [R, 300, 'g']]],
+['Milk', 'sent', 500, [[F, 500, 'ml'], [R, 300, 'ml']]],
+['Butter', 'sent', 75, [[F, 75, 'g'], [R, 50, 'g']]],
+['Eggs', 'sent', 2, [[F, 2, ''], [R, 3, '']]],
+['Cheddar', 'sent', 100, [[F, 100, 'g']]],
+['Double cream', 'buy', 0, [[R, 300, 'ml']]],
+['Goose fat', 'buy', 0, [[R, 80, 'g']]],
+['Chicken stock', 'buy', 0, [[R, 500, 'ml'], [S, 400, 'ml']]],
+['Tinned cannellini beans', 'buy', 0, [[S, 2, 'tins']]],
+['Tinned tomatoes', 'buy', 0, [[S, 1, 'tin']]],
+['Crusty bread', 'buy', 0, [[S, 1, 'loaf']]],
+['Plain flour', 'have', 0, [[F, 40, 'g'], [R, 140, 'g']]],
+['Oats', 'have', 0, [[R, 100, 'g']]],
+['Sugar', 'have', 0, [[R, 100, 'g']]],
+['Bay leaves', 'have', 0, [[F, 2, '']]],
+['Mustard', 'have', 0, [[F, 1, 'tsp']]],
+['Smoked paprika', 'have', 0, [[S, 2, 'tsp']]]
+];
+this.state = { scope: 2, sent: '', spare: 3, items: rows.map((r) => ({ name: r[0], state: r[1], was: r[1], onList: r[2], parts: r[3], fromSpare: 0 })) };
+}
+renderVals() {
+const s = this.state;
+const set = (o) => this.setState(o);
+const mealShort = ['Sat fish pie', 'Sun roast', 'Mon stew'];
+const fmt = (n, u) => {
+if (u === 'g' && n >= 1000) return (n / 1000) + ' kg';
+if (u === 'ml' && n >= 1000) return (n / 1000) + ' l';
+if (u === 'g' || u === 'ml') return n + ' ' + u;
+return u ? n + ' ' + u : String(n);
+};
+const sum = (parts) => { const by = []; parts.forEach((p) => { const f = by.find((b) => b[1] === p[2]); if (f) f[0] += p[1]; else by.push([p[1], p[2]]); }); return by; };
+const view = s.items.map((it, i) => {
+const parts = it.parts.filter((p) => p[0] <= s.scope);
+if (!parts.length) return null;
+const tot = sum(parts);
+const first = tot[0];
+const spareHere = it.name === 'Onions' && first[1] === '';
+const left = Math.max(0, first[0] - it.fromSpare);
+const offer = spareHere && s.spare > 0 && it.state === 'buy';
+const extra = it.state === 'sent' ? first[0] - it.onList : 0;
+const grew = it.state === 'sent' && extra > 0;
+const need = it.state === 'buy' || grew;
+return {
+i: i, state: it.state, need: need, grew: grew, name: it.name,
+total: it.fromSpare ? fmt(left, first[1]) : tot.map((t) => fmt(t[0], t[1])).join(' + '),
+offer: offer, offerText: s.spare + ' spare in the house',
+used: it.fromSpare > 0, usedText: it.fromSpare + ' of the ' + first[0] + ' come from spare. ' + (left ? left + ' still to buy.' : 'Nothing left to buy.'),
+use: () => { const take = Math.min(s.spare, first[0]); set({ spare: s.spare - take, sent: '', items: s.items.map((x, xi) => xi !== i ? x : Object.assign({}, x, { fromSpare: take }, take >= first[0] ? { state: 'have', was: 'have' } : {})) }); },
+forText: parts.length === 1 ? 'For ' + mealShort[parts[0][0]] : parts.map((p) => mealShort[p[0]] + ' ' + fmt(p[1], p[2])).join(' · '),
+grewText: grew ? 'On the list: ' + fmt(it.onList, first[1]) + '. Still to add: ' + fmt(extra, first[1]) + ' more' : '',
+have: it.state === 'have', ink: it.state === 'have' ? '#5C5346' : '#1F1A14',
+aria: it.name + ' is in the house',
+toggle: () => set({ sent: '', items: s.items.map((x, xi) => xi !== i ? x : Object.assign({}, x, x.state === 'have' ? { state: x.was === 'have' ? 'buy' : x.was } : { state: 'have', was: x.state })) })
+};
+}).filter((v) => v);
+const buy = view.filter((v) => v.state === 'buy');
+const grown = view.filter((v) => v.grew);
+const onList = view.filter((v) => v.state === 'sent');
+const have = view.filter((v) => v.state === 'have');
+const nNew = buy.length, nUp = grown.length;
+const groups = [
+{ name: 'TO BUY · ' + nNew, hint: 'Not on the Reminders list yet', items: buy, none: !nNew },
+{ name: 'ON THE REMINDERS LIST · ' + onList.length, hint: nUp ? nUp + ' need more' : 'Waiting to be bought', items: onList, none: !onList.length },
+{ name: 'IN THE HOUSE · ' + have.length, hint: 'Untick if it is not', items: have, none: !have.length }
+];
+const names = ['Fish pie', 'Sunday roast', 'Sausage and bean stew'];
+const whens = ['Saturday 2 January · for 4', 'Sunday 3 January · for 6', 'Monday 4 January · for 4'];
+const meals = names.map((n, mi) => ({ mi: mi })).filter((m) => m.mi <= s.scope).map((m, k) => {
+const mine = s.items.filter((it) => it.parts.some((p) => p[0] === m.mi));
+return { name: names[m.mi], when: whens[m.mi], rule: k === 0 ? 'transparent' : '#E3DACB', count: mine.filter((it) => it.state === 'have').length + ' of ' + mine.length + ' in the house' };
+});
+const can = nNew + nUp > 0;
+const label = !can ? 'Nothing new to add to Reminders' : 'Add ' + (nNew ? nNew + ' new' : '') + (nNew && nUp ? ' and ' : '') + (nUp ? nUp + (nUp === 1 ? ' top-up' : ' top-ups') : '') + ' to Reminders';
+return {
+shopTab: 'Shopping · ' + (nNew + nUp) + ' to buy',
+scopes: ['Sat 2 Jan', 'Sun 3 Jan', 'Mon 4 Jan'].map((l, i) => { const on = s.scope === i; return { label: l, pressed: on ? 'true' : 'false', bg: on ? '#1F1A14' : '#FFFFFF', ink: on ? '#FFFFFF' : '#1F1A14', pick: () => set({ scope: i, sent: '' }) }; }),
+meals: meals, groups: groups,
+hasSpare: s.spare > 0, clearSpare: () => set({ spare: 0 }),
+sendLabel: label, sendOff: !can, sendBg: can ? '#B4411C' : '#F1EBE0', sendInk: can ? '#FFFFFF' : '#5C5346',
+sent: !!s.sent, sentText: s.sent,
+send: () => set({
+sent: (nNew ? nNew + ' new' : '') + (nNew && nUp ? ' and ' : '') + (nUp ? nUp + (nUp === 1 ? ' top-up' : ' top-ups') : '') + ' added to Shopping.',
+items: s.items.map((x, xi) => { const v = view.find((w) => w.i === xi); if (!v || !v.need) return x; const t = sum(x.parts.filter((p) => p[0] <= s.scope))[0]; return Object.assign({}, x, { state: 'sent', was: 'sent', onList: t[0] }); })
+}),
+boughtOff: !onList.length, boughtInk: onList.length ? '#1F1A14' : '#5C5346',
+boughtLabel: onList.length ? 'Back from the shop: all ' + onList.length + ' on the list are in the house' : 'Nothing on the list to bring home',
+bought: () => set({ sent: '', items: s.items.map((x, xi) => { const v = view.find((w) => w.i === xi); return v && v.state === 'sent' ? Object.assign({}, x, { state: 'have', was: 'sent' }) : x; }) })
+};
+}
+}
+</script>
+</body>
+</html>

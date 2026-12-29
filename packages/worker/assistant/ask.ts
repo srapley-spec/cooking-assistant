@@ -6,6 +6,7 @@ import config from '../config/assistant.json';
 import type { Env } from '../env.ts';
 import { reserve, settle } from '../store/model-usage.ts';
 import type { Model, ModelRequest } from './model.ts';
+import { NotStarted } from './not-started.ts';
 import { PROMPTS } from './prompts/index.ts';
 
 /** What came of checking an answer: something to use, or what is wrong with it. */
@@ -50,6 +51,8 @@ function fits<Shape extends z.ZodType>(shape: Shape, answer: unknown): Judged<z.
   return { ok: false, errors };
 }
 
+const NOTHING = { inputTokens: 0, outputTokens: 0 };
+
 async function send(env: Env, model: Model, request: ModelRequest): Promise<unknown> {
   const entry = await reserve(env, request.job, mostTokens(request));
   try {
@@ -57,6 +60,7 @@ async function send(env: Env, model: Model, request: ModelRequest): Promise<unkn
     await settle(env, entry, usage);
     return answer;
   } catch (thrown) {
+    if (thrown instanceof NotStarted) await settle(env, entry, NOTHING);
     // Its text could hold part of the request, so only the kind of failure is logged.
     console.warn('The model did not answer', thrown instanceof Error ? thrown.name : 'unknown');
     throw new ApiError('unavailable', 'The assistant is not answering. Try again.');

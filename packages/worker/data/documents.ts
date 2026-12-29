@@ -75,7 +75,12 @@ export function toFiles(
     ({ categories } = filed);
     return asFile(`${folder}/${document.id}.json`, filedAs(document, filed.filing));
   });
-  return categories === library.categories ? files : [...files, asFile(CATEGORIES, categories)];
+  if (categories === library.categories) return files;
+  if (library.areCategoriesBroken) {
+    const message = `${CATEGORIES} in the recipe store has a mistake in it, so no new name can be added until it is put right`;
+    throw new ApiError('invalid', 'That name cannot be added yet.', [{ path: CATEGORIES, message }]);
+  }
+  return [...files, asFile(CATEGORIES, categories)];
 }
 
 /** Files a stored recipe elsewhere, as it is stored now. Nothing else about it can change. */

@@ -81,6 +81,22 @@ test('the first new name starts the lists from what is in use', async () => {
   expect(typeOfMeal).toEqual(['Lunch', 'Picnic']);
 });
 
+test('lists with a mistake in them are never written over, and known names still work', async () => {
+  const slip = JSON.stringify({
+    ...categories,
+    typeOfMeal: ['Batch cooking'],
+    timeOfYear: [{ name: 'Bonfire', from: '11-1' }],
+  });
+  await github.commitElsewhere({ [LISTS]: slip });
+  const response = await file(['Picnic']);
+  expect(response.status).toBe(422);
+  const { error } = await response.json<{ error: { details: { message: string }[] } }>();
+  expect(error.details[0]?.message).toContain(LISTS);
+  expect(github.json<Recipe>(SOUP)).toEqual(soup);
+  expect((await file(['Lunch'])).status).toBe(201);
+  expect(github.text(LISTS)).toBe(slip);
+});
+
 test('saving a recipe or a menu adds its new names too', async () => {
   await send('POST', '/recipes', { ...soup, id: 'new-soup', typeOfMeal: ['Picnic'] });
   await send('PUT', `/menus/${menu.id}`, { ...menu, timeOfYear: ['harvest'] });

@@ -8,6 +8,7 @@ import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
+import type { LinkRowProps } from '../../components/rows.tsx';
 import { Shelf } from '../../components/shelf.tsx';
 import { SectionTitle } from '../../components/text.tsx';
 import type { HomeView, PrivateHome } from '../../home/home-view.ts';
@@ -62,6 +63,19 @@ function Shelves({ view }: { view: HomeView }) {
   );
 }
 
+const SET_UP: LinkRowProps[] = [
+  {
+    href: ROUTES.kitchen,
+    title: 'Kitchen',
+    detail: 'The equipment the planner and the assistant know about',
+  },
+  {
+    href: ROUTES.people,
+    title: 'People',
+    detail: 'Who comes to eat, how they like things, and what they cannot have',
+  },
+];
+
 export function Home({ page }: { page: HomePage }) {
   return (
     <Page title="What are we cooking?" label={page.today} current="home" wide>
@@ -85,6 +99,7 @@ export function Home({ page }: { page: HomePage }) {
           </>
         )}
       </LoadedView>
+      <RowsCard title="Set up" rows={SET_UP} />
     </Page>
   );
 }

@@ -25,6 +25,7 @@ export default defineConfig({
       // Only tests use it, beside the made-up GitHub that is wanted from them.
       { find: /^\.\/app\.ts$/, replacement: here('server/no-tests.ts') },
       { find: /^.*\/mcp\/index\.ts$/, replacement: here('server/no-voice.ts') },
+      { find: /^.*\/adapters\/claude\.ts$/, replacement: here('server/no-model.ts') },
     ],
   },
   build: { outDir: 'dist', emptyOutDir: true, target: 'es2024', modulePreload: false },

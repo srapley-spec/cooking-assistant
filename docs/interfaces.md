@@ -178,7 +178,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `PUT /shopping/:lineId` | `{ plans[], mark: "have" \| "undo-have" \| "undo-sent" }` | 204. The same record as `/plans/:id/shopping/:lineId`, for several meals at once. A plan that has gone is passed over |
 | `POST /shopping/sent` | `{ lines: [{ plan, line, quantity }] }` | 204. Call it once the reminders have been written. `quantity` is all the meal needed when it was sent, as in `lines[].meals[]`, not only what was added this time |
 | `POST /recipes`, `PUT /recipes/:id` | a recipe typed or edited by a person | 201 `{ id, commit }` after validation and commit. An edit by hand is a person's own change and needs no proposal. A change to a part is checked against every dish that uses it |
-| `PUT /recipes/:id/filing` | `{ typeOfMeal: [], timeOfYear: [] }`, every name the recipe is to be filed under | 201 `{ id, commit }`. Changes the recipe as it is stored now and nothing else about it, so a screen drawn from an old copy cannot undo a newer change. A name the lists lack is added to `config/categories.json` in the same commit; one that differs only in capitals or accents is written as the list has it. The same happens to the names on any recipe or menu a person saves or confirms |
+| `PUT /recipes/:id/filing` | `{ typeOfMeal: [], timeOfYear: [] }`, every name the recipe is to be filed under | 201 `{ id, commit }`. Changes the recipe as it is stored now and nothing else about it, so a screen drawn from an old copy cannot undo a newer change. A name the lists lack is added to `config/categories.json` in the same commit; one that differs only in capitals or accents is written as the list has it. `422` naming the file if it is there but not valid: it is never written over. The same happens to the names on any recipe or menu a person saves or confirms |
 | `POST /menus`, `PUT /menus/:id` | a menu | 201 after validation and commit |
 | `POST /cooks/:id/timers` | `{ text, minutes }` | state |
 | `PUT /cooks/:id/timers/:timerId` | `{ minutes }` | state |
@@ -266,6 +266,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
 - Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
+- **A steady probe is still sent once a minute.** The heartbeat carries the core temperature of every probe that is still reporting, even if it has not changed, with the time it was last reported and not when it last changed. Otherwise a probe that settles looks like one that has stopped, and food that has to stay hot for a while (`hold`) would never count as ready. A probe that has stopped reporting is left out.
 - More than 12 requests in a minute get `429`. A reading more than a minute in the future is dropped. A source or kind the Worker does not know is ignored.
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
@@ -296,7 +297,12 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - `capture` is given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 
-Provider, model and cap are not chosen (spec section 14). Until they are, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`. No provider's adapter is written.
+The provider is Anthropic and the model Claude Opus 5.6, capped at $30 a month (D110). `packages/worker/adapters/claude.ts` is the only file that knows this. Until `MODEL_API_KEY` exists, a stand-in returns fixed example replies from `packages/worker/data/example-replies/`.
+
+- The schema is given to the model in words and every answer is checked here. The API cannot enforce it, because a change may set a field of any type.
+- A failed request is not tried again by itself, because the cap has not counted a second one. An answer that was cut short or refused counts what it cost, and is asked for once more like any other wrong answer.
+- A request turned away with an HTTP status, such as for a wrong key or a busy spell, never started, so it counts nothing. One that stalls or breaks off keeps counting at its most.
+- Each attempt is stopped after `timeoutSeconds`, even in the middle of an answer. The screens wait long enough for two.
 
 ## 7. I7: GitHub
 
@@ -320,7 +326,7 @@ Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
 - While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that. A forecast changes the time shown, and never announces anything.
-- If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
+- If a probe says nothing, people are asked to check the temperature at the step's planned end. Each reading puts that off, by `staleProbeAfterSeconds` before the planned end and `recheckAfterMinutes` after it. Food that is hot enough but has to stay so (`hold`) is asked about again when the hold would be over, before or after the planned end, and the words say why. Away, the phone schedules this itself. At home it is pushed when it is due, and the kitchen speaker says it.
 - An alert keeps its id until its time changes; then it is a new alert. The repeats at 2 and 5 minutes have their own ids (`-r1`, `-r2`), are titled "Not confirmed yet" and only ever arrive by push.
 - A device registers with `POST /push/register` `{ deviceToken, environment }` after the person allows notifications.
 - Sending sits behind one adapter in the Worker (`adapters/push`).

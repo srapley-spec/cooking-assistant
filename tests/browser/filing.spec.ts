@@ -98,10 +98,16 @@ test('somebody not signed in sees the card alone, and nothing private is asked f
     asked.push(route.request().url());
     return route.abort();
   });
+  let catalogues = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/data/catalogue.json')) catalogues += 1;
+  });
   await openCard(page);
   await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(change(page)).toHaveCount(0);
   await expect(page.getByRole('group', { name: /^Hearts/ })).toHaveCount(0);
   expect(asked).toEqual([]);
+  // The list on an iPad needs the recipes; a recipe's own page does not.
+  expect(catalogues).toBe(isWide() ? 1 : 0);
 });
