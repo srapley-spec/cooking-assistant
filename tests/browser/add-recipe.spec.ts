@@ -98,15 +98,18 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
   await expectSoundScreen(page);
 
   await page.getByRole('button', { name: 'Change: 3 leeks' }).click();
-  await page.getByLabel('Quantity', { exact: true }).fill('lots');
+  const quantity = page.getByLabel('Quantity', { exact: true });
+  await expect(quantity).toHaveAttribute('inputmode', 'decimal');
+  await quantity.fill('lots');
   await expect(page.getByText('Use a number')).toBeVisible();
   await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
-  await page.getByLabel('Quantity', { exact: true }).fill('4');
+  await quantity.fill('4');
   await expect(page.getByText('4 leeks', { exact: true })).toBeVisible();
 
   await page.getByLabel(/^Something missing/).fill('Sea salt');
   await page.getByRole('button', { name: 'Add ingredient' }).click();
   await page.getByRole('button', { name: 'Dinner' }).click();
+  await page.getByRole('button', { name: 'Lunch' }).click();
   await expectSoundScreen(page);
   await page.getByRole('button', { name: SAVE }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
@@ -116,7 +119,7 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
   expect(saved.parts).toEqual([]);
   expect(saved.recipe).toEqual({
     ...recipe,
-    typeOfMeal: ['Lunch', 'Dinner'],
+    typeOfMeal: ['Dinner'],
     ingredients: [
       { ...recipe.ingredients[0], quantity: 4 },
       recipe.ingredients[1],
