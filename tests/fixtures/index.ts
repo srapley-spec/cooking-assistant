@@ -30,6 +30,8 @@ export const recipes: RecipeMap = Object.fromEntries(
     recipe,
   ]),
 );
+/** The recipes that a test names. The roast is made with the butter. */
+export const recipeIds = { soup: soup.id, roast: roast.id, butter: butter.id };
 export const menu = menuJson as Menu;
 export const plan = planJson as Plan;
 export const kitchen = kitchenJson as Kitchen;

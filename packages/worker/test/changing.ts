@@ -1,13 +1,12 @@
 /** Asking the assistant to change a saved recipe, for tests of what is suggested and of saving it. */
 import { env } from 'cloudflare:workers';
 import type { Proposal, Recipe } from '@cooking-assistant/core';
+import { recipeIds } from '../../../tests/fixtures/index.ts';
 import { runJob } from '../assistant/run.ts';
 import type { CookedClient } from './cooked.ts';
 import { scriptedModel, type ScriptedModel } from './model.ts';
 
-export const SOUP = 'example-soup';
-export const ROAST = 'example-roast';
-export const BUTTER = 'example-butter';
+export const { soup: SOUP, roast: ROAST, butter: BUTTER } = recipeIds;
 
 export const change = (path: string, value: unknown, recipe = SOUP) => ({
   ...{ recipe, path, value },
