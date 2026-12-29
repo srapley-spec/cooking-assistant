@@ -84,7 +84,14 @@ function SayOrType({ page: { conversation, photos, busy } }: PageProps) {
           To speak, use the microphone on your keyboard. Read the drawer out as you lift things.
           Rough is fine: you check the list next.
         </Caption>
-        <PhotoPages pages={photos.pages} remove={photos.remove} />
+        <PhotoPages
+          pages={photos.pages}
+          action={({ id }, name) => (
+            <Button label={`Remove ${name}`} onPress={() => photos.remove(id)}>
+              Remove
+            </Button>
+          )}
+        />
         <AssistantProblem exchange={conversation.exchange} />
         <SubmitButton kind="primary" cook disabled={disabled}>
           Make the list

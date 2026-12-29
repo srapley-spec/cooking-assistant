@@ -1,7 +1,8 @@
 /** Choosing the photos a recipe is read from, and what goes wrong with them. */
-import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
+import { MAX_RECIPE_PHOTOS, type Draft } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { agreed, OTHER_PHOTO, PHOTO, signedInWith } from './contract-worker.ts';
+import { expectSoundScreen } from './screen.ts';
 
 const PHOTOS = 'Take or choose photos';
 const MAKE = 'Make the recipe';
@@ -70,4 +71,41 @@ test('nothing can be sent until every chosen photo is ready', async ({ page }) =
   await page.evaluate('window.finishPhotos()');
   await expect(page.getByRole('img', { name: 'Photo 2' })).toBeVisible();
   await expect(make).toBeEnabled();
+});
+
+test('a draft is checked against its photos, which open at a size to read', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = agreed<Draft>('drafts-read');
+  await page.goto('/add/');
+  const first = await page.screenshot({ type: 'jpeg' });
+  await page.getByRole('button', { name: 'Paste a link' }).click();
+  const second = await page.screenshot({ type: 'jpeg' });
+  const images = [first, second].map((photo) => ({
+    type: 'image/jpeg' as const,
+    data: photo.toString('base64'),
+  }));
+  worker.answer('drafts-read', { status: 200, body: { ...draft, source: { images } } });
+  await page.goto('/drafts/?id=draft-1');
+  await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(2);
+  const full = page.getByRole('img', { name: 'full size' });
+  await expect(full).toHaveCount(0);
+
+  const shown = async () => (await full.getAttribute('src'))?.split(',')[1];
+  await page.getByRole('button', { name: 'Read photo 1' }).click();
+  await expect(full).toBeInViewport();
+  expect(await shown()).toBe(images[0]?.data);
+  const { actual, drawn } = await full.evaluate(
+    (photo: { naturalWidth: number; width: number }) => ({
+      actual: photo.naturalWidth,
+      drawn: photo.width,
+    }),
+  );
+  expect(drawn).toBe(actual);
+  await expectSoundScreen(page);
+
+  await page.getByRole('button', { name: 'Read photo 2' }).click();
+  await expect(full).toHaveCount(1);
+  expect(await shown()).toBe(images[1]?.data);
+  await page.getByRole('button', { name: 'Close photo 2' }).click();
+  await expect(full).toHaveCount(0);
 });

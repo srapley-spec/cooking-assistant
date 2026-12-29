@@ -19,6 +19,11 @@ export const target = z.object({ level: z.enum(['menu', 'course', 'recipe', 'ste
 export const assistant = z.discriminatedUnion('job', [
   z.object({ job: z.literal('adjust'), text: words.min(1), context: z.object({ plan: id }) }),
   z.object({
+    job: z.literal('change-recipe'),
+    text: words.min(1),
+    context: z.object({ recipe: id }),
+  }),
+  z.object({
     job: z.literal('ask-step'),
     text: words.min(1),
     context: z.union([z.object({ plan: id, step: id }), z.object({ cook: id, step: id })]),
@@ -52,6 +57,14 @@ export const assistant = z.discriminatedUnion('job', [
   }),
   z.object({ job: z.literal('preference'), text: words.min(1) }),
 ]);
+
+/** The proposals to accept together. */
+export const together = z.object({
+  ids: z
+    .array(id)
+    .min(1)
+    .max(config.maxProposals * 2),
+});
 
 export const draft = z.object({ recipe: document, parts: z.array(document).max(50).default([]) });
 export const heart = z.object({ by: person, target, on: z.boolean() });

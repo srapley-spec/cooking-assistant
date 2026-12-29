@@ -116,6 +116,19 @@ function judge(
 export const judgeRecipeChange = (change: ValueChange, library: Library): Judgement =>
   judge(change, library.recipes, (recipe) => recipeProblems([{ at: '', recipe }], library));
 
+/**
+ * Judges changes to recipes that are to be made together, in order: each against the recipes as the
+ * ones before it leave them, so that a step can use an ingredient the change before it put in.
+ */
+export function inTurn(library: Library): (change: ValueChange) => Judgement {
+  let now = library;
+  return (change) => {
+    const judged = judgeRecipeChange(change, now);
+    if (judged.ok) now = { ...now, recipes: { ...now.recipes, [judged.after.id]: judged.after } };
+    return judged;
+  };
+}
+
 export const recipesForMeal = ({ adaptations = [] }: Plan, recipes: RecipeMap): RecipeMap =>
   adaptRecipes(recipes, adaptations).recipes;
 
