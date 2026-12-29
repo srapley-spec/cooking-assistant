@@ -96,6 +96,6 @@ Confirmed recipes, menus, finished cook records and photos are committed by the 
 - **Partly proven.** A draft was refused (7, 28 Dec 2026) and so was one that changes a workflow (25, 29 Dec 2026). A pull request from a fork is refused in the tests but has not been tried on GitHub.
 - **Proven.** A merged change to the site or the Worker is deployed: 43, on 29 Dec 2026, was live about seven minutes after it merged. Nearly all of that is `checks` on `main`; the deploy takes under a minute.
 - **Not proven.** `data-changed` starts a deploy after a recipe is saved. Record how long it takes.
-- **Not done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
+- **Done.** `docs/secrets-and-keys.md` lists `CLOUDFLARE_API_TOKEN` with its real creation date.
 - **Done.** `CLAUDE.md` no longer says that nothing has been deployed.
 - **Done.** `tools/config/compatibility.json` lists nothing as not in use (29 Dec 2026). From here a schema or a contract test may only change in ways old data survives.
