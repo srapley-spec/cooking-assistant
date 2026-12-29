@@ -29,10 +29,14 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 
 One photo at a time, until Add a recipe can send several.
 
+## The icon
+
+Three cartoon heads together above a pot with its lid on and a heart on it, Sam's idea and approved by him on 29 Dec 2026 (D300). `packages/site/build/app-icon.ts` draws it in three appearances: light, dark and tinted. `npm run generate:icon` writes the pictures the app keeps, listed in `tools/config/icon.json`; `tools/icon/pictures.test.ts` checks their size, that none is see-through, and that the app lists each one. Not seen on a device: how the system cuts and shades it, and whether the dark and tinted pictures are used as drawn.
+
 ## What only a device can show
 
 T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network. For sharing: a page from Safari and a photo from Photos. An automatic test through the simulator's own Safari was tried and taken out, because the simulator could not open Safari's menu, and on the Intel machines could not always start.
 
 ## Not included
 
-Signing and TestFlight: "Releasing the app" in `pipeline.md`. An icon design: the present one is a stand-in drawn from the design tokens. The server's side of pushes and alerts is in the Worker's stories.
+Signing and TestFlight: "Releasing the app" in `pipeline.md`. The server's side of pushes and alerts is in the Worker's stories.

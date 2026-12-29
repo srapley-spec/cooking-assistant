@@ -13,6 +13,7 @@ Every check is a script that runs the same way on a laptop and in GitHub Actions
 - `lib/`: what a check is given (`Repository`) and what it returns (`Problem[]`).
 - `checks/`: one file per check. Each is a function from a repository to a list of problems, so its tests use an invented repository in memory.
 - `try/`: `npm run try` runs the whole app on one computer with invented recipes, without any account or secret.
+- `icon/`: `npm run generate:icon` draws the pictures of the icon listed in `config/icon.json` from the design tokens. Run it after changing the icon or a colour it uses.
 - `deploy/`: decides whether a commit of `main` may be deployed, and signs and uploads the app.
 - `merge/`: decides whether the pipeline may merge a pull request. The decision is a pure function; `github.ts` is the only file that talks to GitHub.
 

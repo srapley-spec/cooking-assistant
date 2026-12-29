@@ -9,7 +9,14 @@
   "assets": {
     "directory": "../site/dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/mcp", "/authorize", "/oauth/*", "/.well-known/oauth-*"],
+    "run_worker_first": [
+      "/api/*",
+      "/mcp",
+      "/authorize",
+      "/oauth/*",
+      "/.well-known/oauth-*",
+      "/.well-known/apple-app-site-association",
+    ],
   },
   // One object per running cook.
   "durable_objects": { "bindings": [{ "name": "COOKS", "class_name": "CookObject" }] },
