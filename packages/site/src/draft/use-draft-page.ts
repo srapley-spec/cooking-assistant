@@ -53,6 +53,9 @@ export interface DraftEditor {
   /** A person's word that one recipe of the draft is free of an allergen, or not after all. */
   declareFree: (where: Where, allergen: string, on: boolean, foods?: string[]) => void;
   recipeAt: (where: Where) => Recipe | undefined;
+  /** The person's word that they cook it already. */
+  cooked: boolean;
+  setCooked: (cooked: boolean) => void;
   save: () => void;
   canSave: boolean;
   /** Made up, because no model is connected. It can be looked at and thrown away. */
@@ -73,6 +76,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
   }));
   const [typed, setTyped] = useState<TypedFields>({});
   const [refused, setRefused] = useState<Problem[]>([]);
+  const [cooked, setCooked] = useState(false);
   const { saving, problem, run } = useSaving(undefined, PROBLEMS);
 
   const edited = useMemo(() => applyTyped(content, typed), [content, typed]);
@@ -86,7 +90,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     void run(async () => {
       setRefused([]);
       try {
-        finish({ kind: 'saved', recipe: await confirmDraft(api, draft.id, edited.content) });
+        const recipe = await confirmDraft(api, draft.id, { ...edited.content, cooked });
+        finish({ kind: 'saved', recipe });
       } catch (error) {
         if (error instanceof ApiFailure) setRefused(error.details);
         throw error;
@@ -112,6 +117,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     declareFree: (where, allergen, on, foods) =>
       setContent((was) => checkedFor(was, where, allergen, on, foods)),
     recipeAt: (where) => recipeAt(edited.content, where),
+    cooked,
+    setCooked,
     save,
     example,
     canSave: !saving && !example && Object.keys(edited.problems).length === 0,

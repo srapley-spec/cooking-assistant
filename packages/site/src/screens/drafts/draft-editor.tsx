@@ -3,6 +3,8 @@ import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { Choices } from '../../components/choices.tsx';
+import { CookedMark, cookedText } from '../../components/cooked-mark.tsx';
 import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
@@ -43,12 +45,34 @@ function Filing({ editor, categories }: { editor: DraftEditor; categories: Categ
   );
 }
 
-function Decide({ editor, save }: { editor: DraftEditor; save: string }) {
+const COOKED = [
+  { id: 'no', label: cookedText(false) },
+  { id: 'yes', label: 'We already cook this' },
+] as const;
+
+function CookedBefore({ editor: { cooked, setCooked } }: { editor: DraftEditor }) {
+  return (
+    <>
+      <Choices
+        label="Have you cooked this before?"
+        options={COOKED}
+        selected={cooked ? 'yes' : 'no'}
+        onSelect={(id) => setCooked(id === 'yes')}
+      />
+      <p>
+        It will be saved as <CookedMark cooked={cooked} />
+      </p>
+    </>
+  );
+}
+
+function Decide({ editor, source }: { editor: DraftEditor; source: DraftSource }) {
   return (
     <Section>
+      {source.maybeCooked && <CookedBefore editor={editor} />}
       <Notice>{editor.problem}</Notice>
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
-        {save}
+        {source.save}
       </Button>
       {editor.example && <Caption>This is an example, so it cannot be saved.</Caption>}
       <SureButton
@@ -136,7 +160,7 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
           {editor.view.recipes.map((recipe) => (
             <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
           ))}
-          <Decide editor={editor} save={source.save} />
+          <Decide editor={editor} source={source} />
         </>
       }
     />

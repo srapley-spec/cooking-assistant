@@ -9,9 +9,11 @@ import type {
 } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import privacyRules from '../../../tools/config/privacy.json';
+import { recipes } from '../../../tests/fixtures/index.ts';
 import { startCook } from '../test/app.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
+import { notCooked } from '../test/private.ts';
 
 const SOUP: Target = { level: 'recipe', id: 'example-soup' };
 const NOTHING_EXTRA = { notes: false, feedback: false, photos: [] as string[] };
@@ -158,18 +160,18 @@ test('the record says what was planned and done, and nothing private', async () 
 });
 
 test('a made-up recipe somebody cooked is no longer untested once the cook is published', async () => {
-  const soup = client.github.json<object>('recipes/example-soup.json');
-  const veg = client.github.json<object>('recipes/example-steamed-veg.json');
-  await client.github.commitElsewhere({
-    'recipes/example-soup.json': JSON.stringify({ ...soup, untested: true }),
-    'recipes/example-steamed-veg.json': JSON.stringify({ ...veg, untested: true }),
+  const [soup, veg] = ['recipes/example-soup.json', 'recipes/example-steamed-veg.json'];
+  // Marked in public, as they were before the marks were kept privately.
+  const marked = (file: string) =>
+    JSON.stringify({ ...client.github.json<object>(file), untested: true });
+  await client.github.commitElsewhere({ [soup]: marked(soup), [veg]: marked(veg) });
+  await client.ask('POST', `${at}/steps/${encodeURIComponent('example-soup/simmer')}`, {
+    mark: 'done',
   });
-  const simmer = encodeURIComponent('example-soup/simmer');
-  await client.ask('POST', `${at}/steps/${simmer}`, { mark: 'done' });
   await client.ask('POST', `${at}/finish`, { publish: await agreed() });
-  expect(client.github.json('recipes/example-soup.json')).toEqual(soup);
-  // Nobody did a step of this one, so nobody can say it was cooked.
-  expect(client.github.json('recipes/example-steamed-veg.json')).toHaveProperty('untested', true);
+  // Nobody did a step of the others, and the record that is public now does not say they were cooked.
+  const others = Object.keys(recipes).filter((id) => id !== 'example-soup');
+  expect((await notCooked(client)).toSorted()).toEqual(others.toSorted());
 });
 
 test('what was done the day before is in the record, and can be talked about', async () => {

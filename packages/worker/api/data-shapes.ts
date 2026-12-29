@@ -20,5 +20,8 @@ export const declaration = z
     error: 'has to say what was checked',
   });
 
+/** The recipes that had been marked as cooked together, when that is taken back. */
+export const notCooked = z.object({ recipes: z.array(z.string().min(1)).max(50).default([]) });
+
 /** Every name a recipe is to be filed under. What is left out is taken off. */
 export const filing = z.object({ typeOfMeal: names, timeOfYear: names });

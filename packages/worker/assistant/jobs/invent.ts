@@ -1,6 +1,7 @@
 /** Makes up a recipe nobody has cooked, as a draft for a person to check. */
 import {
   genericKitchen,
+  MADE_UP,
   type DraftContent,
   type DraftFlag,
   type Household,
@@ -28,13 +29,12 @@ import { onlyTheseChecked, uncheckedFoods, writtenTemperatureFlags } from '../te
 
 const answerShape = newRecipes.extend({ foodsUsed: z.array(z.string()) });
 
-const SOURCE = 'Made up by Claude';
 const NAMES_SOMEBODY =
   'This uses a name that is in People. Saved recipes are public, so take it out if it is about them.';
 
 const asMadeUp = (said: Partial<Recipe>) => ({
   ...said,
-  source: { title: SOURCE, captured: today() },
+  source: { title: MADE_UP, captured: today() },
   untested: true,
 });
 

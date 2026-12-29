@@ -1,8 +1,10 @@
-import type { CookRecord, Recipe, RecipeMap, Target } from '@cooking-assistant/core';
+import { type CookRecord, type Recipe, type Target } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
+import type { Catalogue } from '../../catalogue/catalogue.ts';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
+import { CookedMark } from '../../components/cooked-mark.tsx';
 import { Field } from '../../components/field.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
@@ -13,6 +15,7 @@ import { Page } from '../../components/page.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { Switch } from '../../components/switch.tsx';
 import { Caption, CardTitle, Label, SectionTitle } from '../../components/text.tsx';
+import { cookedHere } from '../../library/cooked-here.ts';
 import { lastTime } from '../../menu/last-time.ts';
 import { withDish, withServeAt } from '../../menu/meal-draft.ts';
 import { onlyDish, type MealSource } from '../../menu/meal-source.ts';
@@ -30,31 +33,41 @@ const KITCHENS = [
 
 interface DishProps {
   dish: DishRow;
-  recipes: RecipeMap;
+  catalogue: Catalogue;
   onChange: (included: boolean) => void;
 }
 
 /** It opens where it is, so that reading it does not leave the meal. */
-function DishRecipe({ recipe, recipes }: { recipe: Recipe; recipes: RecipeMap }) {
+function DishRecipe({ recipe, catalogue }: { recipe: Recipe; catalogue: Catalogue }) {
   const [open, setOpen] = useState(false);
+  const cooked = cookedHere(catalogue, recipe);
   const toggle = open ? 'Hide the recipe' : 'See the recipe';
   return (
     <>
       <Button expanded={open} label={`${toggle}: ${recipe.name}`} onPress={() => setOpen(!open)}>
         {toggle}
       </Button>
-      {open && <RecipeDetails recipe={toRecipeView(recipe, recipes)} />}
+      {open && (
+        <>
+          {cooked !== undefined && (
+            <p>
+              <CookedMark cooked={cooked} />
+            </p>
+          )}
+          <RecipeDetails recipe={toRecipeView(recipe, catalogue.recipes)} />
+        </>
+      )}
     </>
   );
 }
 
-function Dish({ dish, recipes, onChange }: DishProps) {
-  const recipe = recipes[dish.id];
+function Dish({ dish, catalogue, onChange }: DishProps) {
+  const recipe = catalogue.recipes[dish.id];
   return (
     <li class="menu__dish">
       <Switch label={dish.name} on={dish.included} onChange={onChange} />
       <Caption>{dish.detail}</Caption>
-      {recipe && <DishRecipe recipe={recipe} recipes={recipes} />}
+      {recipe && <DishRecipe recipe={recipe} catalogue={catalogue} />}
     </li>
   );
 }
@@ -73,7 +86,7 @@ function Course({ course, open, change }: MealProps & { course: CourseView }) {
           <Dish
             key={dish.id}
             dish={dish}
-            recipes={open.catalogue.recipes}
+            catalogue={open.catalogue}
             onChange={(included) => change(withDish(open.draft, dish.id, included))}
           />
         ))}
