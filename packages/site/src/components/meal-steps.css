@@ -1,5 +1,5 @@
 /* The row is pinned, so what is in sight begins below it. */
-:root:has(.meal-steps) {
+:root:has(.meal-steps:not(.meal-steps--in-card)) {
   --sight-top: calc(var(--covered-top) + var(--touch-min) + 2 * var(--space-1));
 }
 

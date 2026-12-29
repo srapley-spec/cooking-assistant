@@ -59,7 +59,7 @@ function Group({ group, buying }: { group: ShoppingGroup; buying: Buying }) {
 export function ShoppingGroups({ view, buying }: ListProps) {
   return (
     <>
-      <Notice>{buying.problem}</Notice>
+      <Notice inSight>{buying.problem}</Notice>
       {view.groups.map((group) => (
         <Group key={group.id} group={group} buying={buying} />
       ))}

@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { inventCook, inventWorker, signIn } from './invented-cook.ts';
 import { inventHousehold } from './invented-home.ts';
-import { inventStore, PLAN } from './invented-store.ts';
+import { inventWeek, LUNCH } from './invented-week.ts';
 
 const CLOCK = 59;
 const FOOT = 34;
@@ -87,13 +87,13 @@ test('the stages of a meal stay below the clock, and a message stays below them'
   viewport,
 }) => {
   test.skip(viewport?.height === 640, 'The kitchen wall shows only the cook.');
-  const home = await inventStore(page);
-  await page.goto(`/shop/?id=${PLAN}`);
+  const week = await inventWeek(page);
+  await page.goto(`/shop/?id=${LUNCH}`);
   await signIn(page);
   await coverEdges(page);
   // Short enough that the list scrolls on an iPad too.
   await page.setViewportSize({ width: viewport?.width ?? 0, height: 500 });
-  home.refuseWith = { status: 500, json: null };
+  week.refuseWith = { status: 500, json: null };
   await page.getByRole('checkbox').last().click();
   const message = page.getByText('Something went wrong. Try again.');
   await expect(message).toBeVisible();

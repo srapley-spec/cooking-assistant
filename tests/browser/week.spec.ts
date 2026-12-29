@@ -152,14 +152,24 @@ test('the list can stop at a day', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Example soup.*for 6/ })).toHaveCount(0);
 });
 
+test('the stages in a card are not pinned, so nothing leaves room for them at the top', async ({
+  page,
+}) => {
+  await openWeek(page);
+  await expect(page.getByRole('link', { name: /^Choose/ }).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+});
+
 test('a tick that was not saved goes back, and says so', async ({ page }) => {
   const week = await openShopping(page);
   const leeks = page.getByRole('checkbox', { name: /leeks/ });
   await expect(leeks).toBeVisible();
   week.refuseWith = { status: 503, json: null };
   await leeks.click();
-  await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
   await expect(leeks).not.toBeChecked();
+  // It is said where the person is, however far down the list that was.
+  await page.getByRole('checkbox').last().click();
+  await expect(page.getByText('Something went wrong. Try again.')).toBeInViewport();
 });
 
 test('with no Reminders the list can be copied, noted as sent, and then brought home', async ({
