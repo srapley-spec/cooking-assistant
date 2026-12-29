@@ -26,7 +26,7 @@ type Asker = Pick<ApiClient, 'ask'>;
 const MODEL_LIMIT_MS = 120_000;
 const PHOTO_LIMIT_MS = 60_000;
 /** What is saved for good is committed to GitHub first. */
-const COMMIT_LIMIT_MS = 60_000;
+export const COMMIT_LIMIT_MS = 60_000;
 
 /** Who uses this device, and who else could be speaking. */
 export interface DeviceOwner {

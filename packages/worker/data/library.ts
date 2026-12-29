@@ -1,5 +1,13 @@
 /** Every confirmed recipe and menu, and the food-safety table, for anything that plans or checks. */
-import type { FoodSafety, Menu, Recipe, RecipeMap } from '@cooking-assistant/core';
+import {
+  listsInUse,
+  validateCategories,
+  type Categories,
+  type FoodSafety,
+  type Menu,
+  type Recipe,
+  type RecipeMap,
+} from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
 import { copiedFiles, keepCopyFresh, type CopiedFile } from './copy.ts';
 
@@ -7,11 +15,14 @@ export interface Library {
   recipes: RecipeMap;
   menus: Readonly<Record<string, Menu>>;
   foodSafety: FoodSafety | undefined;
+  /** The lists recipes are filed under. What is in use, until a person has added to them. */
+  categories: Categories;
   /** By recipe id: a commit at which the recipe was as it is now. A plan pins these. */
   commits: Readonly<Record<string, string>>;
 }
 
 export const FOOD_SAFETY = 'config/food-safety.json';
+export const CATEGORIES = 'config/categories.json';
 
 const parse = (file: CopiedFile): unknown => {
   try {
@@ -31,14 +42,23 @@ function inFolder<T>(folder: string, files: CopiedFile[], read: (file: CopiedFil
   return Object.fromEntries(entries) as Record<string, NonNullable<T>>;
 }
 
+function categoriesIn(files: CopiedFile[], inUse: (Recipe | Menu)[]): Categories {
+  const file = files.find(({ path }) => path === CATEGORIES);
+  const kept = file && parse(file);
+  return validateCategories(kept).ok ? (kept as Categories) : listsInUse(inUse);
+}
+
 /** The library as it was last copied, with no request to GitHub. */
 export async function copiedLibrary(env: Env): Promise<Library> {
   const files = await copiedFiles(env);
   const table = files.find(({ path }) => path === FOOD_SAFETY);
+  const recipes = inFolder('recipes', files, parse) as Record<string, Recipe>;
+  const menus = inFolder('menus', files, parse) as Record<string, Menu>;
   return {
-    recipes: inFolder('recipes', files, parse) as Record<string, Recipe>,
-    menus: inFolder('menus', files, parse) as Record<string, Menu>,
+    recipes,
+    menus,
     foodSafety: table && (parse(table) as FoodSafety | undefined),
+    categories: categoriesIn(files, [...Object.values(recipes), ...Object.values(menus)]),
     commits: inFolder('recipes', files, ({ commit }) => commit),
   };
 }

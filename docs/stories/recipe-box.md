@@ -29,8 +29,8 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 | 4 | Not met. The Swift frame has no share extension. | `app/` |
 | 5 | Partly. Every line has its own Change button and the draft is laid out as an editor, not as the card. Saving is one button. | `screens/drafts/draft-editor.tsx` |
 | 6 | Met by the format: a recipe needs `name`, `source`, `serves`, `ingredients` and `steps`, and a step needs no timing. Not yet proven with a real captured recipe, and the capture instructions push the model towards timers, equipment and parts. | `schemas/recipe.schema.json`, `packages/worker/assistant/prompts/capture.json` |
-| 7 | Partly. Both lists are on the draft and can be ticked. Nothing is suggested, and a new entry cannot be added from the screen. | `screens/drafts/draft-editor.tsx` |
-| 8 | Not met. Filing is only on the draft. The Worker accepts an edited recipe (`PUT /recipes/:id`) but no screen sends one. | `docs/interfaces.md` section 4 |
+| 7 | Met in code, not yet with a real model. The model is given the two lists and may suggest only names on them; the draft arrives with them ticked. "Something else" under either list adds a name, on a draft or on a saved card. | `components/filing-choices.tsx`, `packages/worker/assistant/jobs/capture.ts` |
+| 8 | Met. The card has everyone's heart and where it is filed, with Change, on its own page and beside the list. Only on a signed-in device. | `components/recipe-actions.tsx`, `PUT /recipes/:id/filing` in `docs/interfaces.md` |
 | 9 | Not met. Recipes and search read a catalogue file written when the site is built and deployed, and a page asks for it once. A recipe saved a minute ago is in neither until the next deploy. Spec test T8's fallback ("show confirmed data from the Worker until the site catches up") is not built. | `packages/site/src/catalogue/load-catalogue.ts` |
 | 10 | Partly. Name and ingredient, including an ingredient of a part. Not the source. Filing is a filter, not searched as words. | `packages/core` search, `tests/browser/recipes.spec.ts` |
 | 11 | Not met. Recipes opens on "By menu", so a recipe in no menu is not on the first screen. | `packages/site/src/library/filters.ts` |
@@ -48,7 +48,7 @@ Each is one small pull request with its own tests, and fills in F23's row in `do
 3. Recipes opens on every recipe (point 11).
 4. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
 5. Several photos (point 3). Changes the `capture` contract.
-6. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8).
+6. Suggested filing, a new entry while filing, filing again and a heart from the card (points 7 and 8). Done, but for trying the suggestions with a real model.
 7. Search by source and filing (point 10).
 8. The draft as a card (point 5), and capture instructions that keep a simple recipe simple (point 6), once a real model has read real photos and pages.
 9. Sharing a link from the browser (point 4). A share extension in the Swift frame.
@@ -57,6 +57,7 @@ Each is one small pull request with its own tests, and fills in F23's row in `do
 
 - A photo of the finished dish on the card.
 - Importing a collection of recipes in one go.
+- Renaming or removing a name on either list, or giving a new time of year its dates. For now that is an edit to `config/categories.json` in the data repository.
 
 ## Needs Sam
 

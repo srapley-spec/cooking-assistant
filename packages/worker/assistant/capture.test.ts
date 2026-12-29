@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import type { Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { recipes } from '../../../tests/fixtures/index.ts';
+import { categories, recipes } from '../../../tests/fixtures/index.ts';
 import { toBase64 } from '../adapters/github.ts';
 import { call, freshStore, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
@@ -72,6 +72,20 @@ test('a link is read, and the recipe says where it is from whatever the model sa
   const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
   expect(kept.recipe.source).toMatchObject({ title: 'Leek soup', url: LINK });
   expect(kept.source).toEqual({ link: LINK });
+});
+
+test('the model may only suggest filing a recipe where the lists already have a name', async () => {
+  const model = scriptedModel(
+    answerWith({ ...soup, typeOfMeal: ['dinner', 'Elevenses'], timeOfYear: ['Harvest'] }),
+  );
+  const { draft } = await capture(model, { text: 'Leek soup.' });
+  expect(toldTo(model).facts['filing']).toEqual({
+    typeOfMeal: categories.typeOfMeal,
+    timeOfYear: categories.timeOfYear.map(({ name }) => name),
+  });
+  const { recipe } = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+  expect(recipe.typeOfMeal).toEqual(['Dinner']);
+  expect(recipe).not.toHaveProperty('timeOfYear');
 });
 
 test('a photo reaches the model without where it was taken', async () => {

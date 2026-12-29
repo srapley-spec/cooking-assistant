@@ -20,6 +20,7 @@ Nothing has been released. Waiting for the first release:
 - After a meal, give it a heart, a line or a photo, talk it over, fill in what nobody noted, and choose what is made public.
 - Home shows the one thing in progress, what is waiting for you (including a meal that has no record yet), the next meals planned, ideas for the time of year, favourites and what was cooked recently.
 - Recipes lists every menu with its courses and dishes, or all dishes, or all parts. Search by name or ingredient, or filter by type of meal and time of year. On an iPad a recipe opens beside the list.
+- Give a recipe a heart, or change where it is filed, from its card. Add a new type of meal or time of year as you file it. A recipe you add arrives with a suggestion of where to file it.
 - Every recipe has its own page, which opens without signing in and can be read as plain text.
 - The Cook page shows the current step and the next one, keeps itself up to date, and has a Done button you can undo.
 - Each device signs in once with the household code.

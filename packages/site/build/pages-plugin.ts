@@ -26,6 +26,17 @@ function stylesheets(bundle: Rolldown.OutputBundle): string[] {
     .map((file) => `/${file}`);
 }
 
+/** The script that adds, to a recipe's own page, what a signed-in household can do with it. */
+export const RECIPE_SCRIPT = 'recipe-page';
+
+function recipeScript(bundle: Rolldown.OutputBundle): string {
+  const script = Object.values(bundle).find(
+    (file) => file.type === 'chunk' && file.isEntry && file.name === RECIPE_SCRIPT,
+  );
+  if (!script) throw new Error('The build produced no script for recipe pages');
+  return `/${script.fileName}`;
+}
+
 /** The app is one page; each route gets a copy, so any address can be opened directly. */
 function routePages(bundle: Rolldown.OutputBundle): File[] {
   const page = bundle['index.html'];
@@ -49,7 +60,7 @@ export function pages(dataFolder: string, siteName: string): Plugin {
         plugins: [withoutStyles],
       });
       const catalogue = readSiteData(dataFolder);
-      const styles = stylesheets(bundle);
+      const links = { stylesheets: stylesheets(bundle), script: recipeScript(bundle) };
       const recipes = Object.values(catalogue.recipes);
       const files: File[] = [
         ...routePages(bundle),
@@ -57,7 +68,7 @@ export function pages(dataFolder: string, siteName: string): Plugin {
           const path = asFile(recipePath(recipe.id));
           const rendered = module.renderRecipe(recipe, catalogue.recipes);
           return [
-            [`${path}.html`, recipeDocument(rendered, siteName, styles)],
+            [`${path}.html`, recipeDocument(rendered, siteName, links)],
             [`${path}.txt`, rendered.text],
           ];
         }),
