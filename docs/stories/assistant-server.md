@@ -20,11 +20,12 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 
 ## Known limits
 
+- **Cloudflare's free plan may be too small for the assistant.** It allows 10 ms of processing a request, and stops a request that goes over it often. Waiting for Claude does not count, but preparing photos and reading the answer do. Nobody has measured this on Cloudflare. The paid plan is $5 a month and allows 30 seconds.
 - The connection to Claude is tested against made-up replies only. How well it reads a recipe, how long it takes and what it costs are unknown until there is a key.
 - A cook's record is made from its plan as it is when published. Editing the plan between cooking and publishing would change what the record says was planned.
 - Publishing cannot be undone from the app. Removing a photo in the app does not remove a published copy.
 - The privacy check finds equipment makes and private fields. It cannot recognise a person's name in a note, which is why notes need a tick.
-- Only JPEG photos are accepted. The screens resize and convert before sending.
+- Only JPEG photos are accepted, up to six for one recipe. The screens resize and convert before sending. Reading photos has been tried on the local server only.
 - Some websites refuse to be read by a program. The answer then asks for the text to be pasted instead.
 - What a person types to the assistant is sent to the model as typed, except names in the preference job. Names are recognised only if the person or group is listed.
 
