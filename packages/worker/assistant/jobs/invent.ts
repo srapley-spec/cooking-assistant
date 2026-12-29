@@ -145,6 +145,6 @@ export const invent: Job<{ coming?: Coming | undefined }> = async (input) => {
       return { ok: true, value: { ...read, flags } };
     },
   });
-  const source = { text };
+  const source = { text, images: [] };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };

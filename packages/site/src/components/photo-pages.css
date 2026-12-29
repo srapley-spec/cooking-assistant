@@ -1,0 +1,22 @@
+.photo-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--touch-cook) * 2), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.photo-page__picture {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  object-fit: contain;
+}

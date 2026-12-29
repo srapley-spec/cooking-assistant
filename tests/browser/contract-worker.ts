@@ -49,9 +49,28 @@ export const PHOTO = {
   ),
 };
 
+/** Another, of a different shape, to tell the two apart by. */
+export const OTHER_PHOTO = {
+  ...PHOTO,
+  name: 'other.png',
+  buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAIAAAAW4yFwAAAAEElEQVR4nGP4//8/g4CAAAASVgMuDYAb6gAAAABJRU5ErkJggg==',
+    'base64',
+  ),
+};
+
 /** What a photo was sent as: its first bytes say whether it really is a JPEG. */
 export const isJpeg = ({ type, data }: { type: string; data: string }): boolean =>
   type === 'image/jpeg' && data.startsWith('/9j/');
+
+interface Asked {
+  job?: string;
+  images?: unknown[];
+}
+
+/** The same job is agreed once with photos and once without. */
+const isAlike = (agreedBody: Asked | null | undefined, body: Asked | null) =>
+  agreedBody?.job === body?.job && Boolean(agreedBody?.images) === Boolean(body?.images);
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);
@@ -84,13 +103,13 @@ export class ContractWorker {
     const method = request.method();
     const { pathname, search: query } = new URL(request.url());
     const path = pathname.slice(BASE.length);
-    const body = request.postDataJSON() as { job?: string } | null;
+    const body = request.postDataJSON() as Asked | null;
     this.sent.push({ method, path, query, body });
     const asked = CONTRACTS.filter(
       (one) =>
         one.request.method === method &&
         matches(one.request.path, path) &&
-        one.request.body?.job === body?.job,
+        isAlike(one.request.body, body),
     );
     // An exact address is a better match than one with a varying part.
     const best = asked.find((one) => one.request.path === path) ?? asked[0];

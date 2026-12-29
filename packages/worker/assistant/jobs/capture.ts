@@ -28,9 +28,9 @@ function withSource(
 }
 
 export const capture: Job<{ link?: string | undefined }> = async (input) => {
-  const { env, model, text, context, image } = input;
+  const { env, model, text, context, images = [] } = input;
   const { link } = context;
-  if (!link && !image && !text) {
+  if (!link && images.length === 0 && !text) {
     throw new ApiError('invalid', 'Give a link, a photo or a description.');
   }
   const books = await library(env);
@@ -39,7 +39,7 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
   const draft = await askModel(env, model, {
     job: 'capture',
     text,
-    image,
+    images,
     facts: {
       page,
       ...formatFacts(books),
@@ -49,6 +49,6 @@ export const capture: Job<{ link?: string | undefined }> = async (input) => {
     shape: newRecipes,
     judge: (answer) => judgeNewRecipes(answer, books, (said) => withSource(said, link, page)),
   });
-  const source = { link, text: text || undefined, image };
+  const source = { link, text: text || undefined, images };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };

@@ -32,7 +32,10 @@ export interface AssistantRequest<J extends AssistantJob = AssistantJob> {
   job: J;
   text: string;
   context?: AssistantJobs[J];
+  /** One photo. Send this or `images`, never both. */
   image?: JpegImage;
+  /** Several photos of one recipe, in reading order: at most `MAX_RECIPE_PHOTOS`. */
+  images?: JpegImage[];
 }
 
 export type ProposalStatus = 'waiting' | 'accepted' | 'rejected' | 'out-of-date';
@@ -93,7 +96,8 @@ export interface DraftContent {
 }
 
 export interface Draft extends Versioned, DraftSummary, DraftContent {
-  source?: { link?: string; text?: string; image?: JpegImage };
+  /** `images` holds every photo, in reading order. `image` is the first of them. */
+  source?: { link?: string; text?: string; image?: JpegImage; images?: JpegImage[] };
 }
 
 export type Verdict = 'keep' | 'change' | 'note';
