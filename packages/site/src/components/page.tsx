@@ -115,20 +115,25 @@ interface PageProps {
   /** The meal this is a screen of, so that any other stage of it is one tap away. */
   meal?: MealHeading | undefined;
   children: ComponentChildren;
+  /** What sits in the top right, beside the title. */
+  corner?: ComponentChildren;
   /** Uses the whole width, for a list beside its detail. */
   wide?: boolean;
 }
 
 /** The frame every screen sits in: navigation, margins and its one title. */
-export function Page({ title, label, current, meal, children, wide }: PageProps) {
+export function Page({ title, label, current, meal, corner, children, wide }: PageProps) {
   return (
     <div class="shell">
       <Navigation current={current} />
       <main class={classes('page', wide && 'page--wide')}>
         {meal && <MealHeader meal={meal} />}
-        <header>
-          {label && <Label>{label}</Label>}
-          <h1 class="page__title">{title}</h1>
+        <header class="page__head">
+          <div>
+            {label && <Label>{label}</Label>}
+            <h1 class="page__title">{title}</h1>
+          </div>
+          {corner}
         </header>
         {children}
       </main>

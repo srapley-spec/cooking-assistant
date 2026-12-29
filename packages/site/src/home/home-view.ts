@@ -8,8 +8,7 @@ import type { LinkRowProps } from '../components/rows.tsx';
 import type { TileProps } from '../components/shelf.tsx';
 import settings from '../config/home.json';
 import { dateOf } from '../format/time.ts';
-import { count, readable } from '../format/words.ts';
-import { SHARED } from '../household/members.ts';
+import { count } from '../format/words.ts';
 import { recipesPath } from '../library/filters.ts';
 import {
   cookTile,
@@ -20,6 +19,7 @@ import {
   recipeTile,
 } from '../library/library-text.ts';
 import { ROUTES, withQuery } from '../routes.ts';
+import { toMe, type Me } from '../session/me.ts';
 
 interface Chip {
   href: string;
@@ -28,7 +28,7 @@ interface Chip {
 
 /** What only a signed-in device sees. */
 export interface PrivateHome {
-  signedInAs: string;
+  me: Me;
   notice: string | null;
   /** The one thing in progress. */
   carryOn: ActionCardProps | null;
@@ -155,11 +155,6 @@ const ideaTile =
 
 const aFew = <T>(items: T[]): T[] => items.slice(0, settings.shelfLength);
 
-function signedInAs(person: string | null): string {
-  if (person === null) return 'Signed in';
-  return person === SHARED ? 'Signed in, as a shared device' : `Signed in as ${readable(person)}`;
-}
-
 /** `household` is null on a device that is not signed in, which sees only what is public. */
 export function toHomeView(
   catalogue: Catalogue,
@@ -177,7 +172,7 @@ export function toHomeView(
   });
   return {
     private: household && {
-      signedInAs: signedInAs(household.person),
+      me: toMe(household.person, household.face),
       notice: household.incomplete
         ? 'Some of this could not be fetched, so something may be missing.'
         : null,

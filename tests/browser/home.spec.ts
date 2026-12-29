@@ -42,8 +42,29 @@ test('without signing in it shows only what is public', async ({ page }) => {
   await expect(page.getByText('Waiting for you')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Favourites' })).toHaveCount(0);
   await expectSoundScreen(page);
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  const ways = page.getByRole('link', { name: 'Sign in' });
+  // One in the corner, and one on the card that says why.
+  await expect(ways).toHaveCount(2);
+  for (const way of await ways.all()) await expect(way).toHaveAttribute('href', '/sign-in/');
+  await ways.first().click();
   await expect(page.getByLabel('Household code')).toBeVisible();
+});
+
+test('the face of whoever is signed in is in the top right, and opens what is theirs', async ({
+  page,
+}) => {
+  const household = await inventHousehold(page);
+  household.face = true;
+  await page.goto('/');
+  const me = page.getByRole('link', { name: 'Signed in as Laura' });
+  await expect(me.locator('img')).toBeVisible();
+  const [box, title] = await Promise.all([
+    me.boundingBox(),
+    page.getByRole('heading', { level: 1 }).boundingBox(),
+  ]);
+  expect(box?.x).toBeGreaterThanOrEqual((title?.x ?? Number.NaN) + (title?.width ?? Number.NaN));
+  await expectSoundScreen(page);
+  await expect(me).toHaveAttribute('href', '/devices/');
 });
 
 test('one request failing hides nothing else, and is admitted', async ({ page }) => {

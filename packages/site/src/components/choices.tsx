@@ -1,8 +1,11 @@
+import type { ComponentChildren } from 'preact';
 import './choices.css';
 
 export interface Option<Id extends string = string> {
   id: Id;
   label: string;
+  /** Drawn before the label. */
+  picture?: ComponentChildren;
 }
 
 interface ChipsProps<Id extends string> {
@@ -25,6 +28,7 @@ function Chips<Id extends string>({ label, options, isOn, onPress }: ChipsProps<
             aria-pressed={isOn(option.id)}
             onClick={() => onPress(option.id)}
           >
+            {option.picture && <span class="chip__picture">{option.picture}</span>}
             {option.label}
           </button>
         ))}

@@ -225,3 +225,10 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | D215 | A person joins by a link that works once within a day, sent to them by somebody signed in. The app then offers Face ID. | Sam: "No one will understand" the code. Whoever opens the link first gets in, so it is short-lived, it works once, and the devices page shows who is in. | Proposed by Claude |
 | D216 | A screen that cannot use Face ID or open a link joins with a number of 8 digits that lasts 10 minutes. | Easier than the code, and simpler to get right than approving a waiting screen from a phone, where a person can be tricked into approving a stranger's. Guesses share the limit on wrong codes: at most 20 an hour against 100 million numbers. | Proposed by Claude |
 | D217 | Making an invite, like adding a passkey, needs a recent sign-in, the person's passkey or the household code. | The same reason as D211. With a passkey nobody has to find the code. | Proposed by Claude |
+
+## Added 29 Dec 2026: the picture of who is signed in
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D370 | The top right of Home shows the face of whoever is signed in, from the app's icon, in place of the words. It opens one page with that person's picture, options, Face ID and signing out. | Sam, 29 Dec 2026: "Why don't you replace signed in as with a picture of the persons face from the app logo", "In the top right", and "Things like Face ID/ login / logout could go there. And person specific options". | Decided by Sam |
+| D371 | Each person picks their face once, and the private store keeps it for all their devices. Until then it is their initial. | The repository is public and must not say whose face is whose. | Proposed by Claude |

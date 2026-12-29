@@ -14,7 +14,6 @@ declare module '#server' {
   }
   export function startServer(): Promise<Server>;
 }
-declare module 'virtual:tokens.css';
 declare module 'virtual:catalogue' {
   const catalogue: import('../../site/src/catalogue/catalogue.ts').Catalogue;
   export default catalogue;

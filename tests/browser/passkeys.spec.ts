@@ -84,6 +84,33 @@ test('every way in is listed, and each takes a second press to remove', async ({
   expect(worker.sentTo('DELETE', '/devices/device-1')).toHaveLength(1);
 });
 
+test('a person’s page has their picture, their options and signing out', async ({ page }) => {
+  const worker = await ownDevice(page);
+  await page.goto('/devices/');
+  const me = page.getByRole('region', { name: 'Signed in', exact: true });
+  await expect(me.getByRole('heading', { name: 'Sam' })).toBeVisible();
+  await expect(me.getByRole('button', { name: 'Sign out here' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /How you like things/ })).toHaveAttribute(
+    'href',
+    '/people/?id=sam',
+  );
+  worker.answer('devices-me-read', {
+    status: 200,
+    body: { ...agreed<object>('devices-me-with-face'), person: 'sam' },
+  });
+  await me.getByRole('button', { name: 'Hood' }).click();
+  await expect(me.getByRole('button', { name: 'Hood' })).toHaveAttribute('aria-pressed', 'true');
+  expect(worker.sentTo('PUT', '/devices/me/face')).toEqual([{ face: 'hooded' }]);
+  await expectSoundScreen(page);
+});
+
+test('a shared device has no picture to choose, and can sign out', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/devices/');
+  await expect(page.getByRole('button', { name: 'Sign out here' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Your picture' })).toHaveCount(0);
+});
+
 test.describe('on a device with passkeys', () => {
   needsPretendPhone();
 

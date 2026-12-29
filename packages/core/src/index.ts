@@ -35,6 +35,7 @@ export {
   type Undecided,
   type UndecidedReason,
 } from './people/preferences.ts';
+export * from './people/faces.ts';
 export { recipesIn } from './people/recipes-in.ts';
 export { valueAt, withValueAt } from './paths.ts';
 export * from './problem.ts';
