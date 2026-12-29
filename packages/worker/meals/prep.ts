@@ -28,7 +28,7 @@ export async function markPrep(
   const cook = await cookUnderWay(env, planId);
   if (cook?.steps.some(({ id }) => id === stepId)) {
     // Its timers are running, so the cook has to know. It tells the plan.
-    unwrap(await cookObject(env, cook.id).mark({ stepId, mark, by }));
+    unwrap(await cookObject(env, cook.id).mark({ stepId, mark, by, actor: 'person' }));
   } else if (mark === 'undo') await unmarkOnPlan(env, planId, stepId);
   else await markOnPlan(env, planId, { stepId, mark, by, at: new Date().toISOString() });
   return prepMarks(env, planId, timeline);

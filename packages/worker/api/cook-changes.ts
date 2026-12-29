@@ -28,9 +28,16 @@ function changeRoute<Shape extends z.ZodType>(
 
 export const cookChangeRoutes = [
   changeRoute('POST', '/steps/:stepId', shapes.mark, (cook, { param, body, device }) =>
-    cook.mark({ ...body, stepId: param('stepId'), by: body.by ?? device.person }),
+    cook.mark({
+      ...body,
+      stepId: param('stepId'),
+      by: body.by ?? device.person,
+      actor: 'person',
+    }),
   ),
-  changeRoute('POST', '/shift', shapes.shift, (cook, { body }) => cook.shift(body.minutes)),
+  changeRoute('POST', '/shift', shapes.shift, (cook, { body }) =>
+    cook.shift({ minutes: body.minutes, actor: 'person' }),
+  ),
   changeRoute('POST', '/timers', shapes.timer, async (cook, { body }) => {
     const added = await cook.addTimer({ ...body, actor: 'person' });
     return added.ok ? { ok: true, value: added.value.state } : added;

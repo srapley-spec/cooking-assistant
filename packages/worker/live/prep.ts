@@ -69,8 +69,12 @@ export function joinMeal(record: LiveRecord, seed: CookSeed, now: string): LiveR
   requirePrepOnly(record);
   const { pins, mode, prep, courses, kitchen, hotHolding } = seed;
   const meal = { pins, mode, prep, courses, kitchen, hotHolding };
-  // Moving the prep did not move the meal.
-  const joined = { ...record, ...meal, prepOnly: false, heardAt: now, shiftMinutes: 0 };
+  // Moving the prep did not move the meal, and nor does undoing that later.
+  const changes = record.changes.map(({ before, ...change }) => ({
+    ...change,
+    before: before.moved ? { ...before, moved: { ...before.moved, minutes: 0 } } : before,
+  }));
+  const joined = { ...record, ...meal, changes, prepOnly: false, heardAt: now, shiftMinutes: 0 };
   return withSteps(joined, seed.steps);
 }
 

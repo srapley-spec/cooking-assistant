@@ -1,10 +1,8 @@
 /** Starting what is done beforehand, through the same endpoints the screens use. */
 import type { CookState, PlanTimeline, SavedPlan, UnpublishedCook } from '@cooking-assistant/core';
-import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from '../live/outcome.ts';
-import type { LiveRecord } from '../live/record.ts';
 import { cookObject, endCook } from '../store/cooks.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
 import { newPlan } from '../test/private.ts';
@@ -172,39 +170,45 @@ test('a mark on an ordinary step is not written to the plan', async () => {
   expect(await marksOnPlan(env, client.plan)).toEqual({});
 });
 
-/** As if the assistant had made the mark: it waits for a person to confirm or undo it. */
-async function makeAssistants(cook: string, stepId: string) {
-  await runInDurableObject(cookObject(env, cook), (_cook, { storage }) => {
-    const record = storage.kv.get<LiveRecord>('record');
-    if (!record) throw new Error('No cook');
-    const change = { id: 'change', stepId, text: 'Marked', at: START, before: null };
-    storage.kv.put('record', { ...record, changes: [change] });
-  });
-}
+const settle = (cook: string, how: 'confirm' | 'undo', { changes }: CookState) =>
+  client.get<CookState>('POST', `/cooks/${cook}/${how}/${changes[0]?.id ?? ''}`);
+const markByVoice = async (cook: string, stepId: string) =>
+  unwrap(await cookObject(env, cook).mark({ stepId, mark: 'done', by: 'sam', actor: 'assistant' }));
 
 test('undoing what the assistant marked takes the mark off the plan too', async () => {
   const cook = await startPrep(BATTER);
-  await mark(cook, BATTER);
-  await makeAssistants(cook, BATTER);
-  await client.get('POST', `/cooks/${cook}/undo/change`);
+  await settle(cook, 'undo', await markByVoice(cook, BATTER));
   expect((await timeline()).marks).toEqual({});
 });
 
-test.each(['confirm', 'undo'])(
-  'prep waits for a person to %s what the assistant did',
-  async (how) => {
-    const cook = await startPrep(MIX);
-    const added = unwrap(
-      await cookObject(env, cook).addTimer({ text: 'Butter out', minutes: 5, actor: 'assistant' }),
-    );
-    await mark(cook, added.timer.id);
-    expect((await mark(cook, MIX)).finished).toBe(false);
-    const [change] = (await stateOf(cook)).changes;
-    const path = `/cooks/${cook}/${how}/${change?.id ?? ''}`;
-    expect(await client.get('POST', path)).toMatchObject({ finished: true });
-    expect(await isCooking()).toBe(false);
-  },
-);
+test('prep waits for a person to confirm the last step the assistant marked', async () => {
+  const cook = await startPrep(MIX);
+  const marked = await markByVoice(cook, MIX);
+  expect(marked.finished).toBe(false);
+  expect(await settle(cook, 'confirm', marked)).toMatchObject({ finished: true });
+  expect(await isCooking()).toBe(false);
+});
+
+test('prep ends when undoing a timer leaves nothing to do', async () => {
+  const cook = await startPrep(MIX);
+  const timer = { text: 'Butter out', minutes: 5, actor: 'assistant' } as const;
+  unwrap(await cookObject(env, cook).addTimer(timer));
+  const marked = await mark(cook, MIX);
+  expect(marked.finished).toBe(false);
+  expect(await settle(cook, 'undo', marked)).toMatchObject({ finished: true });
+  expect(await isCooking()).toBe(false);
+});
+
+test('a move of the prep by voice can still be undone once the meal has joined', async () => {
+  const cook = await startPrep(BATTER);
+  const before = await stateOf(cook);
+  unwrap(await cookObject(env, cook).shift({ minutes: 10, actor: 'assistant' }));
+  await startMeal();
+  const undone = await settle(cook, 'undo', await stateOf(cook));
+  expect(undone.shiftMinutes).toBe(0);
+  const startOf = ({ steps }: CookState, id: string) => steps.find((step) => step.id === id)?.start;
+  for (const { id, start } of before.steps) expect(startOf(undone, id)).toBe(start);
+});
 
 test('nothing can join a cook in the moment it is ending', async () => {
   const cook = await startPrep(MIX);

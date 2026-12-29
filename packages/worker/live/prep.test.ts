@@ -119,7 +119,7 @@ test('only a cook of nothing but prep ends when all is marked', () => {
   expect(isPrepOver(record)).toBe(true);
   expect(isPrepOver({ ...record, prepOnly: false })).toBe(false);
   expect(isPrepOver({ ...record, marks: {} })).toBe(false);
-  const change = { id: 'c', stepId: 'a', text: 'Marked', at: NOW, before: null };
+  const change = { id: 'c', stepId: 'a', text: 'Marked', at: NOW, before: { mark: null } };
   expect(isPrepOver({ ...record, changes: [change] })).toBe(false);
 });
 

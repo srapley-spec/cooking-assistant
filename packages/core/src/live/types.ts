@@ -113,7 +113,8 @@ export interface AlertState {
 /** Something the assistant changed that nobody has confirmed or undone yet. */
 export interface PendingChange {
   id: string;
-  stepId: string;
+  /** Null when it moved the schedule, which is about no one step. */
+  stepId: string | null;
   text: string;
   at: string;
 }

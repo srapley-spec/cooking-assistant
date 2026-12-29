@@ -104,8 +104,8 @@ export class CookObject extends DurableObject<Env> {
     });
   }
 
-  shift(minutes: number): Promise<Outcome<CookState>> {
-    return this.#change((record) => change.shiftCook(this.#at(record), minutes, now()));
+  shift(request: change.ScheduleMove): Promise<Outcome<CookState>> {
+    return this.#change((record) => change.shiftCook(this.#at(record), request, now()));
   }
 
   addTimer(request: change.NewTimer): Promise<Outcome<{ state: CookState; timer: LiveStep }>> {
@@ -122,7 +122,7 @@ export class CookObject extends DurableObject<Env> {
   settleChange(id: string, settlement: change.Settlement): Promise<Outcome<CookState>> {
     return outcome(() => {
       const record = this.#records.running();
-      const settled = change.settleChange(record, id, settlement);
+      const settled = change.settleChange(this.#at(record), id, settlement, now());
       return this.#applyMark(settled, change.findChange(record, id).stepId);
     });
   }
@@ -257,9 +257,9 @@ export class CookObject extends DurableObject<Env> {
   }
 
   /** Saves what may have changed a mark. The plan hears of it, and prep that is all done ends. */
-  async #applyMark(record: LiveRecord, stepId: string): Promise<CookState> {
+  async #applyMark(record: LiveRecord, stepId: string | null): Promise<CookState> {
     const state = await this.#apply(record);
-    await tellPlan(this.env, record, stepId);
+    if (stepId !== null) await tellPlan(this.env, record, stepId);
     return prep.isPrepOver(this.#records.read()) ? this.#end() : state;
   }
 

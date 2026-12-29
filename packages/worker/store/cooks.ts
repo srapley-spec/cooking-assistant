@@ -28,6 +28,13 @@ export async function activeCook(env: Env): Promise<NewCook | null> {
   ).first<NewCook>();
 }
 
+/** The cook in progress, or else the one started last. */
+export async function latestCook(env: Env): Promise<CookRow | null> {
+  return env.DB.prepare(
+    "SELECT id, mode FROM cooks ORDER BY status = 'active' DESC, created_at DESC, rowid DESC LIMIT 1",
+  ).first<CookRow>();
+}
+
 export async function cookExists(env: Env, id: string): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ?').bind(id).first()) !== null;
 }

@@ -17,7 +17,7 @@ Build items 3, 6 (the pushed part), 7 and 8 of `slice-1.md`. Status: built, awai
 
 ## Not in this story
 
-- Saving the record of a finished cook, and the connector's other tools (item 19).
+- Saving the record of a finished cook. The connector's other tools are in `voice-tools.md`.
 - The Home Assistant automation, which is not built in this repository.
 
 ## Not proven
