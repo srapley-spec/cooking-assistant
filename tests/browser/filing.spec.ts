@@ -165,6 +165,13 @@ test('filing from a card never cuts off its top, and a card filed elsewhere stay
   await card.getByRole('button', { name: 'Change where it is filed' }).click();
   await card.getByRole('button', { name: 'Something else: Type of meal' }).click();
   const another = card.getByLabel('Another type of meal');
+  /** As in a browser that does not bring a field into view when it takes the keyboard. */
+  await page.evaluate(`(() => {
+    scrollTo(0, 0);
+    document.querySelector('.carousel__track input[type=text]').focus({ preventScroll: true });
+  })()`);
+  await expect(another).toBeFocused();
+  await expect(another).toBeInViewport();
   await another.fill('Picnic');
   await expect.poll(scrolledDown).toBe(0);
   await expect(another).toBeInViewport();

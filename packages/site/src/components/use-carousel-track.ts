@@ -44,6 +44,18 @@ function keepLevel(track: HTMLElement | null, current: number): void {
   scrollBy({ top: down, behavior: 'instant' });
 }
 
+/**
+ * Whatever in a slide takes the keyboard is brought into view by moving the page. Browsers differ
+ * over doing this for something inside a track that scrolls, and one that does nothing leaves a
+ * field out of sight with the typing going into it.
+ */
+function reveal(track: HTMLElement | null, current: number, taken: EventTarget | null): void {
+  if (!track || !(taken instanceof HTMLElement) || taken === track) return;
+  fit(track, current);
+  track.scrollTop = 0;
+  taken.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+
 interface Following {
   /** Which slide is being looked at. */
   current: number;
@@ -154,6 +166,7 @@ function useRest(track: Track, aim: Aim, { current, onMove }: Following) {
   return {
     onScroll,
     onWheel: takeOver,
+    onFocusIn: ({ target }: FocusEvent) => reveal(track.current, latest.current.current, target),
     onTouchStart: hold(true),
     onTouchEnd: hold(false),
     onTouchCancel: hold(false),
