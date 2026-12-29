@@ -34,9 +34,14 @@ jobs:
           fetch-depth: 2
       - id: look
         name: See whether the app itself changed
+        # A repair of main may be mending what failed on the Mac, so it is always tried there.
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
         run: |
           mac=true
-          if [ "$GITHUB_EVENT_NAME" != schedule ] && git rev-parse --quiet --verify HEAD^2 >/dev/null &&
+          if [ "$GITHUB_EVENT_NAME" != schedule ] &&
+            ! grep -qi '^[[:space:]]*mends main:' <<<"$DESCRIPTION" &&
+            git rev-parse --quiet --verify HEAD^2 >/dev/null &&
             git diff --quiet HEAD^1 HEAD -- app .github/workflows/app-checks.yml; then
             mac=false
           fi
