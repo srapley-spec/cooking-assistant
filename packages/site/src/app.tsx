@@ -1,5 +1,12 @@
 import { useEffect } from 'preact/hooks';
 import { useCookPage } from './cook/use-cook-page.ts';
+import {
+  AddScreen,
+  AdjustScreen,
+  AskScreen,
+  DebriefRoute,
+  DraftsRoute,
+} from './assistant/screens.tsx';
 import { useNowPage } from './cook/use-now-page.ts';
 import { useWide } from './cook/use-wide.ts';
 import { ROUTES, type RouteName } from './routes.ts';
@@ -7,7 +14,7 @@ import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
 import { usePeoplePage } from './household/use-people-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
-import { queryValue } from './query.ts';
+import { useQuery } from './query.ts';
 import { Cook } from './screens/cook/cook.tsx';
 import { useHomePage } from './home/use-home-page.ts';
 import { useRecipesPage } from './library/use-recipes-page.ts';
@@ -32,7 +39,7 @@ function SignInScreen() {
 
 /** Anyone can read a menu. Signing in is asked for once a meal is being planned, and loses nothing. */
 function MenuRoute() {
-  const page = useMenuPage(queryValue('id') ?? '', queryValue('plan'));
+  const page = useMenuPage(useQuery('id') ?? '', useQuery('plan'));
   return page.needsSignIn ? <SignInScreen /> : <MenuScreen page={page} />;
 }
 
@@ -41,10 +48,11 @@ const NowScreen = signedIn(() => <Now page={useNowPage()} />);
 
 /** Signing in from its own address goes Home; from a screen that needed it, that screen appears. */
 function SignInRoute() {
-  const token = useStore(useServices().session.token);
+  const { session, address } = useServices();
+  const token = useStore(session.token);
   useEffect(() => {
-    if (token !== null) location.replace(ROUTES.home);
-  }, [token]);
+    if (token !== null) address.replace(ROUTES.home);
+  }, [token, address]);
   return <SignInScreen />;
 }
 
@@ -58,16 +66,16 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   now: NowScreen,
   signIn: SignInRoute,
   menu: MenuRoute,
-  plan: signedIn(() => <PlanScreen page={usePlanPage(queryValue('id') ?? '')} />),
+  plan: signedIn(() => <PlanScreen page={usePlanPage(useQuery('id') ?? '')} />),
   shop: signedIn(() => (
-    <ShopScreen page={useShopPage(queryValue('id') ?? '')} reminders={useReminders()} />
+    <ShopScreen page={useShopPage(useQuery('id') ?? '')} reminders={useReminders()} />
   )),
-  people: signedIn(() => <PeopleScreen page={usePeoplePage(queryValue('id'))} />),
-  kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(queryValue('id'))} />),
-  // Each is replaced by its screen as it is built.
-  adjust: HomeScreen,
-  add: HomeScreen,
-  drafts: HomeScreen,
-  proposals: HomeScreen,
-  debrief: HomeScreen,
+  people: signedIn(() => <PeopleScreen page={usePeoplePage(useQuery('id'))} />),
+  kitchen: signedIn(() => <KitchenScreen page={useKitchenPage(useQuery('id'))} />),
+  adjust: AdjustScreen,
+  add: AddScreen,
+  drafts: DraftsRoute,
+  proposals: DraftsRoute,
+  ask: AskScreen,
+  debrief: DebriefRoute,
 };

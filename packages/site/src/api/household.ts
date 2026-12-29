@@ -1,6 +1,6 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
-import type { Heart, Plan } from '@cooking-assistant/core';
-import { getDrafts, getHearts, getProposals } from './assistant.ts';
+import type { Heart, Plan, UnpublishedCook } from '@cooking-assistant/core';
+import { getDrafts, getHearts, getProposals, getUnpublishedCooks } from './assistant.ts';
 import type { ApiClient } from './client.ts';
 import { getPlans } from './plans.ts';
 
@@ -11,6 +11,8 @@ export interface Household {
   draftsToCheck: number;
   proposedChanges: number;
   hearts: Heart[];
+  /** Finished, with no public record yet. Newest first. */
+  unpublished: UnpublishedCook[];
   /** Something could not be fetched, so an empty list may not mean there is nothing. */
   incomplete: boolean;
 }
@@ -24,12 +26,13 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
       return missing;
     });
 
-  const [cook, plans, drafts, proposals, hearts] = await Promise.all([
+  const [cook, plans, drafts, proposals, hearts, unpublished] = await Promise.all([
     orElse(api.activeCook(), null),
     orElse(getPlans(api), []),
     orElse(getDrafts(api), []),
     orElse(getProposals(api), []),
     orElse(getHearts(api), []),
+    orElse(getUnpublishedCooks(api), []),
   ]);
   return {
     cook,
@@ -37,6 +40,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     draftsToCheck: drafts.length,
     proposedChanges: proposals.filter(({ status }) => status === 'waiting').length,
     hearts,
+    unpublished,
     incomplete,
   };
 }

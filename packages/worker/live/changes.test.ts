@@ -1,7 +1,7 @@
 import { genericKitchen, type LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import limits from '../config/limits.json';
-import { addTimer, changeTimer, settleChange } from './changes.ts';
+import { addTimer, changeTimer, markStep, settleChange, shiftCook } from './changes.ts';
 import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
 import { running } from './running.ts';
 import { later, MINUTE } from './time.ts';
@@ -25,7 +25,7 @@ const change = (from: LiveRecord, timerId: string, minutes: number) =>
 test('undoing the assistant’s second change goes back to before its first', () => {
   const twice = change(change(record, 'steam', 20), 'steam', 30);
   expect(twice.changes).toHaveLength(1);
-  const undone = settleChange(twice, twice.changes[0]?.id ?? '', 'undo');
+  const undone = undo(twice);
   expect(undone.steps.find(({ id }) => id === 'steam')).toEqual(steam);
   expect(undone.changes).toEqual([]);
 });
@@ -39,4 +39,205 @@ test('there is a limit to the timers one cook can be given', () => {
   let full = record;
   for (let n = 0; n < limits.maxAddedTimers; n += 1) full = addTimer(full, timer, NOW).record;
   expect(() => addTimer(full, timer, NOW)).toThrow('too many timers');
+});
+
+const roast: LiveStep = {
+  ...{ id: 'roast', recipeId: 'example', text: 'Roast', start: at(-60), end: at(-10) },
+  ...{ kind: 'probe', changed: false, probes: [{ number: 1, label: 'Roast', target: 60 }] },
+};
+const rest = { ...steam, id: 'rest', start: at(-10), end: at(10), after: ['roast'] };
+const carve = { ...steam, id: 'carve', start: at(10), end: at(15), after: ['rest'] };
+const waiting = { ...record, startedAt: at(-60), steps: [roast, rest, carve] };
+const mark = (
+  from: LiveRecord,
+  request: { stepId?: string; mark: 'done' | 'skipped' | 'undo'; actor?: 'person' },
+  now = NOW,
+) => markStep(from, { stepId: 'roast', by: 'sam', actor: 'assistant', ...request }, now);
+const live = (from: LiveRecord, now = NOW) => running(from, noReadings, now);
+const undo = (from: LiveRecord, now = NOW, index = 0) =>
+  settleChange(live(from, now), from.changes[index]?.id ?? '', 'undo', now);
+const starts = ({ steps }: Pick<LiveRecord, 'steps'>) => steps.map(({ start }) => start);
+
+test('undoing a mark on a probe step puts back the times of what waited for it', () => {
+  const marked = mark(waiting, { mark: 'done' });
+  expect(starts(live(marked, at(5)))).toEqual([at(-60), NOW, at(20)]);
+  const again = mark(marked, { mark: 'skipped' }, at(5));
+  expect(undo(marked)).toEqual(waiting);
+  expect(undo(again, at(5))).toEqual(waiting);
+});
+
+test('undoing a mark keeps what a person has done since', () => {
+  const marked = mark(waiting, { mark: 'done' });
+  const moved = shiftCook(live(marked), { minutes: 10, actor: 'person' }, NOW);
+  expect(undo(moved)).toEqual(shiftCook(live(waiting), { minutes: 10, actor: 'person' }, NOW));
+  const rested = mark(marked, { stepId: 'rest', mark: 'done', actor: 'person' });
+  expect(Object.keys(undo(rested).marks)).toEqual(['rest']);
+});
+
+const courses = [{ name: 'Main', serveAt: at(40) }];
+const soon = { ...steam, id: 'soon', start: at(4), end: at(9), dueBy: at(9) };
+const meal = { ...record, courses, steps: [steam, soon, { ...carve, after: ['soon'] }] };
+const move = (from: LiveRecord, minutes: number) =>
+  shiftCook(live(from), { minutes, actor: 'assistant' }, NOW);
+
+test.each([-45, -10, -3, 10])('undoing a move of %i minutes puts everything back', (minutes) => {
+  const moved = move(meal, minutes);
+  expect(starts(moved)).not.toEqual(starts(meal));
+  expect(undo(moved)).toEqual(meal);
+  expect(undo(moved, at(1))).toEqual(meal);
+});
+
+test('undoing a move leaves a step that has begun since at the time it began', () => {
+  const undone = undo(move(meal, 10), at(15));
+  expect(starts(undone)).toEqual([at(-5), at(14), at(10)]);
+  expect(undone).toMatchObject({ courses, shiftMinutes: 0 });
+});
+
+test('a step still waiting for a probe goes back, though its moved time has come', () => {
+  const late = { ...rest, start: at(5), end: at(25) };
+  const roasting = { ...roast, end: at(5) };
+  const moved = move({ ...waiting, steps: [roasting, late] }, 10);
+  expect(starts(moved)).toEqual([at(-60), at(15)]);
+  expect(starts(undo(moved, at(16)))).toEqual([at(-60), at(5)]);
+});
+
+const keep: LiveStep = { ...steam, id: 'keep', kind: 'hold', end: at(4) };
+const held = { ...meal, steps: [keep, { ...soon, after: ['keep'] }] };
+const ends = ({ steps }: LiveRecord) => steps.map(({ end }) => end);
+
+test('a hold under way lasts longer after a move, and as long as before once undone', () => {
+  const moved = move(held, 10);
+  expect(moved.steps).toMatchObject([{ start: at(-5), end: at(14) }, { dueBy: at(19) }]);
+  expect(undo(moved)).toEqual(held);
+});
+
+test('a time someone set stands, whether the move came before it or after', () => {
+  const set = (from: LiveRecord) =>
+    changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW);
+  expect(ends(move(set(held), 10))).toEqual([at(7), at(19)]);
+  expect(ends(undo(move(set(held), 10)))).toEqual([at(7), at(9)]);
+  expect(ends(undo(set(move(held, 10))))).toEqual([at(7), at(9)]);
+});
+
+const early = later(NOW, 1);
+const does = {
+  'gives a timer a new time': (from) => change(from, 'keep', 7),
+  'marks what is under way': (from) => mark(from, { stepId: 'keep', mark: 'done' }),
+  'marks what is still to come': (from) => mark(from, { stepId: 'soon', mark: 'skipped' }),
+  'gives a new time, then marks it': (from) =>
+    mark(change(from, 'keep', 7), { stepId: 'keep', mark: 'done' }),
+  'moves the schedule': (from) => move(from, 10),
+} satisfies Record<string, (from: LiveRecord) => LiveRecord>;
+const three = { ...held, steps: [...held.steps, { ...carve, after: ['soon'] }] };
+const moveBy = (from: LiveRecord, minutes: number, now = NOW) =>
+  shiftCook(live(from, now), { minutes, actor: 'person' }, now);
+
+test.each(
+  Object.entries(does).flatMap(([name, act]) => [20, -2].map((by) => [name, by, act] as const)),
+)(
+  'the assistant %s, a person moves the schedule %i minutes, and undoing leaves only that',
+  (_name, by, act) => {
+    expect(undo(moveBy(act(three), by))).toEqual(moveBy(three, by));
+    // The same after two moves, the second a moment later.
+    const twice = moveBy(moveBy(act(three), by), 5, early);
+    expect(undo(twice, early)).toEqual(moveBy(moveBy(three, by), 5, early));
+  },
+);
+
+test.each(Object.entries(does))(
+  'the assistant moves the schedule and %s, and the two are undone in either order',
+  (_name, act) => {
+    for (const both of [act(move(three, 20)), move(act(three), 20)]) {
+      expect(both.changes).toHaveLength(2);
+      expect(undo(undo(both, NOW, 0))).toEqual(three);
+      expect(undo(undo(both, NOW, 1))).toEqual(three);
+    }
+  },
+);
+
+test('a confirmed mark still holds back what it did once the move after it is undone', () => {
+  const marked = mark(three, { stepId: 'soon', mark: 'skipped' });
+  const both = move(marked, 20);
+  const confirmed = settleChange(live(both), both.changes[0]?.id ?? '', 'confirm', NOW);
+  expect(undo(confirmed)).toEqual({ ...marked, changes: [] });
+});
+
+test('undoing a move leaves alone what a person has marked since', () => {
+  const act = (from: LiveRecord) => mark(from, { stepId: 'soon', mark: 'done', actor: 'person' });
+  expect(undo(act(move(meal, 10)))).toEqual(act(meal));
+});
+
+const dinner = {
+  ...{
+    ...record,
+    courses,
+    steps: [
+      { ...steam, id: 'fry', end: at(6) },
+      {
+        ...rest,
+        start: at(6),
+        end: at(20),
+        kind: 'hold',
+        after: ['fry'],
+        minutes: { min: 5, max: 14, planned: 14 },
+      },
+      { ...carve, start: at(20), end: at(25), kind: 'action' },
+    ] satisfies LiveStep[],
+  },
+};
+const doneAt = (from: LiveRecord, stepId: string, minutes: number) =>
+  mark(from, { stepId, mark: 'done', actor: 'person' }, at(minutes));
+
+test.each([5, 20])('a hold begun since a move of %i minutes gives them back when undone', (by) => {
+  const begun = doneAt(move(dinner, by), 'fry', 1);
+  expect(live(begun, at(2)).steps).toMatchObject([{}, { start: at(1), end: at(20 + by) }, {}]);
+  const never = live(doneAt(dinner, 'fry', 1), at(2)).steps;
+  expect(live(undo(begun, at(2)), at(2)).steps).toEqual(never);
+  expect(never).toMatchObject([{}, { start: at(1), end: at(20) }, { start: at(20) }]);
+});
+
+test('a hold that began because its moved time came keeps its start, not its end', () => {
+  const undone = undo(move(dinner, 5), at(12));
+  expect(undone.steps).toMatchObject([{}, { start: at(11), end: at(20) }, { start: at(20) }]);
+});
+
+test('a hold never gives back time that has already passed', () => {
+  expect(undo(move(dinner, 10), at(24)).steps[1]).toMatchObject({ start: at(16), end: at(24) });
+  expect(undo(move(dinner, 10), at(40)).steps[1]).toMatchObject({ start: at(16), end: at(30) });
+});
+
+test('steps marked done since a move do not keep the rest of the meal late', () => {
+  const act = (from: LiveRecord) => doneAt(doneAt(from, 'fry', 1), 'rest', 2);
+  const undone = live(undo(act(move(dinner, 5)), at(3)), at(3));
+  expect(undone.steps).toEqual(live(act(dinner), at(3)).steps);
+});
+
+test('undoing a later move leaves only the earlier one a person made straight after', () => {
+  expect(undo(moveBy(move(meal, 10), -15))).toEqual(moveBy(meal, -15));
+});
+
+test.each<[string, (from: LiveRecord) => LiveRecord]>([
+  [
+    'marks the step before',
+    (from) => mark(from, { stepId: 'keep', mark: 'done', actor: 'person' }),
+  ],
+  [
+    'sets when the step before ends',
+    (from) => changeTimer(live(from), { timerId: 'keep', minutes: 7, actor: 'person' }, NOW),
+  ],
+])('undoing a mark after the schedule has moved, and a person %s, leaves both', (_name, act) => {
+  const marked = mark(three, { stepId: 'soon', mark: 'skipped' });
+  expect(undo(act(moveBy(marked, 20)))).toEqual(act(moveBy(three, 20)));
+});
+
+test('moving by nothing leaves nothing to confirm', () => {
+  expect(move(meal, 0)).toEqual(meal);
+});
+
+test('undoing a timer that was also marked removes its mark', () => {
+  const timer = { text: 'Stir', minutes: 5, actor: 'assistant' } as const;
+  const added = addTimer(record, timer, NOW);
+  const marked = mark(added.record, { stepId: added.timer.id, mark: 'done' });
+  expect(marked.marks).toHaveProperty(added.timer.id);
+  expect(undo(marked)).toEqual(record);
 });

@@ -48,6 +48,8 @@ export interface Proposal {
   before: string;
   after: string;
   reason: string;
+  /** Whose opinion it is, for feedback. Show it: it may not be who is asked to accept it. */
+  by?: string;
   from: 'app' | 'voice';
   at: string;
   plan?: string;
@@ -101,8 +103,10 @@ export interface NewFeedback {
   verdict: Verdict;
 }
 
-export interface Feedback extends NewFeedback {
+export interface Feedback extends Omit<NewFeedback, 'target'> {
   id: string;
+  /** Null for a note about the cook as a whole. */
+  target: Target | null;
   cook: string;
   at: string;
 }

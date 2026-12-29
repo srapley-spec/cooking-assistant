@@ -3,7 +3,8 @@ import type { CookState, PlanTimeline, SavedPlan, UnpublishedCook } from '@cooki
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { unwrap } from '../live/outcome.ts';
-import { cookObject } from '../store/cooks.ts';
+import { cookObject, endCook } from '../store/cooks.ts';
+import { marksOnPlan } from '../store/plan-marks.ts';
 import { newPlan } from '../test/private.ts';
 import { planned } from '../test/cooked.ts';
 
@@ -160,4 +161,72 @@ test('a block that does not exist starts nothing', async () => {
   expect((await ask('example-batch-puddings/bake.1')).status).toBe(404);
   expect((await client.ask('POST', prepPath(BATTER, 'gone'), { mode: 'home' })).status).toBe(404);
   expect(await isCooking()).toBe(false);
+});
+
+test('a mark on an ordinary step is not written to the plan', async () => {
+  const cook = await startMeal();
+  const [first] = (await stateOf(cook)).steps;
+  await mark(cook, first?.id ?? '');
+  expect(await marksOnPlan(env, client.plan)).toEqual({});
+});
+
+const settle = (cook: string, how: 'confirm' | 'undo', { changes }: CookState) =>
+  client.get<CookState>('POST', `/cooks/${cook}/${how}/${changes[0]?.id ?? ''}`);
+const markByVoice = async (cook: string, stepId: string) =>
+  unwrap(await cookObject(env, cook).mark({ stepId, mark: 'done', by: 'sam', actor: 'assistant' }));
+
+test('undoing what the assistant marked takes the mark off the plan too', async () => {
+  const cook = await startPrep(BATTER);
+  await settle(cook, 'undo', await markByVoice(cook, BATTER));
+  expect((await timeline()).marks).toEqual({});
+});
+
+test('prep waits for a person to confirm the last step the assistant marked', async () => {
+  const cook = await startPrep(MIX);
+  const marked = await markByVoice(cook, MIX);
+  expect(marked.finished).toBe(false);
+  expect(await settle(cook, 'confirm', marked)).toMatchObject({ finished: true });
+  expect(await isCooking()).toBe(false);
+});
+
+test('prep ends when undoing a timer leaves nothing to do', async () => {
+  const cook = await startPrep(MIX);
+  const timer = { text: 'Butter out', minutes: 5, actor: 'assistant' } as const;
+  unwrap(await cookObject(env, cook).addTimer(timer));
+  const marked = await mark(cook, MIX);
+  expect(marked.finished).toBe(false);
+  expect(await settle(cook, 'undo', marked)).toMatchObject({ finished: true });
+  expect(await isCooking()).toBe(false);
+});
+
+test('a move of the prep by voice can still be undone once the meal has joined', async () => {
+  const cook = await startPrep(BATTER);
+  const before = await stateOf(cook);
+  unwrap(await cookObject(env, cook).shift({ minutes: 10, actor: 'assistant' }));
+  await startMeal();
+  const undone = await settle(cook, 'undo', await stateOf(cook));
+  expect(undone.shiftMinutes).toBe(0);
+  const startOf = ({ steps }: CookState, id: string) => steps.find((step) => step.id === id)?.start;
+  for (const { id, start } of before.steps) expect(startOf(undone, id)).toBe(start);
+});
+
+test('nothing can join a cook in the moment it is ending', async () => {
+  const cook = await startPrep(MIX);
+  const [ended, joined] = await Promise.all([
+    mark(cook, MIX),
+    client.ask('POST', '/cooks', { plan: client.plan, mode: 'home' }),
+  ]);
+  const { id } = joined.ok ? await joined.json<{ id: string }>() : { id: null };
+  // Either order is fine, but a meal that was started is never ended by its prep.
+  if (id === cook) expect((await stateOf(cook)).finished).toBe(false);
+  else expect(ended.finished).toBe(true);
+});
+
+test('ending a cook twice keeps the first time', async () => {
+  const cook = await startMeal();
+  const ended = () =>
+    env.DB.prepare('SELECT finished_at FROM cooks WHERE id = ?').bind(cook).first('finished_at');
+  await endCook(env, { id: cook, prepOnly: false }, 1000);
+  await endCook(env, { id: cook, prepOnly: false }, 2000);
+  expect(await ended()).toBe(1000);
 });

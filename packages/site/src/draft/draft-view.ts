@@ -1,0 +1,139 @@
+/** What the screen for checking a draft shows, worked out from the draft and what is wrong with it. */
+import {
+  valueAt,
+  type Draft,
+  type DraftContent,
+  type Problem,
+  type Recipe,
+} from '@cooking-assistant/core';
+import type { Flag } from '../components/status-flag.tsx';
+import { certaintyFlag } from '../format/certainty.ts';
+import { formatIngredient } from '../format/quantity.ts';
+import { readable } from '../format/words.ts';
+import { stepFacts, webAddress } from '../recipe/recipe-view-model.ts';
+import { ingredientFields, recipeFields, stepFields, type DraftField } from './draft-fields.ts';
+import type { Where } from './edit-draft.ts';
+
+export interface DraftLine {
+  /** Where it is in the draft, such as `recipe/ingredients/salt`. */
+  path: string;
+  id: string;
+  text: string;
+  detail: string[];
+  facts: string[];
+  flag: Flag | undefined;
+  /** What to check here, from whoever made the draft, or what stops it being saved. */
+  notes: string[];
+  fields: DraftField[];
+}
+
+export interface DraftRecipe {
+  where: Where;
+  about: DraftLine;
+  ingredients: DraftLine[];
+  steps: DraftLine[];
+}
+
+export interface DraftView {
+  recipes: DraftRecipe[];
+  /** Notes about nothing in particular. */
+  general: string[];
+}
+
+type Line = Omit<DraftLine, 'notes'>;
+
+const toAbout = (recipe: Recipe, where: Where): Line => ({
+  path: where,
+  id: recipe.id,
+  text: recipe.name,
+  detail: recipe.summary ? [recipe.summary] : [],
+  facts: [`Serves ${recipe.serves}`],
+  flag: undefined,
+  fields: recipeFields(recipe, where),
+});
+
+const toIngredients = (recipe: Recipe, where: Where): Line[] =>
+  recipe.ingredients.map((ingredient) => {
+    const path = `${where}/ingredients/${ingredient.id}`;
+    return {
+      path,
+      id: ingredient.id,
+      text: formatIngredient(ingredient),
+      detail: ingredient.note ? [ingredient.note] : [],
+      facts: [],
+      flag: certaintyFlag(ingredient.status),
+      fields: ingredientFields(ingredient, path),
+    };
+  });
+
+const toSteps = (recipe: Recipe, where: Where): Line[] =>
+  recipe.steps.map((step) => {
+    const path = `${where}/steps/${step.id}`;
+    return {
+      path,
+      id: step.id,
+      text: step.text,
+      detail: step.detail ?? [],
+      facts: stepFacts(recipe, step),
+      flag: certaintyFlag(step.status),
+      fields: stepFields(step, path),
+    };
+  });
+
+/** A flag's path starts inside the recipe; a problem's starts at the draft. */
+const fromDraft = (path: string): string =>
+  /^(recipe|parts)(\/|$)/.test(path) ? path : `recipe/${path}`;
+
+/** Whether a path leads to this line or inside it. Paths may use ids or positions. */
+function leadsTo(content: DraftContent, path: string, line: Line): boolean {
+  const subject = valueAt(content, line.path);
+  const keys = path.split('/');
+  return keys.some((_, index) => valueAt(content, keys.slice(0, index + 1).join('/')) === subject);
+}
+
+export function toDraftView(
+  content: DraftContent,
+  flags: Draft['flags'],
+  problems: Problem[],
+): DraftView {
+  const notes = [
+    ...problems.map(({ path, message }) => ({ path, text: readable(message) })),
+    ...flags,
+  ].map(({ path, text }) => ({ path: fromDraft(path), text }));
+  const placed = new Set<(typeof notes)[number]>();
+
+  /** Lines inside a recipe are offered their notes first; what is left belongs to the recipe. */
+  const withNotes = (line: Line): DraftLine => {
+    const own = notes.filter((note) => !placed.has(note) && leadsTo(content, note.path, line));
+    own.forEach((note) => placed.add(note));
+    return { ...line, notes: own.map(({ text }) => text) };
+  };
+
+  const toRecipe = (recipe: Recipe, where: Where): DraftRecipe => {
+    const ingredients = toIngredients(recipe, where).map(withNotes);
+    const steps = toSteps(recipe, where).map(withNotes);
+    return { where, ingredients, steps, about: withNotes(toAbout(recipe, where)) };
+  };
+
+  const recipes = [
+    toRecipe(content.recipe, 'recipe'),
+    ...content.parts.map((part, index) => toRecipe(part, `parts/${index}`)),
+  ];
+  return { recipes, general: notes.filter((note) => !placed.has(note)).map(({ text }) => text) };
+}
+
+export interface DraftSource {
+  link: string | undefined;
+  text: string | undefined;
+  /** Said plainly, so a made-up recipe is never mistaken for a real one. */
+  notes: string[];
+}
+
+const MISREAD = 'The assistant can misread a quantity. Nothing is saved until you save it.';
+const EXAMPLE = 'This is an example, because no assistant is connected to the app yet.';
+
+export const toDraftSource = ({ source, example }: Draft): DraftSource => ({
+  link: webAddress(source?.link),
+  text: source?.text,
+  notes: example ? [EXAMPLE, MISREAD] : [MISREAD],
+});

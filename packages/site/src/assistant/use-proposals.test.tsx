@@ -3,14 +3,12 @@ import { expect, test, vi } from 'vitest';
 import { ServicesContext, type Services } from '../services.ts';
 import { useProposals, type Proposals } from './use-proposals.ts';
 
-const everything = () => true;
-
 test('a screen is told to look again after an accept, never after a reject', async () => {
   const ask = vi.fn(() => Promise.resolve(undefined));
   const onAccepted = vi.fn();
   let held: Proposals | undefined;
   function Screen() {
-    held = useProposals(everything, onAccepted);
+    held = useProposals({}, onAccepted);
     return null;
   }
   render(

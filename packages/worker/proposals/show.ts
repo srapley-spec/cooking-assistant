@@ -18,6 +18,7 @@ function toProposal(stored: StoredProposal, status: ProposalStatus): Proposal {
     ...common,
     ...(change.kind === 'meal' && { plan: change.plan }),
     ...('cook' in change && change.cook && { cook: change.cook }),
+    ...(change.kind === 'feedback' && { by: change.by }),
     ...('path' in change && {
       change: { recipe: change.recipe, path: change.path, value: change.value },
     }),

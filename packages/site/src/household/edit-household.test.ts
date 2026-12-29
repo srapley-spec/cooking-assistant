@@ -67,6 +67,7 @@ test.each([
   ['no nuts, no celery', ['nuts', 'celery']],
   ['shellfish/crustaceans', ['shellfish', 'crustaceans']],
   ['nuts (walnuts)', ['nuts', 'walnuts']],
+  ['nuts, Nuts', ['nuts']],
   ['brandy', ['brandy']],
   ['no', ['no']],
   [' , ', []],

@@ -1,0 +1,9 @@
+{
+  "deviceName": "This page",
+  "mealInDays": 2,
+  "lastCookDaysAgo": 1,
+  "stepsNobodyConfirmed": 2,
+  "readingEverySeconds": 15,
+  "roomTemperature": 18,
+  "note": "This is a preview with invented recipes and people. Everything you change is forgotten when the page is closed or loaded again."
+}

@@ -64,7 +64,7 @@ export interface LiveStep {
 
 export interface CookStep extends LiveStep {
   status: StepStatus;
-  /** Its time rests on a probe that has not reached its target, so it will move. */
+  /** Its start or its end rests on a probe that has not reached its target, so it will move. */
   estimated: boolean;
   marked?: MarkRecord;
   /** Present until a person confirms or undoes what the assistant did. */
@@ -113,7 +113,8 @@ export interface AlertState {
 /** Something the assistant changed that nobody has confirmed or undone yet. */
 export interface PendingChange {
   id: string;
-  stepId: string;
+  /** Null when it moved the schedule, which is about no one step. */
+  stepId: string | null;
   text: string;
   at: string;
 }

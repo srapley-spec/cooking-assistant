@@ -135,6 +135,10 @@ function applyChange(worker: InventedWorker, path: string, body: unknown): Answe
 
 function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): Answer {
   if (!signedIn) return REFUSED;
+  if (path.endsWith('/push/register')) {
+    worker.asked.push({ action: 'push/register', body });
+    return NOTHING;
+  }
   if (!worker.cook) return NOTHING;
   if (path.endsWith('/active')) return { json: { v: 1, id: COOK } };
   if (path.endsWith('/ticket')) return { json: { v: 1, ticket: 'example' } };

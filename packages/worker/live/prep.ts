@@ -28,7 +28,10 @@ export function withoutMarked(block: PrepBlock, marks: Marks): PrepBlock {
 const timesOf = (steps: LiveStep[]): LiveRecord['planned'] =>
   Object.fromEntries(steps.map(({ id, start, end }) => [id, { start, end }]));
 
-function withSteps(record: LiveRecord, added: LiveStep[]): LiveRecord {
+/** A step the cook already has stays as it is, even if the plan has changed since. */
+function withSteps(record: LiveRecord, steps: LiveStep[]): LiveRecord {
+  const present = new Set(record.steps.map(({ id }) => id));
+  const added = steps.filter(({ id }) => !present.has(id));
   return {
     ...record,
     steps: [...record.steps, ...added],
@@ -66,11 +69,18 @@ export function joinMeal(record: LiveRecord, seed: CookSeed, now: string): LiveR
   requirePrepOnly(record);
   const { pins, mode, prep, courses, kitchen, hotHolding } = seed;
   const meal = { pins, mode, prep, courses, kitchen, hotHolding };
-  // Moving the prep did not move the meal.
-  const joined = { ...record, ...meal, prepOnly: false, heardAt: now, shiftMinutes: 0 };
+  // Moving the prep did not move the meal, and nor does undoing that later.
+  const changes = record.changes.map(({ before, ...change }) => ({
+    ...change,
+    before: before.moved ? { ...before, moved: { ...before.moved, minutes: 0 } } : before,
+  }));
+  const joined = { ...record, ...meal, changes, prepOnly: false, heardAt: now, shiftMinutes: 0 };
   return withSteps(joined, seed.steps);
 }
 
-/** Whether nothing is left to do in a cook that was only for prep. */
-export const isPrepOver = ({ prepOnly, steps, marks }: LiveRecord): boolean =>
-  prepOnly && steps.every(({ id }) => marks[id]);
+/**
+ * Whether nothing is left to do in a cook that was only for prep. An ended cook cannot be changed,
+ * so it waits until a person has settled everything the assistant did.
+ */
+export const isPrepOver = ({ prepOnly, steps, marks, changes }: LiveRecord): boolean =>
+  prepOnly && changes.length === 0 && steps.every(({ id }) => marks[id]);

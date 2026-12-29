@@ -1,5 +1,5 @@
 /** Something a screen has to fetch: still coming, not coming, or here. */
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { problemText } from './problem-text.ts';
 
 export type Loaded<T> =
@@ -14,28 +14,43 @@ export interface Loading<T> {
   /** Changes the value that is here. Does nothing until there is one. */
   change: (to: (value: T) => T) => void;
   reload: () => void;
+  /** With `keep`: why asking again failed, while the value from before is still here. */
+  problem: string | null;
 }
 
-/** `load` must keep its identity between draws, or it is fetched again: wrap it in useCallback. */
-export function useLoaded<T>(load: () => Promise<T>): Loading<T> {
+/**
+ * `load` must keep its identity between draws, or it is fetched again: wrap it in useCallback.
+ * With `keep`, a reload that fails leaves the old value and says so in `problem`, for a screen where
+ * people type. The screen must then show `problem`.
+ */
+export function useLoaded<T>(load: () => Promise<T>, { keep = false } = {}): Loading<T> {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<Loaded<T>>({ kind: 'loading' });
+  const [problem, setProblem] = useState<string | null>(null);
+  const loadedBy = useRef<() => Promise<T>>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let wanted = true;
     load().then(
       (value) => {
-        if (wanted) setState({ kind: 'ready', value });
+        if (!wanted) return;
+        loadedBy.current = load;
+        setProblem(null);
+        setState({ kind: 'ready', value });
       },
       (error: unknown) => {
-        if (wanted) setState({ kind: 'failed', text: problemText(error), retry: reload });
+        if (!wanted) return;
+        const text = problemText(error);
+        // The same thing asked for again: what is on the screen, and being typed there, stays.
+        if (keep && loadedBy.current === load) setProblem(text);
+        else setState({ kind: 'failed', text, retry: reload });
       },
     );
     return () => {
       wanted = false;
     };
-  }, [load, attempt, reload]);
+  }, [load, attempt, reload, keep]);
 
   const set = useCallback((value: T) => setState({ kind: 'ready', value }), []);
   const change = useCallback(
@@ -43,7 +58,7 @@ export function useLoaded<T>(load: () => Promise<T>): Loading<T> {
       setState((was) => (was.kind === 'ready' ? { kind: 'ready', value: to(was.value) } : was)),
     [],
   );
-  return { state, set, change, reload };
+  return { state, set, change, reload, problem };
 }
 
 /** Two things a screen needs together: both, or what is still in the way. */

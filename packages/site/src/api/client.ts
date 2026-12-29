@@ -126,6 +126,10 @@ export class ApiClient {
     return this.ask('POST', '/push/register', registration);
   }
 
+  cookState(cook: string): Promise<CookState> {
+    return this.ask('GET', `${cookPath(cook)}/state`);
+  }
+
   signOut(): void {
     this.session.end();
   }

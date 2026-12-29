@@ -46,14 +46,14 @@ describe('carryOn', () => {
   });
 });
 
-describe('the alerts of a device with marks of its own', () => {
-  const done = (stepId: string, minute: number) => ({
-    stepId,
-    mark: { mark: 'done', at: at(minute), by: 'this device' } as const,
-  });
-  const forStep = (cook: CookState, id: string) =>
-    cook.alerts.filter(({ stepIds }) => stepIds.includes(id));
+const done = (stepId: string, minute: number) => ({
+  stepId,
+  mark: { mark: 'done', at: at(minute), by: 'this device' } as const,
+});
+const forStep = (cook: CookState, id: string) =>
+  cook.alerts.filter(({ stepIds }) => stepIds.includes(id));
 
+describe('the alerts of a device with marks of its own', () => {
   test('with no marks here they are left as the Worker sent them', () => {
     expect(carryOn(state, at(20)).alerts).toBe(state.alerts);
   });
@@ -80,6 +80,26 @@ describe('the alerts of a device with marks of its own', () => {
     const alerts = state.alerts.map((alert) => ({ ...alert, spokenBy: 'phone' }));
     const carried = carryOn({ ...state, alerts }, at(7), [done(CHOP, 7)]);
     expect(new Set(carried.alerts.map(({ spokenBy }) => spokenBy))).toEqual(new Set(['phone']));
+  });
+});
+
+describe('what a device with marks of its own does not announce', () => {
+  test('one that may never come is not promised', () => {
+    // At 6 minutes, a probe that is only going to get there at 10.
+    const steps = state.steps.map((step) =>
+      step.id === 'example-roast/roast' ? { ...step, reachedAt: at(10) } : step,
+    );
+    const { alerts } = carryOn({ ...state, steps }, at(6), [done(CHOP, 6)]);
+    expect(alerts.flatMap(({ stepIds }) => stepIds)).not.toContain('example-roast/roast');
+    expect(alerts.length).toBeGreaterThan(0);
+  });
+
+  test('a timer that started a while ago is not announced as starting', () => {
+    const steps = state.steps.filter(({ id }) => id !== 'timer-1');
+    const later = { ...state, steps, now: at(20), alerts: [] };
+    const texts = carryOn(later, at(20), [done(CHOP, 7)]).alerts.map(({ text }) => text);
+    expect(texts).not.toContain('Steam the example vegetables.');
+    expect(texts).toContain('Take the example vegetables off the heat.');
   });
 
   test('a request to check a temperature stays until its step is marked', () => {

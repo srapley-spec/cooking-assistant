@@ -1,5 +1,6 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
+import type { Address } from './address.ts';
 import type { ApiClient } from './api/client.ts';
 import type { LocalCook } from './live/local-cook.ts';
 import type { Catalogue } from './catalogue/catalogue.ts';
@@ -14,6 +15,7 @@ export interface Services {
   api: ApiClient;
   /** The recipes and menus. Safe to call from every screen: it is fetched once. */
   loadCatalogue: () => Promise<Catalogue>;
+  address: Address;
   session: Session;
   local: LocalCook;
   offline: Offline;

@@ -122,7 +122,7 @@ The example is shortened. The full type is `CookState` in `packages/core/src/liv
 
 **Forecasts and re-timing** (D160 to D164, Proposed).
 
-- A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a time that rests on a probe short of its target: show it as approximate.
+- A step's `start` and `end` are when it really happened or is now expected to. `estimated` marks a step with a time that rests on a probe short of its target: show it as approximate. That includes a hold straight after a probe step, whose start does.
 - `probes[].forecast` is `null` for "check by hand": too early in the climb, not climbing, or a home probe that has gone quiet. It is also `null` once the probe has reached its target or someone has marked the step. Away, a forecast from typed temperatures stands until its time passes. `probes[].behindMinutes` is against when the plan needs that step to end; negative is ahead.
 - `behindMinutes` is how late the meal will be if nobody moves it. A step already marked does not count. After "running late" it counts from the new time.
 - `problems[]` is what no longer works because of how the cook has gone, as `findClashes` gives it, with `message` ready to show. Clashes the plan already had, warnings and lateness are left out.
@@ -131,7 +131,7 @@ The example is shortened. The full type is `CookState` in `packages/core/src/liv
 
 Every request that changes a cook answers with the full state. Step ids contain `/`, so encode them in an address. Only one cook can be active: starting a second answers `409`. A finished cook can be read but not changed.
 
-**A cook that is only prep** (D88, Proposed) has `prepOnly: true` and no courses. Marking its last step ends it, so the answer to that mark can have `finished: true`. It is never listed for a debrief or for publishing. Starting the meal while it runs turns it into the meal's cook, with the same id and `prepOnly: false`. A mark on a prep step in any cook is copied to the plan.
+**A cook that is only prep** (D88, Proposed) has `prepOnly: true` and no courses. Marking its last step ends it, so the answer to that mark can have `finished: true`. While the assistant has a change nobody has confirmed or undone, it stays open, and settling the last one ends it. It is never listed for a debrief or for publishing. Starting the meal while it runs turns it into the meal's cook, with the same id and `prepOnly: false`. A mark on a prep step in any cook is copied to the plan.
 
 Each course has its own serve time (`docs/timeline.md`). Anything changed by the voice assistant carries `"changedBy": "assistant"` until a person confirms or undoes it.
 
@@ -155,7 +155,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
 | `POST /drafts/:id/confirm` | `{ recipe, parts }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
 | `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
-| `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, from, at }] }`: those still waiting. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not |
+| `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, by?, from, at }] }`: those still waiting. `by` is on feedback only: whose opinion it is, which the screen must show. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not |
 | `POST /proposals/:id/accept` or `/reject` | | 204. Accepting checks the change again: `409` if what it would change has moved on, `422` if it is no longer safe |
 | `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
 | `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
@@ -213,7 +213,7 @@ Plans, who is coming, the household and the kitchen list are held by the Worker'
 
 Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a remote server through OAuth, so the Worker is its own OAuth provider: the person adds the connector, is sent to a page on the Worker, types the household code and picks who they are (this page shares the attempt limits of `POST /devices`, counted together), and the connector receives a token for that person. Use a maintained OAuth provider library for Workers and check the current MCP authorisation requirements when building; this was not verified at design time. Whether Claude and ChatGPT will call the server in voice mode is unverified (test T5).
 
-**Built so far** (Claude, 28 Dec 2026): the sign-in, `get_cook_state` and `start_timer`. The rest of the table is build item 19.
+**Built** (Claude, 28 Dec 2026): the sign-in and every tool in the table. Not yet tried with Claude or ChatGPT (T5).
 
 - The library is Cloudflare's OAuth provider for Workers. It follows the MCP authorisation rules of 28 July 2026, stores tokens only as hashes, and accepts a token only for this connector.
 - An assistant identifies itself by a page on its own domain (a client ID metadata document). Claude's and ChatGPT's documentation both say they support this (checked 28 Dec 2026, not tried). Open registration is off, so a stranger cannot write to the store.
@@ -224,18 +224,22 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 | Tool | Arguments | Returns |
 |---|---|---|
 | `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
-| `get_probe_history` | `probe` | readings and the forecast |
-| `get_recipe` | `id` | the recipe |
+| `get_probe_history` | `probe` | `{ curves, forecast }`: the readings, as `GET /cooks/:id/curves` gives them, and the forecast from the cook state |
+| `get_recipe` | `id` | the recipe as it is written, without any change made for one meal |
 | `get_kitchen` | none | the equipment list |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
-| `shift_schedule` | `minutes` | the changed steps |
-| `mark_step` | `id`, `mark` | the step |
-| `save_note` | `text` | saved against the cook |
-| `save_feedback` | `target`, `text`, `by` | saved against the cook |
-| `propose_change` | `target`, `after`, `reason` | a proposal, waiting for a person |
+| `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
+| `mark_step` | `id`, `mark`: `done`, `skipped` or `undo` | the step |
+| `save_note` | `text` | `{ proposals }`: a note about the whole cook, waiting for a person |
+| `save_feedback` | `target`, `text`, `by?`, `verdict?` | `{ proposals }`: feedback on the cook, waiting for a person. `by` is whose opinion it is; without it, the person signed in |
+| `propose_change` | `recipe`, `path`, `after`, `reason` | `{ proposals }`: a change to a recipe, for next time, waiting for a person. `path` is written as in a plan's adaptations; a null `after` removes what is there |
 
-No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint; every tool has one. The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). `get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
+No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint (`get_recipe` has none, because recipes are public files). The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). A schedule move is about no one step, so in the state's `changes` its `stepId` is null, and undoing it takes the same amount off every step and course it moved, except a step that has been marked, or anything made later that has begun since. A person marking or changing the same step takes the change over, and nothing is left to confirm.
+
+`save_note`, `save_feedback` and `propose_change` save nothing: each leaves a proposal (`GET /proposals`, `from: "voice"`). Notes and feedback are about the cook in progress, or the last one. Who is speaking comes from the sign-in.
+
+`get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
 
 Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`, a plain-text page of the same state. The key is random, made per cook, shown only to a signed-in device, and stops working when the cook is finished. The page contains step text and temperatures and no private data. Build this only if T5 fails.
 
@@ -304,7 +308,7 @@ Confirmed data lives in a **separate public data repository** (D61, Sam: "recipe
 Two routes, both delivered by iOS to the app (D57). There is no Web Push.
 
 - **Local.** For every timer with a known end, the web screens ask the frame to schedule a local notification (I13 `notify.schedule`), from the alerts in the live state. These fire on time with no network. Whenever the cook state changes, the schedule is replaced.
-- **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload: `{ "v": 1, "alertId", "title", "body", "cook" }`, where `body` is the instruction itself. A remote push also tells the app to refresh its local schedule.
+- **Remote.** For anything the device could not have predicted (a probe reaching target, a change made on another device, a chase for an unconfirmed step) the Worker sends a push through Apple's push service to every registered device. Payload, beside Apple's own `aps` fields: `{ "v": 1, "alertId", "title", "body", "cook", "speak" }`, where `body` is the instruction itself. Every push sets `content-available`, which wakes the app to refetch its alerts. A change of schedule with nothing to show is a background push with only `v` and `cook`.
 - A change that moves the schedule sends a second kind of push with nothing to show, so a locked phone fetches the new alerts. Both kinds are in `tests/contracts/i8/push.json`.
 - An action is announced when it starts and a timer when it ends. A timer's start is announced too, once and without repeats, when no timer or hold it waits for ends at that moment (`startsAlone` in core). A timer someone adds during the cook is not announced at its start.
 - While a probe is short of its target, whatever waits for that step is not announced and shows as `not-started`, however late it gets (`statusAmong` in core). When the probe gets there, or someone marks the step, those steps start no earlier than that. A forecast changes the time shown, and never announces anything.
@@ -320,8 +324,8 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 10. I10: speech and staying awake
 
-- The frame speaks an alert with the system speech synthesiser (I13 `speak`), then the screen posts `/spoken`. During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
-- The frame keeps the screen awake during a cook (I13 `keepAwake`).
+- The frame speaks an alert with the system voice, then posts `/spoken` itself (section 13). During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
+- The frame keeps the screen awake during a cook (I13 `cook.active`).
 - In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis while on screen and a wake lock where one exists.
 
 ## 11. I11: recipe pages
@@ -338,20 +342,22 @@ There is a schema for each: recipe, menu, plan, kitchen, cook, categories, alert
 
 The app is a Swift frame holding one web view that loads the site. The web screens are the same ones a browser gets. Everything a screen needs from the device goes through `packages/site/src/platform/`, which has two implementations of one interface: `native` (this bridge) and `browser` (web features, or a stated "not available here"). No screen calls the bridge directly.
 
-**Transport.** Web to frame: `window.webkit.messageHandlers.bridge.postMessage({ v: 1, id, method, params })`. Frame to web: it calls `window.__bridge.receive({ v: 1, id, result | error })` for replies and `{ v: 1, event, data }` for events. The site detects the frame by the presence of the handler.
+**Transport.** Web to frame: `window.webkit.messageHandlers.bridge.postMessage({ v: 1, id, method, params })`, where `id` is a string and `params` is always an object. Frame to web: it calls `window.__bridge.receive(message)` with an object, not text: `{ v: 1, id, result }` or `{ v: 1, id, error: { code, message } }` for replies and `{ v: 1, event, data }` for events. The site detects the frame by the presence of the handler.
+
+**Error codes.** `denied` (the person has refused permission; shown to them, never worked around), `invalid` (bad parameters), `unsupported` (this frame has no such method, or does not speak that `v`), `unavailable` (cannot be done now), `failed`. On `unsupported`, or no answer to `info` within 2 seconds, the site uses its browser implementation.
 
 | Method | Params | Result |
 |---|---|---|
 | `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same }` |
 | `notify.requestPermission` | | `{ state }` |
-| `notify.schedule` | `{ replaceAll: true, items: [{ id, at, title, body }] }` | `{ scheduled: n }` |
-| `notify.register` | | `{ deviceToken, environment }` for `POST /push/register` |
-| `speak` | `{ id, text }` | `{ spoke: true }` when finished |
-| `cook.active` | `{ active: bool }` | Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears pending alerts, so it is sent only once the Worker has said that nothing is cooking |
-| `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied` |
-| `openExternal` | `{ url }` | Opens another app (Claude, ChatGPT) or Safari |
-| `session.set` | `{ token }` or `{ token: null }` | Stores or clears the sign-in token in the Keychain |
-| `ready` | | The page can now receive events |
+| `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
+| `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |
+| `speak` | `{ id, text }` | `{ spoke: true }` when finished, `{ spoke: false }` if it could not be said to the end |
+| `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts, so the site sends it only once the Worker has said that nothing is cooking. `failed` means the audio session did not start; alerts still sound as notifications |
+| `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
+| `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
+| `session.set` | `{ token }` or `{ token: null }` | `{}`. Stores or clears the sign-in token in the Keychain. Clearing it also clears the pending alerts |
+| `ready` | | `{}`. Sent once per page load: the page can now receive events |
 
 | Event | Data |
 |---|---|
@@ -365,10 +371,12 @@ Rules:
 - **The frame loads only the site's own origin.** Any other address opens outside the app. The bridge answers only pages from that origin.
 - **The bridge is versioned.** The web screens are released many times between app builds, so they must work with every bridge version still installed. `info.bridge` says which. A method that an old frame lacks falls back to the browser implementation. Removing or changing a method is a breaking change under rule 11.6.
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
-- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken`. `speak` remains for one-off sentences while the app is open.
-- **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken.
+- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
+- **A notification can say its sentence itself** (D86). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
+- **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.
 - **Events are queued** until the page says `ready`, so a notification tapped from a cold start still opens its step.
 - The message handler answers only the main frame on the site's origin.
-- Unverified: whether a service worker runs inside the web view without extra configuration (Apple's app-bound domains). If not, offline launch shows the retry view until fixed.
+- The site's host is listed in the frame's `WKAppBoundDomains`, which WebKit requires before a page in an app may run a service worker. That it then launches offline is unverified until tried on a device; if it does not, the retry view shows.
+- Fixtures: `tests/contracts/i13/`, read by the site's tests and the frame's.
 - A new app build is needed only when the frame changes. Everything else ships by merging to `main`.

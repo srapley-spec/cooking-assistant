@@ -3,7 +3,6 @@ import type {
   AssistantJob,
   AssistantReply,
   AssistantRequest,
-  CookRecord,
   Debrief,
   Draft,
   DraftContent,
@@ -13,8 +12,12 @@ import type {
   NewFeedback,
   Proposal,
   PublishChoice,
+  PublishRequest,
+  RecordPreview,
   Target,
+  UnpublishedCook,
 } from '@cooking-assistant/core';
+import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
@@ -22,6 +25,8 @@ type Asker = Pick<ApiClient, 'ask'>;
 /** A model reading a whole web page or photo is slow. */
 const MODEL_LIMIT_MS = 120_000;
 const PHOTO_LIMIT_MS = 60_000;
+/** What is saved for good is committed to GitHub first. */
+const COMMIT_LIMIT_MS = 60_000;
 
 /** Who uses this device, and who else could be speaking. */
 export interface DeviceOwner {
@@ -53,15 +58,27 @@ export const getDraft = (api: Asker, id: string): Promise<Draft> =>
 
 /** Saves the recipe as checked. Answers with the recipe's id. */
 export async function confirmDraft(api: Asker, id: string, draft: DraftContent): Promise<string> {
-  const saved = await api.ask<{ id: string }>('POST', at('drafts', id, 'confirm'), draft);
+  const saved = await api.ask<{ id: string }>(
+    'POST',
+    at('drafts', id, 'confirm'),
+    draft,
+    COMMIT_LIMIT_MS,
+  );
   return saved.id;
 }
 
 export const rejectDraft = (api: Asker, id: string): Promise<void> =>
   api.ask('POST', at('drafts', id, 'reject'));
 
-export async function getProposals(api: Asker): Promise<Proposal[]> {
-  const { proposals } = await api.ask<{ proposals: Proposal[] }>('GET', '/proposals');
+/** What proposals are about. With neither, it is every one still waiting. */
+export interface ProposalsAbout {
+  plan?: string | undefined;
+  cook?: string | undefined;
+}
+
+export async function getProposals(api: Asker, about: ProposalsAbout = {}): Promise<Proposal[]> {
+  const path = withQuery('/proposals', { ...about });
+  const { proposals } = await api.ask<{ proposals: Proposal[] }>('GET', path);
   return proposals;
 }
 
@@ -69,11 +86,16 @@ export const decideProposal = (
   api: Asker,
   id: string,
   decision: 'accept' | 'reject',
-): Promise<void> => api.ask('POST', at('proposals', id, decision));
+): Promise<void> => api.ask('POST', at('proposals', id, decision), undefined, COMMIT_LIMIT_MS);
 
 export async function getHearts(api: Asker): Promise<Heart[]> {
   const { hearts } = await api.ask<{ hearts: Heart[] }>('GET', '/hearts');
   return hearts;
+}
+
+export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
+  const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
+  return cooks;
 }
 
 export const setHeart = (api: Asker, heart: Heart, on: boolean): Promise<void> =>
@@ -90,14 +112,23 @@ export const addFeedback = (api: Asker, cook: string, feedback: NewFeedback): Pr
 export const addNote = (api: Asker, cook: string, note: { by: string; text: string }) =>
   api.ask<undefined>('POST', at('cooks', cook, 'notes'), note);
 
-export async function getRecordPreview(api: Asker, cook: string): Promise<CookRecord> {
-  const path = at('cooks', cook, 'record-preview');
-  const { record } = await api.ask<{ record: CookRecord }>('GET', path);
-  return record;
+/** The public record exactly as publishing with the same choice would commit it. */
+export function getRecordPreview(
+  api: Asker,
+  cook: string,
+  { notes, feedback, photos }: PublishChoice,
+): Promise<RecordPreview> {
+  const path = withQuery(at('cooks', cook, 'record-preview'), {
+    notes: String(notes),
+    feedback: String(feedback),
+    photos: photos.join(','),
+  });
+  return api.ask('GET', path);
 }
 
-export const publishCook = (api: Asker, cook: string, choice: PublishChoice) =>
-  api.ask<unknown>('POST', at('cooks', cook, 'publish'), choice);
+/** Refused when the record is no longer the one with this fingerprint. */
+export const publishCook = (api: Asker, cook: string, choice: PublishRequest) =>
+  api.ask<unknown>('POST', at('cooks', cook, 'publish'), choice, COMMIT_LIMIT_MS);
 
 export const addPhoto = (api: Asker, photo: NewPhoto) =>
   api.ask<unknown>('POST', '/photos', photo, PHOTO_LIMIT_MS);

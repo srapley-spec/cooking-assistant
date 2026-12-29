@@ -11,10 +11,10 @@ export interface Saving {
 }
 
 /**
- * `onConflict` is called when someone else saved first, to fetch what they saved. `words` must keep
- * its identity between draws: declare it outside the component.
+ * `onConflict` is called when someone else saved first, to fetch what they saved. `always` is used
+ * for every save, and must keep its identity between draws: declare it outside the component.
  */
-export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving {
+export function useSaving(onConflict?: () => void, always?: ProblemWords): Saving {
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving
         await work();
         return true;
       } catch (error) {
-        setProblem(problemText(error, words));
+        setProblem(problemText(error, { ...always, ...words }));
         if (error instanceof ApiFailure && error.code === 'conflict') onConflict?.();
         return false;
       } finally {
@@ -37,7 +37,7 @@ export function useSaving(onConflict?: () => void, words?: ProblemWords): Saving
         setSaving(false);
       }
     },
-    [onConflict, words],
+    [onConflict, always],
   );
   return { saving, problem, run };
 }

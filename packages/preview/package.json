@@ -1,0 +1,19 @@
+{
+  "name": "@cooking-assistant/preview",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@cooking-assistant/core": "0.0.0",
+    "@cooking-assistant/site": "0.0.0",
+    "@cooking-assistant/worker": "0.0.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@types/sql.js": "1.16.1",
+    "sql.js": "1.17.0"
+  }
+}

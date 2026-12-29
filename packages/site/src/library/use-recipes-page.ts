@@ -12,15 +12,16 @@ export interface RecipesPage {
 }
 
 export function useRecipesPage(): RecipesPage {
-  const { state } = useLoaded(useServices().loadCatalogue);
-  const [filters, setFilters] = useState(() => readFilters(location.search));
+  const { address, loadCatalogue } = useServices();
+  const { state } = useLoaded(loadCatalogue);
+  const [filters, setFilters] = useState(() => readFilters(address.search));
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const detailFits = useDetailFits();
 
   /** The address is replaced, not added to, so Back leaves the screen rather than undoing letters. */
   const change = (over: Partial<Filters>) => {
     const next = { ...filters, ...over };
-    history.replaceState(null, '', recipesPath(next));
+    address.note(recipesPath(next));
     setFilters(next);
   };
 

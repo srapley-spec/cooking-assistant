@@ -190,3 +190,38 @@ test('a second cook cannot be started over the first, and it says why', async ({
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
   await expect(page.getByText('Something is already being cooked.')).toBeVisible();
 });
+
+test('a meal cooked somewhere else starts there, not at home', async ({ page }) => {
+  const home = await inventStore(page);
+  home.plan = { ...home.plan, kitchen: 'away' };
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('button', { name: /start the cook/ }).click();
+  await expect.poll(() => home.cookedIn).toBe('away');
+});
+
+test('after someone else changed the meal first, theirs is shown', async ({ page }) => {
+  const home = await inventStore(page);
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Eat at 13:30');
+  const [starter, main] = home.plan.courses;
+  if (!starter || !main) throw new Error('the invented plan has two courses');
+  const later = { ...main, serveAt: '2031-01-05T14:10:00+00:00' };
+  home.plan = { ...home.plan, courses: [starter, later] };
+  home.refuseWith = CONFLICT;
+  await page.getByRole('button', { name: /15 minutes later/ }).click();
+  await expect(page.getByText(/Their version is shown now/)).toBeVisible();
+  await expect(title).toHaveText('Eat at 14:10');
+});
+
+test('someone no longer listed is taken off a meal when it is saved again', async ({ page }) => {
+  const home = await inventStore(page);
+  home.coming = { ids: ['gone', 'robin'], others: 0 };
+  await page.goto(`${MENU}&plan=${PLAN}`);
+  await signIn(page);
+  await page.getByRole('button', { name: /build the plan/ }).click();
+  await page.waitForURL(/\/plan\//);
+  expect(home.coming.ids).toEqual(['robin']);
+});

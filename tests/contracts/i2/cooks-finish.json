@@ -152,7 +152,7 @@
                 "max": 5
               },
               "maxMinutes": 20,
-              "estimated": false
+              "estimated": true
             },
             {
               "id": "example-roast/serve",

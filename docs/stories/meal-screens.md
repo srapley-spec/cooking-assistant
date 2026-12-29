@@ -1,6 +1,6 @@
 # Story: menu, plan, shopping, people and kitchen screens
 
-Items 12, 15 and 17 of [the build](slice-1.md). Status: built, not reviewed, not deployed.
+Items 12, 15 and 17 of [the build](slice-1.md). Status: built, not deployed.
 
 ## Done when
 
