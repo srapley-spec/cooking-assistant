@@ -106,6 +106,7 @@ These fill gaps found when the method was coded.
 | `probe-shared` | clash | One probe is needed in two places at once. Only after a shift |
 | `too-many-hands` | warning | More actions at once than people cooking |
 | `already-passed` | clash | Given the time now, a step should already have started |
+| `not-seared` | clash | Only in a running cook: the step that sears a food was skipped, and a later step relies on it |
 
 ## The worked example
 

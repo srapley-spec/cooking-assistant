@@ -4,6 +4,7 @@ import { kitchen, plan, recipes } from '../../../../tests/fixtures/index.ts';
 import {
   clock,
   recipe,
+  served,
   serving,
   timelineOf,
   timer,
@@ -54,6 +55,12 @@ describe('the worked example', () => {
       { choiceId: 'doneness', optionId: 'soft', label: 'Soft', headCount: 2 },
     ]);
   });
+});
+
+test('a step says which foods it sears, so that a cook can notice when it is skipped', () => {
+  const steps = [timer('sear', 5, { sears: ['example-whole-joint'] }), timer('rest', 5)];
+  const { steps: rows } = served([recipe('d', steps)]);
+  expect(rows.map(({ sears }) => sears)).toEqual([['example-whole-joint'], undefined]);
 });
 
 describe('leaving things out', () => {

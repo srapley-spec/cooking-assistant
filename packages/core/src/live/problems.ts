@@ -1,6 +1,31 @@
 import { findClashes, type Clash } from '../timeline/clashes.ts';
 import type { Kitchen } from '../types.ts';
+import { allFollowing } from './following.ts';
 import type { LiveStep, Marks } from './types.ts';
+
+/**
+ * Food that relies on being seared, when the step that sears it was skipped. Unlike the others, it
+ * is about a step someone has marked, and it stays until the mark is taken back.
+ */
+export function notSeared(steps: readonly LiveStep[], marks: Marks): Clash[] {
+  const isSkipped = ({ id }: LiveStep) => marks[id]?.mark === 'skipped';
+  return steps.filter(isSkipped).flatMap((sear): Clash[] => {
+    const later = allFollowing([sear.id], steps);
+    const reliesOnIt = (step: LiveStep) =>
+      later.has(step.id) && !isSkipped(step) && step.foods?.some((id) => sear.sears?.includes(id));
+    const relying = steps.filter(reliesOnIt);
+    if (relying.length === 0) return [];
+    const names = relying.map(({ text }) => `“${text}”`).join(', ');
+    return [
+      {
+        kind: 'not-seared',
+        severity: 'clash',
+        stepIds: [sear.id, ...relying.map(({ id }) => id)],
+        message: `“${sear.text}” was skipped, and ${names} relies on it to be safe to eat. Sear the food all over now, then mark that step done.`,
+      },
+    ];
+  });
+}
 
 export type PlannedTimes = Readonly<Record<string, { start: string; end: string }>>;
 

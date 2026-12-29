@@ -10,7 +10,7 @@ import type { Clash } from '../timeline/clashes.ts';
 import type { Kitchen } from '../types.ts';
 import { allFollowing, withoutSkipped } from './following.ts';
 import { outlook, type ProbeReadings } from './probe-step.ts';
-import { newProblems, type PlannedTimes } from './problems.ts';
+import { newProblems, notSeared, type PlannedTimes } from './problems.ts';
 import { isWaitingForProbe } from './step-status.ts';
 import type { LiveStep, Marks } from './types.ts';
 
@@ -103,7 +103,7 @@ export function cookTimes(
     estimated: estimatedSteps(sorted, isSettled),
     unprompted,
     behindMinutes: lateness(rows, marks),
-    problems: newProblems(rows, { marks, planned, kitchen }),
+    problems: [...notSeared(steps, marks), ...newProblems(rows, { marks, planned, kitchen })],
   };
 }
 

@@ -53,6 +53,10 @@ export interface LiveStep {
   setting?: Setting;
   probes?: StepProbe[];
   allProbes?: boolean;
+  /** The foods it sears all over, which makes them safe to eat at any temperature. */
+  sears?: string[];
+  /** The foods its probes are for, whether or not a probe was free for each. */
+  foods?: string[];
   method?: string[];
   /** Changed from the recipe by an adaptation for this meal. */
   changed: boolean;
