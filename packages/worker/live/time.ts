@@ -16,3 +16,5 @@ export function isAfter(time: string, other: string): boolean {
 export function secondsBetween(earlier: string, time: string): number {
   return (Date.parse(time) - Date.parse(earlier)) / SECOND;
 }
+
+export const spell = (minutes: number) => `${minutes} minute${minutes === 1 ? '' : 's'}`;
