@@ -1,0 +1,25 @@
+# Story: the app frame
+
+Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: built, in review. Not on any device yet.
+
+## Acceptance criteria
+
+| | Proved by |
+|---|---|
+| The app shows the site and nothing else; other addresses open outside it | `SitePolicyTests` |
+| The bridge answers only the main frame of a page on the site's origin | `SitePolicyTests`, `SitePageTests` |
+| Every bridge method and event matches the fixtures the site is tested against | `BridgeContractTests` |
+| At most 60 pending alerts, the soonest first, replaced as a whole | `AlertCoordinatorTests` |
+| With a cook active each alert is spoken once, at its time, and reported; if it cannot be spoken its notification sounds | `AlertCoordinatorTests` |
+| A push refetches the alerts with the device's own sign-in, without web code | `PushTests` |
+| An unreachable server leaves the schedule alone; no cook, or no sign-in, clears it | `PushTests` |
+| The sign-in token is kept in the Keychain, readable when locked, on this device only | `KeychainSessionTests` for keeping it; the locked case is T2 |
+| A list is added to Reminders whole or not at all | T4. The code that writes has no automated test, because tests do not write to Reminders |
+
+## What only a device can show
+
+T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network.
+
+## Not included
+
+Signing and TestFlight: Sam's workflow, raised as an issue. An icon design: the present one is a stand-in drawn from the design tokens. The server's side of pushes and alerts is in the Worker's stories.
