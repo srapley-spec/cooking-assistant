@@ -208,6 +208,23 @@ test('the assistant can take off a diet that is no longer true', async () => {
   expect(saved().diet).toEqual(['gluten-free']);
 });
 
+test('a new ingredient means nobody has checked it is gluten-free, and another change does not', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  await together(await suggested([fewer]));
+  expect(saved().checkedFree).toEqual(['gluten']);
+  await together(await suggested([change('ingredients/herbs', { id: 'herbs', item: 'parsley' })]));
+  expect(saved()).not.toHaveProperty('checkedFree');
+});
+
+test('a step that brings in flour means nobody has checked it is gluten-free', async () => {
+  await commitRecipe({ ...saved(), checkedFree: ['gluten'] });
+  const [step] = saved().steps;
+  const text = 'Toss it all in seasoned wheat flour';
+  await together(await suggested([change(`steps/${step?.id}/text`, text)]));
+  expect(saved().steps[0]?.text).toBe(text);
+  expect(saved()).not.toHaveProperty('checkedFree');
+});
+
 test('asking again takes the place of what was suggested here, and of nothing else', async () => {
   const said = change('summary', 'Said aloud.');
   const { reason, ...aloud } = said;

@@ -1,5 +1,7 @@
 /** Makes up a recipe nobody has cooked, as a draft for a person to check. */
 import {
+  allergenFor,
+  allergenInRecipe,
   eatersOf,
   flatten,
   genericKitchen,
@@ -8,6 +10,7 @@ import {
   type Coming,
   type DraftContent,
   type DraftFlag,
+  type BrokenNeed,
   type Household,
   type NeedKind,
   type Problem,
@@ -83,13 +86,29 @@ const WHY: Readonly<Record<NeedKind, (term: string) => string>> = {
   'not-recorded': (term) => `it has to list what it contains and the diets it suits, for: ${term}`,
 };
 
+/**
+ * Only a person can check for an allergen the app keeps track of, and nobody has seen this yet. So
+ * here it is enough that the recipe claims to be free of it. The draft still says "Not checked".
+ */
+function isLeftToAPerson({ recipeId, kind, term }: BrokenNeed, recipes: Recipe[]): boolean {
+  const allergen = allergenFor(term);
+  const recipe = recipes.find(({ id }) => id === recipeId);
+  if (kind !== 'not-recorded' || !allergen || !recipe) return false;
+  return allergenInRecipe(recipe, allergen).isClaimed;
+}
+
+function whyRefused({ kind, term }: BrokenNeed): string {
+  const allergen = allergenFor(term);
+  if (kind !== 'not-recorded' || !allergen) return WHY[kind](term);
+  return `it has to be ${allergen.free}, and to list that in diet. A recipe there was already that does not list it cannot be a part`;
+}
+
 /** The words go back to the model, so they never say whose need it is. */
 function brokenNeeds(recipes: Recipe[], { household, coming }: Eating): Problem[] {
   if (!household) return [];
-  return needsBrokenBy(recipes, { household, coming }).map(({ recipeId, kind, term }) => ({
-    path: `recipes/${recipeId}`,
-    message: WHY[kind](term),
-  }));
+  return needsBrokenBy(recipes, { household, coming })
+    .filter((need) => !isLeftToAPerson(need, recipes))
+    .map((need) => ({ path: `recipes/${need.recipeId}`, message: whyRefused(need) }));
 }
 
 function namesSomebody(content: DraftContent, household: Household | null): DraftFlag[] {
