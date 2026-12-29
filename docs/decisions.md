@@ -232,3 +232,9 @@ Sam asked for a freezer section on 29 Dec 2026. How it works is Claude's proposa
 | D215 | A person joins by a link that works once within a day, sent to them by somebody signed in. The app then offers Face ID. | Sam: "No one will understand" the code. Whoever opens the link first gets in, so it is short-lived, it works once, and the devices page shows who is in. | Proposed by Claude |
 | D216 | A screen that cannot use Face ID or open a link joins with a number of 8 digits that lasts 10 minutes. | Easier than the code, and simpler to get right than approving a waiting screen from a phone, where a person can be tricked into approving a stranger's. Guesses share the limit on wrong codes: at most 20 an hour against 100 million numbers. | Proposed by Claude |
 | D217 | Making an invite, like adding a passkey, needs a recent sign-in, the person's passkey or the household code. | The same reason as D211. With a passkey nobody has to find the code. | Proposed by Claude |
+
+## Added 29 Dec 2026: meals written up afterwards
+
+| Id | Decision | Why | Status |
+|---|---|---|---|
+| D406 | A meal written up afterwards can be talked over like one cooked in the app. After opens it from its public record, which is never altered; what people add is kept privately beside it. | Sam, 29 Dec 2026, opened the Christmas meal from Home and was told it was not there: the server only knew cooks it had run itself. | Proposed by Claude |

@@ -56,7 +56,7 @@ export const debrief: Job<{ cook: string }> = async ({ env, model, by, text, con
     facts: {
       recipes: meal.recipeIds.flatMap((id) => books.recipes[id] ?? []),
       recipeFormat: RECIPE_FORMAT,
-      changesForThisMeal: withoutReasons(meal.plan?.adaptations),
+      changesForThisMeal: withoutReasons(meal.adaptations),
       canBeAbout: targetsOf(meal),
     },
     shape: answerShape,

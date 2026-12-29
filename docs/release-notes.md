@@ -6,6 +6,7 @@ Nothing has been released. Waiting for the first release:
 
 **Fixes**
 
+- A meal that was written up afterwards, not cooked with the app, opens from Home to talk over. It used to say it was not here any more.
 - In the iPhone and iPad app every screen starts below the clock, and what you scroll no longer shows behind it. The bar at the bottom sits a little lower.
 
 **Changes**
