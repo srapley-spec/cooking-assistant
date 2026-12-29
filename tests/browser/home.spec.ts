@@ -58,3 +58,20 @@ test('a search goes to Recipes with what was typed', async ({ page }) => {
   await expect(page).toHaveURL('/recipes/?text=leeks');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
 });
+
+test('adding a recipe comes straight after the search, before anything about a meal', async ({
+  page,
+}) => {
+  const household = await inventHousehold(page);
+  household.cooking = true;
+  await page.goto('/');
+  const add = page.getByRole('link', { name: 'Add a recipe from a photo or a link' });
+  await expect(page.getByRole('region', { name: 'Cooking now' })).toBeVisible();
+  const places = await page
+    .getByRole('main')
+    .locator('input, a')
+    .evaluateAll((found) => found.map((one) => one.textContent || one.getAttribute('type')));
+  expect(places.slice(0, 2)).toEqual(['search', 'Add a recipe from a photo or a link']);
+  await add.click();
+  await expect(page).toHaveURL('/add/');
+});

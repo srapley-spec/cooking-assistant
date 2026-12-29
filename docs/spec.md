@@ -83,7 +83,7 @@ Choose, adjust, plan, shop, cook, debrief. These show as a row that can be tappe
 
 ### 4.3 Home and Recipes (D38, D44)
 
-**Home** stays the same length however many recipes exist: search; one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); add a recipe; "Up next" (planned meals soonest first, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
+**Home** stays the same length however many recipes exist: search; add a recipe from a photo or a link (section 4.0); one "carry on" card for the single thing in progress; "waiting for you" (drafts to check, proposed changes, gaps in a cook record); "Up next" (planned meals soonest first, then ideas for the time of year chosen from the date and tags, favourites first); favourites; cooked recently.
 
 **Recipes** is the full list: menus with courses and dishes nested, or all dishes, or all parts; search by name or ingredient; filter by type of meal and time of year.
 

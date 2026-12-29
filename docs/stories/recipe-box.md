@@ -23,7 +23,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
-| 1 | Not met. "Add a recipe" is a secondary button, sixth on Home below the cook, the plan and "Waiting for you". It is not in the navigation or on Recipes. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
+| 1 | Partly. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words. It is not yet in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
 | 2 | Partly. One text box takes a link or a description, under the heading "Where is it from?" and the label "Assistant · in this app". The photo button is below it. | `screens/add/add.tsx` |
 | 3 | Not met. One photo only. | `components/photo-picker.tsx`; `capture` takes one `image` |
 | 4 | Not met. The Swift frame has no share extension. | `app/` |
@@ -42,7 +42,8 @@ One card for every recipe is met: `components/recipe-details.tsx` draws every re
 
 Each is one small pull request with its own tests, and fills in F23's row in `docs/features.md`.
 
-1. Home and the Add screen (points 1 and 2), without the navigation.
+1. Home and Recipes offer it first (point 1). Done with this story.
+1. The Add screen (point 2).
 2. The navigation: Home, Recipes, Add, Week, Cook; Kitchen, People and settings at the foot of Home (point 1). After the prototype's bar is redrawn.
 3. Recipes opens on every recipe (point 11).
 4. A saved recipe shows at once (point 9). The Worker answers what has been saved since the catalogue was built, and the screens add it to the catalogue.
