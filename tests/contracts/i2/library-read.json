@@ -1,0 +1,43 @@
+{
+  "name": "library-read",
+  "request": {
+    "method": "GET",
+    "path": "/library",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "recipes": {
+          "example-soup": {
+            "v": 1,
+            "id": "example-soup",
+            "name": "Example soup",
+            "ingredients": [],
+            "steps": []
+          }
+        },
+        "menus": {
+          "example-lunch": {
+            "v": 1,
+            "id": "example-lunch",
+            "name": "Example lunch",
+            "courses": []
+          }
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

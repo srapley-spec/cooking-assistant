@@ -9,6 +9,8 @@ import {
   type ProbeCurves,
   type Problem,
 } from '@cooking-assistant/core';
+import type { StoredNow } from '../catalogue/catalogue.ts';
+import catalogue from '../config/catalogue.json';
 import type { PushRegistration } from '../platform/index.ts';
 import type { Session } from '../session/session.ts';
 
@@ -128,6 +130,15 @@ export class ApiClient {
 
   cookState(cook: string): Promise<CookState> {
     return this.ask('GET', `${cookPath(cook)}/state`);
+  }
+
+  /**
+   * Every recipe and menu as stored now, or null on a device that is not signed in. Every screen
+   * waits for it, so it is given up on quickly: the built recipes are already there.
+   */
+  storedNow(): Promise<StoredNow | null> {
+    if (this.session.token.value === null) return Promise.resolve(null);
+    return this.ask('GET', '/library', undefined, catalogue.storedNowLimitMs);
   }
 
   signOut(): void {
