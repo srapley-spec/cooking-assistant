@@ -7,7 +7,7 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 | | Proved by |
 |---|---|
 | The app shows the site and nothing else; other addresses open outside it | `SitePolicyTests` |
-| The page fills the screen, and the site keeps its own content clear of the clock, the camera and the line at the foot (`--covered-*` in `packages/site/src/styles/layout.css`) | `tests/browser/covered-edges.spec.ts`, in Chromium only |
+| The page fills the screen, and the site keeps its own content clear of the clock, the camera and the line at the foot (`--covered-*` in `packages/site/src/styles/layout.css`) | `tests/browser/covered-edges.spec.ts`, in Chromium only. It compares what can be seen where the clock is, at the top and scrolled |
 | The bridge answers only the main frame of a page on the site's origin | `SitePolicyTests`, `SitePageTests` |
 | Every bridge method and event matches the fixtures the site is tested against | `BridgeContractTests` |
 | At most 60 pending alerts, the soonest first, replaced as a whole | `AlertCoordinatorTests` |
