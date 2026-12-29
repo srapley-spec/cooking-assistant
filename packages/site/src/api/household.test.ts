@@ -3,6 +3,7 @@ import type { ApiClient } from './client.ts';
 import { getHousehold } from './household.ts';
 
 const ANSWERS: Record<string, object> = {
+  '/devices/me': { person: 'laura' },
   '/plans': { plans: [] },
   '/drafts': { drafts: [{}, {}] },
   '/proposals': {
@@ -18,6 +19,7 @@ const api = {
 
 test('only a proposal still waiting for an answer is counted as waiting', async () => {
   expect(await getHousehold(api)).toMatchObject({
+    person: 'laura',
     draftsToCheck: 2,
     proposedChanges: 1,
     incomplete: false,
