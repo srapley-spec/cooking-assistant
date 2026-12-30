@@ -92,10 +92,14 @@ for (const [who, prepare] of [
   }) => {
     await prepare(page);
     await page.route('**/pictures/**', (route) => route.abort());
-    // The scripts wait until the picture has failed.
-    const failed = page.waitForEvent('requestfailed', (request) =>
-      request.url().includes('/pictures/'),
-    );
+    // The scripts wait until the picture has failed. WebKit may not ask for it until they have run,
+    // so they do not wait for ever: the tile has to show either way.
+    const failed = page
+      .waitForEvent('requestfailed', {
+        predicate: (request) => request.url().includes('/pictures/'),
+        timeout: 3000,
+      })
+      .catch(() => undefined);
     await page.route('**/assets/*.js', async (route) => {
       await failed;
       await route.fallback();
