@@ -2,7 +2,7 @@
 import type { Recipe } from '@cooking-assistant/core';
 import { renderToString } from 'preact-render-to-string';
 import type { Catalogue } from '../catalogue/catalogue.ts';
-import { filedAs } from '../library/dish-look.ts';
+import { lookOf } from '../library/dish-look.ts';
 import { toRecipeView } from '../recipe/recipe-view-model.ts';
 import { ACTIONS_PLACE, placeData } from './actions-place.ts';
 import { AsBuilt } from './as-built.tsx';
@@ -18,11 +18,11 @@ export interface RenderedRecipe {
   text: string;
 }
 
-type Built = Pick<Catalogue, 'recipes' | 'categories'>;
+type Built = Pick<Catalogue, 'recipes' | 'categories' | 'found'>;
 
 export function renderRecipe(recipe: Recipe, catalogue: Built): RenderedRecipe {
   const view = toRecipeView(recipe, catalogue.recipes);
-  const named = { ...view, ...filedAs(catalogue, recipe) };
+  const named = { ...view, ...lookOf(catalogue, recipe) };
   const place = (
     <div id={ACTIONS_PLACE} {...placeData(named)}>
       <AsBuilt recipe={named} />

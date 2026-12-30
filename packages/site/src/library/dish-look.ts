@@ -1,10 +1,12 @@
-/** What to draw for a dish wherever it is shown: the household's photo of it, or a coloured tile. */
+/** What to draw for a dish wherever it is shown: the household's photo of it, a picture found, or a coloured tile. */
 import type { Recipe, StoredPhoto } from '@cooking-assistant/core';
-import type { Catalogue } from '../catalogue/catalogue.ts';
+import type { Catalogue, FoundPicture } from '../catalogue/catalogue.ts';
 import settings from '../config/recipes.json';
 
 export interface DishLook {
   photo: StoredPhoto | null;
+  /** Somebody else's picture of such a dish. The household's own photo is shown before it. */
+  found: FoundPicture | null;
   /** Which of the tile's colours, from 1. Null for a dish filed under no type of meal. */
   tone: number | null;
   /** The type of meal that colour stands for, to write on a tab. Null with no colour. */
@@ -25,9 +27,10 @@ export function filedAs(
 
 /** The newest photo is the dish's picture. */
 export const lookOf = (
-  catalogue: Pick<Catalogue, 'categories' | 'photos'>,
+  catalogue: Pick<Catalogue, 'categories' | 'found' | 'photos'>,
   recipe: Filed & Pick<Recipe, 'id'>,
 ): DishLook => ({
   photo: catalogue.photos?.[recipe.id]?.[0] ?? null,
+  found: catalogue.found?.[recipe.id] ?? null,
   ...filedAs(catalogue, recipe),
 });

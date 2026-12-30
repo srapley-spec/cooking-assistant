@@ -6,8 +6,8 @@ import { RowsCard } from './rows-card.tsx';
 import { SaidCard } from './said-card.tsx';
 import { Note } from './text.tsx';
 
-const soup: DishLook = { photo: null, tone: 2, meal: 'Lunch' };
-const unfiled: DishLook = { photo: null, tone: null, meal: null };
+const soup: DishLook = { photo: null, found: null, tone: 2, meal: 'Lunch' };
+const unfiled: DishLook = { photo: null, found: null, tone: null, meal: null };
 const row = (title: string, look = soup) => ({ href: `/${title}`, title, look });
 
 test('across the top of a recipe, the picture wears a tab with its type of meal, in its colour', () => {

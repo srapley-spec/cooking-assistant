@@ -11,6 +11,8 @@ export type {
   Household,
   Kitchen,
   Menu,
+  PictureCredit,
+  Pictures,
   Plan,
   Recipe,
   Target,

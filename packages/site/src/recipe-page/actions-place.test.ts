@@ -13,13 +13,28 @@ function there(recipe: NamedRecipe): NamedRecipe {
 }
 
 test('the page keeps a recipe’s type of meal and colour for the script, for the tab and the tile', () => {
-  const soup = { id: 'soup', name: 'Soup', madeUp: false, tone: 2, meal: 'Lunch' };
+  const filed = { tone: 2, meal: 'Lunch', found: null };
+  const soup = { id: 'soup', name: 'Soup', madeUp: false, ...filed };
   expect(placeData(soup)).toMatchObject({ 'data-tone': '2', 'data-meal': 'Lunch' });
   expect(there(soup)).toEqual(soup);
 });
 
 test('a recipe filed under nothing has neither on the page, and comes back with neither', () => {
-  const toast = { id: 'toast', name: 'Toast', madeUp: true, tone: null, meal: null };
+  const none = { tone: null, meal: null, found: null };
+  const toast = { id: 'toast', name: 'Toast', madeUp: true, ...none };
   expect(placeData(toast)).not.toHaveProperty('data-meal');
   expect(there(toast)).toEqual(toast);
+});
+
+test('the page keeps the picture found for a recipe, and who took it', () => {
+  const found: NamedRecipe['found'] = {
+    ...{ url: '/pictures/pie-1.jpg', small: '/pictures/pie-small-1.jpg', title: 'Pie & "peas"' },
+    ...{
+      author: 'A. Photographer',
+      licence: 'Public domain' as const,
+      source: 'https://pictures.example',
+    },
+  };
+  const pie = { id: 'pie', name: 'Pie', madeUp: false, tone: null, meal: null, found };
+  expect(there(pie)).toEqual(pie);
 });

@@ -7,10 +7,11 @@ import foodSafety from '../../../../schemas/food-safety.schema.json' with { type
 import household from '../../../../schemas/household.schema.json' with { type: 'json' };
 import kitchen from '../../../../schemas/kitchen.schema.json' with { type: 'json' };
 import menu from '../../../../schemas/menu.schema.json' with { type: 'json' };
+import pictures from '../../../../schemas/pictures.schema.json' with { type: 'json' };
 import plan from '../../../../schemas/plan.schema.json' with { type: 'json' };
 import { repeated } from '../lookup.ts';
 import { checked, type Checked, type Problem } from '../problem.ts';
-import type { CookRecord, Household, Kitchen, Menu, Plan } from '../types.ts';
+import type { CookRecord, Household, Kitchen, Menu, Pictures, Plan } from '../types.ts';
 import { adaptationProblems } from './adaptations.ts';
 import { householdIsClear } from './household-rules.ts';
 import {
@@ -46,6 +47,12 @@ const stepsAreClear: Rule<CookRecord> = ({ steps }) =>
     message: `"${id}" is recorded more than once`,
   }));
 
+const oneEach: Rule<Pictures> = ({ pictures: all }) =>
+  repeated(all.map(({ recipe }) => recipe)).map((id) => ({
+    path: 'pictures',
+    message: `"${id}" has more than one`,
+  }));
+
 export const validateMenu = validator<Menu>(menu, coursesAreClear, recipesExist);
 export const validatePlan = validator<Plan>(
   plan,
@@ -61,5 +68,6 @@ export const validateHousehold = validator<Household>(household, householdIsClea
 export const validateComing = validator(coming);
 export const validateCook = validator<CookRecord>(cook, stepsAreClear);
 export const validateCategories = validator(categories);
+export const validatePictures = validator<Pictures>(pictures, oneEach);
 export const validateAlerts = validator(alerts);
 export const validateFoodSafety = validator(foodSafety);

@@ -31,6 +31,11 @@
     "invalid": ["tests/fixtures/invalid/categories/*.json"]
   },
   {
+    "schema": "schemas/pictures.schema.json",
+    "valid": ["pictures/pictures.json", "tests/fixtures/pictures/*.json"],
+    "invalid": ["tests/fixtures/invalid/pictures/*.json"]
+  },
+  {
     "schema": "schemas/alerts.schema.json",
     "valid": ["config/alerts.json", "tests/fixtures/alerts/*.json"],
     "invalid": ["tests/fixtures/invalid/alerts/*.json"]
