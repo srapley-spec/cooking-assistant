@@ -154,3 +154,36 @@ test('adding a recipe is in the bar, and the kitchen and people are at the foot 
   );
   await expectSoundScreen(page);
 });
+
+/** Run in the page, which these tests have no types for: a second card beside the first, with a long name. */
+const ADD_A_LONG_NAMED_CARD = `(() => {
+  const tiles = document.querySelector('.shelf__tiles');
+  const card = tiles.firstElementChild;
+  tiles.append(card.cloneNode(true));
+  card.querySelector('.section-title').textContent +=
+    ' with a name that runs on and on and on, far past what a card has room for';
+})()`;
+const LINE_OF_A_NAME = `Number.parseFloat(
+  getComputedStyle(document.querySelector('.tile .section-title')).lineHeight,
+)`;
+
+test('cards side by side line up, and a title stops at three lines', async ({ page }) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  const shelf = page.locator('.shelf__tiles').first();
+  // The examples have one card to a shelf and no long name, so a second card is put beside it.
+  await expect(shelf.locator('.tile')).toHaveCount(1);
+  await page.evaluate(ADD_A_LONG_NAMED_CARD);
+  const box = async (one: Locator) => {
+    const { y = Number.NaN, height = Number.NaN } = (await one.boundingBox()) ?? {};
+    return { top: Math.round(y), height };
+  };
+  const [long, short] = [shelf.locator('.tile').first(), shelf.locator('.tile').last()];
+  const name = await box(long.locator('.section-title'));
+  const lineHeight = await page.evaluate<number>(LINE_OF_A_NAME);
+  expect(Math.round(name.height / lineHeight)).toBe(3);
+  expect((await box(short.locator('.section-title'))).top).toBe(name.top);
+  expect((await box(short.locator('.caption'))).top).toBe(
+    (await box(long.locator('.caption'))).top,
+  );
+});

@@ -9,6 +9,11 @@ export interface LinkRowProps {
   href: string;
   title: string;
   detail?: string;
+  /**
+   * For a recipe: what is known about allergens in it. Somebody relies on these words, so they have
+   * a line of their own and are never cut short.
+   */
+  allergens?: string;
   /** For a recipe: whether anybody here has cooked it, where that is known. */
   cooked?: boolean | undefined;
   /** For a recipe: its picture, at the start of the row, and its type of meal on a small tab. */
@@ -22,10 +27,22 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-type Marks = Pick<LinkRowProps, 'detail' | 'cooked' | 'look'>;
+type Marks = Pick<LinkRowProps, 'detail' | 'cooked' | 'look' | 'allergens'>;
 
-/** Under a row's title: for a recipe its small tab and whether it has been cooked, then the detail. */
-function RowMarks({ detail, cooked, look }: Marks) {
+/**
+ * Under a row's title: for a recipe its small tab and whether it has been cooked, then the detail,
+ * on one line; then what is known about allergens, in full.
+ */
+function RowMarks({ allergens, ...marks }: Marks) {
+  return (
+    <>
+      <MarksLine {...marks} />
+      {allergens && <span class="caption row__allergens">{allergens}</span>}
+    </>
+  );
+}
+
+function MarksLine({ detail, cooked, look }: Omit<Marks, 'allergens'>) {
   const { tone = null, meal = null } = look ?? {};
   const tab = tone !== null && meal !== null && <RowTab tone={dishTab(tone)}>{meal}</RowTab>;
   const words = detail && <span class="caption">{detail}</span>;
@@ -54,7 +71,7 @@ export function LinkRow({ href, title, end, current, onOpen, ...marks }: LinkRow
       >
         {marks.look && <DishPicture look={marks.look} shape="row" />}
         <span class="row__text">
-          <span>{title}</span>
+          <span class="title-clamp">{title}</span>
           <RowMarks {...marks} />
         </span>
         {end && <span class="row__end">{end}</span>}

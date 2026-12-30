@@ -105,12 +105,12 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
       cooked: cookedHere(catalogue, recipe),
       detail: [
         tagsText({ ...recipe, typeOfMeal: others }),
-        ...knownAllergens(recipe, catalogue.recipes),
         recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
         saysWhatItIsIn ? usedText(recipe) : '',
       ]
         .filter(Boolean)
         .join(' · '),
+      allergens: knownAllergens(recipe, catalogue.recipes).join(' · '),
       current: recipe.id === openId,
       onOpen: openRecipe && (() => openRecipe(recipe.id)),
     };
