@@ -201,6 +201,8 @@ export interface DraftSource {
   maybeCooked: boolean;
   link: string | undefined;
   text: string | undefined;
+  /** What the person asked to have worked in when they added it. */
+  asked: string | undefined;
   /** Every photo it was read from, in reading order. */
   images: JpegImage[];
   /** Said plainly, so a made-up recipe is never mistaken for a real one. */
@@ -218,6 +220,7 @@ export const toDraftSource = ({ source, example, recipe }: Draft): DraftSource =
   maybeCooked: !recipe.untested,
   link: webAddress(source?.link),
   text: source?.text,
+  asked: source?.notes,
   images: source?.images ?? [],
   notes: [...(example ? [EXAMPLE] : []), recipe.untested ? MADE_UP : MISREAD],
 });

@@ -20,6 +20,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 10. Search finds a recipe by name, ingredient, where it came from and how it is filed.
 11. Recipes opens on every recipe, newest first, not on menus.
 12. None of this needs a plan, a timer, a person or the kitchen list.
+13. Whichever way a recipe is added, the person can give notes of their own, which are worked into the recipe and marked on the draft (D205, D206).
 
 ## What was found
 
@@ -37,6 +38,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | 10 | Met. Search finds a recipe by its name, its ingredients and those of its parts, its source's title and publisher, the website it is from, its type of meal and its time of year. A source's note and the rest of its address are not searched. | `packages/core/src/library/browse.ts`, `tests/browser/recipes.spec.ts` |
 | 11 | Met. "All recipes" is the first view, with parts included. The order is the day each was read in (`source.captured`), then name, because a recipe holds no time of day. So two added on one day are in order of name, and a draft saved days after it was read is placed by the day it was read. | `packages/site/src/library/filters.ts`, `packages/core/src/library/browse.ts` |
 | 12 | Met. Add, drafts, Recipes and the card ask for none of them. | The screens above |
+| 13 | Built, not yet tried with a real recipe. "Add your own notes" is below the source on Add, the same for photos, a link, typing and something shared. The notes go to the assistant with the source, each line they changed is listed under "Check these", and the notes are shown on the draft. | `components/own-notes.tsx`, `packages/worker/assistant/jobs/capture.ts`, `packages/worker/assistant/prompts/capture.json` |
 
 One card for every recipe is met: `components/recipe-details.tsx` draws every recipe on Recipes and on its own page.
 

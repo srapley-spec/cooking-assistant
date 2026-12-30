@@ -236,11 +236,11 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `change-recipe` (recipe id; its proposals replace those it made before for that recipe and nobody saved), `list-freezer` (text, or up to three photos of one drawer), `capture` (a link, text or photos), `invent` (text, and optionally `coming: { ids, others }`: who will eat it; and `said`: the conversation that led to it), `ideas` (the same context as `invent`), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `change-recipe` (recipe id; its proposals replace those it made before for that recipe and nobody saved), `list-freezer` (text, or up to three photos of one drawer), `capture` (a link, text or photos, and optionally `notes`: the person's own changes, up to 4,000 characters, which the model is told to work into the recipe and to flag line by line, starting `Your note:`), `invent` (text, and optionally `coming: { ids, others }`: who will eat it; and `said`: the conversation that led to it), `ideas` (the same context as `invent`), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
 
 `list-freezer` answers with `frozen: [{ name, amount, kind, frozen, bestBefore, unsure, check }]`. `check` says what to look at again, or is `null`. Nothing is stored: once a person has checked it, the screen adds the place and an id and sends it to `POST /private/freezer`.
 
-Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has every photo in `images` and the first in `image`.
+Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has the `notes` it was made with, if any. A draft's `source` has every photo in `images` and the first in `image`.
 
 ### The assistant, drafts and proposals
 
