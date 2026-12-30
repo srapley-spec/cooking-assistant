@@ -17,6 +17,7 @@ import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allerge
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { cardsOf, type CardsView } from './cards-view.ts';
 import { cookedHere } from './cooked-here.ts';
+import { lookOf } from './dish-look.ts';
 import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
 import { dishes, menuPath, tagsText } from './library-text.ts';
 
@@ -88,6 +89,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
   return (recipe: Recipe): LinkRowProps => ({
     href: linkTo(recipe.id),
     title: recipe.name,
+    look: lookOf(catalogue, recipe),
     cooked: cookedHere(catalogue, recipe),
     detail: [
       tagsText(recipe),

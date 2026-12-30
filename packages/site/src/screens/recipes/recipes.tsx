@@ -7,6 +7,7 @@ import { Choices } from '../../components/choices.tsx';
 import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
 import { CookedLine } from '../../components/cooked-line.tsx';
 import { CountedSwitch } from '../../components/counted-switch.tsx';
+import { DishPhoto } from '../../components/dish-photo.tsx';
 import { Field } from '../../components/field.tsx';
 import { LayoutChoices } from '../../components/layout-choices.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
@@ -177,6 +178,13 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
     <>
       <Label>{recipe.kind}</Label>
       <SectionTitle>{recipe.name}</SectionTitle>
+      {page.pictures && (
+        <DishPhoto
+          dish={recipe}
+          look={page.pictures.lookOf(recipe.id)}
+          changes={page.pictures.changes}
+        />
+      )}
       <CookedLine recipe={recipe} on={page.cooked} />
       <RecipeDetails recipe={recipe} />
       {/* After the recipe, so that a card starts with what there is to cook. */}

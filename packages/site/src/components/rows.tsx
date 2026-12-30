@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
+import type { DishLook } from '../library/dish-look.ts';
 import { CookedMark } from './cooked-mark.tsx';
+import { DishPicture } from './dish-picture.tsx';
 import './rows.css';
 
 export interface LinkRowProps {
@@ -8,6 +10,8 @@ export interface LinkRowProps {
   detail?: string;
   /** For a recipe: whether anybody here has cooked it, where that is known. */
   cooked?: boolean | undefined;
+  /** For a recipe: its picture, at the start of the row. */
+  look?: DishLook;
   /** Shown at the end of the row, such as a count. */
   end?: string;
   current?: boolean;
@@ -17,7 +21,7 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-export function LinkRow({ href, title, detail, cooked, end, current, onOpen }: LinkRowProps) {
+export function LinkRow({ href, title, detail, cooked, look, end, current, onOpen }: LinkRowProps) {
   return (
     <li class="row">
       <a
@@ -30,6 +34,7 @@ export function LinkRow({ href, title, detail, cooked, end, current, onOpen }: L
           onOpen();
         }}
       >
+        {look && <DishPicture look={look} shape="row" />}
         <span class="row__text">
           <span>{title}</span>
           {cooked === undefined ? (

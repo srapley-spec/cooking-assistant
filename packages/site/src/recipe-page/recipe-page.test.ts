@@ -7,9 +7,8 @@ import { toRecipeView } from '../recipe/recipe-view-model.ts';
 import { renderRecipe } from './render.tsx';
 import { toMarkup, type RecipeMarkup } from './structured-data.ts';
 
-const { recipes } = readSiteData(
-  fileURLToPath(new URL('../../../../tests/fixtures', import.meta.url)),
-);
+const built = readSiteData(fileURLToPath(new URL('../../../../tests/fixtures', import.meta.url)));
+const { recipes } = built;
 
 const example = (id: string): Recipe => {
   const recipe = recipes[id];
@@ -48,12 +47,12 @@ test('anything planned or not recorded is flagged, in the page and in the text',
     tone: 'planned',
     text: 'Planned',
   });
-  expect(renderRecipe(roast, recipes).text).toContain('[planned]');
+  expect(renderRecipe(roast, built).text).toContain('[planned]');
 });
 
 test('the page everybody can open does not say whether a recipe has been cooked', () => {
   const says = (recipe: Recipe) => {
-    const { text, body } = renderRecipe(recipe, recipes);
+    const { text, body } = renderRecipe(recipe, built);
     return [text, body].map((copy) => /cooked yet/i.test(copy));
   };
   // As a recipe saved before this was kept private still can be.
@@ -63,8 +62,8 @@ test('the page everybody can open does not say whether a recipe has been cooked'
 
 test('a recipe the assistant wrote says so, cooked or not', () => {
   const written = { ...roast, source: { title: MADE_UP }, untested: true } as const;
-  expect(renderRecipe(written, recipes).body).toContain('Claude made this up');
-  expect(renderRecipe({ ...roast, untested: true }, recipes).body).not.toContain('made this up');
+  expect(renderRecipe(written, built).body).toContain('Claude made this up');
+  expect(renderRecipe({ ...roast, untested: true }, built).body).not.toContain('made this up');
 });
 
 test('steps are grouped by stage in method order, and a stage can come back', () => {
@@ -89,14 +88,14 @@ test('an option says which choice it belongs to', () => {
 
 test('text in a recipe cannot become markup or close the script element', () => {
   const hostile: Recipe = { ...roast, name: '</script><img src=x onerror=alert(1)>' };
-  const { body, markup } = renderRecipe(hostile, recipes);
+  const { body, markup } = renderRecipe(hostile, built);
   expect(body).not.toContain('<img');
   expect(markup).not.toContain('<');
   expect((JSON.parse(markup) as RecipeMarkup).name).toBe(hostile.name);
 });
 
 test.each(Object.values(recipes))('$id has markup with every field a reader needs', (recipe) => {
-  const markup = JSON.parse(renderRecipe(recipe, recipes).markup) as RecipeMarkup;
+  const markup = JSON.parse(renderRecipe(recipe, built).markup) as RecipeMarkup;
   expect(markup).toMatchObject({ '@type': 'Recipe', name: recipe.name });
   expect(markup.recipeIngredient.length).toBeGreaterThan(0);
   expect(markup.recipeInstructions.length).toBeGreaterThan(0);
@@ -114,7 +113,7 @@ test('a dish warns of, asks about and admits to everything in its parts, at ever
   };
   const middle: Recipe = { ...example('example-butter'), parts: [{ recipe: 'inner' }] };
   const all = { ...recipes, inner, [middle.id]: middle };
-  const { body, text } = renderRecipe(roast, all);
+  const { body, text } = renderRecipe(roast, { ...built, recipes: all });
   for (const page of [body, text]) {
     expect(page).toContain('nuts');
     expect(page).toContain('Inner: Finish');
@@ -123,19 +122,19 @@ test('a dish warns of, asks about and admits to everything in its parts, at ever
 });
 
 test('a part that does not exist is an error, never left out', () => {
-  expect(() => renderRecipe({ ...roast, parts: [{ recipe: 'missing' }] }, recipes)).toThrow(
+  expect(() => renderRecipe({ ...roast, parts: [{ recipe: 'missing' }] }, built)).toThrow(
     'missing',
   );
 });
 
 test('only a web address becomes a link', () => {
   const source = { title: 'Example', url: 'javascript:alert(1)' };
-  const { body, markup, text } = renderRecipe({ ...roast, source }, recipes);
+  const { body, markup, text } = renderRecipe({ ...roast, source }, built);
   for (const page of [body, markup, text]) expect(page).not.toContain('javascript:');
 });
 
 test('the title is escaped in the document', () => {
-  const rendered = renderRecipe({ ...roast, name: '</title><script>x</script>' }, recipes);
+  const rendered = renderRecipe({ ...roast, name: '</title><script>x</script>' }, built);
   const html = recipeDocument(rendered, 'Example site', { stylesheets: [], script: '/x.js' });
   expect(html).not.toContain('<script>x');
   expect(html).toContain('<title>&lt;/title&gt;');

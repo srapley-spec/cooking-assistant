@@ -1,9 +1,11 @@
 /** Run by the build, not by the browser: turns each recipe into the files at its address. */
-import type { Recipe, RecipeMap } from '@cooking-assistant/core';
+import type { Recipe } from '@cooking-assistant/core';
 import { renderToString } from 'preact-render-to-string';
-import { MadeUp } from '../components/cooked-box.tsx';
+import type { Catalogue } from '../catalogue/catalogue.ts';
+import { toneOf } from '../library/dish-look.ts';
 import { toRecipeView } from '../recipe/recipe-view-model.ts';
 import { ACTIONS_PLACE, placeData } from './actions-place.ts';
+import { AsBuilt } from './as-built.tsx';
 import { RecipePage } from './recipe-page.tsx';
 import { toMarkup } from './structured-data.ts';
 import { toText } from './text-copy.ts';
@@ -16,11 +18,14 @@ export interface RenderedRecipe {
   text: string;
 }
 
-export function renderRecipe(recipe: Recipe, recipes: RecipeMap): RenderedRecipe {
-  const view = toRecipeView(recipe, recipes);
+type Built = Pick<Catalogue, 'recipes' | 'categories'>;
+
+export function renderRecipe(recipe: Recipe, catalogue: Built): RenderedRecipe {
+  const view = toRecipeView(recipe, catalogue.recipes);
+  const named = { ...view, tone: toneOf(catalogue, recipe) };
   const place = (
-    <div id={ACTIONS_PLACE} {...placeData(view)}>
-      {view.madeUp && <MadeUp />}
+    <div id={ACTIONS_PLACE} {...placeData(named)}>
+      <AsBuilt recipe={named} />
     </div>
   );
   return {

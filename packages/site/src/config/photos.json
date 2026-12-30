@@ -1,5 +1,11 @@
 {
   "longestSide": 1600,
   "qualities": [0.85, 0.7, 0.5],
-  "maxBytes": 1000000
+  "maxBytes": 1000000,
+  "small": {
+    "longestSide": 480,
+    "qualities": [0.75, 0.6, 0.4],
+    "maxBytes": 70000
+  },
+  "fetchWithin": "300px"
 }

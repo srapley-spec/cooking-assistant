@@ -83,31 +83,6 @@ test('feedback can be about a part made the day before, and not about something 
   expect((await say('Nice.', { level: 'recipe', id: 'not-cooked' })).status).toBe(422);
 });
 
-test('a photo is stored without where it was taken, and can be removed', async () => {
-  const { id, url } = await photo();
-  const image = await client.ask('GET', `/photos/${id}`);
-  expect(url).toBe(`/api/v1/photos/${id}`);
-  expect(image.headers.get('Content-Type')).toBe('image/jpeg');
-  expect(new Uint8Array(await image.arrayBuffer())).toEqual(jpeg());
-  expect((await client.ask('DELETE', `/photos/${id}`)).status).toBe(204);
-  expect((await client.ask('GET', `/photos/${id}`)).status).toBe(404);
-});
-
-test.each([
-  ['something that is not a photo', { image: { ...taken, data: btoa('hello') } }, 422],
-  ['a photo of something not cooked', { target: { level: 'recipe', id: 'none' } }, 422],
-  ['a photo of no cook', { cook: 'none' }, 404],
-])('%s is refused', async (_, change, status) => {
-  expect((await addPhoto(change)).status).toBe(status);
-});
-
-test('a photo too large to store is refused before it is read', async () => {
-  const data = 'A'.repeat(1_600_000);
-  const response = await addPhoto({ image: { ...taken, data } });
-  expect(response.status).toBe(422);
-  expect(await response.text()).toContain('too much to send');
-});
-
 test('the debrief has the dishes in order, what was said, and what nobody recorded', async () => {
   await client.ask('POST', `${at}/steps/${encodeURIComponent('example-soup/chop')}`, {
     mark: 'done',

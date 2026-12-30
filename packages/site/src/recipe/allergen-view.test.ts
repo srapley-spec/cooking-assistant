@@ -1,10 +1,11 @@
 import type { Recipe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import { recipes } from '../../../../tests/fixtures/index.ts';
+import { categories, recipes } from '../../../../tests/fixtures/index.ts';
 import { readFilters, recipesPath } from '../library/filters.ts';
 import { renderRecipe } from '../recipe-page/render.tsx';
 import { toAllergenChecks, toAllergenTags, uncheckedText } from './allergen-view.ts';
 
+const built = { recipes, categories };
 const example = (id: string): Recipe => {
   const recipe = recipes[id];
   if (!recipe) throw new Error(`No invented recipe is called ${id}`);
@@ -15,20 +16,20 @@ const claimed = { ...soup, diet: ['vegan', 'gluten-free'] };
 const checked = { ...claimed, checkedFree: ['gluten'] };
 
 test('the card, its text copy and its markup agree on what is known', () => {
-  const unsaid = renderRecipe(soup, recipes);
+  const unsaid = renderRecipe(soup, built);
   for (const page of [unsaid.body, unsaid.text]) {
     expect(page).toContain('Not checked for gluten');
     expect(page).toContain('Read the packet for: stock.');
   }
   expect(unsaid.markup).not.toContain('GlutenFreeDiet');
-  const said = renderRecipe(checked, recipes);
+  const said = renderRecipe(checked, built);
   for (const page of [said.body, said.text]) expect(page).toContain('Gluten-free');
   expect(said.markup).toContain('GlutenFreeDiet');
   expect(said.markup).toContain('VeganDiet');
 });
 
 test('a claim nobody has checked is said to be one, and not passed on', () => {
-  const { body, text, markup } = renderRecipe(claimed, recipes);
+  const { body, text, markup } = renderRecipe(claimed, built);
   for (const page of [body, text]) {
     expect(page).toContain('Not checked for gluten');
     expect(page).toContain('The recipe says it is gluten-free, but nobody has checked.');
@@ -38,7 +39,7 @@ test('a claim nobody has checked is said to be one, and not passed on', () => {
 
 test('a check an ingredient goes against is not passed on, on the page or to other readers', () => {
   const ingredients = [...soup.ingredients, { id: 'flour', item: 'plain flour' }];
-  const { text, markup } = renderRecipe({ ...checked, ingredients }, recipes);
+  const { text, markup } = renderRecipe({ ...checked, ingredients }, built);
   expect(text).toContain('Contains gluten. It is in: plain flour.');
   expect(text).not.toMatch(/gluten.free/i);
   expect(markup).not.toContain('GlutenFreeDiet');
