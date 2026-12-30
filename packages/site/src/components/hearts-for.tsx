@@ -1,5 +1,6 @@
 import type { Target } from '@cooking-assistant/core';
-import { toHeartViews, useHearts } from '../household/use-hearts.ts';
+import { toHeartViews } from '../household/heart-views.ts';
+import { useHearts } from '../household/use-hearts.ts';
 import { Hearts } from './hearts.tsx';
 import { Notice } from './notice.tsx';
 import { LoadedView } from './loaded-view.tsx';

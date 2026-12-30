@@ -36,7 +36,7 @@ export interface FaceOf {
   face: Face;
 }
 
-/** Pictures for people who have not chosen one. */
+/** Pictures for people who have not chosen one. No longer suggested; one can still be waiting. */
 export interface FacesChange {
   kind: 'faces';
   faces: FaceOf[];

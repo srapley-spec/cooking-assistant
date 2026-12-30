@@ -4,6 +4,7 @@ import { categories, cook, menu, plan, recipes } from '../../../../tests/fixture
 import { recipe } from '../../../../tests/fixtures/invent.ts';
 import type { Household } from '../api/household.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
+import { NO_HEARTS } from '../household/heart-views.ts';
 import { toHomeView } from './home-view.ts';
 
 const catalogue: Catalogue = {
@@ -20,7 +21,7 @@ const household: Household = {
   plans: [],
   draftsToCheck: 0,
   proposedChanges: 0,
-  hearts: [],
+  hearts: NO_HEARTS,
   unpublished: [],
   incomplete: false,
 };
@@ -87,17 +88,28 @@ test('a plan is named by itself, then its menu, then what is in it', () => {
   expect(titles[2]).toContain(recipes['example-soup']?.name);
 });
 
-test('something two people love is shown once, and what no longer exists is left out', () => {
+test('something two people love is shown once with both of them, and what is gone is left out', () => {
   const target = { level: 'recipe' as const, id: 'example-soup' };
   const { favourites } = home({
-    hearts: [
-      { by: 'one', target },
-      { by: 'two', target },
-      { by: 'one', target: { level: 'recipe', id: 'gone' } },
-      { by: 'one', target: { level: 'menu', id: menu.id } },
-    ],
+    hearts: {
+      people: [
+        { id: 'one', name: 'One', face: 'hooded' },
+        { id: 'two', name: 'Two' },
+      ],
+      hearts: [
+        { by: 'two', target },
+        { by: 'one', target },
+        { by: 'one', target: { level: 'recipe', id: 'gone' } },
+        { by: 'one', target: { level: 'menu', id: menu.id } },
+      ],
+    },
   }).private;
   expect(favourites.map(({ title }) => title)).toEqual([recipes['example-soup']?.name, menu.name]);
+  expect(favourites.map(({ lovers }) => lovers?.map(({ name }) => name))).toEqual([
+    ['One', 'Two'],
+    ['One'],
+  ]);
+  expect(favourites[0]?.lovers?.map(({ face }) => face)).toEqual(['hooded', null]);
 });
 
 test('however much there is, Home shows a few of each', () => {
