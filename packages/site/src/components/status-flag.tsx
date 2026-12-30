@@ -1,6 +1,7 @@
 import './status-flag.css';
 
-export type FlagTone = 'done' | 'planned' | 'now' | 'neutral' | 'unconfirmed' | 'safety';
+export type FlagTone =
+  'done' | 'planned' | 'now' | 'neutral' | 'unconfirmed' | 'safety' | 'footnote';
 
 export interface Flag {
   tone: FlagTone;
@@ -15,6 +16,7 @@ const MARKS: Record<FlagTone, string> = {
   neutral: '',
   unconfirmed: '! ',
   safety: '! ',
+  footnote: '* ',
 };
 
 export function StatusFlag({ tone, text }: Flag) {

@@ -2,6 +2,7 @@ export * from './allergens/allergens.ts';
 export * from './allergens/checks.ts';
 export * from './allergens/notes.ts';
 export * from './allergens/read-out.ts';
+export * from './allergens/ways.ts';
 export * from './api-error.ts';
 export type * from './api/private.ts';
 export * from './assistant/conversation.ts';

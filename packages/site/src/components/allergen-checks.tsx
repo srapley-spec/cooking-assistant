@@ -10,9 +10,13 @@ interface OnDeclare {
   /** `foods` are the ones shown whose names say they have it, and that do not. */
   onDeclare: (allergen: string, on: boolean, foods?: string[]) => void;
   disabled?: boolean | undefined;
+  /** Asks the assistant how to make it without one. Only where there is an assistant to ask. */
+  onAskHow?: ((free: string) => void) | undefined;
 }
 
-function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCheck }) {
+type OnDeclareAndCheck = OnDeclare & { check: AllergenCheck };
+
+function Declare({ check, onDeclare, disabled }: OnDeclareAndCheck) {
   const { id, name, free, isFree, canDeclare, named } = check;
   if (isFree) {
     return (
@@ -55,6 +59,19 @@ function Declare({ check, onDeclare, disabled }: OnDeclare & { check: AllergenCh
   );
 }
 
+function AskHow({ check: { canAsk, gap, free }, onAskHow, disabled }: OnDeclareAndCheck) {
+  return (
+    <>
+      {gap && <Caption>{gap}</Caption>}
+      {canAsk && onAskHow && (
+        <Button disabled={disabled} onPress={() => onAskHow(free)}>
+          {`Ask how it can be made ${free}`}
+        </Button>
+      )}
+    </>
+  );
+}
+
 /** Where a person says what one recipe is free of. Nothing else in the app can say it. */
 export function AllergenChecks({ recipe, ...on }: OnDeclare & { recipe: Recipe | undefined }) {
   const checks = toAllergenChecks(recipe);
@@ -65,6 +82,7 @@ export function AllergenChecks({ recipe, ...on }: OnDeclare & { recipe: Recipe |
       {checks.map((check) => (
         <div key={check.id} class="allergen-tag">
           <AllergenTags allergens={[check]} />
+          <AskHow check={check} {...on} />
           <Declare check={check} {...on} />
         </div>
       ))}

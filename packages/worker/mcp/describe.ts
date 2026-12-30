@@ -92,9 +92,13 @@ export function describeProposal({ title, before, after }: Proposal): string {
   return `Waiting for a yes in the app. ${title}: ${change.filter(Boolean).join(', ')}.`;
 }
 
-function describeAllergen({ name, status, foods }: AllergenAnswer): string {
+function describeAllergen({ name, status, foods, canBeMadeWithout = [] }: AllergenAnswer): string {
   if (status === 'free') return `Somebody has checked it is free of ${name}.`;
-  if (status === 'contains') return `It contains ${name}: ${foods.join(', ')}.`;
+  if (status === 'contains') {
+    const contains = `It contains ${name}: ${foods.join(', ')}.`;
+    if (canBeMadeWithout.length === 0) return contains;
+    return `${contains} It could be made without another time. ${canBeMadeWithout.join(' ')}`;
+  }
   return `Nobody has checked it for ${name}, so do not call it free of ${name}.`;
 }
 

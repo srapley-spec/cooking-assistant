@@ -1,5 +1,6 @@
 /** Changes a person makes to a draft before saving it. The draft that came is never altered. */
 import {
+  omit,
   withCheck,
   withoutChecks,
   withoutIngredient,
@@ -105,10 +106,21 @@ export const addIngredient = (content: DraftContent, where: Where, item: string)
 export const removeIngredient = (content: DraftContent, where: Where, id: string): DraftContent =>
   changeRecipe(content, where, (recipe) => withoutIngredient(recipe, id));
 
+export const removeWay = (content: DraftContent, where: Where, allergen: string): DraftContent =>
+  changeRecipe(content, where, (recipe) => {
+    const left = (recipe.canBeMadeFree ?? []).filter((one) => one.allergen !== allergen);
+    const rest = omit(recipe, ['canBeMadeFree']);
+    return left.length > 0 ? { ...rest, canBeMadeFree: left } : rest;
+  });
+
+const withoutFieldsUnder = (typed: TypedFields, under: string): TypedFields =>
+  Object.fromEntries(Object.entries(typed).filter(([path]) => !path.startsWith(`${under}/`)));
+
 /** What was typed about an ingredient goes with it, or it would lock Save or come back later. */
-export const withoutFieldsOf = (typed: TypedFields, where: Where, id: string): TypedFields => {
-  const under = `${where}/ingredients/${id}/`;
-  return Object.fromEntries(Object.entries(typed).filter(([path]) => !path.startsWith(under)));
-};
+export const withoutFieldsOf = (typed: TypedFields, where: Where, id: string): TypedFields =>
+  withoutFieldsUnder(typed, `${where}/ingredients/${id}`);
+
+export const withoutWayFields = (typed: TypedFields, where: Where): TypedFields =>
+  withoutFieldsUnder(typed, `${where}/canBeMadeFree`);
 
 export type { Where };

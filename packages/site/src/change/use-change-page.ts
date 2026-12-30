@@ -42,6 +42,8 @@ export interface ChangePage {
   problem: string | null;
   /** Answers whether it was saved. */
   declare: (declared: Declaration) => Promise<boolean>;
+  /** Asks how it could be made free of an allergen it has. The answer comes as a suggestion. */
+  askHow: (free: string) => void;
 }
 
 /** The recipes once these changes are saved, so that the screen shows what the person now has. */
@@ -95,8 +97,14 @@ export function useChangePage(id: string): ChangePage {
       });
     }, CHANGED_SINCE);
 
+  const askHow = (free: string) => {
+    conversation.ask(`Say how this can be made ${free}, as a footnote. Leave the recipe as it is.`);
+    // The answer is at the top of the page, and what was pressed is near the bottom.
+    scrollTo({ top: 0 });
+  };
+
   return {
     recipe: state.kind === 'ready' ? { kind: 'ready', value: toOpen(state.value, id) } : state,
-    ...{ conversation, proposals, saving, problem, declare },
+    ...{ conversation, proposals, saving, problem, declare, askHow },
   };
 }

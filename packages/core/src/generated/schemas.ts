@@ -712,6 +712,34 @@ export interface Recipe {
    */
   checkedFree?: string[];
   /**
+   * How a recipe that contains an allergen could be made without it. Shown as a footnote beside what it contains. It never makes the recipe count as free of the allergen.
+   */
+  canBeMadeFree?: {
+    /**
+     * Its id in packages/core/src/data/allergens.json.
+     */
+    allergen: string;
+    /**
+     * One for every ingredient that has the allergen.
+     *
+     * @minItems 1
+     */
+    swaps: {
+      /**
+       * The id of one of this recipe's ingredients.
+       */
+      ingredient: string;
+      /**
+       * What to use instead, as it would be named in the list of ingredients. Left out when the ingredient is simply left out.
+       */
+      use?: string;
+    }[];
+    /**
+     * What else to do differently, or how the dish changes. One sentence each.
+     */
+    notes?: string[];
+  }[];
+  /**
    * Short generic names, for example main-oven, steamer. Never a make or model.
    */
   equipment?: string[];

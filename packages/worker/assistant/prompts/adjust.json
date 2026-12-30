@@ -5,6 +5,7 @@
   "`path` says where: ids or property names joined by slashes, such as steps/roast/minutes or ingredients/salt/quantity. `value` is the new value. null removes the item. An object with a new id adds an ingredient or a step.",
   "`reason` is one short sentence saying why.",
   "Do not change a quantity because of the number of people: the app does that.",
+  "If the person wants the meal without gluten and a recipe has a `canBeMadeFree`, make every swap it gives, and do what its `notes` say. Do not say that the meal is then gluten-free: the packets still have to be read.",
   "If nothing needs to change, or it cannot be done, propose nothing and say why in `answer`.",
   "`facts.recipeFormat` says what every field may hold. A value you set must fit it."
 ]

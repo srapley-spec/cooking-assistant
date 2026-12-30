@@ -26,7 +26,9 @@ import {
   uncheckedAgain,
   isRead,
   removeIngredient,
+  removeWay,
   withoutFieldsOf,
+  withoutWayFields,
   type TypedFields,
   type Where,
 } from './edit-draft.ts';
@@ -49,6 +51,8 @@ export interface DraftEditor {
   problemWith: (field: DraftField) => string | undefined;
   add: (where: Where, item: string) => void;
   remove: (where: Where, id: string) => void;
+  /** Takes off how it can be made without an allergen. */
+  removeWay: (where: Where, allergen: string) => void;
   filing: Filing;
   file: (filing: Filing) => void;
   /** Whoever read the recipe filed it already, and nobody has agreed to that yet. */
@@ -115,6 +119,10 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     remove: (where, id) => {
       setContent((was) => removeIngredient(was, where, id));
       setTyped((was) => withoutFieldsOf(was, where, id));
+    },
+    removeWay: (where, allergen) => {
+      setContent((was) => removeWay(was, where, allergen));
+      setTyped((was) => withoutWayFields(was, where));
     },
     filing: filingOf(edited.content.recipe),
     file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),

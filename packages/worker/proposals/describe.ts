@@ -1,5 +1,5 @@
 /** Says what a change is in words, from the recipe itself, so an assistant cannot misdescribe it. */
-import { valueAt, type Recipe } from '@cooking-assistant/core';
+import { ALLERGENS, sayWay, valueAt, type Recipe } from '@cooking-assistant/core';
 import type { Shown, ValueChange } from './types.ts';
 
 type Json = Record<string, unknown>;
@@ -19,8 +19,25 @@ function minutes(value: unknown): string {
 
 const degrees = (value: unknown) => `${plainly(value)}°C`;
 
+/** The footnote as it will read, with each ingredient by its name. */
+function waysFree(value: unknown, around: unknown): string {
+  const ways = (value ?? []) as NonNullable<Recipe['canBeMadeFree']>;
+  const { ingredients = [] } = around as Partial<Recipe>;
+  const itemOf = (id: string) => ingredients.find((one) => one.id === id)?.item ?? id;
+  return ways
+    .flatMap(({ allergen, swaps, notes = [] }) => [
+      `To make it ${ALLERGENS.find(({ id }) => id === allergen)?.free ?? allergen}:`,
+      ...sayWay({
+        swaps: swaps.map(({ ingredient, use }) => ({ item: itemOf(ingredient), use })),
+        notes,
+      }),
+    ])
+    .join('\n');
+}
+
 /** How a field reads, where its bare value would not say enough. */
 const FIELDS: Readonly<Record<string, (value: unknown, around: unknown) => string>> = {
+  canBeMadeFree: waysFree,
   minutes,
   activeMinutes: minutes,
   maxMinutes: minutes,
@@ -35,6 +52,7 @@ const FIELDS: Readonly<Record<string, (value: unknown, around: unknown) => strin
 /** Field names as a person would say them. */
 const LABELS: Readonly<Record<string, string>> = {
   after: 'starts after',
+  canBeMadeFree: 'how it can be made free of an allergen',
   allProbes: 'waits for every probe',
   when: 'only when',
   activeMinutes: 'hands-on time',

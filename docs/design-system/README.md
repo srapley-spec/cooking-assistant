@@ -100,7 +100,7 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Recipe tile | Picture of the dish, kind, title, one line | | `Home.dc.html` |
 | Picture of a dish | The household's photo, or a plate on a tile in one of the `dish` colours, by type of meal. A square at the start of a row, across a tile, or across the top of a recipe, where it is low until there is a photo | tile, photo, choosing what to change | Not drawn in the prototype; built in `packages/site/src/components/dish-picture.tsx` |
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
-| Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
+| Status flag | Short word with a tint | done, planned, not recorded, safety, and footnote: `tab-butter` with an asterisk, leading to more at the end of the recipe | everywhere |
 | Cook this | A button under a recipe's name that opens in place: "Cook it now", a line saying nothing starts yet, and a chip for each of the next seven days | closed, open, just put on a day with Undo, could not be saved | not drawn in the prototype; built in `packages/site/src/components/cook-this.tsx` |
 | Cooked mark | "Cooked" with a solid tick on `herb-tint`, or "Not cooked yet" with an open dashed ring and a dashed edge. The shape and the words say it, not the colour alone | cooked, not cooked yet; small in lists, a full line with its button at the top of a recipe | drawn for F32, not in a prototype file |
 | Counted switch | One joined switch for the main choice on a screen, with how many each choice shows | one chosen | drawn for F32, not in a prototype file |

@@ -186,16 +186,22 @@ export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFi
   };
 }
 
+/** The dish and everything in it, however deep, each once. Undefined if a part cannot be found. */
+export function everyRecipeIn(recipe: Recipe, recipes: RecipeMap): Recipe[] | undefined {
+  const resolution = resolveRecipe(recipe.id, { ...recipes, [recipe.id]: recipe });
+  if (!resolution.ok) return undefined;
+  return [...new Set(flatten(resolution.resolved).map((one) => one.recipe))];
+}
+
 /** The dish with everything in it, however deep. It is free only if every part of it is. */
 export function allergenInDish(
   recipe: Recipe,
   recipes: RecipeMap,
   allergen: Allergen,
 ): DishFinding {
-  const resolution = resolveRecipe(recipe.id, { ...recipes, [recipe.id]: recipe });
-  if (!resolution.ok)
-    return { ...allergenInRecipe(recipe, allergen), status: 'unchecked', parts: [] };
-  const all = [...new Set(flatten(resolution.resolved).map((one) => one.recipe))].map((one) => ({
+  const inside = everyRecipeIn(recipe, recipes);
+  if (!inside) return { ...allergenInRecipe(recipe, allergen), status: 'unchecked', parts: [] };
+  const all = inside.map((one) => ({
     recipe: one,
     ...allergenInRecipe(one, allergen),
   }));

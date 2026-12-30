@@ -108,7 +108,7 @@ function Decide({ editor, source, editing }: DecideProps) {
 }
 
 function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEditor }) {
-  const { where, about, ingredients, steps } = recipe;
+  const { where, about, ingredients, steps, ways } = recipe;
   return (
     <Section>
       <SectionTitle>{about.text}</SectionTitle>
@@ -142,6 +142,20 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
         recipe={editor.recipeAt(where)}
         onDeclare={(allergen, on, foods) => editor.declareFree(where, allergen, on, foods)}
       />
+      {ways.length > 0 && (
+        <Card rows>
+          <Rows>
+            {ways.map((line) => (
+              <DraftLineRow
+                key={line.path}
+                line={line}
+                on={editor}
+                remove={() => editor.removeWay(where, line.id)}
+              />
+            ))}
+          </Rows>
+        </Card>
+      )}
       <Label>Method</Label>
       <Card rows>
         <Rows>

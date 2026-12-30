@@ -4,6 +4,7 @@ import {
   isOnlyParts,
   type Allergen,
 } from '../allergens/allergens.ts';
+import { wayIn } from '../allergens/ways.ts';
 import { checksStillTrueIn } from '../allergens/checks.ts';
 import { adaptRecipes } from '../meal/adapt.ts';
 import type { Coming, Household, Need, Plan, Recipe, RecipeMap } from '../types.ts';
@@ -49,7 +50,9 @@ function allergenFinding(recipe: Recipe, allergen: Allergen, term: string, who: 
   const { name } = recipe;
   if (status === 'free') return [];
   if (status === 'contains') {
-    const message = `${name} contains ${allergen.name}: ${foods.join(', ')}. ${who} can’t have it.`;
+    const says = `${name} contains ${allergen.name}: ${foods.join(', ')}. ${who} can’t have it.`;
+    const hasWay = wayIn(recipe, allergen)?.gaps.length === 0;
+    const message = hasWay ? `${says} It can be made ${allergen.free}: the recipe says how.` : says;
     return [{ kind: 'contains', term, message }];
   }
   const message = `Nobody has checked ${name} for ${allergen.name}. ${who} can’t have it, so check.`;

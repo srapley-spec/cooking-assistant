@@ -1,5 +1,5 @@
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
-import { AllergenTags } from './allergen-tags.tsx';
+import { AllergenFootnotes, AllergenTags } from './allergen-tags.tsx';
 import { Card } from './card.tsx';
 import { IngredientList } from './ingredient-list.tsx';
 import { MethodList } from './method-list.tsx';
@@ -100,6 +100,7 @@ export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
       {recipe.parts.map((part) => (
         <Part key={part.id} part={part} />
       ))}
+      <AllergenFootnotes allergens={recipe.allergens} />
       <Gaps gaps={recipe.gaps} />
       <Source source={recipe.source} />
     </div>

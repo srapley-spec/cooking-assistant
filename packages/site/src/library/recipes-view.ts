@@ -15,6 +15,7 @@ import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import {
   ALLERGEN_OPTIONS,
+  canBeMadeIn,
   knownAllergens,
   uncheckedText,
   unsaidText,
@@ -111,6 +112,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
         .filter(Boolean)
         .join(' · '),
       allergens: knownAllergens(recipe, catalogue.recipes).join(' · '),
+      canBeMade: canBeMadeIn(recipe, catalogue.recipes),
       current: recipe.id === openId,
       onOpen: openRecipe && (() => openRecipe(recipe.id)),
     };
