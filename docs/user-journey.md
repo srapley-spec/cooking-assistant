@@ -65,7 +65,7 @@ Choosing "Somewhere else" at stage 4 gives a generic kitchen: one ordinary oven 
 
 ## Doing only part of it
 
-A menu's dishes can each be cooked alone, or a few together. Toggling dishes off at stage 4 rebuilds the timeline, the timers and the shopping list for what is left.
+"Cook this" on any recipe cooks that dish alone, now or on a day. A menu's dishes can each be cooked alone, or a few together. Toggling dishes off at stage 4 rebuilds the timeline, the timers and the shopping list for what is left.
 
 ## Where it can go wrong, and what the design does
 

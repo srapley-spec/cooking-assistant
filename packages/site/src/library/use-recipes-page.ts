@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
-import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import type { Catalogue } from '../catalogue/catalogue.ts';
+import { useLoaded, whenReady, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
 import { useCooked, type RecipeCooked } from './use-cooked.ts';
@@ -16,6 +17,8 @@ export interface RecipesPage {
   cardsArrive: () => boolean;
   filing: RecipeFiling | null;
   cooked: RecipeCooked | null;
+  /** Null until it is here. */
+  catalogue: Catalogue | null;
 }
 
 export function useRecipesPage(): RecipesPage {
@@ -72,6 +75,7 @@ export function useRecipesPage(): RecipesPage {
   const cooked = useCooked(catalogue);
   return {
     ...{ filters, change, view, cardsArrive, filing: useFiling(catalogue) },
+    catalogue: whenReady(state),
     cooked: cooked && {
       ...cooked,
       /** It may no longer be in the list, but it stays open, so that Undo is still there. */

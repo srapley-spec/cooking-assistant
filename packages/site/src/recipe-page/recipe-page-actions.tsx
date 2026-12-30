@@ -1,10 +1,11 @@
 import { RecipeActions } from '../components/recipe-actions.tsx';
 import { MadeUp } from '../components/cooked-box.tsx';
+import { CookThis } from '../components/cook-this.tsx';
 import { CookedLine } from '../components/cooked-line.tsx';
 import { Notice } from '../components/notice.tsx';
 import { useCooked } from '../library/use-cooked.ts';
 import { useFiling } from '../library/use-filing.ts';
-import { useLoaded } from '../loading/use-loaded.ts';
+import { useLoaded, whenReady } from '../loading/use-loaded.ts';
 import type { NamedRecipe } from './actions-place.ts';
 import { ServicesContext, useServices, useStore, type Services } from '../services.ts';
 
@@ -13,6 +14,7 @@ function Actions({ recipe }: { recipe: NamedRecipe }) {
   return (
     <>
       <CookedLine recipe={recipe} on={useCooked(catalogue)} />
+      <CookThis id={recipe.id} catalogue={whenReady(catalogue.state)} />
       <RecipeActions recipe={recipe} filing={useFiling(catalogue)} />
       {catalogue.state.kind === 'failed' && <Notice>{catalogue.state.text}</Notice>}
     </>
