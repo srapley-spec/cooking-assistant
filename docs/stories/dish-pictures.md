@@ -6,7 +6,7 @@ Status: built. Tested with invented recipes and pictures only, not on a real pho
 
 ## Done when
 
-1. Every recipe has a picture in the list, on a card, on Home's shelves and across the top of the recipe: the household's photo, or a tile in a colour for its type of meal.
+1. Every recipe has a picture in the list, on a card, on Home's shelves and across the top of the recipe, and of a draft of one: the household's photo, or a tile in a colour for its type of meal.
 2. Somebody signed in adds a photo from the recipe in one tap, and it is the picture at once, with nothing else to fill in.
 3. A photo of a dish added after a meal is its picture too.
 4. The photo can be replaced by a newer one, or deleted after a second tap. Deleting brings back the one before.

@@ -1,5 +1,5 @@
 /** The picture of a dish: a coloured tile until the household has a photo of its own. */
-import type { DishPhotos, StoredPhoto } from '@cooking-assistant/core';
+import type { DishPhotos, Draft, StoredPhoto } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { cards } from './cards.ts';
@@ -163,5 +163,24 @@ test('somebody not signed in sees tiles, and is not offered to add a photo', asy
   await expect(row(page)).toBeVisible();
   await expect(adder(page)).toHaveCount(0);
   await expect(row(page).locator('.dish-picture')).toBeVisible();
+  await expectSoundScreen(page);
+});
+
+test('a draft has its picture, but never the page it was read from', async ({ page }) => {
+  const worker = await withPhotos(page, { [ID]: [MINE] });
+  const draft: Draft = {
+    ...agreed<Draft>('drafts-read'),
+    source: { images: [{ type: 'image/jpeg', data: OTHER_PHOTO.buffer.toString('base64') }] },
+  };
+  worker.answer('drafts-read', { status: 200, body: draft });
+  await page.goto(`/drafts/?id=${draft.id}`);
+  await expect(page.locator('.dish-picture--card')).toHaveClass(/dish-picture--tone-/);
+  await expect(page.locator('.dish-picture img')).toHaveCount(0);
+  await expectSoundScreen(page);
+  // A change to a recipe saved already is for a dish that may have a photo.
+  const changed = { ...draft, recipe: { ...draft.recipe, id: ID, name: NAME } };
+  worker.answer('drafts-read', { status: 200, body: changed });
+  await page.reload();
+  await expect(picture(page)).toBeVisible();
   await expectSoundScreen(page);
 });

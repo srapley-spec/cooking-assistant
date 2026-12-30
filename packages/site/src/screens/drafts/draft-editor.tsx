@@ -1,4 +1,4 @@
-import type { Categories, Draft, RecipeMap } from '@cooking-assistant/core';
+import type { Categories, Draft } from '@cooking-assistant/core';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
@@ -14,9 +14,11 @@ import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
+import type { Catalogue } from '../../catalogue/catalogue.ts';
 import { toDraftCard } from '../../draft/draft-card-view.ts';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+import { lookOf } from '../../library/dish-look.ts';
 import { DraftCard } from './draft-card.tsx';
 
 function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
@@ -175,8 +177,7 @@ interface FormProps {
 
 interface CheckDraftProps {
   draft: Draft;
-  categories: Categories;
-  saved: RecipeMap;
+  catalogue: Catalogue;
   finish: DraftPage['finish'];
 }
 
@@ -198,10 +199,11 @@ function useRows(refused: boolean, hasCard: boolean) {
  * The draft beside where it came from. It opens as the recipe it will be, with what is doubtful
  * picked out and one button to save it. Editing opens every line.
  */
-export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps) {
+export function CheckDraft({ draft, catalogue, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
   const source = toDraftSource(draft);
-  const card = useMemo(() => toDraftCard(editor.content, saved), [editor.content, saved]);
+  const { categories, recipes } = catalogue;
+  const card = useMemo(() => toDraftCard(editor.content, recipes), [editor.content, recipes]);
   const rows = useRows(editor.refused, card !== null);
   const editing = rows.editing;
   return (
@@ -216,7 +218,12 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
       second={
         <>
           {card && !editing ? (
-            <DraftCard editor={editor} card={card} edit={rows.open} />
+            <DraftCard
+              editor={editor}
+              card={card}
+              look={lookOf(catalogue, editor.content.recipe)}
+              edit={rows.open}
+            />
           ) : (
             <AsForm editor={editor} categories={categories} close={rows.close} />
           )}
