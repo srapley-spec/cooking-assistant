@@ -71,7 +71,8 @@ export interface SpareFood extends Portion {
 /** What the house has that nobody has said to use yet. */
 export interface Offers {
   spare?: readonly SpareFood[];
-  frozenFor?: (line: ShoppingLine) => FrozenOffer | null;
+  /** `plans` are the meals that still have it to buy. */
+  frozenFor?: (line: ShoppingLine, plans: readonly string[]) => FrozenOffer | null;
 }
 
 export interface BuyingProgress {
@@ -148,15 +149,16 @@ function mergeAll(lines: readonly MealLine[]): Merged | null {
   return first ? merge([first, ...others]) : null;
 }
 
-const offered = (line: MealLine, { spare = [], frozenFor }: Offers) => ({
+const offered = (line: MealLine, { spare = [], frozenFor }: Offers, plans: readonly string[]) => ({
   spare: spare.find(({ id }) => id === line.id)?.text ?? null,
-  frozen: frozenFor?.(line) ?? null,
+  frozen: frozenFor?.(line, plans) ?? null,
 });
 
 function toLine(id: string, claims: [Claim, ...Claim[]], offers: Offers): LineForMeals {
   const [first, ...others] = claims.map(({ line }) => line) as [MealLine, ...MealLine[]];
   const missing = [first, ...others].filter((line) => !isInHouse(line));
   const toBuy = missing.filter((line) => stateOf(line) === 'to-buy');
+  const plans = claims.filter(({ line }) => toBuy.includes(line)).map(({ plan }) => plan);
   const state = missing.length === 0 ? 'have' : toBuy.length === 0 ? 'sent' : 'to-buy';
   return {
     id,
@@ -165,7 +167,7 @@ function toLine(id: string, claims: [Claim, ...Claim[]], offers: Offers): LineFo
     state,
     onList: textOf(missing.flatMap(sentPart)),
     toSend: textOf(toBuy.map((line) => without(line, ...given(line), line.sent))),
-    ...(state === 'to-buy' ? offered(first, offers) : { spare: null, frozen: null }),
+    ...(state === 'to-buy' ? offered(first, offers, plans) : { spare: null, frozen: null }),
     meals: claims.map(toShare),
   };
 }

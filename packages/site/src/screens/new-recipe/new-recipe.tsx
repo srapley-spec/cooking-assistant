@@ -202,6 +202,7 @@ export function NewRecipe({ page }: PageProps) {
         offers={view.offers.length > 0 && <Ideas page={page} ideas={view.offers} />}
         box={
           <>
+            <Notice>{page.warnings.join(' ')}</Notice>
             <Notice>{view.problem}</Notice>
             {page.talk.turns.length === 0 ? <FirstBox page={page} /> : <AnswerBox page={page} />}
           </>

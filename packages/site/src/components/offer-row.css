@@ -22,3 +22,9 @@
   padding-inline-start: calc(var(--space-5) + var(--space-3));
   border-top: 0;
 }
+
+/* Something to read before the button, so the button goes under it. */
+.offer-row--check {
+  flex-direction: column;
+  align-items: flex-start;
+}

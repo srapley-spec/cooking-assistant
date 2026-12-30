@@ -4,6 +4,7 @@ import {
   type FreezerContents,
   type FrozenOffer,
   type KeptFrozen,
+  type SavedPlan,
   type ShoppingLine,
 } from '@cooking-assistant/core';
 import { nameOf } from '../cooks/meal.ts';
@@ -13,6 +14,7 @@ import { listKept } from '../store/freezer-kept.ts';
 import { listFrozen } from '../store/freezer.ts';
 import { listPlans } from '../store/plans.ts';
 import { isAhead } from './ahead.ts';
+import { whoEats } from './eating.ts';
 
 /** What is kept for meals still to come. One that is over needs it no more. */
 export async function keptAhead(env: Env) {
@@ -26,16 +28,21 @@ export async function keptAhead(env: Env) {
   });
 }
 
-/** Finds what is in the freezer for any line of shopping. */
+/** Finds what is in the freezer for any line of these meals' shopping. */
 export async function offersFromFreezer(
   env: Env,
-): Promise<(line: ShoppingLine) => FrozenOffer | null> {
-  const [things, ahead] = await Promise.all([listFrozen(env), keptAhead(env)]);
+  saved: readonly SavedPlan[],
+): Promise<(line: ShoppingLine, plans: readonly string[]) => FrozenOffer | null> {
+  const [things, ahead, eating] = await Promise.all([
+    listFrozen(env),
+    keptAhead(env),
+    whoEats(env, saved),
+  ]);
   const known = {
     kept: ahead.map(({ kept }): KeptFrozen => kept),
     today: new Date().toISOString().slice(0, 'YYYY-MM-DD'.length),
   };
-  return (line) => frozenFor(line, things, known);
+  return (line, plans) => frozenFor(line, things, { ...known, meals: eating(plans) });
 }
 
 /** What is in the freezer, and which meals are keeping some of it. */

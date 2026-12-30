@@ -8,6 +8,7 @@ import {
   keptFor,
   shoppingAcross,
   shoppingList,
+  type Household,
   type KeptFrozen,
   type ListedPlan,
   type MealCook,
@@ -53,9 +54,13 @@ export class InventedWeek {
   sent: Portions = new Map();
   /** What meals keep of what is in the store's freezer. */
   kept: KeptFrozen[] = [];
+  /** Whose needs count at every meal. */
+  eating: Household | null = null;
   /** Plans whose recipes have changed under them. */
   broken: string[] = [];
   changes: string[] = [];
+  /** What was sent about the freezer, last. */
+  frozenSent: AskedOfWeek['body'] = null;
   /** While set, every change is refused this way. */
   refuseWith: Answer | null = null;
   readonly store: InventedStore;
@@ -80,6 +85,7 @@ export class InventedWeek {
   }
 
   shopping(query: URLSearchParams): MealsShopping {
+    const { eating } = this;
     const [only, from, to] = ['plan', 'from', 'to'].map((name) => query.get(name));
     const meals = this.plans
       .filter(({ id, date }) => (only ? id === only : date >= (from ?? '') && date <= (to ?? '9')))
@@ -95,8 +101,11 @@ export class InventedWeek {
       })),
       lines: shoppingAcross(meals, {
         spare: this.spare,
-        frozenFor: (line) =>
-          frozenFor(line, this.store.freezer, { kept: this.kept, today: '2031-01-04' }),
+        frozenFor: (line, plans) =>
+          frozenFor(line, this.store.freezer, {
+            ...{ kept: this.kept, today: '2031-01-04' },
+            meals: eating ? plans.map(() => ({ household: eating })) : [],
+          }),
       }),
       spare: this.spare,
     };
@@ -126,6 +135,7 @@ export class InventedWeek {
     const [, , line = '', how] = path.split('/').map(decodeURIComponent);
     const what = how ?? line;
     if (how === 'frozen') {
+      this.frozenSent = body;
       this.keep(line, body);
       return { status: 204 };
     }

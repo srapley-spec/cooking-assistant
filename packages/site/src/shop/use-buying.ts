@@ -1,5 +1,5 @@
 /** A shopping list with everything that can be said about it. Each thing said is saved at once. */
-import type { MealsShopping } from '@cooking-assistant/core';
+import type { FrozenOffer, MealsShopping } from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   clearSpare,
@@ -32,8 +32,8 @@ export interface Buying {
   isTicked: (row: ShoppingRow) => boolean;
   tick: (row: ShoppingRow, inHouse: boolean) => void;
   useSpare: (row: ShoppingRow) => void;
-  /** `thing` is the id of what is in the freezer. */
-  useFrozen: (row: ShoppingRow, thing: string) => void;
+  /** Where the offer has something to check, the person has said that they checked it. */
+  useFrozen: (row: ShoppingRow, offer: FrozenOffer) => void;
   clearSpare: (line: string) => void;
   /** Says that all of it is in the house. */
   bring: (lines: { plan: string; line: string }[]) => void;
@@ -175,7 +175,7 @@ export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying 
       say(() => markLine(api, id, plans, inHouse ? 'have' : 'undo-have'));
     },
     useSpare: ({ id, plans }) => say(() => markLine(api, id, plans, 'use-spare')),
-    useFrozen: ({ id, plans }, thing) => say(() => useFrozenFor(api, id, plans, thing)),
+    useFrozen: ({ id, plans }, offer) => say(() => useFrozenFor(api, id, plans, offer)),
     clearSpare: (line) => say(() => clearSpare(api, line)),
     bring: (lines) => say(() => recordBought(api, lines)),
   };

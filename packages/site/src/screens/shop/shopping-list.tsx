@@ -1,7 +1,8 @@
-import type { FrozenOffer, SpareFood } from '@cooking-assistant/core';
+import type { SpareFood } from '@cooking-assistant/core';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
+import { FrozenOfferRow } from '../../components/frozen-offer.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
 import { LinkRow, Rows } from '../../components/rows.tsx';
@@ -21,22 +22,9 @@ interface LineProps {
   buying: Buying;
 }
 
-/** "1 big bag" cannot be set against 200 g, so then the person says whether it is enough. */
-function Frozen({ offer, onUse }: { offer: FrozenOffer; onUse: (thing: string) => void }) {
-  const { thing, text, isMeasured } = offer;
-  const action = isMeasured ? 'Use it' : 'Yes, use it';
-  return (
-    <OfferRow
-      text={`In the freezer: ${text}${isMeasured ? '' : '. Is that enough?'}`}
-      action={action}
-      label={`${action}: ${text}, from the freezer`}
-      onPress={() => onUse(thing)}
-    />
-  );
-}
-
 /** What is in the house already that would do instead of buying. */
 function Offers({ row, buying }: LineProps) {
+  const { frozen } = row;
   return (
     <>
       {row.spare && (
@@ -47,7 +35,7 @@ function Offers({ row, buying }: LineProps) {
           onPress={() => buying.useSpare(row)}
         />
       )}
-      {row.frozen && <Frozen offer={row.frozen} onUse={(thing) => buying.useFrozen(row, thing)} />}
+      {frozen && <FrozenOfferRow offer={frozen} onUse={() => buying.useFrozen(row, frozen)} />}
     </>
   );
 }
