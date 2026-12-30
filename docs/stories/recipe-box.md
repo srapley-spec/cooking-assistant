@@ -25,7 +25,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
-| 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home, and it is the marked entry in the navigation, which is on Recipes too (D440). | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
+| 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home, and it is the marked entry in the navigation, which is on Recipes too (D450). | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
 | 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Type it in" smaller below. | `screens/add/add.tsx` |
 | 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Built, not yet tried on a phone. A link, some text or one photo shared from another app fills in Add a recipe. The person opens the app after sharing (D89), and the share sheet takes one photo at a time, so more pages of the same recipe are added on the Add screen. It needs the next TestFlight build. | `app/`, `tests/browser/share.spec.ts` |

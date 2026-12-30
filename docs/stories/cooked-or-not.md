@@ -7,7 +7,7 @@ Status: built. Tested with invented recipes only, not on a real phone.
 ## Done when
 
 1. To somebody signed in, every recipe says "Cooked" or "Not cooked yet", the same way in the list, on the recipe and on its own page. The two differ in words and shape, not only in colour.
-2. A switch under Filter on Recipes (D440) shows all, cooked, or not cooked yet, with how many of each. The choice is in the address, and works together with search and the filters.
+2. A switch under Filter on Recipes (D450) shows all, cooked, or not cooked yet, with how many of each. The choice is in the address, and works together with search and the filters.
 3. One tap on "We've cooked it" marks a recipe and its parts. It stays where it is on the screen, with Undo.
 4. A recipe marked by mistake can be changed back at any time.
 5. Ending a cook marks every dish somebody ticked a step of. The debrief offers "We've cooked it" for each dish of the meal still not marked. Neither saves anything in public.
