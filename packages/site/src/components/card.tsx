@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { classes } from './classes.ts';
 import './card.css';
+import { Tab, tabbed, type TabTone } from './tab.tsx';
 
 interface CardProps {
   children: ComponentChildren;
@@ -20,8 +21,6 @@ interface CardProps {
   tabTone?: TabTone;
 }
 
-export type TabTone = 'butter' | 'sage' | 'blush' | 'sky' | 'accent';
-
 export function Card({
   children,
   tone = 'plain',
@@ -38,11 +37,11 @@ export function Card({
         `card--${tone}`,
         rows && 'card--rows',
         flush && 'card--flush',
-        tab !== undefined && `card--tabbed card--tab-${tabTone}`,
+        tab !== undefined && tabbed(tabTone),
       )}
       aria-label={label}
     >
-      {tab !== undefined && <p class="card__tab">{tab}</p>}
+      {tab !== undefined && <Tab>{tab}</Tab>}
       {children}
     </section>
   );

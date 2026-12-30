@@ -5,6 +5,7 @@ import { useInSight } from '../photos/use-in-sight.ts';
 import { usePicture } from '../photos/use-picture.ts';
 import { classes } from './classes.ts';
 import './dish-picture.css';
+import { dishTab, Tab, tabbed } from './tab.tsx';
 
 /** `row` for a square in a list, `tile` on a shelf, `card` across the top of a recipe. */
 export type PictureShape = 'row' | 'tile' | 'card';
@@ -44,8 +45,9 @@ interface DishPictureProps {
 }
 
 /** The picture of a dish: the household's own photo, or a tile in its type of meal's colour. */
-export function DishPicture({ look: { photo, tone }, shape, of = '', children }: DishPictureProps) {
-  return (
+export function DishPicture({ look, shape, of = '', children }: DishPictureProps) {
+  const { photo, tone, meal } = look;
+  const picture = (
     <span
       class={classes(
         'dish-picture',
@@ -56,6 +58,14 @@ export function DishPicture({ look: { photo, tone }, shape, of = '', children }:
     >
       {photo ? <Photo key={photo.id} photo={photo} shape={shape} of={of} /> : <Plate />}
       {children}
+    </span>
+  );
+  // Across the top of a recipe it is the head of the card, so it wears the card's tab.
+  if (shape !== 'card' || tone === null || meal === null) return picture;
+  return (
+    <span class={classes('dish-picture-tabbed', tabbed(dishTab(tone)))}>
+      <Tab>{meal}</Tab>
+      {picture}
     </span>
   );
 }

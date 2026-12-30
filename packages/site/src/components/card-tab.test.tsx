@@ -11,14 +11,14 @@ test('a card with a tab shows the word on the tab and takes its colour', () => {
       Example crumble
     </Card>,
   );
-  expect(card).toContain('<p class="card__tab">Pudding</p>');
-  expect(card).toContain('card--tabbed card--tab-butter');
+  expect(card).toContain('<span class="tab">Pudding</span>');
+  expect(card).toContain('tabbed tabbed--butter');
 });
 
 test('a card with no tab is drawn as before', () => {
   const card = render(<Card>Example crumble</Card>);
-  expect(card).not.toContain('card__tab');
-  expect(card).not.toContain('card--tabbed');
+  expect(card).not.toContain('class="tab"');
+  expect(card).not.toContain('tabbed');
 });
 
 const timer = (over: Partial<TimerRowView>): TimerRowView => ({
@@ -42,7 +42,7 @@ const timerRow = (over: Partial<TimerRowView>) =>
 
 test('a timer is a card of its own, with how far off it is on the tab', () => {
   const row = timerRow({});
-  expect(row).toContain('<p class="card__tab">In 10 minutes</p>');
+  expect(row).toContain('<span class="tab">In 10 minutes</span>');
   expect(row).toContain('card--plain');
   expect(row).toContain('Take the example carrots out');
 });
@@ -50,9 +50,9 @@ test('a timer is a card of its own, with how far off it is on the tab', () => {
 test('the timer that needs somebody next is the marked card, with the accent on its tab', () => {
   const row = timerRow({ next: true, away: '5 minutes ago' });
   expect(row).toContain('card--now');
-  expect(row).toContain('card--tab-accent');
+  expect(row).toContain('tabbed--accent');
 });
 
 test('a timer with nothing to say about when has no tab', () => {
-  expect(timerRow({ away: '' })).not.toContain('card__tab');
+  expect(timerRow({ away: '' })).not.toContain('class="tab"');
 });

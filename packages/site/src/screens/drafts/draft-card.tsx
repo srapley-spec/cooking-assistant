@@ -50,17 +50,18 @@ function HowItIsSaved({ editor }: { editor: DraftEditor }) {
 interface DraftCardProps {
   editor: DraftEditor;
   card: RecipeViewModel;
-  tone: DishLook['tone'];
+  /** The colour and tab it will have once saved. */
+  filed: Pick<DishLook, 'tone' | 'meal'>;
   edit: () => void;
 }
 
 /** The draft drawn as the recipe it will be, with one way in to change it. */
-export function DraftCard({ editor, card, tone, edit }: DraftCardProps) {
+export function DraftCard({ editor, card, filed, edit }: DraftCardProps) {
   return (
     <>
       <SectionTitle>{card.name}</SectionTitle>
       {/* Nobody has cooked it yet, so any photo there is shows a page, or another dish. */}
-      <DishPicture look={{ photo: null, tone }} shape="card" />
+      <DishPicture look={{ photo: null, ...filed }} shape="card" />
       <ToCheck marked={editor.view.marked} />
       <RecipeDetails recipe={card} />
       <HowItIsSaved editor={editor} />

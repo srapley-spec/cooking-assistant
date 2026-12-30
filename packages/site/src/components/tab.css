@@ -1,0 +1,75 @@
+/* A card in the tin with its tab standing up: the word says what kind of card it is. Whatever
+   wears the tab sets how its own top edge meets it. */
+.tabbed {
+  position: relative;
+  margin-top: var(--tab-height);
+}
+
+.tab {
+  position: absolute;
+  bottom: calc(100% + var(--tab-lift, 0px));
+  left: calc(var(--tab-place, 0) * var(--tab-step) - var(--hairline));
+  display: block;
+  max-width: calc(100% - var(--tab-place, 0) * var(--tab-step));
+  padding-inline: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  background: var(--tab-colour);
+  color: var(--tab-ink, var(--color-ink));
+  font: var(--type-label);
+  line-height: var(--tab-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tabbed--butter {
+  --tab-colour: var(--color-tab-butter);
+}
+
+.tabbed--sage {
+  --tab-colour: var(--color-tab-sage);
+}
+
+.tabbed--blush {
+  --tab-colour: var(--color-tab-blush);
+}
+
+.tabbed--sky {
+  --tab-colour: var(--color-tab-sky);
+}
+
+.tabbed--accent {
+  --tab-colour: var(--color-ember);
+  --tab-ink: var(--color-on-ember);
+}
+
+/* A type of meal's tab stands a step further along for each place down the household's list, so
+   that cards of one type line up through the tin. */
+.tabbed--dish-1 {
+  --tab-colour: var(--color-dish-1);
+}
+
+.tabbed--dish-2 {
+  --tab-colour: var(--color-dish-2);
+  --tab-place: 1;
+}
+
+.tabbed--dish-3 {
+  --tab-colour: var(--color-dish-3);
+  --tab-place: 2;
+}
+
+.tabbed--dish-4 {
+  --tab-colour: var(--color-dish-4);
+  --tab-place: 3;
+}
+
+.tabbed--dish-5 {
+  --tab-colour: var(--color-dish-5);
+  --tab-place: 4;
+}
+
+.tabbed--dish-6 {
+  --tab-colour: var(--color-dish-6);
+  --tab-place: 5;
+}

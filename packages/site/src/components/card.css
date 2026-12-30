@@ -11,50 +11,16 @@
   box-shadow: var(--shadow-card);
 }
 
-/* A card in the tin with its tab standing up: the tab's word says what kind of card it is, and the
-   top edge takes the tab's colour. */
-.card--tabbed {
-  position: relative;
-  margin-top: var(--tab-height);
+/* Under a tab (tab.css) the top edge takes the tab's colour, and the corner beneath a tab at the
+   start is nearly square. */
+.card.tabbed {
+  --tab-lift: var(--edge);
   border-top: var(--edge) solid var(--tab-colour);
+}
+
+.card.tabbed:not([class*='tabbed--dish-']),
+.card.tabbed--dish-1 {
   border-top-left-radius: var(--radius-corner);
-}
-
-.card__tab {
-  position: absolute;
-  bottom: calc(100% + var(--edge));
-  left: calc(-1 * var(--hairline));
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  min-height: var(--tab-height);
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
-  background: var(--tab-colour);
-  color: var(--tab-ink, var(--color-ink));
-  font: var(--type-label);
-  white-space: nowrap;
-}
-
-.card--tab-butter {
-  --tab-colour: var(--color-tab-butter);
-}
-
-.card--tab-sage {
-  --tab-colour: var(--color-tab-sage);
-}
-
-.card--tab-blush {
-  --tab-colour: var(--color-tab-blush);
-}
-
-.card--tab-sky {
-  --tab-colour: var(--color-tab-sky);
-}
-
-.card--tab-accent {
-  --tab-colour: var(--color-ember);
-  --tab-ink: var(--color-on-ember);
 }
 
 .card--rows {

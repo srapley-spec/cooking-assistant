@@ -38,3 +38,16 @@
   color: var(--color-ink-muted);
   font: var(--type-body-strong);
 }
+
+/* Each row a card of its own. */
+.rows-apart,
+.rows--apart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rows--apart > .row + .row {
+  border-top: 0;
+}

@@ -14,8 +14,8 @@ Index cards with coloured tabs, kept in a tin. `docs/design-system/` has every v
 | 2 | The typefaces travel with the app and are kept on the device | Built. Not tried on a real phone |
 | 3 | Cards sit on the ground by a shadow; buttons, one-line fields and flags are rounded; the bar has rounded top corners | Built |
 | 4 | A card can carry a tab, and each timer of a live cook is a card with one | Built |
-| 5 | A recipe's card and its row in Recipes carry a tab for its type of meal | Not built: waits for the pictures on recipes (D485) |
-| 6 | The household's own notes are written in the handwriting face | Not built: the face and its type style are in the tokens, nothing uses them yet |
+| 5 | A recipe's card and its row in Recipes carry a tab for its type of meal | Built (D487). The examples in the preview are mostly filed under nothing, so few show a tab there |
+| 6 | The household's own notes are written in the handwriting face | Built where the app shows somebody's words back: what was said after a meal, and an answer to a gap in the record (D488). A recipe has no note of the household's own yet |
 | 7 | The app icon is unchanged | Built (D483) |
 | 8 | iPad, HomeView and the kitchen display are looked at in the new look | Not done |
 

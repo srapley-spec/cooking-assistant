@@ -3,7 +3,7 @@ import { Card } from '../../components/card.tsx';
 import { Section } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
-import { Caption, Label, SectionTitle } from '../../components/text.tsx';
+import { Caption, Label, Note, SectionTitle } from '../../components/text.tsx';
 import type { GapView } from '../../debrief/debrief-view.ts';
 import { useGaps, type Gaps as GapsPage } from '../../debrief/use-gaps.ts';
 
@@ -21,9 +21,12 @@ function Gap({ gap, page, ready }: { gap: GapView; page: GapsPage; ready: boolea
           disabled={page.saving || !ready}
         />
       ) : (
-        <div>
-          <StatusFlag tone="done" text={`Saved as a note: ${saved}`} />
-        </div>
+        <>
+          <Note>{saved}</Note>
+          <div>
+            <StatusFlag tone="done" text="Saved as a note" />
+          </div>
+        </>
       )}
     </Card>
   );

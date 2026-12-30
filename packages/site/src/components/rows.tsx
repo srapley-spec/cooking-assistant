@@ -1,8 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import type { DishLook } from '../library/dish-look.ts';
+import { Card } from './card.tsx';
+import { classes } from './classes.ts';
 import { CookedMark } from './cooked-mark.tsx';
 import { DishPicture } from './dish-picture.tsx';
 import './rows.css';
+import { dishTab } from './tab.tsx';
 
 export interface LinkRowProps {
   href: string;
@@ -21,37 +24,56 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-export function LinkRow({ href, title, detail, cooked, look, end, current, onOpen }: LinkRowProps) {
+function RowLink({ href, title, detail, cooked, look, end, current, onOpen }: LinkRowProps) {
+  return (
+    <a
+      class="row__link"
+      href={href}
+      aria-current={current ? 'true' : undefined}
+      onClick={(event) => {
+        if (!onOpen || wantsNewTab(event)) return;
+        event.preventDefault();
+        onOpen();
+      }}
+    >
+      {look && <DishPicture look={look} shape="row" />}
+      <span class="row__text">
+        <span>{title}</span>
+        {cooked === undefined ? (
+          detail && <span class="caption">{detail}</span>
+        ) : (
+          <span class="row__marked">
+            <CookedMark cooked={cooked} />
+            {detail && <span class="caption">{detail}</span>}
+          </span>
+        )}
+      </span>
+      {end && <span class="row__end">{end}</span>}
+    </a>
+  );
+}
+
+export function LinkRow(row: LinkRowProps) {
   return (
     <li class="row">
-      <a
-        class="row__link"
-        href={href}
-        aria-current={current ? 'true' : undefined}
-        onClick={(event) => {
-          if (!onOpen || wantsNewTab(event)) return;
-          event.preventDefault();
-          onOpen();
-        }}
-      >
-        {look && <DishPicture look={look} shape="row" />}
-        <span class="row__text">
-          <span>{title}</span>
-          {cooked === undefined ? (
-            detail && <span class="caption">{detail}</span>
-          ) : (
-            <span class="row__marked">
-              <CookedMark cooked={cooked} />
-              {detail && <span class="caption">{detail}</span>}
-            </span>
-          )}
-        </span>
-        {end && <span class="row__end">{end}</span>}
-      </a>
+      <RowLink {...row} />
     </li>
   );
 }
 
-export function Rows({ children }: { children: ComponentChildren }) {
-  return <ul class="rows">{children}</ul>;
+/** A recipe's row as a card of its own in the tin, with its type of meal on the tab. */
+export function CardRow(row: LinkRowProps) {
+  const { tone = null, meal = null } = row.look ?? {};
+  const tab = tone === null || meal === null ? {} : { tab: meal, tabTone: dishTab(tone) };
+  return (
+    <li class="row">
+      <Card rows {...tab}>
+        <RowLink {...row} />
+      </Card>
+    </li>
+  );
+}
+
+export function Rows({ children, apart }: { children: ComponentChildren; apart?: boolean }) {
+  return <ul class={classes('rows', apart && 'rows--apart')}>{children}</ul>;
 }

@@ -7,14 +7,20 @@ export interface DishLook {
   photo: StoredPhoto | null;
   /** Which of the tile's colours, from 1. Null for a dish filed under no type of meal. */
   tone: number | null;
+  /** The type of meal that colour stands for, to write on a tab. Null with no colour. */
+  meal: string | null;
 }
 
 type Filed = Pick<Recipe, 'typeOfMeal'>;
 
 /** One colour for each type of meal, in the order of the list, and round again after the last. */
-export function toneOf({ categories }: Pick<Catalogue, 'categories'>, { typeOfMeal }: Filed) {
+export function filedAs(
+  { categories }: Pick<Catalogue, 'categories'>,
+  { typeOfMeal }: Filed,
+): Pick<DishLook, 'tone' | 'meal'> {
   const at = categories.typeOfMeal.findIndex((name) => name === typeOfMeal?.[0]);
-  return at < 0 ? null : (at % settings.dishTones) + 1;
+  if (at < 0) return { tone: null, meal: null };
+  return { tone: (at % settings.dishTones) + 1, meal: categories.typeOfMeal[at] ?? null };
 }
 
 /** The newest photo is the dish's picture. */
@@ -23,5 +29,5 @@ export const lookOf = (
   recipe: Filed & Pick<Recipe, 'id'>,
 ): DishLook => ({
   photo: catalogue.photos?.[recipe.id]?.[0] ?? null,
-  tone: toneOf(catalogue, recipe),
+  ...filedAs(catalogue, recipe),
 });

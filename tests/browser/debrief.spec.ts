@@ -106,7 +106,8 @@ test('a gap is answered with a note, and never filled in', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await page.getByRole('group', { name: 'Who is this from?' }).getByText('Laura').click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Saved as a note: About half past twelve')).toBeVisible();
+  await expect(page.getByText('About half past twelve', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved as a note')).toBeVisible();
   expect(worker.sentTo('POST', `/cooks/${COOK}/notes`)).toEqual([
     {
       by: 'laura',
