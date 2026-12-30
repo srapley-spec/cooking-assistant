@@ -1,5 +1,5 @@
 /** The picture of a dish: a coloured tile until the household has a photo of its own. */
-import type { DishPhotos, StoredPhoto } from '@cooking-assistant/core';
+import type { DishPhotos, Draft, StoredPhoto } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { cards } from './cards.ts';
@@ -163,5 +163,21 @@ test('somebody not signed in sees tiles, and is not offered to add a photo', asy
   await expect(row(page)).toBeVisible();
   await expect(adder(page)).toHaveCount(0);
   await expect(row(page).locator('.dish-picture')).toBeVisible();
+  await expectSoundScreen(page);
+});
+
+test('a draft has the tile, never a photo of a page or of another dish', async ({ page }) => {
+  const worker = await withPhotos(page, { [ID]: [MINE] });
+  const agreedDraft = agreed<Draft>('drafts-read');
+  // The name is one that a saved recipe, which has a photo, took first.
+  const draft: Draft = {
+    ...agreedDraft,
+    recipe: { ...agreedDraft.recipe, id: ID },
+    source: { images: [{ type: 'image/jpeg', data: OTHER_PHOTO.buffer.toString('base64') }] },
+  };
+  worker.answer('drafts-read', { status: 200, body: draft });
+  await page.goto(`/drafts/?id=${draft.id}`);
+  await expect(page.locator('.dish-picture--card')).toHaveClass(/dish-picture--tone-/);
+  await expect(page.locator('.dish-picture__photo')).toHaveCount(0);
   await expectSoundScreen(page);
 });

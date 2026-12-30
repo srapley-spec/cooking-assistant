@@ -17,6 +17,7 @@ import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftCard } from '../../draft/draft-card-view.ts';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+import { toneOf } from '../../library/dish-look.ts';
 import { DraftCard } from './draft-card.tsx';
 
 function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
@@ -216,7 +217,12 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
       second={
         <>
           {card && !editing ? (
-            <DraftCard editor={editor} card={card} edit={rows.open} />
+            <DraftCard
+              editor={editor}
+              card={card}
+              tone={toneOf({ categories }, editor.content.recipe)}
+              edit={rows.open}
+            />
           ) : (
             <AsForm editor={editor} categories={categories} close={rows.close} />
           )}
