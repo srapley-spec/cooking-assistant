@@ -5,6 +5,7 @@ import { useLoaded, whenReady, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
 import { useCooked, type RecipeCooked } from './use-cooked.ts';
+import { useDishPictures, type DishPictures } from './use-dish-pictures.ts';
 import { useFiling, type RecipeFiling } from './use-filing.ts';
 import { useLastLayout } from './use-last-layout.ts';
 import { toRecipesView, type RecipesView } from './recipes-view.ts';
@@ -19,6 +20,7 @@ export interface RecipesPage {
   cooked: RecipeCooked | null;
   /** Null until it is here. */
   catalogue: Catalogue | null;
+  pictures: DishPictures | null;
 }
 
 export function useRecipesPage(): RecipesPage {
@@ -76,6 +78,7 @@ export function useRecipesPage(): RecipesPage {
   return {
     ...{ filters, change, view, cardsArrive, filing: useFiling(catalogue) },
     catalogue: whenReady(state),
+    pictures: useDishPictures(catalogue),
     cooked: cooked && {
       ...cooked,
       /** It may no longer be in the list, but it stays open, so that Undo is still there. */

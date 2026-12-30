@@ -141,6 +141,17 @@ export interface FoodPhoto {
   cook?: string;
 }
 
+/** Where one of the household's photos is. Both need the sign-in header. */
+export interface StoredPhoto {
+  id: string;
+  url: string;
+  /** A small copy, for a list. */
+  small: string;
+}
+
+/** The photos of each dish, by recipe id, newest first. Private, so never in the recipe itself. */
+export type DishPhotos = Readonly<Record<string, readonly StoredPhoto[]>>;
+
 /** Everything the debrief shows about one cook. */
 export interface Debrief extends Versioned {
   cook: {

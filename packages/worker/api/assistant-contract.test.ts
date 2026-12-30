@@ -164,6 +164,11 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('photos-remove', id), 'photos-remove', 'ok');
 });
 
+test('a photo of a dish, with a small copy, is in the library as agreed', async () => {
+  await expectKept(await send('photos-add-with-small'), 'photos-add-with-small', 'ok');
+  await expectKept(await send('library-with-photos'), 'library-with-photos', 'ok');
+});
+
 test('saying a recipe has been cooked answers as agreed', async () => {
   await expectKept(await send('recipes-cooked', 'example-soup'), 'recipes-cooked', 'ok');
   await expectKept(await send('recipes-cooked', 'gone'), 'recipes-cooked', 'not-found');

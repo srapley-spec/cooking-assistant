@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openFilter } from './cards.ts';
 import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
 import { needsPretendPhone, pretendPhone } from './pretend-phone.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -132,6 +133,7 @@ test('list or cards is one choice, on a person’s page and in Recipes', async (
   await choose('Cards');
   await expect(on('Cards')).toBeVisible();
   await page.goto('/recipes/');
+  await openFilter(page);
   await expect(on('Cards')).toBeVisible();
   await choose('List');
   await choose('Cards');
@@ -141,6 +143,7 @@ test('list or cards is one choice, on a person’s page and in Recipes', async (
   await choose('List');
   await page.goBack();
   await expect(page).toHaveURL('/recipes/');
+  await openFilter(page);
   await expect(on('List')).toBeVisible();
 });
 
@@ -148,6 +151,7 @@ test('a page brought back as it was left shows list or cards as chosen since', a
   await signedInWith(page);
   for (const path of ['/recipes/', '/devices/']) {
     await page.goto(path);
+    if (path === '/recipes/') await openFilter(page);
     const on = (name: string) => page.getByRole('button', { name, exact: true, pressed: true });
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.evaluate(`
@@ -163,6 +167,7 @@ test('another tab shows list or cards as soon as it is chosen in this one', asyn
   const other = await page.context().newPage();
   await signedInWith(other);
   await other.goto('/recipes/');
+  await openFilter(other);
   await expect(
     other.getByRole('button', { name: 'List', exact: true, pressed: true }),
   ).toBeVisible();

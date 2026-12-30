@@ -1,5 +1,7 @@
 import { CardTitle, Caption, Label, SectionTitle } from './text.tsx';
+import type { DishLook } from '../library/dish-look.ts';
 import { CookedMark } from './cooked-mark.tsx';
+import { DishPicture } from './dish-picture.tsx';
 import { Lovers, type Lover } from './hearts.tsx';
 import './shelf.css';
 
@@ -8,17 +10,18 @@ export interface TileProps {
   kind: string;
   title: string;
   detail: string;
-  photo?: string;
+  /** For a recipe: its picture. */
+  look?: DishLook;
   /** For a recipe: whether anybody here has cooked it, where that is known. */
   cooked?: boolean | undefined;
   /** Who has given it a heart, where that is what the shelf is about. */
   lovers?: Lover[];
 }
 
-export function RecipeTile({ href, kind, title, detail, photo, cooked, lovers }: TileProps) {
+export function RecipeTile({ href, kind, title, detail, look, cooked, lovers }: TileProps) {
   return (
     <a class="tile" href={href}>
-      {photo && <img class="tile__photo" src={photo} alt="" loading="lazy" />}
+      {look && <DishPicture look={look} shape="tile" />}
       <Label>{kind}</Label>
       <CardTitle>{title}</CardTitle>
       {cooked !== undefined && (

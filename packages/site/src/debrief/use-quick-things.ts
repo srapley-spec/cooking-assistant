@@ -4,7 +4,7 @@ import { addFeedback, addPhoto, removePhoto } from '../api/assistant.ts';
 import type { Option } from '../components/choices.tsx';
 import { readable } from '../format/words.ts';
 import { useSaving } from '../loading/use-saving.ts';
-import { toJpeg } from '../photos/to-jpeg.ts';
+import { toKeep } from '../photos/to-jpeg.ts';
 import { useServices } from '../services.ts';
 import type { Subject } from './debrief-view.ts';
 
@@ -74,7 +74,7 @@ export function useQuickThings({ cook, subjects, owner, people, reload }: Settin
     savePhoto: (photo) => {
       if (!about) return;
       const { target } = about;
-      void save(async () => addPhoto(api, { image: await toJpeg(photo), target, cook }));
+      void save(async () => addPhoto(api, { ...(await toKeep(photo)), target, cook }));
     },
     removePhoto: (id) => void save(() => removePhoto(api, id)),
     saving,

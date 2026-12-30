@@ -17,6 +17,7 @@ import type {
   PublishRequest,
   RecordPreview,
   Target,
+  StoredPhoto,
   UnpublishedCook,
 } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
@@ -40,6 +41,8 @@ export interface DeviceOwner {
 
 export interface NewPhoto {
   image: JpegImage;
+  /** A small copy, for lists. */
+  small: JpegImage;
   target: Target;
   cook?: string;
 }
@@ -157,7 +160,7 @@ export const publishCook = (api: Asker, cook: string, choice: PublishRequest) =>
   api.ask<unknown>('POST', at('cooks', cook, 'publish'), choice, COMMIT_LIMIT_MS);
 
 export const addPhoto = (api: Asker, photo: NewPhoto) =>
-  api.ask<unknown>('POST', '/photos', photo, PHOTO_LIMIT_MS);
+  api.ask<StoredPhoto>('POST', '/photos', photo, PHOTO_LIMIT_MS);
 
 export const removePhoto = (api: Asker, id: string): Promise<void> =>
   api.ask('DELETE', at('photos', id));

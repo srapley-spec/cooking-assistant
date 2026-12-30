@@ -30,6 +30,7 @@ Status: the tokens were made on 28 Dec 2026 and Sam has reviewed the prototype b
 | `saffron` / `saffron-tint` | #8A5A00 / #F6E9C8 | #E3B341 / #3A2E10 | Planned but never confirmed, always with "planned" or a tilde |
 | `safety` / `safety-tint` | #A3261E / #F7DEDA | #F08A80 / #3D1A17 | Food safety only |
 | `plot-1` to `plot-4` | #B4411C, #2B6CB0, #45A15D, #C179D2 | #E8754A, #5B9BE6, #4F7326, #A347D1 | Temperature plot lines, one per probe, always with a legend and the probe's number at the end of its line |
+| `dish-1` to `dish-6` | #F6DCC4, #D6E4E8, #E3DCEE, #EFE3B8, #D9E5D0, #F1D9DC | #4A3222, #24383F, #362F45, #443A1B, #2C3B27, #45292E | The tile for a dish with no photo, one for each type of meal. Decoration only: the type is always in words too |
 
 Text contrast must be at least 4.5 to 1, and control borders 3 to 1, in both themes. Test it from the tokens.
 
@@ -81,7 +82,8 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Proposal | Before and after, the reason, where it came from, Accept and Reject | waiting, accepted, rejected, "nothing received yet" | `Adjust.dc.html`, `After.dc.html` |
 | Carry-on card | The one thing in progress, with one action | plan being built, cook under way, debrief not finished, absent | `Home.dc.html` |
 | Menu card | A menu with its courses and dishes nested | | `Library.dc.html`, `Main.dc.html` |
-| Recipe tile | Photo, kind, title, one line | | `Home.dc.html` |
+| Recipe tile | Picture of the dish, kind, title, one line | | `Home.dc.html` |
+| Picture of a dish | The household's photo, or a plate on a tile in one of the `dish` colours, by type of meal. A square at the start of a row, across a tile, or across the top of a recipe, where it is low until there is a photo | tile, photo, choosing what to change | Not drawn in the prototype; built in `packages/site/src/components/dish-picture.tsx` |
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
 | Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
 | Cook this | A button under a recipe's name that opens in place: "Cook it now", a line saying nothing starts yet, and a chip for each of the next seven days | closed, open, just put on a day with Undo, could not be saved | not drawn in the prototype; built in `packages/site/src/components/cook-this.tsx` |

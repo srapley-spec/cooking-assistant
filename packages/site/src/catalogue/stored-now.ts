@@ -22,6 +22,7 @@ export function withStoredNow(built: Catalogue, now: StoredNow): Catalogue {
     ...built,
     recipes: now.notCooked ? marked(recipes, now.notCooked) : recipes,
     knowsCooked: now.notCooked !== undefined,
+    ...(now.photos && { photos: now.photos }),
     menus: { ...built.menus, ...now.menus },
     categories: now.categories ?? built.categories,
     unbuilt: Object.entries(now.recipes)

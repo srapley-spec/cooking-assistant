@@ -47,6 +47,10 @@
   margin-right: var(--space-2);
 }
 
+.chip__cross {
+  margin-left: var(--space-2);
+}
+
 .chip[aria-pressed='true'] {
   border-color: var(--color-ink);
   background: var(--color-ink);

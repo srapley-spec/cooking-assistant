@@ -11,6 +11,7 @@ export interface Option<Id extends string = string> {
 
 interface ChipsProps<Id extends string> {
   label: string;
+  hideLabel?: boolean | undefined;
   oneLine?: boolean | undefined;
   options: readonly Option<Id>[];
   isOn: (id: Id) => boolean;
@@ -20,6 +21,7 @@ interface ChipsProps<Id extends string> {
 
 function Chips<Id extends string>({
   label,
+  hideLabel,
   oneLine,
   options,
   isOn,
@@ -28,7 +30,7 @@ function Chips<Id extends string>({
 }: ChipsProps<Id>) {
   return (
     <fieldset class="choices">
-      <legend class="label">{label}</legend>
+      <legend class={hideLabel ? 'visually-hidden' : 'label'}>{label}</legend>
       <div class={classes('choices__row', oneLine && 'choices__row--one-line')}>
         {options.map((option) => (
           <button
@@ -54,6 +56,8 @@ interface ChoicesProps<Id extends string> {
   /** Nothing is on while this is none of them. */
   selected: Id | null;
   onSelect: (id: Id) => void;
+  /** Still spoken, where the choices speak for themselves on screen. */
+  hideLabel?: boolean;
   /** Scrolls sideways instead of wrapping, where what is below matters more. */
   oneLine?: boolean;
   /** While a choice is being saved, so that a second one is not lost. */
@@ -66,11 +70,12 @@ export function Choices<Id extends string>({
   options,
   selected,
   onSelect,
+  hideLabel,
   oneLine,
   disabled,
 }: ChoicesProps<Id>) {
   const isOn = (id: Id) => id === selected;
-  const how = { oneLine, disabled };
+  const how = { hideLabel, oneLine, disabled };
   return <Chips {...how} label={label} options={options} isOn={isOn} onPress={onSelect} />;
 }
 
