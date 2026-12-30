@@ -1,6 +1,6 @@
 # Story: from a recipe to cooking it
 
-Sam, 30 Dec 2026, said "Build them" to four recommendations of a review. This is the fourth: "Cook this" on every recipe, to cook it now or put it on a day, without going to Week and finding the recipe again. Feature F37, decisions D440 to D443.
+Sam, 30 Dec 2026, said "Build them" to four recommendations of a review. This is the fourth: "Cook this" on every recipe, to cook it now or put it on a day, without going to Week and finding the recipe again. Feature F39, decisions D460 to D463.
 
 Status: built. Tested with invented recipes in Chromium at phone and iPad size. Not tried on a real phone.
 
