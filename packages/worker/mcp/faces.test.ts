@@ -73,6 +73,44 @@ test('somebody listed already is not added again, and nothing said about them is
   expect((await people())[0]).toEqual({ id: 'sam', name: 'Sam', face: 'tousled' });
 });
 
+test('somebody listed who gets a picture while this waits keeps it', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  await suggest([
+    { name: 'Kit', face: 'tousled' },
+    { name: 'Laura', face: 'hooded' },
+  ]);
+  const chosen = household.people.map((one) =>
+    one.name === 'Kit' ? { ...one, heart: { face: 'wavy' } } : one,
+  );
+  await client.get('PUT', '/private/people', {
+    revision: 1,
+    household: { ...household, people: chosen },
+  });
+  expect(await accept()).toBe(204);
+  expect((await list())?.people).toEqual(chosen);
+  expect((await people()).map(({ face }) => face)).toEqual([undefined, 'hooded', 'wavy']);
+});
+
+test.each([
+  ['two spellings of one name', ['Zoë', 'Zoe'], 'Zoe is named twice.'],
+  ['two names for one sign-in', ['Sam', 'Sammy'], 'Sammy is named twice.'],
+  ['a name two people have', ['Ellis'], 'More than one person is called Ellis.'],
+])('%s is refused, saying why', async (_, names, why) => {
+  const more = [
+    { id: 'sam', name: 'Sammy' },
+    { id: 'ellis', name: 'Ellis' },
+    { id: 'ellis-2', name: 'Ellis' },
+  ];
+  await client.get('PUT', '/private/people', {
+    revision: 0,
+    household: { ...household, people: [...household.people, ...more] },
+  });
+  const answer = await suggest(names.map((name) => ({ name, face: 'hooded' })));
+  expect(answer.result.isError).toBe(true);
+  expect(wordsOf(answer)).toBe(why);
+  expect(await waiting()).toEqual([]);
+});
+
 test.each([
   [[]],
   [[{ name: 'Kit', face: 'a stranger' }]],

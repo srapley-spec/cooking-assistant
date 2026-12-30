@@ -43,11 +43,7 @@ const whoIsWho = z.object({
       }),
     )
     .min(1)
-    .max(FACES.length)
-    .refine(
-      (all) => new Set(all.map(({ name }) => name.toLowerCase())).size === all.length,
-      'names somebody twice',
-    ),
+    .max(FACES.length),
 });
 
 async function waiting(env: Caller['env'], stored: StoredProposal[]) {

@@ -17,8 +17,25 @@ const listedAs = (household: Household | null, name: string) =>
 const signInOf = (household: Household | null, name: string): string | undefined =>
   [name.toLowerCase(), listedAs(household, name)?.id].find((id) => id !== undefined && signsIn(id));
 
+/** Refuses a name that could be either of two people, and two names for one person. */
+function requireDistinct(faces: FaceOf[], household: Household | null): void {
+  for (const [index, { name }] of faces.entries()) {
+    const id = signInOf(household, name);
+    const isThem = (other: string) =>
+      isSame(other, name) || (id !== undefined && signInOf(household, other) === id);
+    if (faces.slice(0, index).some((other) => isThem(other.name))) {
+      throw new ApiError('invalid', `${name} is named twice.`);
+    }
+    const listed = household?.people.filter((one) => isSame(one.name, name)) ?? [];
+    if (listed.length > 1 && !signsIn(name.toLowerCase())) {
+      throw new ApiError('invalid', `More than one person is called ${name}.`);
+    }
+  }
+}
+
 /** Those of them who have no picture yet. */
 async function without(env: Env, faces: FaceOf[], household: Household | null) {
+  requireDistinct(faces, household);
   const pictured = (await heartPeople(env)).filter(({ face }) => face !== undefined);
   return faces.filter(({ name }) => {
     const id = signInOf(household, name);
