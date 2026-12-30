@@ -91,6 +91,8 @@ export function useAddPage(): AddPage {
   const inUse = way !== null || photos.preparing;
 
   const { waiting, next } = useShared(inUse, ({ text, photo }) => {
+    // What is shared is another recipe, so notes left from the one before do not go with it.
+    setNotes('');
     if (text !== null) {
       // Words can hold a link and more besides, and the box for a link has only one line.
       setTyped(linkIn(text) === text.trim() ? 'link' : 'words');
