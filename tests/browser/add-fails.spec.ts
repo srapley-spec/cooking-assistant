@@ -28,8 +28,9 @@ test('when no answer comes back it says the recipe may still arrive, so it is no
   await page.getByRole('textbox').fill('Leek soup');
   await page.route('**/api/v1/assistant', (route) => route.abort());
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('the recipe may still be on its way')).toBeVisible();
-  await expect(page.getByText('Look in Waiting for you on Home')).toBeVisible();
+  await expect(page.getByText('Check the connection.')).toBeVisible();
+  await expect(page.getByText('the recipe may still arrive')).toBeVisible();
+  await expect(page.getByText('look in Waiting for you on Home')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
 });
 

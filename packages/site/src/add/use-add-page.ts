@@ -13,15 +13,15 @@ import { useShared } from './use-shared.ts';
 const DRAFT_READY =
   'Draft ready. Check it against where it came from. Nothing is saved until then.';
 /**
- * Reading a recipe takes minutes, and it goes on after the app stops waiting. Sending it again
+ * Reading a recipe takes minutes, and it may go on after the app stops waiting. Sending it again
  * would then leave two drafts of one recipe.
  */
 const PROBLEMS: ProblemWords = {
   ...ASSISTANT_PROBLEMS,
   offline:
-    'No answer came back, but the recipe may still be on its way. Look in Waiting for you on Home in a few minutes before sending it again.',
+    'No answer came back. Check the connection. If it was sent, the recipe may still arrive, so look in Waiting for you on Home in a few minutes before sending it again.',
   conflict:
-    'This recipe is still being read. It will be in Waiting for you on Home in a few minutes.',
+    'This recipe is still being read. It should be in Waiting for you on Home in a few minutes.',
 };
 const NO_DRAFT = 'No recipe came back. Try again, or add it another way.';
 const READ_PHOTOS = 'Read the recipe in what I have photographed.';

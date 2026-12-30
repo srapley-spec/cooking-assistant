@@ -12,8 +12,9 @@ export async function readingKey(sent: unknown): Promise<string> {
 }
 
 /**
- * Takes the reading if nobody has it. One that never finished, because the Worker was stopped,
- * is given up after `giveUpMs`, and so is one whose draft has gone.
+ * Takes the reading if nobody has it. A reading says it is still going every few seconds, so
+ * one that was stopped part-way is given up once it has been silent for `giveUpMs`, however long
+ * a live one takes. One whose draft has gone is given up too.
  */
 export async function claimReading(env: Env, key: string, giveUpMs: number): Promise<Claim> {
   const now = Date.now();
@@ -34,6 +35,13 @@ export async function claimReading(env: Env, key: string, giveUpMs: number): Pro
 
 export async function finishReading(env: Env, key: string, draft: string): Promise<void> {
   await env.DB.prepare('UPDATE readings SET draft = ? WHERE key = ?').bind(draft, key).run();
+}
+
+/** Says that the reading is still going. */
+export async function refreshReading(env: Env, key: string): Promise<void> {
+  await env.DB.prepare('UPDATE readings SET started_at = ? WHERE key = ? AND draft IS NULL')
+    .bind(Date.now(), key)
+    .run();
 }
 
 /** A reading that failed leaves nothing, so the same thing can be sent again at once. */
