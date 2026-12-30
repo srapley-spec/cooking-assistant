@@ -3,7 +3,13 @@ import { expect, test } from 'vitest';
 import { categories, recipes } from '../../../../tests/fixtures/index.ts';
 import { readFilters, recipesPath } from '../library/filters.ts';
 import { renderRecipe } from '../recipe-page/render.tsx';
-import { toAllergenChecks, toAllergenTags, uncheckedText } from './allergen-view.ts';
+import {
+  knownAllergens,
+  toAllergenChecks,
+  toAllergenTags,
+  uncheckedText,
+  unsaidText,
+} from './allergen-view.ts';
 
 const built = { recipes, categories };
 const example = (id: string): Recipe => {
@@ -71,4 +77,15 @@ test('an allergen filter is kept in the address, and one it does not know is no 
     /yet: 1 recipe\.$/,
   );
   expect(uncheckedText(undefined, recipes)).toBeUndefined();
+});
+
+test('a row says what is known and leaves out what is not, and the list says what that means', () => {
+  const flour = { ...soup, ingredients: [{ id: 'flour', item: 'plain flour' }] };
+  expect(knownAllergens(checked, recipes)).toEqual(['Gluten-free']);
+  expect(knownAllergens(flour, recipes)).toEqual(['Contains gluten']);
+  for (const recipe of [soup, claimed]) {
+    expect(knownAllergens(recipe, recipes)).toEqual([]);
+    expect(unsaidText([checked, recipe], recipes)).toMatch(/gluten, nobody has checked/);
+  }
+  expect(unsaidText([checked, flour], recipes)).toBeUndefined();
 });

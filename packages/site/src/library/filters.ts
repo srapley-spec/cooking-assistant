@@ -87,7 +87,3 @@ export const recipesPath = ({
 
 export const isFiltering = ({ text, typeOfMeal, timeOfYear, allergen }: Filter): boolean =>
   Boolean(text?.trim() ?? '') || Boolean(typeOfMeal) || Boolean(timeOfYear) || Boolean(allergen);
-
-/** Whether one of the choices kept behind "More ways to choose" has been made. */
-export const isRarerChosen = ({ view, timeOfYear, allergen }: Filters): boolean =>
-  view !== FIRST_VIEW || Boolean(timeOfYear) || Boolean(allergen);

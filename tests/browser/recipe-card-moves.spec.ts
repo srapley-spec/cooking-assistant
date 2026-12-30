@@ -22,7 +22,7 @@ test('where the track pauses on its way to a card is not taken for a swipe', asy
   await expect(place(page)).toHaveText(/^2 of /);
   await swipe(page, 0.8);
   await expect(place(page)).toHaveText(/^3 of /);
-  await page.getByRole('button', { name: 'All recipes' }).click();
+  await page.getByRole('button', { name: 'All dishes: remove' }).click();
   await expect(place(page)).toHaveText(/^1 of /);
   await page.waitForTimeout(400);
   await expect(page).toHaveURL('/recipes/?as=cards');

@@ -1,4 +1,7 @@
-/** What is said about allergens, wherever a recipe is shown. "Not checked" is never left unsaid. */
+/**
+ * What is said about allergens, wherever a recipe is shown. "Not checked" is never left unsaid on a
+ * recipe. A list says it once, under the rows, and not on each of them.
+ */
 import {
   allergenInDish,
   allergenInRecipe,
@@ -74,9 +77,29 @@ export const toAllergenTags = (recipe: Recipe, recipes: RecipeMap): AllergenTag[
     };
   });
 
-/** The same in a word or two, for a row in a list. */
+/** The same in a word or two. */
 export const allergenTags = (recipe: Recipe, recipes: RecipeMap): string[] =>
   toAllergenTags(recipe, recipes).map(({ flag }) => flag.text);
+
+const statusIn = (recipe: Recipe, recipes: RecipeMap, allergen: Allergen): AllergenStatus =>
+  allergenInDish(recipe, recipes, allergen).status;
+
+/** Only what is known, for a row in a list. The list says what silence means: `unsaidText`. */
+export const knownAllergens = (recipe: Recipe, recipes: RecipeMap): string[] =>
+  ALLERGENS.flatMap((allergen) => {
+    const status = statusIn(recipe, recipes, allergen);
+    return status === 'unchecked' ? [] : [TEXTS[status](allergen)];
+  });
+
+/** What it means that some rows of a list say nothing, so that it is never taken for "free of it". */
+export function unsaidText(listed: readonly Recipe[], recipes: RecipeMap): string | undefined {
+  const unsaid = ALLERGENS.filter((allergen) =>
+    listed.some((recipe) => statusIn(recipe, recipes, allergen) === 'unchecked'),
+  );
+  if (unsaid.length === 0) return undefined;
+  const names = inWords(unsaid.map(({ name }) => name));
+  return `Where nothing is said about ${names}, nobody has checked the recipe for it.`;
+}
 
 /** One allergen of one recipe, for a person to say it is free of it. */
 export interface AllergenCheck extends AllergenTag {
@@ -136,7 +159,7 @@ export function uncheckedText(
   const allergen = ALLERGENS.find(({ id }) => id === filter?.id);
   if (!allergen || filter?.status !== 'free') return undefined;
   const unchecked = Object.values(recipes).filter(
-    (recipe) => allergenInDish(recipe, recipes, allergen).status === 'unchecked',
+    (recipe) => statusIn(recipe, recipes, allergen) === 'unchecked',
   ).length;
   if (unchecked === 0) return undefined;
   return `Only what somebody has checked. Not checked for ${allergen.name} yet: ${count(unchecked, 'recipe')}.`;
