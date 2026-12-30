@@ -1,5 +1,5 @@
 /** Which parts of a draft can be corrected, and what they are called on screen. */
-import type { Ingredient, Step } from '@cooking-assistant/core';
+import type { Ingredient, Recipe, Step } from '@cooking-assistant/core';
 import { valueAt } from '@cooking-assistant/core';
 
 export type FieldKind = 'words' | 'number' | 'lines';
@@ -77,6 +77,21 @@ export function stepFields(step: Step, under: string): DraftField[] {
       ? []
       : [['setting/temperature', 'Oven temperature, °C', 'number'] satisfies Shape]),
     ...probeShapes(step),
+  ]);
+}
+
+type WrittenWay = NonNullable<Recipe['canBeMadeFree']>[number];
+
+/** How it can be made without an allergen: each swap by the ingredient it is for, then the notes. */
+export function wayFields({ ingredients }: Recipe, way: WrittenWay, under: string): DraftField[] {
+  const itemOf = (id: string) => ingredients.find((one) => one.id === id)?.item ?? id;
+  return toFields(way, under, [
+    ...way.swaps.map(({ ingredient }, index): Shape => [
+      `swaps/${index}/use`,
+      `Instead of ${itemOf(ingredient)}. Empty means leave it out`,
+      'words',
+    ]),
+    ['notes', 'What else changes, one line each', 'lines'],
   ]);
 }
 

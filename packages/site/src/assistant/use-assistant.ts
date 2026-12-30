@@ -28,7 +28,10 @@ export interface AssistantTask<J extends AssistantJob> {
 export type Conversation = Pick<
   AssistantCardProps,
   'text' | 'setText' | 'canSend' | 'send' | 'again' | 'exchange'
->;
+> & {
+  /** Sends these words, for a button that knows what to ask. */
+  ask: (words: string) => void;
+};
 
 /** One request at a time to the in-app assistant. The words are kept if it fails. */
 export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Conversation {
@@ -40,17 +43,17 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
   const { job, context, pictures, inWords, onReply } = task;
   const asked = text.trim() || (pictures?.ask ?? '');
 
-  async function send(): Promise<void> {
-    if (asked === '' || exchange.state === 'waiting') return;
+  async function send(words: string): Promise<void> {
+    if (words === '' || exchange.state === 'waiting') return;
     const from = start.current;
-    setExchange({ state: 'waiting', asked });
+    setExchange({ state: 'waiting', asked: words });
     try {
       const images = pictures?.images;
-      const request = { job, text: asked, context: context(asked), ...(images && { images }) };
+      const request = { job, text: words, context: context(words), ...(images && { images }) };
       const reply = await askAssistant(api, request);
       if (start.current !== from) return;
       const example = reply.example ?? false;
-      setExchange({ state: 'answered', asked, reply: inWords(reply), example });
+      setExchange({ state: 'answered', asked: words, reply: inWords(reply), example });
       onReply?.(reply);
     } catch (error) {
       if (start.current !== from) return;
@@ -62,7 +65,8 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
     text,
     setText,
     canSend: asked !== '',
-    send: () => void send(),
+    send: () => void send(asked),
+    ask: (words) => void send(words),
     again: () => {
       start.current += 1;
       setText('');

@@ -161,6 +161,14 @@ export const foodsNaming = ({ ingredients }: Recipe, allergen: Allergen): string
     allergen,
   );
 
+/** What the recipe itself lists, among what it contains, that has it: "gluten", "wheat". */
+export const listedAsHaving = ({ contains = [] }: Recipe, allergen: Allergen): string[] =>
+  foodsThat(
+    'contains',
+    contains.map((entry) => ({ food: entry, text: entry })),
+    allergen,
+  );
+
 /** What this recipe says of itself. What its parts say is theirs. */
 export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFinding {
   const cleared = (recipe.checkedFoods ?? [])
@@ -171,7 +179,7 @@ export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFi
   const named = foodsNaming(recipe, allergen);
   const has = [
     ...new Set([
-      ...foodsThat('contains', declared, allergen),
+      ...listedAsHaving(recipe, allergen),
       ...named.filter((food) => !cleared.includes(food)),
     ]),
   ];
@@ -186,16 +194,22 @@ export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFi
   };
 }
 
+/** The dish and everything in it, however deep, each once. Undefined if a part cannot be found. */
+export function everyRecipeIn(recipe: Recipe, recipes: RecipeMap): Recipe[] | undefined {
+  const resolution = resolveRecipe(recipe.id, { ...recipes, [recipe.id]: recipe });
+  if (!resolution.ok) return undefined;
+  return [...new Set(flatten(resolution.resolved).map((one) => one.recipe))];
+}
+
 /** The dish with everything in it, however deep. It is free only if every part of it is. */
 export function allergenInDish(
   recipe: Recipe,
   recipes: RecipeMap,
   allergen: Allergen,
 ): DishFinding {
-  const resolution = resolveRecipe(recipe.id, { ...recipes, [recipe.id]: recipe });
-  if (!resolution.ok)
-    return { ...allergenInRecipe(recipe, allergen), status: 'unchecked', parts: [] };
-  const all = [...new Set(flatten(resolution.resolved).map((one) => one.recipe))].map((one) => ({
+  const inside = everyRecipeIn(recipe, recipes);
+  if (!inside) return { ...allergenInRecipe(recipe, allergen), status: 'unchecked', parts: [] };
+  const all = inside.map((one) => ({
     recipe: one,
     ...allergenInRecipe(one, allergen),
   }));

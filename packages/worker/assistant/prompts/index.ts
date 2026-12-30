@@ -8,6 +8,7 @@ import common from './common.json';
 import debrief from './debrief.json';
 import ideas from './ideas.json';
 import invent from './invent.json';
+import madeFree from './made-free.json';
 import listFreezer from './list-freezer.json';
 import preference from './preference.json';
 
@@ -16,11 +17,11 @@ const written = (own: string[]) => [...own, ...common].join('\n');
 export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   adjust: written(adjust),
   'ask-step': written(askStep),
-  'change-recipe': written(changeRecipe),
-  capture: written(capture),
+  'change-recipe': written([...changeRecipe, ...madeFree]),
+  capture: written([...capture, ...madeFree]),
   debrief: written(debrief),
   ideas: written(ideas),
-  invent: written(invent),
+  invent: written([...invent, ...madeFree]),
   'list-freezer': written(listFreezer),
   preference: written(preference),
 };

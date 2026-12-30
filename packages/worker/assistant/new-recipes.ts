@@ -5,6 +5,7 @@ import {
   filingOf,
   omit,
   onTheLists,
+  withWaysThatWork,
   type DraftContent,
   type DraftFlag,
   type Problem,
@@ -60,7 +61,16 @@ export const formatFacts = (books: Library) => ({
 
 /** A suggestion for the person to change. Only a person can add a name to the lists. */
 const suggested = (recipe: Recipe, { categories }: Library): Recipe =>
-  filedAs(recipe, onTheLists(categories, filingOf(recipe)));
+  withWaysThatWork(filedAs(recipe, onTheLists(categories, filingOf(recipe))));
+
+/** How to make it without an allergen is the assistant's own idea, whatever the source says. */
+const waysToCheck = (content: DraftContent): DraftFlag[] =>
+  withPaths(content).flatMap(({ at, recipe }) =>
+    (recipe.canBeMadeFree ?? []).map((_, index) => ({
+      path: `${at}canBeMadeFree/${index}`,
+      text: 'The assistant suggested this. Check that it covers everything and would work.',
+    })),
+  );
 
 type Said = Omit<Partial<Recipe>, 'untested'>;
 
@@ -89,7 +99,7 @@ export function judgeNewRecipes(
   const temperatures = withPaths(read).flatMap((one) =>
     temperatureFlags(one.recipe, one.at, books.foodSafety),
   );
-  return { ok: true, value: { ...read, flags: [...flags, ...temperatures] } };
+  return { ok: true, value: { ...read, flags: [...flags, ...temperatures, ...waysToCheck(read)] } };
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);

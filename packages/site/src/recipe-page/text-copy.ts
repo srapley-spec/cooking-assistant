@@ -38,6 +38,7 @@ export function toText(view: RecipeViewModel): string {
     view.summary,
     view.facts.join('. '),
     ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),
+    ...view.allergens.flatMap(({ way }) => (way ? [`${way.flag.text}: see the end.`] : [])),
     view.contains,
     ...listed(
       'Choices',
@@ -48,6 +49,9 @@ export function toText(view: RecipeViewModel): string {
     ),
     ...view.parts.flatMap((part) => [heading(part.name), part.note, ...sectionLines(part)]),
     ...sectionLines(view),
+    ...view.allergens.flatMap(({ way }) =>
+      way ? listed(way.title, [...way.lines, way.warning]) : [],
+    ),
     ...listed('Not recorded yet', view.gaps),
     heading('Where it came from'),
     [view.source.text, view.source.url].filter(Boolean).join('\n'),

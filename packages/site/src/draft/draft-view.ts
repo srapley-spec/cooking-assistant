@@ -1,5 +1,7 @@
 /** What the screen for checking a draft shows, worked out from the draft and what is wrong with it. */
 import {
+  ALLERGENS,
+  sayWay,
   valueAt,
   type Draft,
   type DraftContent,
@@ -12,7 +14,13 @@ import { certaintyFlag } from '../format/certainty.ts';
 import { formatIngredient } from '../format/quantity.ts';
 import { readable } from '../format/words.ts';
 import { stepFacts, webAddress } from '../recipe/recipe-view-model.ts';
-import { ingredientFields, recipeFields, stepFields, type DraftField } from './draft-fields.ts';
+import {
+  ingredientFields,
+  recipeFields,
+  stepFields,
+  wayFields,
+  type DraftField,
+} from './draft-fields.ts';
 import type { Where } from './edit-draft.ts';
 
 export interface DraftLine {
@@ -33,6 +41,8 @@ export interface DraftRecipe {
   about: DraftLine;
   ingredients: DraftLine[];
   steps: DraftLine[];
+  /** How it can be made without an allergen it has. */
+  ways: DraftLine[];
 }
 
 /** A line that somebody should look at before saving, and why. */
@@ -54,8 +64,17 @@ export interface DraftView {
 
 type Line = Omit<DraftLine, 'notes'>;
 
-const linesWithNotes = ({ about, ingredients, steps }: DraftRecipe): string[] =>
-  [about, ...ingredients, ...steps].filter(({ notes }) => notes.length > 0).map(({ path }) => path);
+const linesOf = ({ about, ingredients, steps, ways }: DraftRecipe): DraftLine[] => [
+  about,
+  ...ingredients,
+  ...steps,
+  ...ways,
+];
+
+const linesWithNotes = (recipe: DraftRecipe): string[] =>
+  linesOf(recipe)
+    .filter(({ notes }) => notes.length > 0)
+    .map(({ path }) => path);
 
 const NOTHING_MARKED = 'Nothing is marked. Read it through, then save it.';
 
@@ -102,6 +121,24 @@ const toSteps = (recipe: Recipe, where: Where): Line[] =>
     };
   });
 
+const toWays = (recipe: Recipe, where: Where): Line[] =>
+  (recipe.canBeMadeFree ?? []).map((way, index) => {
+    const path = `${where}/canBeMadeFree/${index}`;
+    const swaps = way.swaps.map(({ ingredient, use }) => ({
+      item: recipe.ingredients.find(({ id }) => id === ingredient)?.item ?? ingredient,
+      use,
+    }));
+    return {
+      path,
+      id: way.allergen,
+      text: `To make it ${ALLERGENS.find(({ id }) => id === way.allergen)?.free ?? way.allergen}`,
+      detail: sayWay({ swaps, notes: way.notes ?? [] }),
+      facts: [],
+      flag: undefined,
+      fields: wayFields(recipe, way, path),
+    };
+  });
+
 /** A flag's path starts inside the recipe; a problem's starts at the draft. */
 const fromDraft = (path: string): string =>
   /^(recipe|parts)(\/|$)/.test(path) ? path : `recipe/${path}`;
@@ -134,7 +171,8 @@ export function toDraftView(
   const toRecipe = (recipe: Recipe, where: Where): DraftRecipe => {
     const ingredients = toIngredients(recipe, where).map(withNotes);
     const steps = toSteps(recipe, where).map(withNotes);
-    return { where, ingredients, steps, about: withNotes(toAbout(recipe, where)) };
+    const ways = toWays(recipe, where).map(withNotes);
+    return { where, ingredients, steps, ways, about: withNotes(toAbout(recipe, where)) };
   };
 
   const recipes = [
@@ -142,12 +180,10 @@ export function toDraftView(
     ...content.parts.map((part, index) => toRecipe(part, `parts/${index}`)),
   ];
   /** A line that only carries its own flag, such as "Not recorded", is marked too. */
-  const marked = recipes
-    .flatMap(({ about, ingredients, steps }) => [about, ...ingredients, ...steps])
-    .flatMap(({ path, text, notes, flag }): Marked[] => {
-      if (notes.length > 0) return [{ path, text, why: notes }];
-      return flag ? [{ path, text, why: [flag.text] }] : [];
-    });
+  const marked = recipes.flatMap(linesOf).flatMap(({ path, text, notes, flag }): Marked[] => {
+    if (notes.length > 0) return [{ path, text, why: notes }];
+    return flag ? [{ path, text, why: [flag.text] }] : [];
+  });
   const flaggedOnly = marked.length - new Set(recipes.flatMap(linesWithNotes)).size;
   return {
     marked,

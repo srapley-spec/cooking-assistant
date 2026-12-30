@@ -142,7 +142,7 @@ People and groups hold **preferences** per kind of food or per recipe ("vegetabl
 
 **Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
 
-**Allergen tags** (D350 to D353, feature F28). Every recipe says it is free of an allergen, has it, or has not been checked, starting with gluten. Only a person can say it is free. The list of allergens is data. See `docs/stories/allergens.md`.
+**Allergen tags** (D350 to D353, feature F28). Every recipe says it is free of an allergen, has it, or has not been checked, starting with gluten. Only a person can say it is free. The list of allergens is data. One that contains gluten and could be made without it also says "Can be made gluten-free", with a footnote that says how, and still counts as containing it (D357 to D359, feature F41). See `docs/stories/allergens.md`.
 
 Proposed: all of this is private, stored behind the Worker, never in the repo.
 

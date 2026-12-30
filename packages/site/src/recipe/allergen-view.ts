@@ -8,6 +8,9 @@ import {
   ALLERGENS,
   foodsNaming,
   isOnlyParts,
+  sayDishWay,
+  wayIn,
+  wayInDish,
   type Allergen,
   type AllergenFilter,
   type AllergenFinding,
@@ -25,6 +28,19 @@ export interface AllergenTag {
   isFree: boolean;
   flag: Flag;
   detail: string;
+  /** Only on a recipe that has it, and that says how to make it without. */
+  way: AllergenWay | undefined;
+}
+
+/** The footnote that says how a recipe can be made without an allergen it has. */
+export interface AllergenWay {
+  /** Where the footnote is on the page. */
+  anchor: string;
+  flag: Flag;
+  title: string;
+  lines: string[];
+  /** What stays true whichever recipe it is. */
+  warning: string;
 }
 
 const TONES: Record<AllergenStatus, FlagTone> = {
@@ -67,6 +83,29 @@ function reasonFor(
     .join(' ');
 }
 
+const canBeMade = ({ free }: Allergen): Flag => ({
+  tone: 'footnote',
+  text: `Can be made ${free}`,
+});
+
+/** What the footnote says, or nothing where any part of the dish could not be made without it. */
+function toWay(recipe: Recipe, recipes: RecipeMap, allergen: Allergen): AllergenWay | undefined {
+  const found = wayInDish(recipe, recipes, allergen);
+  if (!found) return undefined;
+  const { free, name } = allergen;
+  return {
+    anchor: `${recipe.id}-${free}`,
+    flag: canBeMade(allergen),
+    title: `To make it ${free}`,
+    lines: sayDishWay(recipe, found),
+    warning: `As written it contains ${name}, so do all of this. ${BRANDS}`,
+  };
+}
+
+/** "Can be made gluten-free", for a row in a list. */
+export const canBeMadeIn = (recipe: Recipe, recipes: RecipeMap): Flag[] =>
+  ALLERGENS.filter((allergen) => wayInDish(recipe, recipes, allergen)).map(canBeMade);
+
 export const toAllergenTags = (recipe: Recipe, recipes: RecipeMap): AllergenTag[] =>
   ALLERGENS.map((allergen) => {
     const found = allergenInDish(recipe, recipes, allergen);
@@ -74,12 +113,15 @@ export const toAllergenTags = (recipe: Recipe, recipes: RecipeMap): AllergenTag[
       ...{ id: allergen.id, free: allergen.free, isFree: found.status === 'free' },
       flag: toFlag(found.status, allergen),
       detail: reasonFor(found, allergen, found.parts),
+      way: toWay(recipe, recipes, allergen),
     };
   });
 
 /** The same in a word or two. */
 export const allergenTags = (recipe: Recipe, recipes: RecipeMap): string[] =>
-  toAllergenTags(recipe, recipes).map(({ flag }) => flag.text);
+  toAllergenTags(recipe, recipes).flatMap(({ flag, way }) =>
+    way ? [flag.text, way.flag.text] : [flag.text],
+  );
 
 const statusIn = (recipe: Recipe, recipes: RecipeMap, allergen: Allergen): AllergenStatus =>
   allergenInDish(recipe, recipes, allergen).status;
@@ -108,6 +150,10 @@ export interface AllergenCheck extends AllergenTag {
   canDeclare: boolean;
   /** Ingredients whose names say they have it. A person has to say of each that it does not. */
   named: string[];
+  /** It has the allergen, and nothing says how to make it without. */
+  canAsk: boolean;
+  /** Why what is written about making it without is not shown. */
+  gap: string | undefined;
 }
 
 /** Something a person has to take off the list of what it contains before anything else. */
@@ -120,6 +166,8 @@ export const toAllergenChecks = (recipe: Recipe | undefined): AllergenCheck[] =>
     ? []
     : ALLERGENS.map((allergen) => {
         const found = allergenInRecipe(recipe, allergen);
+        const way = wayIn(recipe, allergen);
+        const isShort = way !== undefined && way.gaps.length > 0;
         return {
           ...{ id: allergen.id, name: allergen.name, free: allergen.free },
           isFree: found.status === 'free',
@@ -127,6 +175,11 @@ export const toAllergenChecks = (recipe: Recipe | undefined): AllergenCheck[] =>
           named: foodsNaming(recipe, allergen),
           flag: toFlag(found.status, allergen),
           detail: reasonFor(found, allergen),
+          way: undefined,
+          canAsk: found.status === 'contains' && (!way || isShort),
+          gap: isShort
+            ? `How to make it ${allergen.free} is not shown, because it leaves ${allergen.name} in: ${inWords(way.gaps)}.`
+            : undefined,
         };
       });
 

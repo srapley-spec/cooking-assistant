@@ -32,6 +32,11 @@
   color: var(--color-safety);
 }
 
+.flag--footnote {
+  background: var(--color-tab-butter);
+  color: var(--color-ink);
+}
+
 .tag-row {
   display: flex;
   flex-wrap: wrap;

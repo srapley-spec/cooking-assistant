@@ -1,5 +1,10 @@
 /** Saying a recipe is free of an allergen, seeing it on the card, and finding recipes by it. */
-import { whatIsChecked, type Draft } from '@cooking-assistant/core';
+import {
+  whatIsChecked,
+  type AssistantReply,
+  type Draft,
+  type Proposal,
+} from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { agreed, nobodyHasCooked, signedInWith } from './contract-worker.ts';
@@ -133,4 +138,91 @@ test('a draft is checked before it is saved, and again if an ingredient is added
     .toEqual([
       expect.objectContaining({ recipe: expect.objectContaining({ checkedFree: ['gluten'] }) }),
     ]);
+});
+
+const FLOURY = {
+  ...soup,
+  id: 'floury-soup',
+  name: 'Floury soup',
+  ingredients: [...soup.ingredients, { id: 'flour', item: 'plain flour' }],
+};
+const canBeMadeFree = [
+  {
+    allergen: 'gluten',
+    swaps: [{ ingredient: 'flour', use: 'cornflour' }],
+    notes: ['Use half as much.'],
+  },
+];
+const CAN_BE = 'Can be made gluten-free';
+
+test('a recipe that can be made gluten-free says so in the list, and how at its foot', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const recipe = { ...FLOURY, canBeMadeFree };
+  nobodyHasCooked(worker, [], { [recipe.id]: recipe });
+  await page.goto('/recipes/');
+  const listed = page.getByRole('link', { name: /^Floury soup/ });
+  await expect(listed).toContainText('Contains gluten');
+  await expect(listed).toContainText(CAN_BE);
+  await expect(row(page)).not.toContainText(CAN_BE);
+  await expectSoundScreen(page);
+  await page.goto(`/recipes/?open=${recipe.id}`);
+  await expect(page.getByText('Contains gluten')).not.toHaveCount(0);
+  const footnote = page.getByRole('region', { name: 'To make it gluten-free' });
+  await expect(footnote).toContainText('Instead of plain flour, use cornflour.');
+  await expect(footnote).toContainText('Use half as much.');
+  await page.locator('.allergen-tag').getByRole('link', { name: CAN_BE }).click();
+  await expect(footnote).toBeInViewport();
+  await expectSoundScreen(page);
+});
+
+test('how to make a saved recipe gluten-free is asked for with one button', async ({ page }) => {
+  const worker = await signedInWith(page);
+  nobodyHasCooked(worker, [], { [FLOURY.id]: FLOURY });
+  worker.answer('proposals-list', { status: 200, body: { v: 1, proposals: [] } });
+  await page.goto(`/change/?recipe=${FLOURY.id}`);
+  const allergens = page.getByRole('region', { name: 'Allergens' });
+  const reply = agreed<AssistantReply & { proposals: [Proposal] }>('assistant-change-recipe');
+  const proposal = {
+    ...reply.proposals[0],
+    example: false,
+    title: 'Floury soup: how it can be made free of an allergen',
+    before: '',
+    after: 'To make it gluten-free:\nInstead of plain flour, use cornflour.',
+    change: { recipe: FLOURY.id, path: 'canBeMadeFree', value: canBeMadeFree },
+  };
+  worker.answer('assistant-change-recipe', {
+    status: 200,
+    body: { ...reply, proposals: [proposal] },
+  });
+  await allergens.getByRole('button', { name: 'Ask how it can be made gluten-free' }).click();
+  await expect
+    .poll(() => worker.sentTo('POST', '/assistant'))
+    .toEqual([expect.objectContaining({ job: 'change-recipe', context: { recipe: FLOURY.id } })]);
+});
+
+test('on a draft, how to make it gluten-free can be corrected or taken off', async ({ page }) => {
+  const worker = await signedInWith(page);
+  const draft = agreed<Draft>('drafts-read');
+  const flags = [{ path: 'canBeMadeFree/0', text: 'The assistant suggested this.' }];
+  worker.answer('drafts-read', {
+    status: 200,
+    body: { ...draft, recipe: { ...FLOURY, canBeMadeFree }, parts: [], flags, example: false },
+  });
+  await page.goto(`/drafts/?id=${draft.id}`);
+  await expect(page.getByRole('region', { name: 'To make it gluten-free' })).toBeVisible();
+  await expect(page.getByText('The assistant suggested this.')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit the recipe' }).click();
+  await page.getByRole('button', { name: 'Change: To make it gluten-free' }).click();
+  await page.getByLabel(/^Instead of plain flour/).fill('barley flour');
+  await expect(page.getByText(/^How to make it gluten-free is not shown/)).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByLabel(/^Instead of plain flour/).fill('potato starch');
+  await expect(page.getByText('Instead of plain flour, use potato starch.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove: To make it gluten-free' }).click();
+  await page.getByRole('button', { name: /save the recipe$/ }).click();
+  await expect.poll(() => worker.sentTo('POST', `/drafts/${draft.id}/confirm`)).toHaveLength(1);
+  const [sent] = worker.sentTo('POST', `/drafts/${draft.id}/confirm`) as [{ recipe: object }];
+  expect(sent.recipe).not.toHaveProperty('canBeMadeFree');
 });

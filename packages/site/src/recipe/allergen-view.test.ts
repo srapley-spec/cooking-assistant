@@ -4,6 +4,7 @@ import { categories, recipes } from '../../../../tests/fixtures/index.ts';
 import { readFilters, recipesPath } from '../library/filters.ts';
 import { renderRecipe } from '../recipe-page/render.tsx';
 import {
+  canBeMadeIn,
   knownAllergens,
   toAllergenChecks,
   toAllergenTags,
@@ -102,4 +103,47 @@ test('a row speaks for the parts of a dish as well as for the dish', () => {
   expect(knownAllergens(dish, withPart({ ...butter, checkedFree: ['gluten'] }))).toEqual([
     'Gluten-free',
   ]);
+});
+
+const floury: Recipe = {
+  ...soup,
+  ingredients: [...soup.ingredients, { id: 'flour', item: 'plain flour' }],
+  canBeMadeFree: [
+    {
+      allergen: 'gluten',
+      swaps: [{ ingredient: 'flour', use: 'cornflour' }],
+      notes: ['Use half as much.'],
+    },
+  ],
+};
+
+test('a recipe that can be made without it says so beside what it contains, and how at its foot', () => {
+  const { body, text, markup } = renderRecipe(floury, built);
+  for (const page of [body, text]) {
+    expect(page).toContain('Contains gluten');
+    expect(page).toContain('Can be made gluten-free');
+    expect(page).toContain('Instead of plain flour, use cornflour.');
+    expect(page).toContain('Use half as much.');
+    expect(page).toContain('Read the packet for: stock.');
+    expect(page).toContain('As written it contains gluten, so do all of this.');
+  }
+  expect(body).toContain('href="#example-soup-gluten-free"');
+  expect(body).toContain('id="example-soup-gluten-free"');
+  expect(markup).not.toContain('GlutenFreeDiet');
+  expect(canBeMadeIn(floury, recipes).map(({ text: words }) => words)).toEqual([
+    'Can be made gluten-free',
+  ]);
+  expect(canBeMadeIn(soup, recipes)).toEqual([]);
+});
+
+test('a way that no longer covers everything is not shown, and says why where it can be put right', () => {
+  const ingredients = [...floury.ingredients, { id: 'beer', item: 'beer' }];
+  const stale = { ...floury, ingredients };
+  expect(renderRecipe(stale, built).body).not.toContain('Can be made gluten-free');
+  expect(toAllergenChecks(stale)[0]).toMatchObject({
+    canAsk: true,
+    gap: 'How to make it gluten-free is not shown, because it leaves gluten in: beer.',
+  });
+  expect(toAllergenChecks(floury)[0]).toMatchObject({ canAsk: false, gap: undefined });
+  expect(toAllergenChecks(soup)[0]).toMatchObject({ canAsk: false });
 });

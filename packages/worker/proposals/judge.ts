@@ -9,6 +9,7 @@ import {
   losesSafety,
   recipesIn,
   valueAt,
+  wayProblems,
   type BrokenNeed,
   type Household,
   type Plan,
@@ -116,7 +117,12 @@ function judge(
 
 /** A change to the recipe itself, for good. */
 export const judgeRecipeChange = (change: ValueChange, library: Library): Judgement =>
-  judge(change, library.recipes, (recipe) => recipeProblems([{ at: '', recipe }], library));
+  judge(change, library.recipes, (recipe) => {
+    const problems = recipeProblems([{ at: '', recipe }], library);
+    // Asked only of what sets it: another change may come first and leave it behind for a moment.
+    const isWay = change.path.split('/')[0] === 'canBeMadeFree';
+    return problems.length === 0 && isWay ? wayProblems(recipe) : problems;
+  });
 
 /**
  * Judges changes to recipes that are to be made together, in order: each against the recipes as the

@@ -90,6 +90,7 @@ export function WhoCanEatIt({
       <AllergenChecks
         recipe={recipe}
         disabled={page.saving}
+        onAskHow={page.askHow}
         onDeclare={(entry, on, foods) =>
           void page.declare({
             ...{ list: 'checkedFree', entry, on },
