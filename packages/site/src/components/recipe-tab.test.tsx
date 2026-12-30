@@ -51,3 +51,14 @@ test('a name among others stops at three lines, on a row and on a card of a shel
   const tile = render(<RecipeTile href="/soup" kind="Recipe" title="Soup" detail="" look={soup} />);
   expect(tile).toContain('class="section-title title-clamp"');
 });
+
+test('what a recipe contains has a line of its own under the marks, not a place among them', () => {
+  const list = render(
+    <RowsCard
+      title="All recipes"
+      rows={[{ ...row('Soup'), cooked: true, detail: 'Winter', allergens: 'Contains gluten' }]}
+    />,
+  );
+  expect(list).toContain('</span><span class="caption row__allergens">Contains gluten</span>');
+  expect(list).toMatch(/row__marked">.*Winter<\/span><\/span><span class="caption row__allergens"/);
+});

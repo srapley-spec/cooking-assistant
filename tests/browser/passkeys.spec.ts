@@ -291,4 +291,11 @@ test('a way in with a long name keeps its words readable beside its button', asy
   const besideOrBelow = press.x >= words.x + words.width || press.y >= words.y + words.height;
   expect(besideOrBelow).toBe(true);
   expect(words.width).toBeGreaterThanOrEqual(150);
+  // The second press is two buttons, one of them long: the words keep their width and the buttons go below.
+  await button.click();
+  const sure = row.getByRole('button', { name: 'Yes, remove this passkey' });
+  const [asked, second] = [await row.locator('.row__text').boundingBox(), await sure.boundingBox()];
+  if (!asked || !second) throw new Error('the row and its second press are drawn');
+  expect(asked.width).toBeGreaterThanOrEqual(150);
+  expect(second.x >= asked.x + asked.width || second.y >= asked.y + asked.height).toBe(true);
 });

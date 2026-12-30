@@ -46,6 +46,16 @@
   flex: none;
 }
 
+/* A long type of meal gives way too, down to a few letters, before anything leaves the row. */
+.row__marked > .tab {
+  flex: 0 1 auto;
+  min-width: var(--space-6);
+}
+
+.row__allergens {
+  overflow-wrap: anywhere;
+}
+
 .row__end {
   flex: none;
   color: var(--color-ink-muted);
