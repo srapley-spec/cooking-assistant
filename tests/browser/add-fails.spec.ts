@@ -32,3 +32,18 @@ test('when no answer comes back it says the recipe may still arrive, so it is no
   await expect(page.getByText('Look in Waiting for you on Home')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
 });
+
+test('a recipe sent again while it is still being read is said to be on its way', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  worker.answer('assistant-capture', {
+    status: 409,
+    body: { v: 1, error: { code: 'conflict', message: 'This is still being read.' } },
+  });
+  await page.goto('/add/');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByRole('textbox').fill('Leek soup');
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('This recipe is still being read.')).toBeVisible();
+});

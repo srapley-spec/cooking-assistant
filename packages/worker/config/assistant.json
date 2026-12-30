@@ -11,6 +11,7 @@
   "charactersPerToken": 2,
   "tokensPerImage": 4784,
   "maxAttempts": 2,
+  "giveUpReadingAfterSeconds": 420,
   "maxTextLength": 20000,
   "maxSaidLength": 4000,
   "maxIdeas": 3,

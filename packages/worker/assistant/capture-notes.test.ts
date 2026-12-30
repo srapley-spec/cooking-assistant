@@ -84,7 +84,8 @@ test('a name from People in the notes is hidden from the model, and its stand-in
     answerWith({ ...soup, summary: `${standIn} likes it.` }),
     answerWith(soup),
   );
-  await capture(repeats, sent);
+  // Different words, because the same thing sent twice is led to the first draft.
+  await capture(repeats, { ...sent, text: 'Leek soup again.' });
   expect(repeats.asked).toHaveLength(2);
 });
 

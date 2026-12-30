@@ -49,7 +49,7 @@ const captured = async (recipe: Recipe) => {
   const { draft } = await runJob(
     env,
     model,
-    { job: 'capture', text: 'Leek soup.', context: {} },
+    { job: 'capture', text: `Leek soup, as ${JSON.stringify(recipe.canBeMadeFree)}.`, context: {} },
     'sam',
   );
   return getDraft(env, draft?.id ?? '');
