@@ -36,7 +36,7 @@ Status: the first tokens were made on 28 Dec 2026. On 30 Dec 2026 Sam chose Reci
 | `tab-blush` | #F4B8C1 | #6A2E3A | The same |
 | `tab-sky` | #A9D3EE | #254E6B | The same |
 | `icon-ground` / `icon-pot` / `icon-ink` | #FAF6EF / #B4411C / #1F1A14 | #171411 / #E8754A / #F4EEE5 | The app icon and the faces, and nothing else (D483) |
-| `plot-1` to `plot-4` | #B4411C, #2B6CB0, #45A15D, #C179D2 | #E8754A, #5B9BE6, #4F7326, #A347D1 | Temperature plot lines, one per probe, always with a legend and the probe's number at the end of its line |
+| `plot-1` to `plot-4` | #B4411C, #2B6CB0, #45A15D, #C24FD0 | #E8754A, #5B9BE6, #A8D468, #A347D1 | Temperature plot lines, one per probe, always with a legend and the probe's number at the end of its line. Each is at least 3 to 1 on `surface` (D486) |
 | `dish-1` to `dish-6` | #F6DCC4, #D6E4E8, #E3DCEE, #EFE3B8, #D9E5D0, #F1D9DC | #4A3222, #24383F, #362F45, #443A1B, #2C3B27, #45292E | The tile for a dish with no photo, one for each type of meal. Decoration only: the type is always in words too |
 
 Text contrast must be at least 4.5 to 1, and control borders 3 to 1, in both themes. `packages/site/build/token-contrast.test.ts` tests every pair the components use, from the tokens. A new pair is added there.
