@@ -13,16 +13,16 @@ body{margin:0}
 </style>
 </helmet>
 <nav aria-label="Parts of the app" style="width: 100%; box-sizing: border-box; display: flex; gap: 4px; background: #FFFFFF; border: 1px solid #E3DACB; border-radius: 20px; padding: 6px; color: #1F1A14; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif">
-<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
 <a href="{{t.href}}" aria-label="{{t.aria}}" aria-current="{{t.current}}" style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: {{t.bg}}; color: {{t.ink}}; font-size: 14px; font-weight: 600; text-decoration: none; margin-left: {{t.gap}}; box-shadow: {{t.line}}">{{t.label}}</a>
 </sc-for>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["recipes","add","ideas","week","cook","none"],"default":"recipes"},"$preview":{"width":358,"height":62}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["home","recipes","add","ideas","week","cook","none"],"default":"home"},"$preview":{"width":358,"height":62}}'>
 class Component extends DCLogic {
 renderVals() {
-const cur = this.props.current ?? 'recipes';
-const list = [['recipes', 'Recipes', 'Library.dc.html'], ['add', 'Add', 'Home.dc.html'], ['ideas', 'Ideas', 'Home.dc.html'], ['week', 'Week', 'Week.dc.html'], ['cook', 'Cook', 'Live.dc.html']];
+const cur = this.props.current ?? 'home';
+const list = [['home', 'Home', 'Home.dc.html'], ['recipes', 'Recipes', 'Library.dc.html'], ['add', 'Add', 'Home.dc.html'], ['ideas', 'Ideas', 'Home.dc.html'], ['week', 'Week', 'Week.dc.html'], ['cook', 'Cook', 'Live.dc.html']];
 return { tabs: list.map((t) => { const on = t[0] === cur; const main = t[0] === 'add'; const second = t[0] === 'week'; return { label: t[1], href: t[2], aria: main ? 'Add a recipe' : t[1], current: on ? 'page' : 'false', bg: on ? '#1F1A14' : (main ? '#B4411C' : 'transparent'), ink: on || main ? '#FFFFFF' : '#1F1A14', gap: second ? '9px' : '0', line: second ? '-5px 0 0 -4px #8A7F70' : 'none' }; }) };
 }
 }
