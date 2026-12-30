@@ -122,6 +122,23 @@ test('a line marked only by its own flag counts as something to check', () => {
   expect(toDraftView(unsure, noted, []).toCheck).toBe('1 thing to check, marked below.');
 });
 
+test('what is doubtful is listed once, each line with why, and nothing else is', () => {
+  expect(toDraftView(content, [], []).marked).toEqual([]);
+  const notes = [
+    { path: 'steps/chop', text: 'One' },
+    { path: 'steps/chop', text: 'Two' },
+    { path: 'nowhere', text: 'About it all' },
+  ];
+  const { marked, general } = toDraftView(content, notes, []);
+  // A note that fits no line is about the recipe as a whole.
+  expect(marked.map(({ path, why }) => ({ path, why }))).toEqual([
+    { path: 'recipe', why: ['About it all'] },
+    { path: 'recipe/steps/chop', why: ['One', 'Two'] },
+  ]);
+  expect(marked.every(({ text }) => text.length > 0)).toBe(true);
+  expect(general).toEqual([]);
+});
+
 test('only a web address is offered as a link, and an example says it is one', () => {
   const draft = { recipe, source: { link: 'javascript:alert(1)' }, example: true } as Draft;
   const source = toDraftSource(draft);

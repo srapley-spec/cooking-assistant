@@ -10,6 +10,7 @@ const CONFIRM = '/drafts/draft-1/confirm';
 function realDraft(): Draft {
   return { ...agreed<Draft>('drafts-read'), example: false };
 }
+const EDIT = 'Edit the recipe';
 const SAVE = 'I’ve checked it: save the recipe';
 
 const PHOTOS = 'Take or choose photos';
@@ -41,8 +42,9 @@ test('a pasted link becomes a draft to check, and nothing is saved', async ({ pa
   await page.getByRole('textbox').fill('This one: https://example.test/soup.');
   await expectSoundScreen(page);
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
-  await expect(page.getByText('This is an example reply.')).toBeVisible();
+  // The draft opens by itself, as the recipe it will be.
+  await expect(page).toHaveURL(DRAFT);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check the draft');
   expect(worker.sentTo('POST', '/assistant')).toEqual([
     {
       job: 'capture',
@@ -50,10 +52,8 @@ test('a pasted link becomes a draft to check, and nothing is saved', async ({ pa
       context: { link: 'https://example.test/soup' },
     },
   ]);
-  await expectSoundScreen(page);
-  await page.getByRole('link', { name: 'Check the draft' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check the draft');
   await expect(page.getByText('Check it against')).toBeVisible();
+  await expectSoundScreen(page);
   expect(worker.sentTo('POST', CONFIRM)).toEqual([]);
 });
 
@@ -62,7 +62,7 @@ test('a photo can be sent with no words, as a JPEG', async ({ page }) => {
   await page.goto('/add/');
   await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  await expect(page).toHaveURL(DRAFT);
   const [request] = worker.sentTo('POST', '/assistant') as [
     { images: { type: string; data: string }[] },
   ];
@@ -83,7 +83,7 @@ test('several photos are sent as one recipe, in the order they were added', asyn
   expect(worker.sentTo('POST', '/assistant')).toEqual([]);
 
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  await expect(page).toHaveURL(DRAFT);
   const requests = worker.sentTo('POST', '/assistant') as [
     { images: { type: string; data: string }[] },
   ];
@@ -93,7 +93,7 @@ test('several photos are sent as one recipe, in the order they were added', asyn
   expect(last).toContain(images[1]?.data);
   expect(images[0]?.data).not.toBe(images[1]?.data);
 
-  await page.getByRole('button', { name: 'Add another recipe' }).click();
+  await page.goBack();
   await expect(page.getByLabel(PHOTOS)).toBeEnabled();
   await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(0);
 });
@@ -130,8 +130,18 @@ test('a draft shows what to check, and is saved as corrected', async ({ page }) 
   const worker = await signedInWith(page);
   worker.answer('drafts-read', { status: 200, body: realDraft() });
   await page.goto(DRAFT);
-  await expect(page.getByText('Check: The page did not say how long.')).toBeVisible();
+  // It opens as the recipe it will be: its name, what to check, the card, then one Save.
   await expect(page.getByText('1 thing to check, marked below.')).toBeVisible();
+  const toCheck = page.getByRole('listitem').filter({ hasText: 'The page did not say how long.' });
+  await expect(toCheck).toContainText('Simmer the leeks in the stock.');
+  await expect(page.getByRole('heading', { name: 'Example new soup' })).toBeVisible();
+  await expect(page.getByText('Filed under: Lunch')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Change/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+  await expectSoundScreen(page);
+
+  await page.getByRole('button', { name: EDIT }).click();
+  await expect(page.getByText('Check: The page did not say how long.')).toBeVisible();
   // It reads in the order of the finished card: the recipe, then where it is filed, then saving.
   const top = async (name: string | RegExp, role: 'button' | 'heading' = 'button') =>
     (await page.getByRole(role, { name }).first().boundingBox())?.y ?? 0;
@@ -182,6 +192,9 @@ test('a draft arrives filed as suggested, and can be filed under a new name', as
   const recipe = { ...draft.recipe, typeOfMeal: ['Dinner'], timeOfYear: ['Winter'] };
   worker.answer('drafts-read', { status: 200, body: { ...draft, recipe } });
   await page.goto(DRAFT);
+  await expect(page.getByText('Filed under: Dinner · Winter')).toBeVisible();
+  await expect(page.getByText('Suggested. Edit it if it does not fit.')).toBeVisible();
+  await page.getByRole('button', { name: EDIT }).click();
   await expect(page.getByText('What is ticked was suggested.')).toBeVisible();
   const winter = page.getByRole('button', { name: 'Winter' });
   await expect(winter).toHaveAttribute('aria-pressed', 'true');
@@ -200,6 +213,7 @@ test('an ingredient taken away takes what was typed about it too', async ({ page
   const worker = await signedInWith(page);
   worker.answer('drafts-read', { status: 200, body: realDraft() });
   await page.goto(DRAFT);
+  await page.getByRole('button', { name: EDIT }).click();
   await page.getByRole('button', { name: 'Change: 3 leeks' }).click();
   const quantity = page.getByLabel('Quantity', { exact: true });
   await quantity.fill('1,500');

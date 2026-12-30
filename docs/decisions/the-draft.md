@@ -1,0 +1,5 @@
+# Decisions: checking a draft
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D204 | A new recipe opens as the finished card with one Save, and it opens by itself when it is ready. Only what the assistant was unsure of is listed above it. Filing is shown as suggested and a new recipe as not cooked yet, with nothing to answer. "Edit the recipe" opens the rows that were the whole screen before, and a draft the server turns down opens them itself, because what is wrong is marked on its lines. The stop that says a draft is ready stays only while more shared recipes are waiting, so they are not lost. | Sam, 30 Dec 2026, said "Build them" to a review of how easy the app is to use, which found that a draft was a long form and that "Draft ready" was a stop on the way to it. Saving is still the person's confirmation (spec section 2, rule 5). It costs a tap for anyone who wants to change a line. | Sam | The proposal in spec section 4.0 that the draft reads as the finished card |

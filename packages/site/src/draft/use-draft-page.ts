@@ -40,6 +40,8 @@ const PROBLEMS: ProblemWords = {
 
 export interface DraftEditor {
   view: DraftView;
+  /** The draft as it stands with every change so far, which is what Save sends. */
+  content: DraftContent;
   /** What a field shows: what was typed, or what the draft says. */
   textOf: (field: DraftField) => string;
   type: (field: DraftField, text: string) => void;
@@ -57,6 +59,8 @@ export interface DraftEditor {
   cooked: boolean;
   setCooked: (cooked: boolean) => void;
   save: () => void;
+  /** The last try to save was turned down, and what to put right is marked on its lines. */
+  refused: boolean;
   canSave: boolean;
   /** Made up, because no model is connected. It can be looked at and thrown away. */
   example: boolean;
@@ -100,6 +104,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
 
   return {
     view,
+    content: edited.content,
     textOf: ({ path, value }) => typed[path]?.text ?? value,
     type: ({ path, kind }, text) => {
       setTyped((all) => ({ ...all, [path]: { kind, text } }));
@@ -120,6 +125,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     cooked,
     setCooked,
     save,
+    refused: refused.length > 0,
     example,
     canSave: !saving && !example && Object.keys(edited.problems).length === 0,
     throwAway: () =>

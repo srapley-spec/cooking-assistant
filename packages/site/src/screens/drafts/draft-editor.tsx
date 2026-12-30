@@ -1,4 +1,5 @@
 import type { Categories, Draft } from '@cooking-assistant/core';
+import { useState } from 'preact/hooks';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
@@ -15,6 +16,7 @@ import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+import { DraftCard } from './draft-card.tsx';
 
 function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
   return (
@@ -66,10 +68,17 @@ function CookedBefore({ editor: { cooked, setCooked } }: { editor: DraftEditor }
   );
 }
 
-function Decide({ editor, source }: { editor: DraftEditor; source: DraftSource }) {
+interface DecideProps {
+  editor: DraftEditor;
+  source: DraftSource;
+  /** Whether the form is open, which is where the questions about the recipe are asked. */
+  editing: boolean;
+}
+
+function Decide({ editor, source, editing }: DecideProps) {
   return (
     <Section>
-      {source.maybeCooked && <CookedBefore editor={editor} />}
+      {editing && source.maybeCooked && <CookedBefore editor={editor} />}
       <Notice>{editor.problem}</Notice>
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
         {source.save}
@@ -136,6 +145,25 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
   );
 }
 
+/** Every line with its own way to change it, for whoever wants more than reading it. */
+function AsForm({ editor, categories, close }: FormProps) {
+  return (
+    <>
+      <Button onPress={close}>Show it as the recipe</Button>
+      {editor.view.recipes.map((recipe) => (
+        <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
+      ))}
+      <Filing editor={editor} categories={categories} />
+    </>
+  );
+}
+
+interface FormProps {
+  editor: DraftEditor;
+  categories: Categories;
+  close: () => void;
+}
+
 interface CheckDraftProps {
   draft: Draft;
   categories: Categories;
@@ -143,12 +171,15 @@ interface CheckDraftProps {
 }
 
 /**
- * The draft beside where it came from, in the order of the finished card: the recipe, then
- * where it is filed, then saving it. Every line can be corrected before it is saved.
+ * The draft beside where it came from. It opens as the recipe it will be, with what is doubtful
+ * picked out and one button to save it. Editing opens every line.
  */
 export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
   const source = toDraftSource(draft);
+  const [asked, setEditing] = useState(false);
+  // What stops it being saved is marked on the lines, so they are shown.
+  const editing = asked || editor.refused;
   return (
     <SideBySide
       first={
@@ -160,11 +191,12 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
       }
       second={
         <>
-          {editor.view.recipes.map((recipe) => (
-            <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
-          ))}
-          <Filing editor={editor} categories={categories} />
-          <Decide editor={editor} source={source} />
+          {editing ? (
+            <AsForm editor={editor} categories={categories} close={() => setEditing(false)} />
+          ) : (
+            <DraftCard editor={editor} edit={() => setEditing(true)} />
+          )}
+          <Decide editor={editor} source={source} editing={editing} />
         </>
       }
     />
