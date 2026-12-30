@@ -1,4 +1,4 @@
-import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
+import { MAX_RECIPE_PHOTOS, type AssistantJobs } from '@cooking-assistant/core';
 import { useEffect, useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { toFile } from '../photos/to-jpeg.ts';
@@ -17,6 +17,12 @@ const PHOTO_LIMIT = {
   tooMany: `One recipe can have ${MAX_RECIPE_PHOTOS} photos at most. The rest were left out.`,
 };
 const SHARED_PHOTO = 'The photo you shared';
+
+/** What goes with the words: the link among them, and the person's own notes if they gave any. */
+function sentWith(text: string, notes: string): AssistantJobs['capture'] {
+  const link = linkIn(text);
+  return { ...(link !== undefined && { link }), ...(notes !== '' && { notes }) };
+}
 
 /** Where the recipe comes from. Null until the person has said. */
 export type Way = 'photos' | 'link' | 'words' | null;
@@ -50,10 +56,7 @@ export function useAddPage(): AddPage {
 
   const conversation = useAssistant({
     job: 'capture',
-    context: (text) => {
-      const link = linkIn(text);
-      return { ...(link !== undefined && { link }), ...(notes.trim() && { notes: notes.trim() }) };
-    },
+    context: (text) => sentWith(text, notes.trim()),
     pictures:
       way === 'photos'
         ? { images: photos.pages.map(({ image }) => image), ask: READ_PHOTOS }

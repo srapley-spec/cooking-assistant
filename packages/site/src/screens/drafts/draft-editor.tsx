@@ -21,7 +21,8 @@ import { filedAs } from '../../library/dish-look.ts';
 import { DraftCard } from './draft-card.tsx';
 
 /** What the person asked for beside the source, so that they can see it was done. */
-function YourNotes({ asked }: { asked: string }) {
+function YourNotes({ asked }: { asked: string | undefined }) {
+  if (!asked) return null;
   return (
     <>
       <Label>Your notes</Label>
@@ -43,7 +44,7 @@ function Source({ source }: { source: DraftSource }) {
       )}
       {text && <p>{text}</p>}
       {images.length > 0 && <ReadablePhotos images={images} />}
-      {asked && <YourNotes asked={asked} />}
+      <YourNotes asked={asked} />
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}

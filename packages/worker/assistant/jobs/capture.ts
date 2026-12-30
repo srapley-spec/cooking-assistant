@@ -42,7 +42,8 @@ interface Context {
 }
 
 /** A person's notes can say who something is for, and the recipe is public. */
-async function withNamesFlagged(env: Env, draft: ReadRecipes): Promise<ReadRecipes> {
+async function withNamesFlagged(env: Env, draft: ReadRecipes, notes = ''): Promise<ReadRecipes> {
+  if (notes === '') return draft;
   const { household } = await getHousehold(env);
   return { ...draft, flags: [...draft.flags, ...namesSomebody(draft, household)] };
 }
@@ -62,7 +63,7 @@ export const capture: Job<Context> = async (input) => {
     images,
     facts: {
       page,
-      ...(notes && { notes }),
+      notes: notes === '' ? undefined : notes,
       ...formatFacts(books),
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
@@ -70,7 +71,7 @@ export const capture: Job<Context> = async (input) => {
     shape: newRecipes,
     judge: (answer) => judgeNewRecipes(answer, books, (said) => withSource(said, link, page)),
   });
-  const draft = notes ? await withNamesFlagged(env, read) : read;
-  const source = { link, text: text || undefined, notes: notes || undefined, images };
+  const draft = await withNamesFlagged(env, read, notes);
+  const source = { link, text: text || undefined, notes, images };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };
