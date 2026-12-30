@@ -36,6 +36,9 @@ const listed = (plan: Plan, cook: MealCook | null = null): ListedPlan => ({
 function keeper(kept: ListedPlan[] = [], refuse?: string) {
   const plans = new Map(kept.map((one) => [one.plan.id, one]));
   const asked: string[] = [];
+  // Each one made has its own id, so that a second is never mistaken for the first.
+  let made = 0;
+  const nextId = () => (made++ === 0 ? 'made' : `made-${made}`);
   const save = (plan: Plan, revision: number) => {
     plans.set(plan.id, { ...listed(plan), revision });
     return plans.get(plan.id);
@@ -45,7 +48,7 @@ function keeper(kept: ListedPlan[] = [], refuse?: string) {
   }
   const answers: Record<string, (id: string, body?: Body) => unknown> = {
     'GET plan': () => ({ plans: [...plans.values()] }),
-    'POST plan': (_, body) => body && save({ ...body.plan, id: 'made' }, 1),
+    'POST plan': (_, body) => body && save({ ...body.plan, id: nextId() }, 1),
     'PUT plan': (_, body) => body && save(body.plan, 2),
     'DELETE plan': (id) => plans.delete(id),
     'GET timeline': (id) => ({ timeline: timelineOf(plans.get(id)?.plan ?? soupPlan()) }),
@@ -90,11 +93,12 @@ test('asked again, the same meal is timed from now, and who is coming is kept', 
 });
 
 test.each([
-  ['the same evening', '2031-01-04T23:52:00Z'],
-  ['after midnight', '2031-01-05T00:02:00Z'],
-])('ready after midnight and asked again %s, it is still one meal', async (_, again) => {
+  ['the same evening', '2031-01-04T23:20:00Z', '2031-01-04T23:52:00Z'],
+  ['after midnight', '2031-01-04T23:20:00Z', '2031-01-05T00:02:00Z'],
+  ['when even its first step is after midnight', '2031-01-04T23:51:00Z', '2031-01-04T23:52:00Z'],
+])('ready after midnight and asked again %s, it is still one meal', async (_, first, again) => {
   const { api, plans } = keeper();
-  await cook(api, Date.parse('2031-01-04T23:20:00Z'));
+  await cook(api, Date.parse(first));
   // A meal is on the day it is eaten: the Worker refuses anything else.
   expect(plans.get('made')?.plan.date).toBe('2031-01-05');
   expect(await cook(api, Date.parse(again))).toBe('made');

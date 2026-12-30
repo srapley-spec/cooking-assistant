@@ -35,10 +35,16 @@ const firstStepOf = (
     ),
   );
 
-/** One that no longer works with its recipe cannot be timed, so it is not the one being asked for. */
-const startsToday = (api: Asker, saved: ListedPlan, now: number): Promise<boolean> =>
+/**
+ * Its first step is today, or as soon as one asked for now would be: just before midnight, soon is
+ * tomorrow. One that no longer works with its recipe cannot be timed, so it is not the one asked for.
+ */
+const startsNowOrToday = (api: Asker, saved: ListedPlan, now: number): Promise<boolean> =>
   getTimeline(api, saved.plan.id).then(
-    ({ timeline }) => dateOf(firstStepOf(saved, timeline.steps)) === dateOf(now),
+    ({ timeline }) => {
+      const first = firstStepOf(saved, timeline.steps);
+      return dateOf(first) === dateOf(now) || first <= firstStepAt(now);
+    },
     () => false,
   );
 
@@ -58,7 +64,7 @@ async function alreadyToday(api: Asker, { recipe, library, now }: DishNow) {
   const onToday = alone.find(({ plan }) => plan.date === today);
   if (onToday) return onToday;
   const next = alone.filter(({ plan }) => plan.date === addDays(today, 1));
-  const starts = await Promise.all(next.map((saved) => startsToday(api, saved, now)));
+  const starts = await Promise.all(next.map((saved) => startsNowOrToday(api, saved, now)));
   return next.find((_, index) => starts[index]);
 }
 
