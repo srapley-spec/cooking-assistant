@@ -1,6 +1,7 @@
 /** A person's own notes, given while adding a recipe for the assistant to work in. */
 import type { Draft } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
+import { inventFrame } from './app-frame.ts';
 import { agreed, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -63,6 +64,26 @@ test('notes are kept when the only photo is taken away for a better one', async 
   await page.getByRole('button', { name: 'Remove photo 1' }).click();
   await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
   await expect(page.getByLabel(/^Your notes/)).toHaveValue('Less salt.');
+});
+
+test('notes left behind do not go with a recipe shared from another app', async ({ page }) => {
+  const shared = { text: 'https://example.test/pie', photo: null, left: 0 };
+  const answers: Record<string, unknown> = { 'share.take': { text: null, photo: null, left: 0 } };
+  await inventFrame(page, answers);
+  const worker = await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
+  await page.getByRole('button', { name: 'Add your own notes' }).click();
+  await page.getByLabel(/^Your notes/).fill('Less salt.');
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  answers['share.take'] = shared;
+  await page.evaluate(`window.__bridge.receive({ v: 1, event: 'share.received', data: {} })`);
+  await expect(page.getByLabel('Link to the recipe')).toHaveValue(shared.text);
+  await expect(page.getByLabel(/^Your notes/)).toHaveCount(0);
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page).toHaveURL(DRAFT);
+  const [sent] = worker.sentTo('POST', '/assistant') as [{ context: object }];
+  expect(sent.context).toEqual({ link: shared.text });
 });
 
 test('a draft shows the notes it was made with', async ({ page }) => {
