@@ -10,14 +10,20 @@ import type { Ingredient, Recipe } from '../types.ts';
 /** Only what people avoid: "without seeds" is about how to cut something up. */
 const THING = String.raw`(?<thing>${things.join('|').replaceAll(' ', String.raw`\s+`)})s?`;
 const LACKING = String.raw`(?:with\s+no|without|contains?\s+no|not\s+contain|free\s+(?:from|of)|no)\s+(?:any\s+)?(?<added>added\s+)?(?:tree\s+)?${THING}(?!\p{L})`;
-/** Well before it too: "does not have to be gluten-free" is no need. */
-const DENIED = String.raw`(?:(?<!\p{L})(?:not?|non|never|cannot)|n[’']?t)(?!\p{L})[^,()]{0,80}`;
+const NOT = String.raw`(?<!\p{L})(?:not|never|cannot|(?:is|are|was|were|does|do|did|has|have|need|must|should|ca|wo)n[’']?t)(?!\p{L})`;
+/** Straight before it: "not gluten-free", "no gluten-free ones", "non-gluten-free". */
+const DENIED = String.raw`(?:${NOT}|(?<!\p{L})non?)[\s-]+`;
+/** Well before it, about the same thing: "does not have to be gluten-free", "no need to be". */
+const NOT_NEEDED = String.raw`(?:${NOT}|(?<!\p{L})no\s+need(?!\p{L}))(?:(?!(?<!\p{L})(?:and|but)(?!\p{L}))[^,()]){0,80}`;
 
-/** "Gluten-free", but not "eggs free range", "isn't gluten-free" or "no gluten-free ones". */
-const FREE_OF = new RegExp(
-  String.raw`(?<!${DENIED})(?<!\p{L})${THING}[\s-]*free(?!\p{L})(?![\s-]+(?:range|from|of|to)(?!\p{L}))`,
-  'giu',
-);
+/** "Gluten-free", but not "eggs free range". */
+const freeOfUnless = (denied: string) =>
+  new RegExp(
+    String.raw`(?<!${denied})(?<!\p{L})${THING}[\s-]*free(?!\p{L})(?![\s-]+(?:range|from|of|to)(?!\p{L}))`,
+    'giu',
+  );
+const NAME_IS_FREE_OF = freeOfUnless(DENIED);
+const NOTE_IS_FREE_OF = freeOfUnless(`${DENIED}|${NOT_NEEDED}`);
 const WITHOUT = new RegExp(String.raw`(?<!\p{L})${LACKING}`, 'giu');
 /** In a note, the whole of what is between its commas: "no milk", but not "no milk needed". */
 const ONLY_WITHOUT = new RegExp(String.raw`^(?:(?:must|should)\s+(?:be\s+)?)?${LACKING}$`, 'iu');
@@ -45,7 +51,7 @@ const absences = (found: Iterable<RegExpExecArray | null>): Absence[] =>
   });
 
 const absentInName = (item: string): Absence[] =>
-  absences([...plain(item).matchAll(FREE_OF), ...plain(item).matchAll(WITHOUT)]);
+  absences([...plain(item).matchAll(NAME_IS_FREE_OF), ...plain(item).matchAll(WITHOUT)]);
 
 const absentInNote = (note: string): Absence[] =>
   plain(note)
@@ -53,7 +59,7 @@ const absentInNote = (note: string): Absence[] =>
     .filter((sentence) => !NOT_A_NEED.test(sentence))
     .flatMap((sentence) =>
       absences([
-        ...sentence.matchAll(FREE_OF),
+        ...sentence.matchAll(NOTE_IS_FREE_OF),
         ...sentence.split(/[,()]/).map((part) => ONLY_WITHOUT.exec(part.trim())),
       ]),
     );
