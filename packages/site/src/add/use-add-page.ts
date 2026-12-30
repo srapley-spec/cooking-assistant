@@ -30,6 +30,9 @@ export interface AddPage {
   another: () => void;
   photos: PhotoPages;
   conversation: Conversation;
+  /** What the person wants changed or remembered, whichever way the recipe comes. */
+  notes: string;
+  setNotes: (notes: string) => void;
   /** Whether there is enough to make a recipe from. */
   ready: boolean;
   /** The id of the draft that came back. */
@@ -41,6 +44,7 @@ export interface AddPage {
 export function useAddPage(): AddPage {
   const [typed, setTyped] = useState<'link' | 'words' | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
   const photos = usePhotoPages(PHOTO_LIMIT);
   const way = photos.pages.length > 0 ? 'photos' : typed;
 
@@ -48,7 +52,7 @@ export function useAddPage(): AddPage {
     job: 'capture',
     context: (text) => {
       const link = linkIn(text);
-      return link === undefined ? {} : { link };
+      return { ...(link !== undefined && { link }), ...(notes.trim() && { notes: notes.trim() }) };
     },
     pictures:
       way === 'photos'
@@ -62,6 +66,7 @@ export function useAddPage(): AddPage {
     photos.clear();
     setTyped(null);
     setDraft(null);
+    setNotes('');
     conversation.again();
   };
 
@@ -98,6 +103,8 @@ export function useAddPage(): AddPage {
       remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : startAgain()),
     },
     conversation,
+    notes,
+    setNotes,
     ready:
       conversation.canSend &&
       !photos.preparing &&

@@ -5,6 +5,7 @@ import { Card } from '../../components/card.tsx';
 import { Form } from '../../components/form.tsx';
 import { Section } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
+import { OwnNotes } from '../../components/own-notes.tsx';
 import { Page } from '../../components/page.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
 import { Caption, Label } from '../../components/text.tsx';
@@ -37,10 +38,11 @@ function Choice({ page: { photos, choose } }: { page: AddPage }) {
 }
 
 function Making({ page }: { page: AddPage }) {
-  const { conversation, ready, startAgain, photos } = page;
+  const { conversation, ready, startAgain, photos, notes, setNotes } = page;
   return (
     <Form onSubmit={() => ready && conversation.send()}>
       <Source page={page} />
+      <OwnNotes notes={notes} onInput={setNotes} />
       <AssistantProblem exchange={conversation.exchange} />
       <SubmitButton kind="primary" cook disabled={!ready}>
         Make the recipe

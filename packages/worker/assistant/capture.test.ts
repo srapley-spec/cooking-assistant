@@ -12,6 +12,7 @@ import { call, freshStore, migrate, signIn } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import { household } from '../test/private.ts';
 import { getDraft } from '../store/drafts.ts';
 import { runJob } from './run.ts';
 
@@ -50,11 +51,12 @@ const answerWith = (recipe: object, parts: object[] = [], flags: object[] = []) 
 interface Sent {
   text?: string;
   link?: string;
+  notes?: string;
   image?: JpegImage;
   images?: JpegImage[];
 }
-const capture = (model: ScriptedModel, { text = '', link, ...photos }: Sent) =>
-  runJob(env, model, { job: 'capture', text, context: { link }, ...photos }, 'sam');
+const capture = (model: ScriptedModel, { text = '', link, notes, ...photos }: Sent) =>
+  runJob(env, model, { job: 'capture', text, context: { link, notes }, ...photos }, 'sam');
 
 async function captured(answer: object, sent: Sent = { text: 'Leek soup.' }): Promise<Draft> {
   const { draft } = await capture(scriptedModel(answer), sent);
@@ -80,6 +82,47 @@ test('a link is read, and the recipe says where it is from whatever the model sa
   const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
   expect(kept.recipe.source).toMatchObject({ title: 'Leek soup', url: LINK });
   expect(kept.source).toEqual({ link: LINK });
+});
+
+test('a person’s notes go to the model whichever way the recipe comes, and stay with the draft', async () => {
+  const notes = 'We halve the sugar.';
+  const flags = [{ path: 'ingredients/leeks', text: 'Your note: the page said 3.' }];
+  const ways: Sent[] = [{ link: LINK }, { text: 'Leek soup.' }, { images: [page('one')] }];
+  for (const way of ways) {
+    const model = scriptedModel(answerWith(soup, [], flags));
+    const { draft } = await capture(model, { ...way, notes });
+    expect(toldTo(model).facts['notes']).toBe(notes);
+    const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+    expect(kept.source?.notes).toBe(notes);
+    expect(kept.flags).toEqual(flags);
+  }
+  // With none, the model is told nothing about notes and the draft holds none.
+  const model = scriptedModel(answerWith(soup));
+  const { draft } = await capture(model, { text: 'Leek soup.' });
+  expect(toldTo(model).facts).not.toHaveProperty('notes');
+  const kept = await (await call('GET', `/drafts/${draft?.id}`, { token })).json<Draft>();
+  expect(kept.source).toEqual({ text: 'Leek soup.' });
+});
+
+test('notes alone are not a recipe, and over-long ones are refused', async () => {
+  const model = scriptedModel(answerWith(soup));
+  await expect(capture(model, { notes: 'Less salt.' })).rejects.toMatchObject({ code: 'invalid' });
+  const body = { job: 'capture', text: 'Soup.', context: { notes: 'x'.repeat(4001) } };
+  expect((await call('POST', '/assistant', { token, body })).status).toBe(422);
+});
+
+test('a name from People that a note brought into the recipe is pointed out', async () => {
+  const body = { revision: 0, household };
+  expect((await call('PUT', '/private/people', { token, body })).ok).toBe(true);
+  const named = { ...soup, summary: 'Robin likes it with less salt.' };
+  const sent = { text: 'Leek soup.', notes: 'Robin likes less salt.' };
+  const { flags } = await captured(answerWith(named), sent);
+  expect(flags).toContainEqual({
+    path: 'name',
+    text: expect.stringContaining('name that is in People') as string,
+  });
+  // Without notes nothing private is looked up, so a recipe from a page is left as it was read.
+  expect((await captured(answerWith({ ...named, id: 'other-soup' }))).flags).toEqual([]);
 });
 
 test('the model may only suggest filing a recipe where the lists already have a name', async () => {
