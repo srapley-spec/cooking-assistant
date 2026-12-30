@@ -19,7 +19,7 @@ function PutOnDay({ page }: { page: CookThisPage }) {
       <Choices
         label="Or put it on a day"
         options={page.days}
-        selected={null}
+        selected={page.justPutOn}
         onSelect={page.putOn}
         disabled={page.saving}
       />

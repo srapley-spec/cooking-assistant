@@ -3,7 +3,7 @@ import type { ListedPlan, Library, Recipe, SavedPlan, TimelineStep } from '@cook
 import type { ApiClient } from '../api/client.ts';
 import { createPlan, getPlans, getTimeline, removePlan, savePlan } from '../api/plans.ts';
 import settings from '../config/meal.json';
-import { dateOf, timeOf } from '../format/time.ts';
+import { addDays, dateOf, timeOf } from '../format/time.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import { newDraft, toPlan } from '../menu/meal-draft.ts';
 import { dishAlone, onlyDish, sourceOf } from '../menu/meal-source.ts';
@@ -24,24 +24,43 @@ export function firstStepAt(now: number): number {
   return Math.ceil((now + settings.minutesToGetReady * MINUTE) / every) * every;
 }
 
-/** How far a meal has to move for its first step to begin then. */
-export function minutesToMove(
+/** When its cooking begins, or when it is eaten if nothing in it has a time. */
+const firstStepOf = (
   { plan }: Pick<SavedPlan, 'plan'>,
   steps: readonly Pick<TimelineStep, 'start'>[],
-  now: number,
-): number {
-  const times = [...steps.map(({ start }) => start), ...plan.courses.map(({ serveAt }) => serveAt)];
-  return Math.round((firstStepAt(now) - Math.min(...times.map(Date.parse))) / MINUTE);
-}
-
-/** This dish on its own, already on today and not cooked yet. */
-const alreadyToday = (plans: ListedPlan[], { recipe, library, now }: DishNow) =>
-  plans.find(
-    ({ plan, cook }) =>
-      plan.date === dateOf(now) &&
-      cook?.state !== 'finished' &&
-      onlyDish(sourceOf(plan, library)) === recipe.id,
+): number =>
+  Math.min(
+    ...[...steps.map(({ start }) => start), ...plan.courses.map(({ serveAt }) => serveAt)].map(
+      Date.parse,
+    ),
   );
+
+/** One that no longer works with its recipe cannot be timed, so it is not the one being asked for. */
+const startsToday = (api: Asker, saved: ListedPlan, now: number): Promise<boolean> =>
+  getTimeline(api, saved.plan.id).then(
+    ({ timeline }) => dateOf(firstStepOf(saved, timeline.steps)) === dateOf(now),
+    () => false,
+  );
+
+/**
+ * This dish on its own, being cooked or already on today. A meal is on the day it is eaten, so
+ * one that is cooked tonight and ready after midnight is on tomorrow.
+ */
+async function alreadyToday(api: Asker, { recipe, library, now }: DishNow) {
+  const today = dateOf(now);
+  const alone = (await getPlans(api)).filter(
+    ({ plan, cook }) =>
+      cook?.state !== 'finished' && onlyDish(sourceOf(plan, library)) === recipe.id,
+  );
+  // It may have run on past the end of its own day.
+  const cooking = alone.find(({ cook }) => cook?.state === 'cooking');
+  if (cooking) return cooking;
+  const onToday = alone.find(({ plan }) => plan.date === today);
+  if (onToday) return onToday;
+  const next = alone.filter(({ plan }) => plan.date === addDays(today, 1));
+  const starts = await Promise.all(next.map((saved) => startsToday(api, saved, now)));
+  return next.find((_, index) => starts[index]);
+}
 
 function eatenNow({ recipe, library, now }: DishNow) {
   const source = dishAlone(recipe);
@@ -53,7 +72,8 @@ function eatenNow({ recipe, library, now }: DishNow) {
 /** How long it takes is the Worker's to say, because only it knows the kitchen. */
 async function timeFromNow(api: Asker, saved: SavedPlan, now: number): Promise<void> {
   const { timeline } = await getTimeline(api, saved.plan.id);
-  const plan = movePlan(saved.plan, minutesToMove(saved, timeline.steps, now));
+  const minutes = Math.round((firstStepAt(now) - firstStepOf(saved, timeline.steps)) / MINUTE);
+  const plan = movePlan(saved.plan, minutes);
   await savePlan(api, { revision: saved.revision, plan });
 }
 
@@ -62,7 +82,7 @@ async function timeFromNow(api: Asker, saved: SavedPlan, now: number): Promise<v
  * and a meal that is being cooked is left as it is.
  */
 export async function planForNow(api: Asker, dish: DishNow): Promise<string> {
-  const already = alreadyToday(await getPlans(api), dish);
+  const already = await alreadyToday(api, dish);
   if (already) {
     if (already.cook?.state !== 'cooking') await timeFromNow(api, already, dish.now);
     return already.plan.id;

@@ -77,6 +77,10 @@ test('it goes on a day from its page, with Undo and the way to change it', async
     page.getByText(/^Example soup added to Wednesday, for 2 people at 18:30/),
   ).toBeVisible();
   expect(week.plans.at(-1)).toMatchObject({ date: '2031-01-08' });
+  // The day is shown as chosen, and a second tap on it is not a second meal.
+  await expect(button(page, 'Wed 8 Jan')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Wed 8 Jan').click();
+  expect(week.plans).toHaveLength(before + 1);
   await expect(page.getByRole('link', { name: 'Choose who and when' })).toHaveAttribute(
     'href',
     `/menu/?plan=${week.plans.at(-1)?.id}`,
@@ -86,6 +90,7 @@ test('it goes on a day from its page, with Undo and the way to change it', async
   await expect(page.getByText(/added to Wednesday/)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Choose who and when' })).toHaveCount(0);
   expect(week.plans).toHaveLength(before);
+  await expect(button(page, 'Wed 8 Jan')).toHaveAttribute('aria-pressed', 'false');
   expect(startsOf(week)).toEqual([]);
 });
 
