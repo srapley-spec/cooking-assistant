@@ -11,6 +11,8 @@ import type { Env } from '../env.ts';
 export interface DraftSource {
   link?: string | undefined;
   text?: string | undefined;
+  /** The person's own notes, which the assistant was told to work in. */
+  notes?: string | undefined;
   images: JpegImage[];
 }
 
@@ -27,7 +29,7 @@ interface Row {
   content: string;
 }
 
-type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
+type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'> & { notes?: string };
 
 /** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
@@ -35,7 +37,7 @@ export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const { flags, source, isExample } = draft;
   const recipe = withoutChecks(draft.recipe);
   const parts = draft.parts.map(withoutChecks);
-  const content = JSON.stringify({ recipe, parts, flags });
+  const content = JSON.stringify({ recipe, parts, flags, notes: source.notes });
   const addPhoto = env.DB.prepare(
     'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',
   );
@@ -84,11 +86,12 @@ export async function getDraft(env: Env, id: string) {
     .bind(id)
     .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
-  const { recipe, parts } = JSON.parse(row.content) as Kept;
+  const { recipe, parts, notes } = JSON.parse(row.content) as Kept;
   const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
     ...(row.text && { text: row.text }),
+    ...(notes && { notes }),
     ...(images.length > 0 && { image: images[0], images }),
   };
   return { ...summaryOf(row), recipe, parts, source };

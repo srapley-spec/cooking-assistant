@@ -4,7 +4,6 @@ import {
   MADE_UP,
   type DraftContent,
   type DraftFlag,
-  type Household,
   type Problem,
   type Recipe,
   type RecipeMap,
@@ -16,6 +15,7 @@ import { askModel } from '../ask.ts';
 import { needsWithoutNames } from '../facts.ts';
 import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
+import { namesSomebody } from '../names-somebody.ts';
 import {
   formatFacts,
   judgeNewRecipes,
@@ -28,9 +28,6 @@ import { NOBODY, pseudonyms } from '../pseudonyms.ts';
 import { onlyTheseChecked, uncheckedFoods, writtenTemperatureFlags } from '../temperatures.ts';
 
 const answerShape = newRecipes.extend({ foodsUsed: z.array(z.string()) });
-
-const NAMES_SOMEBODY =
-  'This uses a name that is in People. Saved recipes are public, so take it out if it is about them.';
 
 const asMadeUp = (said: Partial<Recipe>) => ({
   ...said,
@@ -61,14 +58,6 @@ function everythingIn({ recipe, parts }: DraftContent, known: RecipeMap): Recipe
   // An answer with a part that cannot be found was refused before this.
   const found = withParts(recipe.id, { ...known, ...added }) ?? [recipe];
   return [...new Set([...found, ...parts])];
-}
-
-function namesSomebody(content: DraftContent, household: Household | null): DraftFlag[] {
-  const { hide } = pseudonyms(household ?? NOBODY);
-  return withPaths(content)
-    .map(({ at, recipe }) => ({ at, text: JSON.stringify(recipe) }))
-    .filter(({ text }) => hide(text) !== text)
-    .map(({ at }) => ({ path: `${at}name`, text: NAMES_SOMEBODY }));
 }
 
 /** Said on the draft, which is private, and never in the recipe, which is not. */

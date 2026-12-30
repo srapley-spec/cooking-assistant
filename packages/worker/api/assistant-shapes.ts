@@ -51,7 +51,12 @@ export const assistant = z.discriminatedUnion('job', [
     .object({
       job: z.literal('capture'),
       text: words.default(''),
-      context: z.object({ link: z.string().trim().max(2000).optional() }).default({}),
+      context: z
+        .object({
+          link: z.string().trim().max(2000).optional(),
+          notes: z.string().trim().max(config.maxSaidLength).optional(),
+        })
+        .default({}),
       image: image.optional(),
       images: z.array(image).min(1).max(MAX_RECIPE_PHOTOS).optional(),
     })

@@ -20,7 +20,20 @@ import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/us
 import { filedAs } from '../../library/dish-look.ts';
 import { DraftCard } from './draft-card.tsx';
 
-function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
+/** What the person asked for beside the source, so that they can see it was done. */
+function YourNotes({ asked }: { asked: string | undefined }) {
+  if (!asked) return null;
+  return (
+    <>
+      <Label>Your notes</Label>
+      <p>{asked}</p>
+      <Caption>Worked into the recipe. Each line they changed is marked “Your note”.</Caption>
+    </>
+  );
+}
+
+function Source({ source }: { source: DraftSource }) {
+  const { title, link, text, asked, images, notes } = source;
   return (
     <Card tone="accent">
       <Label>{title}</Label>
@@ -31,6 +44,7 @@ function Source({ source: { title, link, text, images, notes } }: { source: Draf
       )}
       {text && <p>{text}</p>}
       {images.length > 0 && <ReadablePhotos images={images} />}
+      <YourNotes asked={asked} />
       {notes.map((note) => (
         <Caption key={note}>{note}</Caption>
       ))}
