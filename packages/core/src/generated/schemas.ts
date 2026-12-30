@@ -9,6 +9,7 @@ export interface Schemas {
   household?: Household;
   kitchen?: Kitchen;
   menu?: Menu;
+  pictures?: Pictures;
   plan?: Plan;
   recipe?: Recipe;
 }
@@ -484,6 +485,43 @@ export interface Menu {
      */
     dishes: string[];
   }[];
+}
+/**
+ * Freely licensed pictures shown on recipes until the household has its own photo, with who took each (D444). Each is at pictures/<recipe>.jpg, with a small copy at pictures/<recipe>-small.jpg.
+ */
+export interface Pictures {
+  v: 1;
+  pictures: PictureCredit[];
+}
+export interface PictureCredit {
+  /**
+   * Lower-case words joined by hyphens.
+   */
+  recipe: string;
+  /**
+   * What the photographer called it, where the licence asks for that.
+   */
+  title?: string;
+  author: string;
+  /**
+   * Only licences that let a cropped copy be published. None that forbids changes or commercial use.
+   */
+  licence:
+    | "Public domain"
+    | "CC0 1.0"
+    | "CC BY 2.0"
+    | "CC BY 2.5"
+    | "CC BY 3.0"
+    | "CC BY 4.0"
+    | "CC BY-SA 2.0"
+    | "CC BY-SA 2.5"
+    | "CC BY-SA 3.0"
+    | "CC BY-SA 4.0";
+  licenceUrl?: string;
+  /**
+   * The page it came from.
+   */
+  source: string;
 }
 /**
  * One occasion. Private: held by the Worker, never committed (D47). It says what is different this time; the recipes themselves are not changed. Head counts only, never names.

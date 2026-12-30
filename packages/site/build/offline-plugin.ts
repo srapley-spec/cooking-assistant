@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build, type Plugin } from 'vite';
+import { PICTURES } from './found-pictures.ts';
 
 const WORKER = fileURLToPath(new URL('../src/offline/service-worker.ts', import.meta.url));
 
@@ -10,9 +11,14 @@ interface Emitted {
   source?: string | Uint8Array;
 }
 
-/** Recipe pages are kept only while they are being cooked; everything else is kept always. */
+/**
+ * Recipe pages are kept only while they are being cooked, and pictures of dishes not at all: the
+ * tile shows without them. Everything else is kept always.
+ */
 const isKept = (file: string): boolean =>
-  !file.endsWith('.txt') && (!file.startsWith('recipes/') || file === 'recipes/index.html');
+  !file.endsWith('.txt') &&
+  !file.startsWith(`${PICTURES}/`) &&
+  (!file.startsWith('recipes/') || file === 'recipes/index.html');
 
 /** A page is asked for by its folder, so it is kept under that name. */
 const address = (file: string): string => `/${file.replace(/(^|\/)index\.html$/, '$1')}`;

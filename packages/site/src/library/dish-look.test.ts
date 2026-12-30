@@ -30,7 +30,10 @@ test('the newest photo is the picture, and the one before it once that is delete
   expect(lookOf(catalogue, soup).photo).toBeNull();
   const first = withPhotos(catalogue, 'soup', (all) => [photo('old'), ...all]);
   const both = withPhotos(first, 'soup', (all) => [photo('new'), ...all]);
-  expect(lookOf(both, soup)).toEqual({ photo: photo('new'), tone: 2, meal: 'Type 1' });
+  expect(lookOf(both, soup)).toEqual({
+    ...{ photo: photo('new'), found: null },
+    ...{ tone: 2, meal: 'Type 1' },
+  });
   expect(lookOf(both, { id: 'stew' }).photo).toBeNull();
   const left = withPhotos(both, 'soup', (all) => all.filter(({ id }) => id !== 'new'));
   expect(lookOf(left, soup).photo).toEqual(photo('old'));

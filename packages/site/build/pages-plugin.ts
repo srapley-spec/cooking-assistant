@@ -2,11 +2,12 @@ import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin, type Rolldown } from 'vite';
 import { CATALOGUE_FILE } from '../src/catalogue/catalogue.ts';
 import { ROUTES, recipePath } from '../src/routes.ts';
+import { pictureFiles } from './found-pictures.ts';
 import { recipeDocument } from './recipe-document.ts';
 import { readSiteData } from './site-data.ts';
 
 type Renderer = typeof import('../src/recipe-page/render.tsx');
-type File = readonly [fileName: string, source: string];
+type File = readonly [fileName: string, source: string | Uint8Array];
 
 const RENDERER = fileURLToPath(new URL('../src/recipe-page/render.tsx', import.meta.url));
 
@@ -64,6 +65,7 @@ export function pages(dataFolder: string, siteName: string): Plugin {
       const recipes = Object.values(catalogue.recipes);
       const files: File[] = [
         ...routePages(bundle),
+        ...pictureFiles(dataFolder, Object.keys(catalogue.found ?? {})),
         ...recipes.flatMap((recipe): File[] => {
           const path = asFile(recipePath(recipe.id));
           const rendered = module.renderRecipe(recipe, catalogue);

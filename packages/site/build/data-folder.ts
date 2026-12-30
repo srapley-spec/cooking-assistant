@@ -7,16 +7,20 @@ import {
   validateCook,
   validateFoodSafety,
   validateMenu,
+  validatePictures,
   validateRecipe,
   type Categories,
   type Checked,
   type CookRecord,
   type FoodSafety,
   type Menu,
+  type PictureCredit,
+  type Pictures,
   type Problem,
   type Recipe,
   type RecipeMap,
 } from '@cooking-assistant/core';
+import { CREDITS_FILE, pictureProblems } from './found-pictures.ts';
 
 export interface DataFolder {
   recipes: RecipeMap;
@@ -24,6 +28,8 @@ export interface DataFolder {
   cooks: CookRecord[];
   /** Absent until a person has edited the lists. */
   categories: Categories | undefined;
+  /** Who took each picture that is not the household's own, for the recipes there are. */
+  pictures: PictureCredit[];
 }
 
 interface DataFile {
@@ -64,12 +70,15 @@ export function readDataFolder(folder: string): DataFolder {
   const menuFiles = filesIn(folder, 'menus');
   const cookFiles = filesIn(folder, 'cooks');
   const categoryFiles = optional(folder, 'config/categories.json');
+  const pictureFiles = optional(folder, CREDITS_FILE);
   const foodSafetyFiles = optional(folder, 'config/food-safety.json');
 
   const recipes = Object.fromEntries(recipeFiles.map((file) => [idOf(file), file.json as Recipe]));
   const foodSafety = foodSafetyFiles[0]?.json as FoodSafety | undefined;
   const check = (files: DataFile[], validate: (json: unknown) => Checked): Problem[] =>
     files.flatMap(({ path, json }) => under(path, validate(json).errors));
+
+  const { pictures = [] } = (pictureFiles[0]?.json ?? {}) as Partial<Pictures>;
 
   const problems = [
     ...[...recipeFiles, ...menuFiles, ...cookFiles].flatMap(misnamed),
@@ -78,6 +87,8 @@ export function readDataFolder(folder: string): DataFolder {
     ...check(recipeFiles, (json) => validateRecipe(json, { recipes, foodSafety })),
     ...check(menuFiles, (json) => validateMenu(json, { recipes })),
     ...check(cookFiles, validateCook),
+    ...check(pictureFiles, validatePictures),
+    ...pictureProblems(folder, pictures),
   ];
   if (problems.length > 0) {
     const lines = problems.map(({ path, message }) => `  ${path}: ${message}`);
@@ -88,5 +99,7 @@ export function readDataFolder(folder: string): DataFolder {
     menus: menuFiles.map(({ json }) => json as Menu),
     cooks: cookFiles.map(({ json }) => json as CookRecord),
     categories: categoryFiles[0]?.json as Categories | undefined,
+    // A recipe that has gone takes its picture with it, and does not stop the build.
+    pictures: pictures.filter(({ recipe }) => recipe in recipes),
   };
 }

@@ -1,4 +1,16 @@
-import type { Categories, CookRecord, DishPhotos, Library } from '@cooking-assistant/core';
+import type {
+  Categories,
+  CookRecord,
+  DishPhotos,
+  Library,
+  PictureCredit,
+} from '@cooking-assistant/core';
+
+/** A freely licensed picture that somebody else took, and who. */
+export interface FoundPicture extends Omit<PictureCredit, 'recipe'> {
+  url: string;
+  small: string;
+}
 
 /** Everything public, written by the build and read by the screens. No sign-in needed. */
 export interface Catalogue extends Library {
@@ -6,6 +18,8 @@ export interface Catalogue extends Library {
   /** Finished cooks, newest first. */
   cooks: CookRecord[];
   categories: Categories;
+  /** By recipe, for the dishes that have one. Shown until the household has its own photo. */
+  found?: Readonly<Record<string, FoundPicture>>;
   /**
    * Recipes saved or changed since the site was built. They are in every list as they are now, but
    * their own pages are missing or out of date.

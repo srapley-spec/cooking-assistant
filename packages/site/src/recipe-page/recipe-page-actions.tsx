@@ -8,7 +8,7 @@ import { useDishPictures } from '../library/use-dish-pictures.ts';
 import { useFiling } from '../library/use-filing.ts';
 import { useLoaded, whenReady } from '../loading/use-loaded.ts';
 import type { NamedRecipe } from './actions-place.ts';
-import { AsBuilt, tileOf } from './as-built.tsx';
+import { AsBuilt, publicLook } from './as-built.tsx';
 import { ServicesContext, useServices, useStore, type Services } from '../services.ts';
 
 function Actions({ recipe }: { recipe: NamedRecipe }) {
@@ -18,7 +18,7 @@ function Actions({ recipe }: { recipe: NamedRecipe }) {
     <>
       <DishPhoto
         dish={recipe}
-        look={pictures?.lookOf(recipe.id) ?? tileOf(recipe)}
+        look={pictures?.lookOf(recipe.id) ?? publicLook(recipe)}
         changes={pictures?.changes ?? null}
       />
       <CookedLine recipe={recipe} on={useCooked(catalogue)} />

@@ -4,6 +4,8 @@ import type { PhotoChanges } from '../library/use-dish-pictures.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { Button } from './button.tsx';
 import { DishPicture } from './dish-picture.tsx';
+import { PictureCredit } from './picture-credit.tsx';
+import { pictureOf, PublicPicture } from './public-picture.tsx';
 import './dish-photo.css';
 import { Notice } from './notice.tsx';
 import { PhotoPicker } from './photo-picker.tsx';
@@ -44,7 +46,7 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
   );
   return (
     <div class="dish-photo">
-      <DishPicture look={look} shape="card" of={`Photo of ${name}`}>
+      <DishPicture look={look} shape="card" of={pictureOf(name, look)}>
         {photo ? (
           <Button
             expanded={open}
@@ -57,6 +59,7 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
           picker('Add a photo of the dish')
         )}
       </DishPicture>
+      <PictureCredit look={look} />
       {photo && open && (
         <div class="dish-photo__choices">
           {picker('Add a newer photo')}
@@ -80,6 +83,6 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
 
 /** The picture across the top of a recipe, and for the household, a way to add or change it. */
 export function DishPhoto({ dish, look, changes }: DishPhotoProps) {
-  if (!changes) return <DishPicture look={look} shape="card" />;
+  if (!changes) return <PublicPicture name={dish.name} look={look} />;
   return <Changeable key={dish.id} dish={dish} look={look} changes={changes} />;
 }
