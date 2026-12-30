@@ -44,10 +44,3 @@
   color: var(--color-ink);
   text-decoration: none;
 }
-
-.tile__photo {
-  width: 100%;
-  aspect-ratio: var(--photo-shape);
-  border-radius: var(--radius-md);
-  object-fit: cover;
-}

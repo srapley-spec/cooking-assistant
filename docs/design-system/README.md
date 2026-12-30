@@ -37,6 +37,7 @@ Status: the first tokens were made on 28 Dec 2026. On 30 Dec 2026 Sam chose Reci
 | `tab-sky` | #A9D3EE | #254E6B | The same |
 | `icon-ground` / `icon-pot` / `icon-ink` | #FAF6EF / #B4411C / #1F1A14 | #171411 / #E8754A / #F4EEE5 | The app icon and the faces, and nothing else (D483) |
 | `plot-1` to `plot-4` | #B4411C, #2B6CB0, #45A15D, #C179D2 | #E8754A, #5B9BE6, #4F7326, #A347D1 | Temperature plot lines, one per probe, always with a legend and the probe's number at the end of its line |
+| `dish-1` to `dish-6` | #F6DCC4, #D6E4E8, #E3DCEE, #EFE3B8, #D9E5D0, #F1D9DC | #4A3222, #24383F, #362F45, #443A1B, #2C3B27, #45292E | The tile for a dish with no photo, one for each type of meal. Decoration only: the type is always in words too |
 
 Text contrast must be at least 4.5 to 1, and control borders 3 to 1, in both themes. `packages/site/build/token-contrast.test.ts` tests every pair the components use, from the tokens. A new pair is added there.
 
@@ -92,7 +93,8 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Proposal | Before and after, the reason, where it came from, Accept and Reject | waiting, accepted, rejected, "nothing received yet" | `Adjust.dc.html`, `After.dc.html` |
 | Carry-on card | The one thing in progress, with one action | plan being built, cook under way, debrief not finished, absent | `Home.dc.html` |
 | Menu card | A menu with its courses and dishes nested | | `Library.dc.html`, `Main.dc.html` |
-| Recipe tile | Photo, kind, title, one line | | `Home.dc.html` |
+| Recipe tile | Picture of the dish, kind, title, one line | | `Home.dc.html` |
+| Picture of a dish | The household's photo, or a plate on a tile in one of the `dish` colours, by type of meal. A square at the start of a row, across a tile, or across the top of a recipe, where it is low until there is a photo | tile, photo, choosing what to change | Not drawn in the prototype; built in `packages/site/src/components/dish-picture.tsx` |
 | Ingredient row | Quantity, unit, item, note, status flag | confirmed, planned, not recorded | `Dish.dc.html`, `Trifle.dc.html` |
 | Status flag | Short word with a tint | done, planned, not recorded, safety | everywhere |
 | Cooked mark | "Cooked" with a solid tick on `herb-tint`, or "Not cooked yet" with an open dashed ring and a dashed edge. The shape and the words say it, not the colour alone | cooked, not cooked yet; small in lists, a full line with its button at the top of a recipe | drawn for F32, not in a prototype file |

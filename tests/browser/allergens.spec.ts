@@ -1,14 +1,15 @@
 /** Saying a recipe is free of an allergen, seeing it on the card, and finding recipes by it. */
 import { whatIsChecked, type Draft } from '@cooking-assistant/core';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
-import { agreed, signedInWith } from './contract-worker.ts';
+import { agreed, nobodyHasCooked, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const ID = 'example-soup';
 const soup = recipes[ID];
 if (!soup) throw new Error(`There is no ${ID}`);
 const NAME = soup.name;
+const row = (page: Page) => page.getByRole('link', { name: new RegExp(`^${NAME}`) });
 const DECLARED = `/recipes/${ID}/declared`;
 
 test('a recipe nobody has checked says so, until a person has checked it', async ({ page }) => {
@@ -69,6 +70,7 @@ test('a name that looks wrong can be put right by a person, food by food', async
 
 test('the filter lists only what was checked, and says how much was not', async ({ page }) => {
   await page.goto('/recipes/?view=dishes');
+  await page.getByRole('button', { name: 'Filter' }).click();
   const filter = page.getByRole('group', { name: 'Allergens' });
   await filter.getByRole('button', { name: 'Gluten-free' }).click();
   await expect(page).toHaveURL(/allergens=gluten-free/);
@@ -76,9 +78,24 @@ test('the filter lists only what was checked, and says how much was not', async 
   await expect(page.getByText(/^Only what somebody has checked\..*\d+ recipes?\.$/)).toBeVisible();
   await expectSoundScreen(page);
   await filter.getByRole('button', { name: 'Not checked for gluten' }).click();
-  await expect(page.getByRole('link', { name: new RegExp(`^${NAME}`) })).toContainText(
-    'Not checked for gluten',
-  );
+  await expect(row(page)).toBeVisible();
+});
+
+test('a row says only what is known, and the list and the recipe say what is not', async ({
+  page,
+}) => {
+  const checked = { ...soup, id: 'checked-soup', name: 'Checked soup', checkedFree: ['gluten'] };
+  const worker = await signedInWith(page);
+  nobodyHasCooked(worker, [], { [checked.id]: checked });
+  await page.goto('/recipes/');
+  await expect(page.getByRole('link', { name: /^Checked soup/ })).toContainText('Gluten-free');
+  await expect(row(page)).toBeVisible();
+  await expect(row(page)).not.toContainText(/gluten/i);
+  await expect(
+    page.getByText('Where nothing is said about gluten, nobody has checked the recipe for it.'),
+  ).toBeVisible();
+  await page.goto(`/recipes/${ID}/`);
+  await expect(page.getByText('Not checked for gluten')).toBeVisible();
 });
 
 test('a draft is checked before it is saved, and again if an ingredient is added', async ({

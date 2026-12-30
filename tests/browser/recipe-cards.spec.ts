@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { recipes } from '../fixtures/index.ts';
 import { inventHousehold } from './invented-home.ts';
 import { expectSoundScreen } from './screen.ts';
-import { cards, finger, fit, place, swipe, track } from './cards.ts';
+import { cards, finger, fit, openFilter, place, swipe, track } from './cards.ts';
 
 const nameOf = (id: string): string => recipes[id]?.name ?? '';
 const soup = nameOf('example-soup');
@@ -18,6 +18,10 @@ async function listedNames(page: Page): Promise<string[]> {
 }
 const idOf = (name: string): string =>
   Object.values(recipes).find((recipe) => recipe.name === name)?.id ?? '';
+async function choose(page: Page, layout: 'List' | 'Cards') {
+  await openFilter(page);
+  await page.getByRole('button', { name: layout, exact: true }).click();
+}
 /** At the top of the screen, give or take the little it keeps clear of the edge. */
 const TOP_WITHIN = 16;
 const atTop = async (page: Page): Promise<boolean> => {
@@ -33,7 +37,7 @@ test('the recipes can be gone through as cards, and the address keeps the place'
   await page.goto('/recipes/');
   const names = await listedNames(page);
   const [first = '', second = ''] = names;
-  await page.getByRole('button', { name: 'Cards' }).click();
+  await choose(page, 'Cards');
   await expect(page.getByRole('region', { name: 'All recipes, newest first' })).toHaveCount(0);
   await expect(place(page)).toHaveText(`1 of ${names.length}`);
   await expect(cardFor(page, first).getByRole('heading', { name: first })).toBeInViewport();
@@ -73,10 +77,15 @@ test('cards or a list is remembered on the device, and the address comes first',
   page,
 }) => {
   await page.goto('/recipes/');
-  const pressed = (name: string) =>
-    expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const pressed = async (name: string) => {
+    await openFilter(page);
+    await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  };
   await pressed('List');
-  await page.getByRole('button', { name: 'Cards' }).click();
+  await choose(page, 'Cards');
   await page.goto('/recipes/');
   await pressed('Cards');
   await expect(cards(page)).toBeVisible();
@@ -85,7 +94,7 @@ test('cards or a list is remembered on the device, and the address comes first',
   await expect(cards(page)).toHaveCount(0);
   await page.goto('/recipes/');
   await pressed('Cards');
-  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await choose(page, 'List');
   await page.goto('/recipes/');
   await pressed('List');
 });
@@ -156,7 +165,7 @@ test('a swipe keeps what was chosen, and another choice starts at the first card
   page,
 }) => {
   await page.goto('/recipes/?as=cards');
-  await page.getByRole('button', { name: 'More ways to choose' }).click();
+  await page.getByRole('button', { name: 'Filter' }).click();
   await page.getByRole('button', { name: 'All dishes' }).click();
   await expect(place(page)).toHaveText(/^1 of /);
   await swipe(page, 0.8);
@@ -188,7 +197,7 @@ test('choosing Cards brings them to the top of the screen, and opening on them d
   const { width } = page.viewportSize() ?? { width: 0 };
   await page.setViewportSize({ width, height: 320 });
   await page.goto('/recipes/');
-  await page.getByRole('button', { name: 'Cards' }).click();
+  await choose(page, 'Cards');
   await expect(cards(page).getByText('Swipe a card sideways for the next one.')).toBeVisible();
   await expect.poll(() => atTop(page)).toBe(true);
   await page.goto('/recipes/');
@@ -225,7 +234,7 @@ test('under an iPhone clock, the cards arrive and move clear of it', async ({
   await page.goto('/recipes/');
   const tools = await page.context().newCDPSession(page);
   await tools.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: clock } });
-  await page.getByRole('button', { name: 'Cards' }).click();
+  await choose(page, 'Cards');
   await expect.poll(async () => (await fit(page)).top).toBeGreaterThanOrEqual(clock);
   await page.evaluate(`scrollBy(0, ${clock / 2})`);
   await expect.poll(async () => (await fit(page)).top).toBeLessThan(clock);

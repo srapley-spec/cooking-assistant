@@ -1,5 +1,12 @@
 /** The recipes shown as cards, for the tests that turn them. */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+
+/** Opens the choices the switch is among, if they are put away. */
+export async function openFilter(page: Page) {
+  const filter = page.getByRole('button', { name: /^(Filter|Done)$/ });
+  await expect(filter).toBeVisible();
+  if ((await filter.getAttribute('aria-expanded')) === 'false') await filter.click();
+}
 
 export const cards = (page: Page) => page.getByRole('region', { name: 'Recipes as cards' });
 export const place = (page: Page) => cards(page).getByRole('status');

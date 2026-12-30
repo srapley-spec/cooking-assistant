@@ -7,10 +7,10 @@ import { cleanPhoto } from '../photos/jpeg.ts';
 import { addFeedback, allFeedback, feedbackOn } from '../store/feedback.ts';
 import { heartPeople } from '../store/heart-people.ts';
 import { listHearts, setHeart } from '../store/hearts.ts';
-import { addPhoto, addressOf, getImage, removePhoto } from '../store/photos.ts';
+import { addPhoto, addressesOf, getImage, removePhoto } from '../store/photos.ts';
 import { ApiError } from './api-error.ts';
 import * as shapes from './assistant-shapes.ts';
-import { file, json, noContent } from './respond.ts';
+import { json, noContent, unchangingFile } from './respond.ts';
 import { route } from './route.ts';
 import { publishSeen } from './shapes.ts';
 
@@ -90,20 +90,24 @@ const photoRoutes = [
     access: 'device',
     shape: shapes.photo,
     maxBodyBytes: config.maxBodyBytes,
-    async handle({ env, body: { image, target, cook, caption } }) {
+    async handle({ env, body: { image, small, target, cook, caption } }) {
       if (cook) requireTarget(await cookedMeal(env, cook), target);
-      const id = await addPhoto(env, { image: cleanPhoto(image), target, cook, caption });
-      return json({ id, url: addressOf(id) }, 201);
+      const id = await addPhoto(env, {
+        ...{ image: cleanPhoto(image), small: small && cleanPhoto(small) },
+        ...{ target, cook, caption },
+      });
+      return json(addressesOf(id), 201);
     },
   }),
   route({
     method: 'GET',
     path: '/photos/:id',
     access: 'device',
-    async handle({ env, param }) {
-      const image = await getImage(env, param('id'));
+    async handle({ env, param, request }) {
+      const isSmall = new URL(request.url).searchParams.get('size') === 'small';
+      const image = await getImage(env, param('id'), isSmall ? 'small' : 'whole');
       if (!image) throw noPhoto();
-      return file(image, 'image/jpeg');
+      return unchangingFile(image, 'image/jpeg');
     },
   }),
   route({

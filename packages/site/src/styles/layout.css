@@ -30,4 +30,7 @@
   --switch-width: 3.75rem;
   --photo-shape: 16 / 10;
   --photo-width: 200px;
+  /* So that on an iPad the recipe under a photo is still in sight. */
+  --photo-most: 340px;
+  --row-picture: 56px;
 }

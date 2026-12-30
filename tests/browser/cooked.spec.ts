@@ -13,6 +13,7 @@ const COOKED = `/recipes/${ID}/cooked`;
 const NOT_COOKED = `/recipes/${ID}/not-cooked`;
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const cookedIt = (page: Page) => button(page, 'We’ve cooked it');
+const openFilter = (page: Page) => button(page, 'Filter').click();
 const kinds = (page: Page) => page.getByRole('group', { name: 'Cooked or not' });
 const listed = (page: Page, title: string) =>
   page.getByRole('region', { name: `${title}, newest first` }).getByRole('link');
@@ -66,6 +67,7 @@ test('a card says it too, and one just marked stays where it was, with Undo', as
   await expect(card).not.toHaveAttribute('inert');
   await expect(where).toHaveText(before ?? '');
   await expectSoundScreen(page);
+  await openFilter(page);
   // Once they move on it is no longer among those still to cook.
   const left = Object.keys(recipes).length - 1;
   await expect(kinds(page).getByRole('button', { name: 'Not cooked yet' })).toContainText(
@@ -103,6 +105,8 @@ test('somebody not signed in is not told which are cooked, or offered to choose'
   // An address somebody signed in sent them, which asks for what they can't be told.
   await page.goto('/recipes/?cooked=no');
   await expect(listed(page, 'All recipes')).toHaveCount(Object.keys(recipes).length);
+  await openFilter(page);
+  await expect(page.getByRole('group', { name: 'Time of year' })).toBeVisible();
   await expect(kinds(page)).toHaveCount(0);
   await expect(page.getByText(/^(Cooked|Not cooked yet)$/)).toHaveCount(0);
 });
@@ -114,11 +118,14 @@ test('the list says which are cooked, and shows just one kind', async ({ page })
   await expect(listed(page, 'All recipes')).toHaveCount(all);
   await expect(listed(page, 'All recipes').filter({ hasText: 'Not cooked yet' })).toHaveCount(1);
   await expectSoundScreen(page);
+  await openFilter(page);
   await kinds(page).getByRole('button', { name: 'Not cooked yet 1 recipe' }).click();
   await expect(listed(page, 'Not cooked yet')).toHaveCount(1);
   await expect(page).toHaveURL(/cooked=no/);
   await page.reload();
   await expect(listed(page, 'Not cooked yet')).toContainText(NAME);
+  await expect(button(page, 'Not cooked yet: remove')).toBeVisible();
+  await openFilter(page);
   await kinds(page)
     .getByRole('button', { name: `Cooked ${all - 1} recipes`, exact: true })
     .click();
