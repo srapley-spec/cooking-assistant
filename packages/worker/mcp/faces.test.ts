@@ -47,6 +47,14 @@ test('everyone has a picture as soon as a person says who is who, with nothing t
   expect(await waiting()).toEqual([]);
 });
 
+test('any other suggestion goes on waiting for its yes', async () => {
+  const other = { recipe: 'example-soup', path: 'name', after: 'Soup', reason: 'Shorter.' };
+  await use(token, 'propose_change', other);
+  await suggestedBefore(ALL);
+  await give(ALL);
+  expect((await waiting()).map(({ kind }) => kind)).toEqual(['recipe']);
+});
+
 test('somebody added this way can love a recipe', async () => {
   await give(ALL);
   const heart = { by: 'kit', target: { level: 'recipe', id: 'example-soup' } };
