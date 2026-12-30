@@ -74,10 +74,8 @@ export type DraftOutcome = { kind: 'saved'; recipe: string } | { kind: 'thrown-a
 /** Keeps what the person has changed, and saves it only when they say so. */
 export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
   const { api } = useServices();
-  const [content, setContent] = useState<DraftContent>(() => ({
-    recipe: draft.recipe,
-    parts: draft.parts,
-  }));
+  const { recipe, parts } = draft;
+  const [content, setContent] = useState<DraftContent>({ recipe, parts });
   const [typed, setTyped] = useState<TypedFields>({});
   const [refused, setRefused] = useState<Problem[]>([]);
   const [cooked, setCooked] = useState(false);
