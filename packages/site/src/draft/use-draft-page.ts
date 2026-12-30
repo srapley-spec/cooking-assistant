@@ -1,11 +1,13 @@
 import {
   filedAs,
   filingOf,
+  type Categories,
   type Draft,
   type DraftContent,
   type Filing,
   type Problem,
   type Recipe,
+  type RecipeMap,
 } from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { confirmDraft, getDraft, rejectDraft } from '../api/assistant.ts';
@@ -13,7 +15,6 @@ import { ApiFailure } from '../api/client.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
-import type { Catalogue } from '../catalogue/catalogue.ts';
 import { useServices } from '../services.ts';
 import type { DraftField } from './draft-fields.ts';
 import { toDraftView, type DraftView } from './draft-view.ts';
@@ -140,8 +141,9 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
 
 interface ToCheck {
   draft: Draft;
-  /** Every saved recipe, because a draft may use one as a part, and how a dish is filed and drawn. */
-  catalogue: Catalogue;
+  categories: Categories;
+  /** Every saved recipe, because a draft may use one as a part. */
+  saved: RecipeMap;
 }
 
 export interface DraftPage {
@@ -153,8 +155,11 @@ export interface DraftPage {
 export function useDraftPage(id: string): DraftPage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<ToCheck> => {
-    const [draft, catalogue] = await Promise.all([getDraft(api, id), loadCatalogue()]);
-    return { draft, catalogue };
+    const [draft, { categories, recipes }] = await Promise.all([
+      getDraft(api, id),
+      loadCatalogue(),
+    ]);
+    return { draft, categories, saved: recipes };
   }, [api, loadCatalogue, id]);
   const [outcome, setOutcome] = useState<DraftOutcome | null>(null);
   // What the draft became is at the top of the page, and the button that did it is at the bottom.

@@ -166,21 +166,18 @@ test('somebody not signed in sees tiles, and is not offered to add a photo', asy
   await expectSoundScreen(page);
 });
 
-test('a draft has its picture, but never the page it was read from', async ({ page }) => {
+test('a draft has the tile, never a photo of a page or of another dish', async ({ page }) => {
   const worker = await withPhotos(page, { [ID]: [MINE] });
+  const agreedDraft = agreed<Draft>('drafts-read');
+  // The name is one that a saved recipe, which has a photo, took first.
   const draft: Draft = {
-    ...agreed<Draft>('drafts-read'),
+    ...agreedDraft,
+    recipe: { ...agreedDraft.recipe, id: ID },
     source: { images: [{ type: 'image/jpeg', data: OTHER_PHOTO.buffer.toString('base64') }] },
   };
   worker.answer('drafts-read', { status: 200, body: draft });
   await page.goto(`/drafts/?id=${draft.id}`);
   await expect(page.locator('.dish-picture--card')).toHaveClass(/dish-picture--tone-/);
-  await expect(page.locator('.dish-picture img')).toHaveCount(0);
-  await expectSoundScreen(page);
-  // A change to a recipe saved already is for a dish that may have a photo.
-  const changed = { ...draft, recipe: { ...draft.recipe, id: ID, name: NAME } };
-  worker.answer('drafts-read', { status: 200, body: changed });
-  await page.reload();
-  await expect(picture(page)).toBeVisible();
+  await expect(page.locator('.dish-picture__photo')).toHaveCount(0);
   await expectSoundScreen(page);
 });

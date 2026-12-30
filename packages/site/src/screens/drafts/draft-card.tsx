@@ -50,17 +50,17 @@ function HowItIsSaved({ editor }: { editor: DraftEditor }) {
 interface DraftCardProps {
   editor: DraftEditor;
   card: RecipeViewModel;
-  /** Never what the draft was read from: that is a page, or somebody else's picture. */
-  look: DishLook;
+  tone: DishLook['tone'];
   edit: () => void;
 }
 
 /** The draft drawn as the recipe it will be, with one way in to change it. */
-export function DraftCard({ editor, card, look, edit }: DraftCardProps) {
+export function DraftCard({ editor, card, tone, edit }: DraftCardProps) {
   return (
     <>
       <SectionTitle>{card.name}</SectionTitle>
-      <DishPicture look={look} shape="card" of={`Photo of ${card.name}`} />
+      {/* Nobody has cooked it yet, so any photo there is shows a page, or another dish. */}
+      <DishPicture look={{ photo: null, tone }} shape="card" />
       <ToCheck marked={editor.view.marked} />
       <RecipeDetails recipe={card} />
       <HowItIsSaved editor={editor} />
