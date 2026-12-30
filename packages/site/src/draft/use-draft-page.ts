@@ -9,7 +9,14 @@ import {
   type Recipe,
   type RecipeMap,
 } from '@cooking-assistant/core';
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type StateUpdater,
+} from 'preact/hooks';
 import { confirmDraft, getDraft, rejectDraft } from '../api/assistant.ts';
 import { ApiFailure } from '../api/client.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
@@ -78,6 +85,22 @@ export interface DraftEditor {
 
 export type DraftOutcome = { kind: 'saved'; recipe: string } | { kind: 'thrown-away' };
 
+/** Lines that come and go. What was typed on a line goes with it. */
+const puttingInAndOut = (
+  setContent: Dispatch<StateUpdater<DraftContent>>,
+  setTyped: Dispatch<StateUpdater<TypedFields>>,
+): Pick<DraftEditor, 'add' | 'remove' | 'removeWay'> => ({
+  add: (where, item) => setContent((was) => addIngredient(was, where, item)),
+  remove: (where, id) => {
+    setContent((was) => removeIngredient(was, where, id));
+    setTyped((was) => withoutFieldsOf(was, where, id));
+  },
+  removeWay: (where, allergen) => {
+    setContent((was) => removeWay(was, where, allergen));
+    setTyped((was) => withoutWayFields(was, where));
+  },
+});
+
 /** Keeps what the person has changed, and saves it only when they say so. */
 export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
   const { api } = useServices();
@@ -115,15 +138,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
       if (isRead(path)) setContent(uncheckedAgain);
     },
     problemWith: ({ path }) => edited.problems[path],
-    add: (where, item) => setContent((was) => addIngredient(was, where, item)),
-    remove: (where, id) => {
-      setContent((was) => removeIngredient(was, where, id));
-      setTyped((was) => withoutFieldsOf(was, where, id));
-    },
-    removeWay: (where, allergen) => {
-      setContent((was) => removeWay(was, where, allergen));
-      setTyped((was) => withoutWayFields(was, where));
-    },
+    ...puttingInAndOut(setContent, setTyped),
     filing: filingOf(edited.content.recipe),
     file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),
     isFilingSuggested: Object.values(filingOf(draft.recipe)).some((names) => names.length > 0),
