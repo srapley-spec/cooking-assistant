@@ -1,4 +1,5 @@
-import type { Categories, Draft } from '@cooking-assistant/core';
+import type { Categories, Draft, RecipeMap } from '@cooking-assistant/core';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
 import { AddLine } from '../../components/add-line.tsx';
 import { Button } from '../../components/button.tsx';
@@ -13,8 +14,10 @@ import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
+import { toDraftCard } from '../../draft/draft-card-view.ts';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+import { DraftCard } from './draft-card.tsx';
 
 function Source({ source: { title, link, text, images, notes } }: { source: DraftSource }) {
   return (
@@ -66,11 +69,25 @@ function CookedBefore({ editor: { cooked, setCooked } }: { editor: DraftEditor }
   );
 }
 
-function Decide({ editor, source }: { editor: DraftEditor; source: DraftSource }) {
+interface DecideProps {
+  editor: DraftEditor;
+  source: DraftSource;
+  /** Whether the form is open, which is where the questions about the recipe are asked. */
+  editing: boolean;
+}
+
+/** Why Save is off, said where the lines that say it are out of sight. */
+function TypedWrong({ editor, editing }: { editor: DraftEditor; editing: boolean }) {
+  if (editing || !editor.wrong) return null;
+  return <Caption>Something typed cannot be used yet. Edit the recipe to put it right.</Caption>;
+}
+
+function Decide({ editor, source, editing }: DecideProps) {
   return (
     <Section>
-      {source.maybeCooked && <CookedBefore editor={editor} />}
+      {editing && source.maybeCooked && <CookedBefore editor={editor} />}
       <Notice>{editor.problem}</Notice>
+      <TypedWrong editor={editor} editing={editing} />
       <Button kind="primary" disabled={!editor.canSave} onPress={editor.save}>
         {source.save}
       </Button>
@@ -136,19 +153,57 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
   );
 }
 
+/** Every line with its own way to change it, for whoever wants more than reading it. */
+function AsForm({ editor, categories, close }: FormProps) {
+  return (
+    <>
+      {close && <Button onPress={close}>Show it as the recipe</Button>}
+      {editor.view.recipes.map((recipe) => (
+        <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
+      ))}
+      <Filing editor={editor} categories={categories} />
+    </>
+  );
+}
+
+interface FormProps {
+  editor: DraftEditor;
+  categories: Categories;
+  /** Null when it cannot be drawn as the recipe. */
+  close: (() => void) | null;
+}
+
 interface CheckDraftProps {
   draft: Draft;
   categories: Categories;
+  saved: RecipeMap;
   finish: DraftPage['finish'];
 }
 
+/** Whether every line is open to change: when asked for, and when it cannot be shown otherwise. */
+function useRows(refused: boolean, hasCard: boolean) {
+  const [asked, setAsked] = useState(false);
+  // What stops it being saved is marked on the lines, so they are shown, and they stay open.
+  useEffect(() => {
+    if (refused) setAsked(true);
+  }, [refused]);
+  return {
+    editing: asked || !hasCard,
+    open: () => setAsked(true),
+    close: hasCard ? () => setAsked(false) : null,
+  };
+}
+
 /**
- * The draft beside where it came from, in the order of the finished card: the recipe, then
- * where it is filed, then saving it. Every line can be corrected before it is saved.
+ * The draft beside where it came from. It opens as the recipe it will be, with what is doubtful
+ * picked out and one button to save it. Editing opens every line.
  */
-export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
+export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps) {
   const editor = useDraftEditor(draft, finish);
   const source = toDraftSource(draft);
+  const card = useMemo(() => toDraftCard(editor.content, saved), [editor.content, saved]);
+  const rows = useRows(editor.refused, card !== null);
+  const editing = rows.editing;
   return (
     <SideBySide
       first={
@@ -160,11 +215,12 @@ export function CheckDraft({ draft, categories, finish }: CheckDraftProps) {
       }
       second={
         <>
-          {editor.view.recipes.map((recipe) => (
-            <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
-          ))}
-          <Filing editor={editor} categories={categories} />
-          <Decide editor={editor} source={source} />
+          {card && !editing ? (
+            <DraftCard editor={editor} card={card} edit={rows.open} />
+          ) : (
+            <AsForm editor={editor} categories={categories} close={rows.close} />
+          )}
+          <Decide editor={editor} source={source} editing={editing} />
         </>
       }
     />

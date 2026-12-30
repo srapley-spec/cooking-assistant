@@ -6,6 +6,7 @@ import { expectSoundScreen } from './screen.ts';
 
 const LINK = 'https://example.test/soup';
 const MAKE = 'Make the recipe';
+const DRAFT = '/drafts/?id=draft-1';
 const nothing = { text: null, photo: null, left: 0 };
 
 /** The app says that something is waiting, as it does when it comes to the front. */
@@ -42,7 +43,7 @@ test('words shared with the app are kept whole, even with a link among them', as
   await page.goto('/add/');
   await expect(page.getByRole('textbox')).toHaveValue(words);
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  await expect(page).toHaveURL(DRAFT);
   expect(worker.sentTo('POST', '/assistant')).toEqual([
     { job: 'capture', text: words, context: { link: LINK } },
   ]);
@@ -65,7 +66,7 @@ test('a photo shared with the app is ready to send', async ({ page }) => {
   await page.goto('/add/');
   await expect(page.getByRole('img', { name: 'Photo 1' })).toBeVisible();
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  await expect(page).toHaveURL(DRAFT);
   const [sent] = worker.sentTo('POST', '/assistant') as [
     { images: { type: string; data: string }[] },
   ];
@@ -112,10 +113,12 @@ test('something shared never replaces an answer that is on the screen', async ({
   await signedInWith(page);
   await page.goto('/add/');
   await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  // The draft opens by itself, and what was shared waits while it is checked.
+  await expect(page).toHaveURL(DRAFT);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check the draft');
   await tellPage(page);
   await page.waitForTimeout(500);
-  await expect(page.getByText('Draft ready.')).toBeVisible();
+  await expect(page).toHaveURL(DRAFT);
   expect(asked('share.take')).toHaveLength(1);
 });
 

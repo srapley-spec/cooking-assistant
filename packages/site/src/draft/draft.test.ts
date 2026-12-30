@@ -1,5 +1,6 @@
 import type { Draft, DraftContent, Ingredient, Recipe, Step } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
+import { toDraftCard } from './draft-card-view.ts';
 import { toDraftSource, toDraftView } from './draft-view.ts';
 import { ingredientFields, stepFields } from './draft-fields.ts';
 import {
@@ -122,6 +123,23 @@ test('a line marked only by its own flag counts as something to check', () => {
   expect(toDraftView(unsure, noted, []).toCheck).toBe('1 thing to check, marked below.');
 });
 
+test('what is doubtful is listed once, each line with why, and nothing else is', () => {
+  expect(toDraftView(content, [], []).marked).toEqual([]);
+  const notes = [
+    { path: 'steps/chop', text: 'One' },
+    { path: 'steps/chop', text: 'Two' },
+    { path: 'nowhere', text: 'About it all' },
+  ];
+  const { marked, general } = toDraftView(content, notes, []);
+  // A note that fits no line is about the recipe as a whole.
+  expect(marked.map(({ path, why }) => ({ path, why }))).toEqual([
+    { path: 'recipe', why: ['About it all'] },
+    { path: 'recipe/steps/chop', why: ['One', 'Two'] },
+  ]);
+  expect(marked.every(({ text }) => text.length > 0)).toBe(true);
+  expect(general).toEqual([]);
+});
+
 test('only a web address is offered as a link, and an example says it is one', () => {
   const draft = { recipe, source: { link: 'javascript:alert(1)' }, example: true } as Draft;
   const source = toDraftSource(draft);
@@ -184,4 +202,21 @@ test('typing anywhere a person reads to check for an allergen undoes the check',
   }
   expect(isRead('recipe/name')).toBe(false);
   expect(isRead('recipe/serves')).toBe(false);
+});
+
+test('a draft is drawn with the saved recipes it uses, and not at all when one has gone', () => {
+  const butter: Recipe = { ...structuredClone(recipe), id: 'saved-butter', name: 'Saved butter' };
+  const uses: DraftContent = {
+    recipe: { ...recipe, parts: [{ recipe: 'part' }, { recipe: 'saved-butter' }] },
+    parts: content.parts,
+  };
+  const card = toDraftCard(uses, { 'saved-butter': butter });
+  // Its own part has no page yet, so that one is found on this page.
+  expect(card?.parts.map(({ name, href }) => ({ name, href }))).toEqual([
+    { name: 'Part', href: '#part' },
+    { name: 'Saved butter', href: '/recipes/saved-butter' },
+  ]);
+  expect(toDraftCard(uses, {})).toBeNull();
+  // What is in the draft is shown as the draft has it, whatever is saved under the same id.
+  expect(toDraftCard(content, { 'example-soup': butter })?.name).toBe('Example soup');
 });

@@ -7,6 +7,7 @@ import {
   type Filing,
   type Problem,
   type Recipe,
+  type RecipeMap,
 } from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { confirmDraft, getDraft, rejectDraft } from '../api/assistant.ts';
@@ -40,6 +41,8 @@ const PROBLEMS: ProblemWords = {
 
 export interface DraftEditor {
   view: DraftView;
+  /** The draft as it stands with every change so far, which is what Save sends. */
+  content: DraftContent;
   /** What a field shows: what was typed, or what the draft says. */
   textOf: (field: DraftField) => string;
   type: (field: DraftField, text: string) => void;
@@ -57,6 +60,10 @@ export interface DraftEditor {
   cooked: boolean;
   setCooked: (cooked: boolean) => void;
   save: () => void;
+  /** The last try to save was turned down, and what to put right is marked on its lines. */
+  refused: boolean;
+  /** Something typed cannot be used as it is, which is said on its line. */
+  wrong: boolean;
   canSave: boolean;
   /** Made up, because no model is connected. It can be looked at and thrown away. */
   example: boolean;
@@ -70,10 +77,8 @@ export type DraftOutcome = { kind: 'saved'; recipe: string } | { kind: 'thrown-a
 /** Keeps what the person has changed, and saves it only when they say so. */
 export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
   const { api } = useServices();
-  const [content, setContent] = useState<DraftContent>(() => ({
-    recipe: draft.recipe,
-    parts: draft.parts,
-  }));
+  const { recipe, parts } = draft;
+  const [content, setContent] = useState<DraftContent>({ recipe, parts });
   const [typed, setTyped] = useState<TypedFields>({});
   const [refused, setRefused] = useState<Problem[]>([]);
   const [cooked, setCooked] = useState(false);
@@ -84,7 +89,6 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     () => toDraftView(edited.content, draft.flags, refused),
     [edited, draft.flags, refused],
   );
-  const example = draft.example ?? false;
 
   const save = () =>
     void run(async () => {
@@ -100,6 +104,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
 
   return {
     view,
+    content: edited.content,
     textOf: ({ path, value }) => typed[path]?.text ?? value,
     type: ({ path, kind }, text) => {
       setTyped((all) => ({ ...all, [path]: { kind, text } }));
@@ -120,8 +125,10 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     cooked,
     setCooked,
     save,
-    example,
-    canSave: !saving && !example && Object.keys(edited.problems).length === 0,
+    refused: refused.length > 0,
+    wrong: Object.keys(edited.problems).length > 0,
+    example: draft.example ?? false,
+    canSave: !saving && !draft.example && Object.keys(edited.problems).length === 0,
     throwAway: () =>
       void run(async () => {
         await rejectDraft(api, draft.id);
@@ -135,6 +142,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
 interface ToCheck {
   draft: Draft;
   categories: Categories;
+  /** Every saved recipe, because a draft may use one as a part. */
+  saved: RecipeMap;
 }
 
 export interface DraftPage {
@@ -146,8 +155,11 @@ export interface DraftPage {
 export function useDraftPage(id: string): DraftPage {
   const { api, loadCatalogue } = useServices();
   const load = useCallback(async (): Promise<ToCheck> => {
-    const [draft, { categories }] = await Promise.all([getDraft(api, id), loadCatalogue()]);
-    return { draft, categories };
+    const [draft, { categories, recipes }] = await Promise.all([
+      getDraft(api, id),
+      loadCatalogue(),
+    ]);
+    return { draft, categories, saved: recipes };
   }, [api, loadCatalogue, id]);
   const [outcome, setOutcome] = useState<DraftOutcome | null>(null);
   // What the draft became is at the top of the page, and the button that did it is at the bottom.

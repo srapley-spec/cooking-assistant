@@ -140,11 +140,13 @@ test('a new recipe is saved as not cooked yet, unless they say they cook it', as
   const save = () => button(page, 'I’ve checked it: save the recipe').click();
   const sent = () => worker.sentTo('POST', '/drafts/draft-1/confirm');
   await page.goto('/drafts/?id=draft-1');
-  await expect(button(page, 'Not cooked yet')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Saved as Not cooked yet')).toBeVisible();
   await save();
   await expect(page.getByText('Saved.')).toBeVisible();
   expect(sent()).toMatchObject([{ cooked: false }]);
   await page.goto('/drafts/?id=draft-1');
+  await button(page, 'Edit the recipe').click();
+  await expect(button(page, 'Not cooked yet')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'We already cook this').click();
   await expectSoundScreen(page);
   await save();

@@ -1,8 +1,10 @@
 import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { toFile } from '../photos/to-jpeg.ts';
 import { usePhotoPages, type PhotoPages } from '../photos/use-photo-pages.ts';
+import { ROUTES, withQuery } from '../routes.ts';
+import { useServices } from '../services.ts';
 import { linkIn } from './link-in.ts';
 import { useShared } from './use-shared.ts';
 
@@ -74,6 +76,13 @@ export function useAddPage(): AddPage {
     }
     if (photo) photos.add([toFile(photo, SHARED_PHOTO)]);
   });
+
+  // The draft is what was asked for, so it opens by itself. Only when more shared recipes
+  // are waiting does this screen stay, so that the next one can be started from it.
+  const { address } = useServices();
+  useEffect(() => {
+    if (draft !== null && waiting === 0) address.go(withQuery(ROUTES.drafts, { id: draft }));
+  }, [address, draft, waiting]);
 
   return {
     way,

@@ -35,7 +35,16 @@ export interface DraftRecipe {
   steps: DraftLine[];
 }
 
+/** A line that somebody should look at before saving, and why. */
+export interface Marked {
+  path: string;
+  text: string;
+  why: string[];
+}
+
 export interface DraftView {
+  /** Every line that is marked, in the order of the card. */
+  marked: Marked[];
   recipes: DraftRecipe[];
   /** Notes about nothing in particular. */
   general: string[];
@@ -44,6 +53,9 @@ export interface DraftView {
 }
 
 type Line = Omit<DraftLine, 'notes'>;
+
+const linesWithNotes = ({ about, ingredients, steps }: DraftRecipe): string[] =>
+  [about, ...ingredients, ...steps].filter(({ notes }) => notes.length > 0).map(({ path }) => path);
 
 const NOTHING_MARKED = 'Nothing is marked. Read it through, then save it.';
 
@@ -130,10 +142,15 @@ export function toDraftView(
     ...content.parts.map((part, index) => toRecipe(part, `parts/${index}`)),
   ];
   /** A line that only carries its own flag, such as "Not recorded", is marked too. */
-  const flaggedOnly = recipes
+  const marked = recipes
     .flatMap(({ about, ingredients, steps }) => [about, ...ingredients, ...steps])
-    .filter((line) => line.flag && line.notes.length === 0).length;
+    .flatMap(({ path, text, notes, flag }): Marked[] => {
+      if (notes.length > 0) return [{ path, text, why: notes }];
+      return flag ? [{ path, text, why: [flag.text] }] : [];
+    });
+  const flaggedOnly = marked.length - new Set(recipes.flatMap(linesWithNotes)).size;
   return {
+    marked,
     recipes,
     general: notes.filter((note) => !placed.has(note)).map(({ text }) => text),
     toCheck: sayToCheck(notes.length + flaggedOnly),
