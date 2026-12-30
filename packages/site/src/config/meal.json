@@ -3,6 +3,8 @@
   "minutesBetweenCourses": 45,
   "nightEndsAt": "05:00",
   "people": 2,
+  "minutesToGetReady": 5,
+  "startOnMinutes": 5,
   "mostPeople": 40,
   "keepDraftHours": 24
 }

@@ -1,10 +1,12 @@
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CookedMark } from '../../components/cooked-mark.tsx';
+import { DishPicture } from '../../components/dish-picture.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { Marked } from '../../draft/draft-view.ts';
 import type { DraftEditor } from '../../draft/use-draft-page.ts';
+import type { DishLook } from '../../library/dish-look.ts';
 import { tagsText } from '../../library/library-text.ts';
 import type { RecipeViewModel } from '../../recipe/recipe-view-model.ts';
 
@@ -48,14 +50,17 @@ function HowItIsSaved({ editor }: { editor: DraftEditor }) {
 interface DraftCardProps {
   editor: DraftEditor;
   card: RecipeViewModel;
+  tone: DishLook['tone'];
   edit: () => void;
 }
 
 /** The draft drawn as the recipe it will be, with one way in to change it. */
-export function DraftCard({ editor, card, edit }: DraftCardProps) {
+export function DraftCard({ editor, card, tone, edit }: DraftCardProps) {
   return (
     <>
       <SectionTitle>{card.name}</SectionTitle>
+      {/* Nobody has cooked it yet, so any photo there is shows a page, or another dish. */}
+      <DishPicture look={{ photo: null, tone }} shape="card" />
       <ToCheck marked={editor.view.marked} />
       <RecipeDetails recipe={card} />
       <HowItIsSaved editor={editor} />

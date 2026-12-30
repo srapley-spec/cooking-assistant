@@ -4,6 +4,7 @@ import { Carousel } from '../../components/carousel.tsx';
 import { Button } from '../../components/button.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { ChosenChips } from '../../components/chosen-chips.tsx';
+import { CookThis } from '../../components/cook-this.tsx';
 import { CookedIcon, cookedText } from '../../components/cooked-mark.tsx';
 import { CookedLine } from '../../components/cooked-line.tsx';
 import { CountedSwitch } from '../../components/counted-switch.tsx';
@@ -189,6 +190,7 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
         />
       )}
       <CookedLine recipe={recipe} on={page.cooked} />
+      <CookThis id={recipe.id} catalogue={page.catalogue} />
       <RecipeDetails recipe={recipe} />
       {/* After the recipe, so that a card starts with what there is to cook. */}
       <RecipeActions recipe={recipe} filing={page.filing} />

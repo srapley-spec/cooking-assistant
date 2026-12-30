@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { useDetailFits } from '../components/use-detail-fits.ts';
-import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
+import type { Catalogue } from '../catalogue/catalogue.ts';
+import { useLoaded, whenReady, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { layoutShown, readFilters, recipesPath, startAgain, type Filters } from './filters.ts';
 import { useCooked, type RecipeCooked } from './use-cooked.ts';
@@ -17,6 +18,8 @@ export interface RecipesPage {
   cardsArrive: () => boolean;
   filing: RecipeFiling | null;
   cooked: RecipeCooked | null;
+  /** Null until it is here. */
+  catalogue: Catalogue | null;
   pictures: DishPictures | null;
 }
 
@@ -74,6 +77,7 @@ export function useRecipesPage(): RecipesPage {
   const cooked = useCooked(catalogue);
   return {
     ...{ filters, change, view, cardsArrive, filing: useFiling(catalogue) },
+    catalogue: whenReady(state),
     pictures: useDishPictures(catalogue),
     cooked: cooked && {
       ...cooked,
