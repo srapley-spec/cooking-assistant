@@ -7,7 +7,9 @@ interface Removable {
   id: string;
   title: string;
   detail: string;
-  /** What the first press says, and the second. */
+  /** The word or two on the first press. The row beside it says what of. */
+  short: string;
+  /** What the first press is called in full, for anyone who cannot see the row, and the second. */
   remove: string;
   sure: string;
 }
@@ -33,8 +35,13 @@ export function RemovableRows<Row extends Removable>({
             <span class="caption">{row.detail}</span>
           </span>
           <span class="removable__actions">
-            <ConfirmButton sure={row.sure} disabled={disabled} onConfirm={() => onRemove(row)}>
-              {row.remove}
+            <ConfirmButton
+              sure={row.sure}
+              label={row.remove}
+              disabled={disabled}
+              onConfirm={() => onRemove(row)}
+            >
+              {row.short}
             </ConfirmButton>
           </span>
         </li>

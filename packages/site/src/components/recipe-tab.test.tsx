@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import type { DishLook } from '../library/dish-look.ts';
 import { DishPicture } from './dish-picture.tsx';
 import { RowsCard } from './rows-card.tsx';
+import { RecipeTile } from './shelf.tsx';
 import { SaidCard } from './said-card.tsx';
 import { Note } from './text.tsx';
 
@@ -42,4 +43,11 @@ test('the handwriting is its own piece, for words somebody typed', () => {
   expect(render(<Note>About half past twelve</Note>)).toBe(
     '<p class="note">About half past twelve</p>',
   );
+});
+
+test('a name among others stops at three lines, on a row and on a card of a shelf', () => {
+  const list = render(<RowsCard title="All recipes" rows={[row('Soup')]} />);
+  expect(list).toContain('<span class="title-clamp">Soup</span>');
+  const tile = render(<RecipeTile href="/soup" kind="Recipe" title="Soup" detail="" look={soup} />);
+  expect(tile).toContain('class="section-title title-clamp"');
 });

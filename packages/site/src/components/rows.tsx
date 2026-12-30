@@ -54,7 +54,7 @@ export function LinkRow({ href, title, end, current, onOpen, ...marks }: LinkRow
       >
         {marks.look && <DishPicture look={marks.look} shape="row" />}
         <span class="row__text">
-          <span>{title}</span>
+          <span class="title-clamp">{title}</span>
           <RowMarks {...marks} />
         </span>
         {end && <span class="row__end">{end}</span>}

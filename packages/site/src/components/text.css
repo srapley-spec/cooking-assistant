@@ -33,3 +33,12 @@
   min-height: var(--touch-min);
   font: var(--type-body-strong);
 }
+
+/* A name that stops at three lines, wherever several are shown together and should match. */
+.title-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines);
+  line-clamp: var(--title-lines);
+}

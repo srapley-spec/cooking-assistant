@@ -6,6 +6,7 @@
 
 .said-list__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -14,4 +15,10 @@
 
 .said-list__item + .said-list__item {
   border-top: var(--hairline) solid var(--color-line);
+}
+
+/* As in a removable row: the words keep a readable width, and the button goes below if it must. */
+.said-list__item > span {
+  flex: 1 1 var(--text-least);
+  min-width: 0;
 }

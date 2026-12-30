@@ -175,13 +175,15 @@ function List({ page, view }: PageAndView) {
 interface OpenRecipeProps {
   recipe: NonNullable<RecipesView['open']>;
   page: RecipesPage;
+  /** On a card among cards, where one name should not push everything further down than another. */
+  onCard?: boolean;
 }
 
-function OpenRecipe({ recipe, page }: OpenRecipeProps) {
+function OpenRecipe({ recipe, page, onCard }: OpenRecipeProps) {
   return (
     <>
       <Label>{recipe.kind}</Label>
-      <SectionTitle>{recipe.name}</SectionTitle>
+      <SectionTitle clamped={onCard}>{recipe.name}</SectionTitle>
       {page.pictures && (
         <DishPhoto
           dish={recipe}
@@ -202,7 +204,11 @@ function OpenRecipe({ recipe, page }: OpenRecipeProps) {
 function RecipeCard({ name, recipe, page }: CardSlide & { page: RecipesPage }) {
   return (
     <Card>
-      {recipe ? <OpenRecipe recipe={recipe} page={page} /> : <SectionTitle>{name}</SectionTitle>}
+      {recipe ? (
+        <OpenRecipe recipe={recipe} page={page} onCard />
+      ) : (
+        <SectionTitle clamped>{name}</SectionTitle>
+      )}
     </Card>
   );
 }

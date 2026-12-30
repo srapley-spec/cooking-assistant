@@ -14,6 +14,9 @@
   --focus-ring: 3px;
   --edge: 4px;
   --tab-height: 24px;
+  --tile-lines: 6;
+  --title-lines: 3;
+  --text-least: 10rem;
   --tab-step: 12%;
   --edge-now: 8px;
   --label-spacing: 0.08em;

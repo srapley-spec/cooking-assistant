@@ -12,7 +12,8 @@ export interface RemovableRow {
   id: string;
   title: string;
   detail: string;
-  /** What the first press says, and the second. */
+  /** On the first press, then its full name, then what the second press says. */
+  short: string;
   remove: string;
   sure: string;
 }
@@ -49,7 +50,7 @@ export function toDevicesView(ways: WaysIn): DevicesView {
     return {
       ...{ kind: 'passkeys', id, title },
       detail: `Last used ${formatDay(lastUsedAt)}`,
-      ...{ remove: `Remove ${title}`, sure: 'Yes, remove this passkey' },
+      ...{ short: 'Remove', remove: `Remove ${title}`, sure: 'Yes, remove this passkey' },
     };
   });
   const all = ways.devices.map(({ id, person, name, lastUsedAt }): RemovableRow => {
@@ -58,6 +59,7 @@ export function toDevicesView(ways: WaysIn): DevicesView {
     return {
       ...{ kind: 'devices', id, title: name },
       detail: `${readable(person)} · ${seen}`,
+      short: here ? 'Sign out here' : 'Sign out',
       remove: here ? 'Sign out here' : `Sign out ${name}`,
       sure: here ? 'Yes, sign out here' : `Yes, sign out ${name}`,
     };
@@ -67,7 +69,7 @@ export function toDevicesView(ways: WaysIn): DevicesView {
     return {
       ...{ kind: 'connectors', id, title },
       detail: `${readable(person)} · Connected ${formatDay(connectedAt)}`,
-      ...{ remove: `Disconnect ${title}`, sure: `Yes, disconnect ${title}` },
+      ...{ short: 'Disconnect', remove: `Disconnect ${title}`, sure: `Yes, disconnect ${title}` },
     };
   });
   return {
