@@ -9,6 +9,7 @@ import settings from '../config/home.json';
 import { dateOf } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import { recipesPath } from '../library/filters.ts';
+import { loversOf } from '../household/heart-views.ts';
 import {
   cookTile,
   countsText,
@@ -137,10 +138,11 @@ function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
 
 function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] {
   const { recipes, menus } = catalogue;
-  const tiles = hearts.flatMap(({ target }) => {
+  const tiles = hearts.hearts.flatMap(({ target }) => {
     const recipe = target.level === 'recipe' ? recipes[target.id] : undefined;
     const menu = target.level === 'menu' ? menus[target.id] : undefined;
-    return [...(recipe ? [recipeTile(catalogue, recipe)] : []), ...(menu ? [menuTile(menu)] : [])];
+    const tile = recipe ? recipeTile(catalogue, recipe) : menu && menuTile(menu);
+    return tile ? [{ ...tile, lovers: loversOf(hearts, target) }] : [];
   });
   // Two people can love the same thing.
   return [...new Map(tiles.map((tile) => [tile.href, tile])).values()];
@@ -166,7 +168,7 @@ export function toHomeView(
     library: catalogue,
     categories,
     today,
-    hearts: household?.hearts ?? [],
+    hearts: household?.hearts.hearts ?? [],
   });
   return {
     private: household && {

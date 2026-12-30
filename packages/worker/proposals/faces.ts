@@ -7,7 +7,8 @@ import type { Env } from '../env.ts';
 import { fillFaces } from '../store/faces.ts';
 import { heartPeople } from '../store/heart-people.ts';
 import { getHousehold, saveHousehold } from '../store/household.ts';
-import type { FaceOf, FacesChange, Shown } from './types.ts';
+import { listProposals, settleProposals } from '../store/proposals.ts';
+import type { FaceOf, FacesChange } from './types.ts';
 
 const signsIn = (id: string) => id !== SHARED && PEOPLE.includes(id);
 const listedAs = (household: Household | null, name: string) =>
@@ -43,19 +44,8 @@ async function without(env: Env, faces: FaceOf[], household: Household | null) {
   });
 }
 
-/** Leaves out whoever has a picture, so that what is accepted is what would happen. */
-export async function toFill(env: Env, change: FacesChange): Promise<FacesChange> {
-  const faces = await without(env, change.faces, (await getHousehold(env)).household);
-  if (faces.length === 0) throw new ApiError('conflict', 'Everyone named has a picture already.');
-  return { ...change, faces };
-}
-
-export const describeFaces = ({ faces }: FacesChange): Shown => ({
-  title: 'Whose picture is whose',
-  target: null,
-  before: '',
-  after: faces.map(({ name, face }) => `${name}: ${FACE_NAMES[face].toLowerCase()}`).join(', '),
-});
+export const inWords = (faces: FaceOf[]): string =>
+  faces.map(({ name, face }) => `${name}: ${FACE_NAMES[face].toLowerCase()}`).join(', ');
 
 const NOBODY: Household = { v: 1, people: [], groups: [], preferences: [], needs: [] };
 
@@ -72,7 +62,8 @@ function withFace(household: Household, { name, face }: FaceOf): Household {
   };
 }
 
-export async function giveFaces(env: Env, { faces }: FacesChange): Promise<void> {
+/** Fills in whoever has no picture yet, and changes nobody else. */
+export async function giveFaces(env: Env, { faces }: Pick<FacesChange, 'faces'>): Promise<void> {
   const { household, revision } = await getHousehold(env);
   const wanted = await without(env, faces, household);
   const others = wanted.filter(({ name }) => signInOf(household, name) === undefined);
@@ -84,4 +75,20 @@ export async function giveFaces(env: Env, { faces }: FacesChange): Promise<void>
     return id === undefined ? [] : [[id, face] as const];
   });
   await fillFaces(env, signingIn);
+}
+
+/** What a person says now stands in place of anything suggested before, when these waited for a yes. */
+async function dropSuggested(env: Env): Promise<void> {
+  const waiting = await listProposals(env, {});
+  const old = waiting.filter(({ change }) => change.kind === 'faces').map(({ id }) => id);
+  await settleProposals(env, old, 'rejected');
+}
+
+/** What a person has said, done at once (D424). Answers who was given a picture. */
+export async function giveFacesNow(env: Env, asked: FaceOf[]): Promise<FaceOf[]> {
+  const faces = await without(env, asked, (await getHousehold(env)).household);
+  if (faces.length === 0) throw new ApiError('conflict', 'Everyone named has a picture already.');
+  await giveFaces(env, { faces });
+  await dropSuggested(env);
+  return faces;
 }

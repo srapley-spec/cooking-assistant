@@ -16,7 +16,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 
 - **It is public.** Never commit the kitchen equipment list or any make or model of equipment, a plan for a future meal, a cook in progress, any person's preferences or dietary needs, a child's name, photos of people, anything about the household's routines, network or security, or any secret. Check every file you add against this list before pushing.
 - **Never control an appliance and never call into Home Assistant**, other than the one empty webhook request described in `docs/interfaces.md`. Home Assistant automations are not built here.
-- **Nothing from an AI is saved without a person confirming it** (the one exception, for spoken requests during a live cook, is in spec section 2, rule 5).
+- **Nothing from an AI is saved without a person confirming it** (the exceptions, for spoken requests during a live cook and for whose picture is whose, are in spec section 2, rule 5).
 - **The Swift frame holds no screens and no recipe logic.** If the web screens can do it, they do.
 - **Never register or use a self-hosted runner.** GitHub's hosted runners only.
 - **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).

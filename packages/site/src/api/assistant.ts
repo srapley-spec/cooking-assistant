@@ -119,8 +119,6 @@ export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe):
 /** Every heart, and everyone who has one to give. */
 export const getHeartList = (api: Asker): Promise<HeartList> => api.ask('GET', '/hearts');
 
-export const getHearts = async (api: Asker): Promise<Heart[]> => (await getHeartList(api)).hearts;
-
 export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
   const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
   return cooks;

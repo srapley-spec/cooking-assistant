@@ -29,28 +29,34 @@
   box-shadow: 0 0 0 3px var(--color-ember);
 }
 
-.heart[aria-pressed='false'] .face {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-
-/* On the edge of the picture, with a ground of its own so that it shows against any face. */
 .heart__shape {
-  position: absolute;
-  right: calc(-1 * var(--space-1));
-  bottom: calc(-1 * var(--space-1));
   width: var(--space-6);
   padding: var(--space-1);
-  border: var(--hairline) solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
   fill: none;
   stroke: var(--color-ink);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
-.heart[aria-pressed='true'] .heart__shape {
+/* On the edge of the picture, with a ground of its own so that it shows against any face. */
+.heart .heart__shape {
+  position: absolute;
+  right: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+.heart[aria-pressed='true'] .heart__shape,
+.lovers .heart__shape {
   fill: var(--color-ember);
   stroke: var(--color-ember);
+}
+
+.lovers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }

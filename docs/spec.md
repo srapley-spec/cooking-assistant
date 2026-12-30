@@ -26,7 +26,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
 3. **The app never controls an oven or any other appliance.** It reads; it does not act (D27).
 4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
-5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). The one exception is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
+5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are two exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The other is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
 6. **Food-safety temperatures and all arithmetic come from the app and the recipe data, never from an AI** (D30).
 7. **Recipes are stored rewritten in our own words with a link to the source.** The original text is not stored (D5).
 8. **Photos are of food only.** The add-photo step says so.
@@ -122,7 +122,7 @@ The type of meal is always in view; the time of year, allergens and what to show
 
 **A list or cards** (D360). A switch above the list, "Show as", turns whatever Recipes is showing into cards to go through one at a time: choose a type of meal, choose Cards, and swipe from one recipe to the next. Each card is the whole recipe, drawn by the same component as its own page. The edge of the next card shows at the side, "2 of 6" says where you are, and Previous, Next and the arrow keys do what a swipe does. The card being looked at is in the address, so a link or a reload returns to it. Choosing Cards brings them to the top of the screen. A card ends with the recipe's heart and where it is filed. The device remembers which of the two was chosen last; an address that names one comes first. That a switch exists is Sam's (29 Dec 2026); where it sits, that a card is the whole recipe and that the choice is remembered are Proposed.
 
-Organising (D32): a heart per person on a menu or recipe, each on that person's face from the icon (D420). Somebody who does not sign in can have one too (D421). No ratings. Two category lists, type of meal and time of year, both editable data.
+Organising (D32): a heart per person on a menu or recipe, each on that person's face from the icon (D420). Somebody who does not sign in can have one too (D421). Wherever favourites are listed, each shows the faces of those who love it. No ratings. Two category lists, type of meal and time of year, both editable data.
 
 ### 4.4 Adding a recipe (D31, D41)
 

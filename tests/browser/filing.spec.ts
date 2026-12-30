@@ -123,6 +123,10 @@ test('somebody who does not sign in has a heart too, and a picture in place of a
   // One of the three has not chosen a picture, so their initial stands in for it.
   await expect(hearts.locator('img')).toHaveCount(2);
   await expect(hearts).toHaveText(/^Who loves it\?L$/);
+  for (const face of await hearts.locator('img').all()) {
+    await expect(face).toHaveCSS('filter', 'none');
+    await expect(face).toHaveCSS('opacity', '1');
+  }
   const theirs = hearts.getByRole('button', { name: 'Kit loves it' });
   await theirs.click();
   await expect(theirs).toBeEnabled();
