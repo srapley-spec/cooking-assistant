@@ -19,6 +19,7 @@ import { plansBetween, type DayRange } from '../store/plans.ts';
 import { saidOfShopping } from '../store/shopping.ts';
 import { listKept } from '../store/freezer-kept.ts';
 import { listSpare } from '../store/spare-food.ts';
+import { whoEats } from './eating.ts';
 import { offersFromFreezer } from './frozen.ts';
 import { requirePlan } from './plans.ts';
 
@@ -94,14 +95,15 @@ export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<Mea
   const saved =
     'plan' in which ? [await requirePlan(env, which.plan)] : await plansToShopFor(env, which);
   const plans = saved.map(({ plan }) => plan);
-  const [lists, spare, frozenOffer] = await Promise.all([
+  const [lists, spare, frozenOffer, eating] = await Promise.all([
     listsFor(env, plans),
     listSpare(env),
     offersFromFreezer(env, saved),
+    whoEats(env, saved),
   ]);
   return {
     meals: lists.map(({ plan, problems, lines }) => ({ plan, problems, ...buyingProgress(lines) })),
-    lines: shoppingAcross(lists, { spare, frozenFor: frozenOffer }),
+    lines: shoppingAcross(lists, { spare, eating, frozenFor: frozenOffer }),
     spare,
   };
 }

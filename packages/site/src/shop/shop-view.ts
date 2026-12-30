@@ -1,5 +1,6 @@
 /** A shopping list in words: what to buy, what is on the list that was sent, what is in the house. */
 import {
+  type FrozenCheck,
   writeQuantity,
   type FrozenOffer,
   type LineForMeals,
@@ -22,6 +23,8 @@ export interface ShoppingRow {
   grown: string | null;
   /** Spare food that would do for some of it, in words. */
   spare: string | null;
+  /** What has to be checked on it first, for somebody eating. */
+  spareChecks: FrozenCheck[] | undefined;
   /** What came from spare food. */
   fromSpare: string | null;
   /** What is in the freezer that would do for some of it. */
@@ -116,6 +119,7 @@ function toRow(line: LineForMeals, sayFor: SayFor): ShoppingRow {
     inHouse: state === 'have',
     grown: isGrown(line) ? `On the list: ${onList ?? ''}. Still to add: ${toSend ?? ''}` : null,
     spare,
+    spareChecks: line.spareChecks,
     fromSpare: cameFrom(
       'spare',
       meals.map(({ fromSpare }) => fromSpare),

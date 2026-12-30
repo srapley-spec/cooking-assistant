@@ -1,0 +1,28 @@
+{
+  "name": "shopping-use-spare-checked",
+  "request": {
+    "method": "PUT",
+    "path": "/shopping/:lineId",
+    "access": "device",
+    "body": {
+      "plans": ["example-lunch-plan", "example-supper-plan"],
+      "mark": "use-spare",
+      "checked": ["gluten"]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Somebody has to read the packet first. Load the list again."
+        }
+      }
+    }
+  }
+}

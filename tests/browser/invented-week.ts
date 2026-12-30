@@ -86,6 +86,8 @@ export class InventedWeek {
 
   shopping(query: URLSearchParams): MealsShopping {
     const { eating } = this;
+    const withNeeds = (plans: readonly string[]) =>
+      eating ? plans.map(() => ({ household: eating })) : [];
     const [only, from, to] = ['plan', 'from', 'to'].map((name) => query.get(name));
     const meals = this.plans
       .filter(({ id, date }) => (only ? id === only : date >= (from ?? '') && date <= (to ?? '9')))
@@ -101,10 +103,11 @@ export class InventedWeek {
       })),
       lines: shoppingAcross(meals, {
         spare: this.spare,
+        eating: withNeeds,
         frozenFor: (line, plans) =>
           frozenFor(line, this.store.freezer, {
             ...{ kept: this.kept, today: '2031-01-04' },
-            meals: eating ? plans.map(() => ({ household: eating })) : [],
+            meals: withNeeds(plans),
           }),
       }),
       spare: this.spare,

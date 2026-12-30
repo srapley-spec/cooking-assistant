@@ -8,6 +8,7 @@ import {
   recordBought,
   recordSent,
   useFrozenFor,
+  useSpareFor,
   type SentLine,
   type WhichMeals,
 } from '../api/shopping.ts';
@@ -31,8 +32,8 @@ export interface Buying {
   /** Whether a line is ticked, counting a tick that is still being saved. */
   isTicked: (row: ShoppingRow) => boolean;
   tick: (row: ShoppingRow, inHouse: boolean) => void;
+  /** For both: where the offer has something to check, the person has said that they checked it. */
   useSpare: (row: ShoppingRow) => void;
-  /** Where the offer has something to check, the person has said that they checked it. */
   useFrozen: (row: ShoppingRow, offer: FrozenOffer) => void;
   clearSpare: (line: string) => void;
   /** Says that all of it is in the house. */
@@ -174,7 +175,7 @@ export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying 
       tick(id, inHouse);
       say(() => markLine(api, id, plans, inHouse ? 'have' : 'undo-have'));
     },
-    useSpare: ({ id, plans }) => say(() => markLine(api, id, plans, 'use-spare')),
+    useSpare: ({ id, plans, spareChecks }) => say(() => useSpareFor(api, id, plans, spareChecks)),
     useFrozen: ({ id, plans }, offer) => say(() => useFrozenFor(api, id, plans, offer)),
     clearSpare: (line) => say(() => clearSpare(api, line)),
     bring: (lines) => say(() => recordBought(api, lines)),

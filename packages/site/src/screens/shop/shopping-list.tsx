@@ -1,6 +1,7 @@
 import type { SpareFood } from '@cooking-assistant/core';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { CheckedOfferRow } from '../../components/checked-offer.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
 import { FrozenOfferRow } from '../../components/frozen-offer.tsx';
 import { Notice } from '../../components/notice.tsx';
@@ -22,19 +23,25 @@ interface LineProps {
   buying: Buying;
 }
 
+function SpareOffer({ row, buying }: LineProps) {
+  const { spare, spareChecks } = row;
+  if (!spare) return null;
+  const text = `${spare} spare in the house`;
+  const onUse = () => buying.useSpare(row);
+  if (spareChecks) {
+    const label = `Check it: ${spare} spare`;
+    const yes = 'I’ve checked, use it';
+    return <CheckedOfferRow {...{ text, label, yes, onUse }} checks={spareChecks} />;
+  }
+  return <OfferRow text={text} action="Use it" label={`Use it: ${spare} spare`} onPress={onUse} />;
+}
+
 /** What is in the house already that would do instead of buying. */
 function Offers({ row, buying }: LineProps) {
   const { frozen } = row;
   return (
     <>
-      {row.spare && (
-        <OfferRow
-          text={`${row.spare} spare in the house`}
-          action="Use it"
-          label={`Use it: ${row.spare} spare`}
-          onPress={() => buying.useSpare(row)}
-        />
-      )}
+      <SpareOffer row={row} buying={buying} />
       {frozen && <FrozenOfferRow offer={frozen} onUse={() => buying.useFrozen(row, frozen)} />}
     </>
   );

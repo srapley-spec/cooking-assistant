@@ -1,4 +1,4 @@
-/** Frozen food that nobody has checked for somebody who cannot have something. */
+/** Frozen or spare food that nobody has checked for somebody who cannot have something. */
 import { expect, test, type Page } from '@playwright/test';
 import household from '../private-examples/household.json' with { type: 'json' };
 import type { Household } from '@cooking-assistant/core';
@@ -35,6 +35,22 @@ test('it is never used in one tap: the packet has to be read first', async ({ pa
   await button(page, 'I’ve checked, and it is enough').click();
   await expect.poll(() => week.changes).toEqual(['PUT /shopping/leeks-count/frozen']);
   expect(week.frozenSent).toMatchObject({ thing: 'leeks', checked: ['gluten'] });
+});
+
+test('spare food in the house is held to the same', async ({ page }) => {
+  const week = await inventWeek(page);
+  week.spare = [{ id: 'leeks-count', item: 'leeks', text: '2 leeks', quantity: 2 }];
+  week.eating = NEEDS;
+  await page.goto('/week/?view=shopping');
+  await signIn(page);
+  await expect(page.getByText(WARNING.replace('Leeks', 'leeks'))).toBeVisible();
+  await expect(button(page, /use it: 2 leeks/i)).toHaveCount(0);
+  await button(page, 'Check it: 2 leeks spare').click();
+  await expectSoundScreen(page);
+  expect(week.changes).toEqual([]);
+  const asked = page.waitForRequest((request) => request.method() === 'PUT');
+  await button(page, 'I’ve checked, use it').click();
+  expect((await asked).postDataJSON()).toMatchObject({ mark: 'use-spare', checked: ['gluten'] });
 });
 
 test('what was being checked starts again when something else is offered', async ({ page }) => {
