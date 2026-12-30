@@ -6,7 +6,8 @@ Status: built, reviewed and on `main` since pull request 70. Tested with invente
 
 ## Done when
 
-- Every recipe says one of three things about gluten, on its card, on its own page, in its text copy and in the lists: "Gluten-free", "Contains gluten" or "Not checked for gluten". The last is always said, never left blank.
+- Every recipe says one of three things about gluten, on its card, on its own page and in its text copy: "Gluten-free", "Contains gluten" or "Not checked for gluten". The last is always said there, never left blank.
+- A row in a list says only the first two. Where any row says nothing, one line under the list says that nobody has checked those (D441).
 - Only a person can make a recipe gluten-free, by saying they have checked every ingredient and read the packets. They can do it on a draft before saving it, and on a saved recipe from "Change this recipe".
 - A recipe with an ingredient that has gluten by its name is not shown as gluten-free, whatever it says it suits, unless a person says of that very food that there is none in it (D355). The recipe then says which foods those were. An ingredient whose own name says it is gluten-free does not count. Those words clear only the one food they are about: "gluten-free sausages wrapped in puff pastry" still has gluten, and so does "non-gluten-free flour".
 - A dish is gluten-free only if everything in it is, however deep the parts go. It names the parts nobody has checked.

@@ -19,7 +19,7 @@ test('it opens on every recipe, on a menu or not', async ({ page }) => {
   const all = page.getByRole('region', { name: 'All recipes, newest first' });
   await expect(all.getByRole('link')).toHaveCount(Object.keys(recipes).length);
   // The choices fewer people make are out of the way until asked for.
-  const more = page.getByRole('button', { name: 'More ways to choose' });
+  const more = page.getByRole('button', { name: 'Filter' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('group', { name: 'Time of year' })).toHaveCount(0);
   await more.click();
@@ -27,7 +27,7 @@ test('it opens on every recipe, on a menu or not', async ({ page }) => {
     'aria-pressed',
     'true',
   );
-  await page.getByRole('button', { name: 'Fewer ways to choose' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('group', { name: 'Show', exact: true })).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -47,7 +47,7 @@ test('a search finds a recipe by where it is from and how it is filed, and a men
 
 test('a menu holds its courses, and they hold their dishes', async ({ page }) => {
   await page.goto('/recipes/');
-  await page.getByRole('button', { name: 'More ways to choose' }).click();
+  await page.getByRole('button', { name: 'Filter' }).click();
   await page.getByRole('button', { name: 'By menu' }).click();
   await expect(page.getByRole('heading', { name: menu.name })).toBeVisible();
   const starter = page.getByRole('button', { name: /^Starter/ });
@@ -76,7 +76,7 @@ test('a search finds a dish by an ingredient, says so when nothing matches, and 
 
 test('parts have a list of their own, which says where each is used', async ({ page }) => {
   await page.goto('/recipes/');
-  await page.getByRole('button', { name: 'More ways to choose' }).click();
+  await page.getByRole('button', { name: 'Filter' }).click();
   await page.getByRole('button', { name: 'All parts' }).click();
   await expect(row(page, butter)).toContainText(`Part of ${roast}`);
   await expect(page.getByRole('heading', { name: menu.name })).toHaveCount(0);
@@ -120,16 +120,17 @@ test('if the recipes cannot be fetched it says so, and trying again works', asyn
 
 test('a recipe can be added from the list of recipes', async ({ page }) => {
   await page.goto('/recipes/');
-  await page.getByRole('link', { name: 'Add a recipe from a photo or a link' }).click();
+  // It is in the bar, which is there however far down the list somebody is.
+  await page.getByRole('link', { name: 'Add a recipe', exact: true }).click();
   await expect(page).toHaveURL('/add/');
 });
 
-test('a choice that is made cannot be put out of sight, and making one moves nothing', async ({
+test('a choice that is put away is still said, can be taken away there, and making one moves nothing', async ({
   page,
 }) => {
   await page.goto('/recipes/');
-  await page.getByRole('button', { name: 'More ways to choose' }).click();
-  const fewer = page.getByRole('button', { name: 'Fewer ways to choose' });
+  const filter = page.getByRole('button', { name: 'Filter' });
+  await filter.click();
   const season = page.getByRole('group', { name: 'Time of year' });
   const winter = season.getByRole('button', { name: 'Winter' });
   /** Measured from the search above them, which stays whatever the page under it does. */
@@ -140,17 +141,35 @@ test('a choice that is made cannot be put out of sight, and making one moves not
   await winter.click();
   await expect(winter).toHaveAttribute('aria-pressed', 'true');
   expect(await below()).toBe(before);
-  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
-  await fewer.click({ force: true });
-  await expect(season).toBeVisible();
-  await season.getByRole('button', { name: 'All' }).click();
-  await fewer.click();
-  await expect(season).toHaveCount(0);
 
-  await page.goto('/recipes/?allergens=gluten-free');
-  await expect(page.getByRole('group', { name: 'Allergens' })).toBeVisible();
-  await expect(fewer).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(season).toHaveCount(0);
   await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Winter: remove' }).click();
+  await expect(page.getByRole('group', { name: 'Chosen under Filter' })).toHaveCount(0);
+  await expect(page).toHaveURL('/recipes/');
+  // The keyboard is still among the choices, so the next one is a step away.
+  await page.keyboard.press('Tab');
+  await expect(search).toBeFocused();
+});
+
+test('what an address asks for is said at once, though the choices are put away', async ({
+  page,
+}) => {
+  await page.goto('/recipes/?allergens=gluten-free&view=dishes');
+  const chosen = page.getByRole('group', { name: 'Chosen under Filter' });
+  await expect(chosen.getByRole('button')).toHaveText([/^Gluten-free/, /^All dishes/]);
+  await expect(page.getByText(/^Only what somebody has checked\./)).toBeVisible();
+  await chosen.getByRole('button', { name: 'Gluten-free: remove' }).click();
+  await expect(page).toHaveURL('/recipes/?view=dishes');
+});
+
+test('the recipes start in the top third of a phone', async ({ page }) => {
+  test.skip(isWide(), 'only a phone is this short of room');
+  await page.goto('/recipes/');
+  const first = page.getByRole('region', { name: 'All recipes' }).getByRole('link').first();
+  const top = (await first.boundingBox())?.y ?? NaN;
+  expect(top).toBeLessThan((page.viewportSize()?.height ?? 0) / 3);
 });
 
 test('a recipe saved since the site was built is listed, found and opened', async ({ page }) => {

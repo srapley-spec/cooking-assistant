@@ -1,0 +1,7 @@
+# Decisions: recipes first on Recipes
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D440 | On Recipes only the search, a Filter button beside it and one row for the type of meal are above the recipes. Cooked or not, time of year, allergens, what to show, and list or cards are behind Filter. The Add button is gone from this screen, because Add is in the bar. | The controls filled more than half of a phone before the first recipe. Costs: one more tap to see only what is not cooked yet, and to change between list and cards. | Sam, 30 Dec 2026 ("Build them", on the review's recommendation) | D361, and the place D360 gives the switch between list and cards |
+| D441 | A row in a list says what is known of an allergen, and nothing when nobody has checked. One line under the list says what the silence means. The recipe, its card and the filter still say "Not checked". | Nearly every row said "Not checked for gluten", which warns about nothing. Cost: somebody who reads only a row is not told on that row. | Sam, 30 Dec 2026, for the rows; the line under the list proposed by Claude, so that silence is not taken for "free of it" | What D350 meant for rows in a list |
+| D442 | While the filters are put away, each one in use is named above the recipes with a cross to take it off. They can always be put away. | Before, a filter in use kept every choice open, which pushed the recipes down again. | Proposed by Claude | The part of D361 that kept them open |

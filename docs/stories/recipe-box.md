@@ -8,7 +8,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 
 Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.
 
-1. Adding a recipe is one tap from Home and from Recipes and is the marked entry in the navigation.
+1. Adding a recipe is one tap from Home and, in the bar, from Recipes and is the marked entry in the navigation.
 2. The Add screen offers a photo and a link as two plain actions, with two smaller ones below: talking over what to cook (`new-recipes.md`) and typing a recipe in.
 3. A recipe that runs over several photos is sent as one recipe.
 4. A link can be shared to the app from the browser's share sheet, without copying and pasting.
@@ -25,7 +25,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 
 | # | State on 29 Dec 2026 | Evidence |
 |---|---|---|
-| 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home and at the top of Recipes, in the same words, and it is the marked entry in the navigation. | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
+| 1 | Met. It was a secondary button, sixth on Home below the cook, the plan and "Waiting for you", and nowhere else. It is now straight after the search on Home, and it is the marked entry in the navigation, which is on Recipes too (D440). | `packages/site/src/screens/home/home.tsx`, `components/page.tsx` |
 | 2 | Met since. It was one text box for a link or a description, with the photo button below it. It now opens on two equal buttons, "Take or choose photos" and "Paste a link", with "Type it in" smaller below. | `screens/add/add.tsx` |
 | 3 | Met since. It was one photo only. Up to six are now shown in order, can be removed, and are sent as one recipe (D111). No real model has read several pages yet. | `add/use-recipe-photos.ts`; `capture` takes `images` |
 | 4 | Built, not yet tried on a phone. A link, some text or one photo shared from another app fills in Add a recipe. The person opens the app after sharing (D89), and the share sheet takes one photo at a time, so more pages of the same recipe are added on the Add screen. It needs the next TestFlight build. | `app/`, `tests/browser/share.spec.ts` |
@@ -44,7 +44,7 @@ One card for every recipe is met: `components/recipe-details.tsx` draws every re
 
 The built preview was walked at phone size with invented recipes once every point was on `main`.
 
-- Seen working: Add first on Home and on Recipes; words become a draft; Recipes lists every recipe; search finds by an ingredient; the card opens; a heart and filing again from the card.
+- Seen working: Add first on Home and, at the time, on Recipes; words become a draft; Recipes lists every recipe; search finds by an ingredient; the card opens; a heart and filing again from the card.
 - The preview cannot show: a link becoming a draft (it has no network), or saving a draft (its drafts are examples). Those rest on the browser tests in F24's row.
 - Never tried: a real photo or a real link read by the real model, a real phone, and the share sheet.
 

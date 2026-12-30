@@ -13,11 +13,17 @@ import type { MenuCardProps } from '../components/menu-card.tsx';
 import type { LinkRowProps } from '../components/rows.tsx';
 import { count, inWords } from '../format/words.ts';
 import { toRecipeView, type RecipeViewModel } from '../recipe/recipe-view-model.ts';
-import { ALLERGEN_OPTIONS, allergenTags, uncheckedText } from '../recipe/allergen-view.ts';
+import {
+  ALLERGEN_OPTIONS,
+  knownAllergens,
+  uncheckedText,
+  unsaidText,
+} from '../recipe/allergen-view.ts';
 import { isUnbuilt, recipeLinks } from '../catalogue/stored-now.ts';
 import { cardsOf, type CardsView } from './cards-view.ts';
+import { chosenIn, type Chosen } from './chosen.ts';
 import { cookedHere } from './cooked-here.ts';
-import { isFiltering, isRarerChosen, type Filters, type View } from './filters.ts';
+import { isFiltering, type Filters, type View } from './filters.ts';
 import { dishes, menuPath, tagsText } from './library-text.ts';
 
 /** What the list can do besides show: open a recipe beside it, and fold a course away. */
@@ -42,11 +48,13 @@ export interface RecipesView {
   cookedCounts: { all: number; cooked: number; notYet: number } | null;
   mealOptions: Option[];
   seasonOptions: Option[];
-  /** One of the choices kept out of the way is made, so they are shown from the start. */
-  rarerChosen: boolean;
+  /** What is chosen behind the Filter button, so that nothing narrows the list from out of sight. */
+  chosen: Chosen[];
   allergenOptions: Option[];
   /** What an allergen filter leaves out, so that a short list is not taken for all there is. */
   leftOut: string | undefined;
+  /** What it means that a row says nothing of an allergen. Cards say it themselves. */
+  unsaid: string | undefined;
   menus: MenuCardProps[];
   lists: { title: string; rows: LinkRowProps[] }[];
   isEmpty: boolean;
@@ -91,7 +99,7 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     cooked: cookedHere(catalogue, recipe),
     detail: [
       tagsText(recipe),
-      ...allergenTags(recipe, catalogue.recipes),
+      ...knownAllergens(recipe, catalogue.recipes),
       recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
       saysWhatItIsIn ? usedText(recipe) : '',
     ]
@@ -251,9 +259,10 @@ export function toRecipesView(
     cookedCounts: catalogue.knowsCooked ? countEach(catalogue, filters) : null,
     mealOptions: withAll(categories.typeOfMeal),
     seasonOptions: withAll(categories.timeOfYear.map(({ name }) => name)),
-    rarerChosen: isRarerChosen(filters),
+    chosen: chosenIn(filters),
     allergenOptions: ALLERGEN_OPTIONS,
     leftOut: uncheckedText(filters.allergen, recipes),
+    unsaid: rows.cards ? undefined : unsaidText(inOrder, recipes),
     menus: rows.menus.map(menuCardsFor({ folds, fold, startOpen, toRow })),
     lists: [
       { title: 'Menus', rows: menusByName.map(menuRow) },
