@@ -64,6 +64,10 @@ export function useLoaded<T>(
   return { state, set, change, reload, problem };
 }
 
+/** What is here, or null while it is not. */
+export const whenReady = <T>(state: Loaded<T>): T | null =>
+  state.kind === 'ready' ? state.value : null;
+
 /** Two things a screen needs together: both, or what is still in the way. */
 export function both<A, B>(one: Loaded<A>, other: Loaded<B>): Loaded<[A, B]> {
   if (one.kind !== 'ready') return one;
