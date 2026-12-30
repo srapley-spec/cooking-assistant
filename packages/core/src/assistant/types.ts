@@ -21,7 +21,8 @@ export interface JpegImage {
 export interface AssistantJobs {
   adjust: { plan: string };
   'change-recipe': { recipe: string };
-  capture: { link?: string };
+  /** `notes` is what the person wants changed or remembered, to be worked into the recipe. */
+  capture: { link?: string; notes?: string };
   debrief: { cook: string };
   /** Who will eat it. Without it, what anybody listed cannot have is left out. */
   invent: { coming?: Coming; said?: Said[] };
@@ -112,7 +113,14 @@ export interface DraftContent {
 
 export interface Draft extends Versioned, DraftSummary, DraftContent {
   /** `images` holds every photo, in reading order. `image` is the first of them. */
-  source?: { link?: string; text?: string; image?: JpegImage; images?: JpegImage[] };
+  source?: {
+    link?: string;
+    text?: string;
+    /** The person's own notes, given with the source for the assistant to work in. */
+    notes?: string;
+    image?: JpegImage;
+    images?: JpegImage[];
+  };
 }
 
 export type Verdict = 'keep' | 'change' | 'note';

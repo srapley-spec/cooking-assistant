@@ -61,7 +61,7 @@ export function DraftCard({ editor, card, filed, edit }: DraftCardProps) {
     <>
       <SectionTitle>{card.name}</SectionTitle>
       {/* Nobody has cooked it yet, so any photo there is shows a page, or another dish. */}
-      <DishPicture look={{ photo: null, ...filed }} shape="card" />
+      <DishPicture look={{ photo: null, found: null, ...filed }} shape="card" />
       <ToCheck marked={editor.view.marked} />
       <RecipeDetails recipe={card} />
       <HowItIsSaved editor={editor} />

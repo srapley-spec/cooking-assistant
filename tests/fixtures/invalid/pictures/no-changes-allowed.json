@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "pictures": [
+    {
+      "recipe": "example-steamed-carrots",
+      "author": "A. Photographer",
+      "licence": "CC BY-ND 4.0",
+      "source": "https://pictures.example/invented-carrots"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { MAX_RECIPE_PHOTOS } from '@cooking-assistant/core';
+import { MAX_RECIPE_PHOTOS, type AssistantJobs } from '@cooking-assistant/core';
 import { useEffect, useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
 import { toFile } from '../photos/to-jpeg.ts';
@@ -18,6 +18,12 @@ const PHOTO_LIMIT = {
 };
 const SHARED_PHOTO = 'The photo you shared';
 
+/** What goes with the words: the link among them, and the person's own notes if they gave any. */
+function sentWith(text: string, notes: string): AssistantJobs['capture'] {
+  const link = linkIn(text);
+  return { ...(link !== undefined && { link }), ...(notes !== '' && { notes }) };
+}
+
 /** Where the recipe comes from. Null until the person has said. */
 export type Way = 'photos' | 'link' | 'words' | null;
 
@@ -30,6 +36,9 @@ export interface AddPage {
   another: () => void;
   photos: PhotoPages;
   conversation: Conversation;
+  /** What the person wants changed or remembered, whichever way the recipe comes. */
+  notes: string;
+  setNotes: (notes: string) => void;
   /** Whether there is enough to make a recipe from. */
   ready: boolean;
   /** The id of the draft that came back. */
@@ -41,15 +50,13 @@ export interface AddPage {
 export function useAddPage(): AddPage {
   const [typed, setTyped] = useState<'link' | 'words' | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
   const photos = usePhotoPages(PHOTO_LIMIT);
   const way = photos.pages.length > 0 ? 'photos' : typed;
 
   const conversation = useAssistant({
     job: 'capture',
-    context: (text) => {
-      const link = linkIn(text);
-      return link === undefined ? {} : { link };
-    },
+    context: (text) => sentWith(text, notes.trim()),
     pictures:
       way === 'photos'
         ? { images: photos.pages.map(({ image }) => image), ask: READ_PHOTOS }
@@ -62,6 +69,7 @@ export function useAddPage(): AddPage {
     photos.clear();
     setTyped(null);
     setDraft(null);
+    setNotes('');
     conversation.again();
   };
 
@@ -98,6 +106,8 @@ export function useAddPage(): AddPage {
       remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : startAgain()),
     },
     conversation,
+    notes,
+    setNotes,
     ready:
       conversation.canSend &&
       !photos.preparing &&
