@@ -1,14 +1,15 @@
 /** Reads a recipe from a page, a photo or a description into a draft for a person to check. */
-import type { Recipe } from '@cooking-assistant/core';
+import type { Problem, Recipe } from '@cooking-assistant/core';
 import { readPage, type Page } from '../../adapters/web-page.ts';
 import { ApiError } from '../../api/api-error.ts';
 import { library } from '../../data/library.ts';
 import { getHousehold } from '../../store/household.ts';
 import type { Env } from '../../env.ts';
 import { addDraft } from '../../store/drafts.ts';
-import { askModel } from '../ask.ts';
+import { askModel, type Judged } from '../ask.ts';
 import type { Job } from '../job.ts';
 import { namesSomebody } from '../names-somebody.ts';
+import { NOBODY, pseudonyms } from '../pseudonyms.ts';
 import {
   formatFacts,
   judgeNewRecipes,
@@ -41,11 +42,26 @@ interface Context {
   notes?: string | undefined;
 }
 
-/** A person's notes can say who something is for, and the recipe is public. */
-async function withNamesFlagged(env: Env, draft: ReadRecipes, notes = ''): Promise<ReadRecipes> {
-  if (notes === '') return draft;
+/**
+ * A person's notes can say who something is for. The model is given a made-up word in place of
+ * each name from People, and the recipe is public, so neither the word nor the name may be in it.
+ */
+async function namesIn(env: Env, notes = '') {
+  if (notes === '') return { said: undefined, wrongIn: () => [], flagsOn: () => [] };
   const { household } = await getHousehold(env);
-  return { ...draft, flags: [...draft.flags, ...namesSomebody(draft, household)] };
+  const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
+  return {
+    said: hide(notes),
+    wrongIn: repeatedIn,
+    flagsOn: (draft: ReadRecipes) => namesSomebody(draft, household),
+  };
+}
+
+/** What the model said, refused if it repeats a word that stands for a person. */
+function judged(answer: Judged<ReadRecipes>, wrongIn: (answer: unknown) => Problem[]) {
+  if (!answer.ok) return answer;
+  const errors = wrongIn(answer.value);
+  return errors.length > 0 ? { ok: false as const, errors } : answer;
 }
 
 export const capture: Job<Context> = async (input) => {
@@ -57,21 +73,26 @@ export const capture: Job<Context> = async (input) => {
   const books = await library(env);
   const foods = books.foodSafety?.foods ?? {};
   const page = link ? await readPage(link) : undefined;
+  const names = await namesIn(env, notes);
   const read = await askModel(env, model, {
     job: 'capture',
     text,
     images,
     facts: {
       page,
-      notes: notes === '' ? undefined : notes,
+      notes: names.said,
       ...formatFacts(books),
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
     shape: newRecipes,
-    judge: (answer) => judgeNewRecipes(answer, books, (said) => withSource(said, link, page)),
+    judge: (answer) =>
+      judged(
+        judgeNewRecipes(answer, books, (said) => withSource(said, link, page)),
+        names.wrongIn,
+      ),
   });
-  const draft = await withNamesFlagged(env, read, notes);
+  const draft = { ...read, flags: [...read.flags, ...names.flagsOn(read)] };
   const source = { link, text: text || undefined, notes, images };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
 };

@@ -67,6 +67,27 @@ test('notes alone are not a recipe, and over-long ones are refused', async () =>
   expect((await call('POST', '/assistant', { token, body })).status).toBe(422);
 });
 
+test('a name from People in the notes is hidden from the model, and its stand-in is refused', async () => {
+  const body = { revision: 0, household };
+  expect((await call('PUT', '/private/people', { token, body })).ok).toBe(true);
+  const sent = { text: 'Leek soup.', notes: 'Robin likes less salt.' };
+  const model = scriptedModel(answerWith(soup));
+  const { draft } = await capture(model, sent);
+  const told = String(toldTo(model).facts['notes']);
+  expect(told).not.toContain('Robin');
+  expect(told).toContain('likes less salt.');
+  // The person still sees their own words on the draft, which is private.
+  expect((await kept(draft?.id)).source?.notes).toBe(sent.notes);
+
+  const [standIn = ''] = told.split(' ');
+  const repeats = scriptedModel(
+    answerWith({ ...soup, summary: `${standIn} likes it.` }),
+    answerWith(soup),
+  );
+  await capture(repeats, sent);
+  expect(repeats.asked).toHaveLength(2);
+});
+
 test('a name from People that a note brought into the recipe is pointed out', async () => {
   const body = { revision: 0, household };
   expect((await call('PUT', '/private/people', { token, body })).ok).toBe(true);
