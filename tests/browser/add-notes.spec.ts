@@ -54,6 +54,17 @@ test('notes can be added whichever way the recipe comes, and are sent to be work
   expect(sent()[3]?.context).not.toHaveProperty('notes');
 });
 
+test('notes are kept when the only photo is taken away for a better one', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
+  await page.getByRole('button', { name: 'Add your own notes' }).click();
+  await page.getByLabel(/^Your notes/).fill('Less salt.');
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  await page.getByLabel(PHOTOS).setInputFiles(PHOTO);
+  await expect(page.getByLabel(/^Your notes/)).toHaveValue('Less salt.');
+});
+
 test('a draft shows the notes it was made with', async ({ page }) => {
   const worker = await signedInWith(page);
   const draft = realDraft();

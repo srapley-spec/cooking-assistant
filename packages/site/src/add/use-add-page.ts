@@ -65,12 +65,15 @@ export function useAddPage(): AddPage {
     onReply: (reply) => setDraft(reply.draft?.id ?? null),
   });
 
-  const startAgain = () => {
+  const toChoice = () => {
     photos.clear();
     setTyped(null);
     setDraft(null);
-    setNotes('');
     conversation.again();
+  };
+  const startAgain = () => {
+    toChoice();
+    setNotes('');
   };
 
   // The way stays chosen under an answer, so this covers an answer on the screen too.
@@ -102,8 +105,8 @@ export function useAddPage(): AddPage {
     },
     photos: {
       ...photos,
-      // Taking away the last one goes back to the choice, where an earlier failure means nothing.
-      remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : startAgain()),
+      // Taking away the last one goes back to the choice. Notes stay, for a better photo of it.
+      remove: (id) => (photos.pages.length > 1 ? photos.remove(id) : toChoice()),
     },
     conversation,
     notes,
