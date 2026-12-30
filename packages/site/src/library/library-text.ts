@@ -14,6 +14,7 @@ import { formatClock, formatDay } from '../format/time.ts';
 import { count, inWords } from '../format/words.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { cookedHere } from './cooked-here.ts';
+import { lookOf } from './dish-look.ts';
 
 type Tagged = Pick<Menu, 'typeOfMeal' | 'timeOfYear'>;
 
@@ -40,6 +41,7 @@ export const recipeTile = (catalogue: Catalogue, recipe: Recipe): TileProps => (
   href: recipeLinks(catalogue)(recipe.id),
   kind: 'Recipe',
   title: recipe.name,
+  look: lookOf(catalogue, recipe),
   cooked: cookedHere(catalogue, recipe),
   detail: tagsText(recipe) || (recipe.summary ?? ''),
 });

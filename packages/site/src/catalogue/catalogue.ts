@@ -1,4 +1,4 @@
-import type { Categories, CookRecord, Library } from '@cooking-assistant/core';
+import type { Categories, CookRecord, DishPhotos, Library } from '@cooking-assistant/core';
 
 /** Everything public, written by the build and read by the screens. No sign-in needed. */
 export interface Catalogue extends Library {
@@ -16,6 +16,8 @@ export interface Catalogue extends Library {
    * known only on a device that is signed in, once the Worker has answered.
    */
   knowsCooked?: boolean;
+  /** The household's photos, which are private, so known only where the cooked marks are. */
+  photos?: DishPhotos;
 }
 
 /** What the Worker holds now: the same recipes and menus, with anything saved since the build. */
@@ -23,6 +25,7 @@ export type StoredNow = Pick<Library, 'recipes' | 'menus'> & {
   categories?: Categories;
   /** The ids of the recipes nobody here has cooked yet. */
   notCooked?: readonly string[];
+  photos?: DishPhotos;
 };
 
 export const CATALOGUE_FILE = 'data/catalogue.json';

@@ -59,7 +59,8 @@ export function QuickThings({ quick, photos }: { quick: Quick; photos: DebriefVi
             Add a photo of the food
           </PhotoPicker>
           <Caption>
-            Photos are of the food, not of people. You choose below which are public.
+            Photos are of the food, not of people. The newest one of a dish is its picture in
+            Recipes. You choose below which are public.
           </Caption>
         </>
       )}

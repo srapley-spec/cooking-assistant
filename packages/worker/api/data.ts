@@ -9,6 +9,7 @@ import {
 import { copiedLibrary, library, type Library } from '../data/library.ts';
 import { save, type Change } from '../data/save.ts';
 import { asUntested, markCooked, markNotCooked, notCookedIn } from '../data/untested.ts';
+import { photosOfDishes } from '../store/photos.ts';
 import { ApiError } from './api-error.ts';
 import { declaration, document, filing, notCooked } from './data-shapes.ts';
 import { json, noContent } from './respond.ts';
@@ -74,7 +75,8 @@ const declaredRoute = route({
 });
 
 /**
- * Every recipe and menu as stored now, and the lists they are filed under. The site's own copy is
+ * Every recipe and menu as stored now, the lists they are filed under, and what is private about
+ * them: which are not cooked yet, and the household's photos. The site's own copy is
  * written when it is built, so this is how anything saved since then is seen at once.
  */
 const savedRoute = route({
@@ -83,8 +85,8 @@ const savedRoute = route({
   access: 'device',
   async handle({ env }) {
     const { recipes, menus, categories } = await library(env);
-    const notCooked = await notCookedIn(env, recipes);
-    return json({ recipes, menus, categories, notCooked });
+    const [notCooked, photos] = await Promise.all([notCookedIn(env, recipes), photosOfDishes(env)]);
+    return json({ recipes, menus, categories, notCooked, photos });
   },
 });
 

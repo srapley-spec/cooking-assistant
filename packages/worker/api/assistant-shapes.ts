@@ -106,6 +106,9 @@ export const feedback = z.object({
 export const note = z.object({ by: person.optional(), text });
 export const photo = z.object({
   image,
+  small: z
+    .object({ ...image.shape, data: image.shape.data.max(config.maxSmallImageCharacters) })
+    .optional(),
   target,
   cook: id.optional(),
   caption: text.optional(),

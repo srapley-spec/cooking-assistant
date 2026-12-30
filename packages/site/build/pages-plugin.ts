@@ -66,7 +66,7 @@ export function pages(dataFolder: string, siteName: string): Plugin {
         ...routePages(bundle),
         ...recipes.flatMap((recipe): File[] => {
           const path = asFile(recipePath(recipe.id));
-          const rendered = module.renderRecipe(recipe, catalogue.recipes);
+          const rendered = module.renderRecipe(recipe, catalogue);
           return [
             [`${path}.html`, recipeDocument(rendered, siteName, links)],
             [`${path}.txt`, rendered.text],
