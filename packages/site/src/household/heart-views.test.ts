@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { toHeartViews } from './use-hearts.ts';
+import { loversOf, toHeartViews } from './heart-views.ts';
 
 test('each person’s heart is their own, and only on what they gave it to', () => {
   const soup = { level: 'recipe' as const, id: 'soup' };
@@ -16,4 +16,5 @@ test('each person’s heart is their own, and only on what they gave it to', () 
     { by: 'one', name: 'One', face: 'hooded', initial: 'O', on: true },
     { by: 'two', name: 'two', face: null, initial: 'T', on: false },
   ]);
+  expect(loversOf({ people, hearts }, soup).map(({ name }) => name)).toEqual(['One']);
 });

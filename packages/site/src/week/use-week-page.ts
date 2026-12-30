@@ -1,10 +1,11 @@
-import type { Heart, ListedPlan, SavedPlan } from '@cooking-assistant/core';
+import type { HeartList, ListedPlan, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { getHearts } from '../api/assistant.ts';
+import { getHeartList } from '../api/assistant.ts';
 import { getPlans } from '../api/plans.ts';
 import { getShoppingFor } from '../api/shopping.ts';
 import settings from '../config/week.json';
 import { formatDay } from '../format/time.ts';
+import { NO_HEARTS } from '../household/heart-views.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
 import { toBuyCount } from '../shop/shop-view.ts';
@@ -14,7 +15,7 @@ import { useToday } from './use-today.ts';
 import { toWeekView, type WeekData, type WeekView } from './week-view.ts';
 
 export interface OpenWeek extends WeekData {
-  hearts: Heart[];
+  hearts: HeartList;
   view: WeekView;
 }
 
@@ -58,8 +59,8 @@ export function useWeekPage(): WeekPage {
       getPlans(api),
       getShoppingFor(api, { from: today }),
       loadCatalogue(),
-      // Favourites only order what is suggested, so the week does not wait on them.
-      getHearts(api).catch((): Heart[] => []),
+      // Favourites only order and mark what is suggested, so the week does not wait on them.
+      getHeartList(api).catch(() => NO_HEARTS),
     ]);
     return { plans, shopped: list.meals, toBuy: toBuyCount(list), catalogue, hearts };
   }, [api, loadCatalogue, today]);

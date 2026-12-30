@@ -1,13 +1,25 @@
+import { inWords } from '../format/words.ts';
 import type { Me } from '../session/me.ts';
 import { Avatar } from './avatar.tsx';
 import './hearts.css';
 import { Label } from './text.tsx';
 
-export interface HeartView extends Pick<Me, 'face' | 'initial'> {
+export interface Lover extends Pick<Me, 'face' | 'initial'> {
   /** The person's id. */
   by: string;
   name: string;
+}
+
+export interface HeartView extends Lover {
   on: boolean;
+}
+
+function HeartShape() {
+  return (
+    <svg class="heart__shape" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 20.5 4.2 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.8.8.8-.8a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z" />
+    </svg>
+  );
 }
 
 interface HeartsProps {
@@ -19,7 +31,7 @@ interface HeartsProps {
 }
 
 /**
- * One heart for each person, on their picture. It is filled in, and the picture is in colour, once
+ * One heart for each person, on their picture. It is filled in, with a ring round the picture, once
  * they love it. A favourite is something with a heart; there are no ratings.
  */
 export function Hearts({ of, hearts, toggle, disabled }: HeartsProps) {
@@ -40,12 +52,24 @@ export function Hearts({ of, hearts, toggle, disabled }: HeartsProps) {
             onClick={() => disabled || toggle(by, !on)}
           >
             <Avatar me={{ face, initial }} large />
-            <svg class="heart__shape" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 20.5 4.2 12.9a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.8.8.8-.8a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7Z" />
-            </svg>
+            <HeartShape />
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+/** The pictures of those who love something, to look at and not to tap. Nothing when nobody does. */
+export function Lovers({ lovers }: { lovers: Lover[] }) {
+  if (lovers.length === 0) return null;
+  return (
+    <span class="lovers">
+      <span class="visually-hidden">{` Loved by ${inWords(lovers.map(({ name }) => name))} `}</span>
+      <HeartShape />
+      {lovers.map(({ by, face, initial }) => (
+        <Avatar key={by} me={{ face, initial }} />
+      ))}
+    </span>
   );
 }
