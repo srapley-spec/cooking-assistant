@@ -24,6 +24,15 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expectSoundScreen(page);
 });
 
+test('each favourite shows the faces of those who love it', async ({ page }) => {
+  await inventHousehold(page);
+  await page.goto('/');
+  const loved = page.getByRole('link', { name: /Loved by Sam and Kit/ });
+  await expect(loved).toHaveCount(1);
+  await expect(loved).toContainText(soup);
+  await expect(loved.locator('img')).toHaveCount(2);
+});
+
 test('the one thing in progress is a cook, when there is one', async ({ page }) => {
   const household = await inventHousehold(page);
   await page.goto('/');

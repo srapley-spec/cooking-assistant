@@ -1,12 +1,13 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
-import type { Face, Heart, Plan, UnpublishedCook } from '@cooking-assistant/core';
+import type { Face, HeartList, Plan, UnpublishedCook } from '@cooking-assistant/core';
 import {
   getDeviceOwner,
   getDrafts,
-  getHearts,
+  getHeartList,
   getProposals,
   getUnpublishedCooks,
 } from './assistant.ts';
+import { NO_HEARTS } from '../household/heart-views.ts';
 import type { ApiClient } from './client.ts';
 import { getPlans } from './plans.ts';
 
@@ -20,7 +21,7 @@ export interface Household {
   plans: Plan[];
   draftsToCheck: number;
   proposedChanges: number;
-  hearts: Heart[];
+  hearts: HeartList;
   /** Finished, with no public record yet. Newest first. */
   unpublished: UnpublishedCook[];
   /** Something could not be fetched, so an empty list may not mean there is nothing. */
@@ -42,7 +43,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     orElse(getPlans(api), []),
     orElse(getDrafts(api), []),
     orElse(getProposals(api), []),
-    orElse(getHearts(api), []),
+    orElse(getHeartList(api), NO_HEARTS),
     orElse(getUnpublishedCooks(api), []),
   ]);
   return {

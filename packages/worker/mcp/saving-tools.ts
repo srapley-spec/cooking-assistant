@@ -1,6 +1,6 @@
 /**
- * What the assistant can suggest keeping. Nothing here is saved: each tool leaves a proposal in the
- * app, which does nothing until a person accepts it.
+ * What the assistant can suggest keeping. Each tool leaves a proposal in the app, which does nothing
+ * until a person accepts it. The one exception is whose picture is whose, which is done at once.
  */
 import type { McpServer } from '@modelcontextprotocol/server';
 import { FACE_NAMES, FACES } from '@cooking-assistant/core';
@@ -10,11 +10,11 @@ import * as said from '../api/assistant-shapes.ts';
 import { PEOPLE, text } from '../api/shapes.ts';
 import wording from '../config/wording.json';
 import { cookedMeal } from '../cooks/meal.ts';
-import { propose, proposeFaces } from '../proposals/propose.ts';
+import { giveFacesNow, inWords } from '../proposals/faces.ts';
+import { propose } from '../proposals/propose.ts';
 import { showProposals } from '../proposals/show.ts';
 import type { FeedbackChange, RecipeChange } from '../proposals/types.ts';
 import { latestCook } from '../store/cooks.ts';
-import type { StoredProposal } from '../store/proposals.ts';
 import { CHANGES, offer, say, type Caller } from './answer.ts';
 import { describeProposal } from './describe.ts';
 
@@ -46,13 +46,10 @@ const whoIsWho = z.object({
     .max(FACES.length),
 });
 
-async function waiting(env: Caller['env'], stored: StoredProposal[]) {
-  const proposals = await showProposals(env, stored);
+async function wait(env: Caller['env'], change: RecipeChange | FeedbackChange, reason: string) {
+  const proposals = await showProposals(env, await propose(env, change, { reason, from }));
   return say(proposals.map(describeProposal).join('\n'), { proposals });
 }
-
-const wait = async (env: Caller['env'], change: RecipeChange | FeedbackChange, reason: string) =>
-  waiting(env, await propose(env, change, { reason, from }));
 
 /** The cook in progress, or the last one, so a meal can be talked over once it has ended. */
 async function cookTalkedAbout({ env }: Caller): Promise<string> {
@@ -111,14 +108,14 @@ export function offerSavingTools(server: McpServer, caller: Caller) {
   offer(server, 'suggest_faces', {
     title: 'Say whose picture is whose',
     description:
-      'Suggests which of the cartoon faces in the app is whose. Only when the person says who is ' +
-      'who: never guess. It leaves alone anyone who has a picture, and adds anyone not listed. It ' +
-      "waits in the app for a person's yes.",
+      'Gives people their cartoon face in the app, at once. Only when the person says who is who: ' +
+      'never guess. It leaves alone anyone who has a picture, and adds anyone not listed, with a ' +
+      'heart to give.',
     inputSchema: whoIsWho,
     annotations: CHANGES,
     async run({ faces }) {
-      const asked = { kind: 'faces', faces } as const;
-      return waiting(env, await proposeFaces(env, asked, { reason: wording.whoIsWho, from }));
+      const given = await giveFacesNow(env, faces);
+      return say(`In the app now. ${inWords(given)}.`, { faces: given });
     },
   });
 }

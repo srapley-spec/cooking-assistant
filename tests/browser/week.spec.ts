@@ -60,6 +60,18 @@ test('a dish found by searching goes on a day, and can be taken off again', asyn
   expect(week.plans.map(({ id }) => id)).toEqual([LUNCH, SOUP]);
 });
 
+test('a favourite offered for a day shows who loves it', async ({ page }) => {
+  await openWeek(page);
+  await page.getByRole('button', { name: 'Add a meal for today' }).click();
+  const offers = page.getByRole('region', { name: 'Add a meal today' }).getByRole('listitem');
+  const loved = offers.filter({ hasText: 'Loved by' });
+  await expect(loved).toHaveCount(1);
+  await expect(loved).toContainText('Example soup');
+  await expect(loved).toContainText('Loved by Sam and Kit');
+  await expect(loved.locator('img')).toHaveCount(2);
+  await expectSoundScreen(page);
+});
+
 test('a menu goes on a day too', async ({ page }) => {
   const week = await openWeek(page);
   await page.getByRole('button', { name: 'Add a meal for today' }).click();

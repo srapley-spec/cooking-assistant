@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { Button } from './button.tsx';
 import './offer-row.css';
 
@@ -8,13 +9,18 @@ interface OfferRowProps {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** More about it, under its line. */
+  children?: ComponentChildren;
 }
 
 /** One line and the one thing to do about it. */
-export function OfferRow({ text, action, label, onPress, disabled }: OfferRowProps) {
+export function OfferRow({ text, action, label, onPress, disabled, children }: OfferRowProps) {
   return (
     <li class="row offer-row">
-      <span>{text}</span>
+      <span>
+        {text}
+        {children}
+      </span>
       <Button label={label} disabled={disabled} onPress={onPress}>
         {action}
       </Button>

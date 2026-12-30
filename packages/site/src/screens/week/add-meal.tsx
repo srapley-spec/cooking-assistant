@@ -2,9 +2,11 @@ import { useState } from 'preact/hooks';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
+import { Lovers } from '../../components/hearts.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
+import { loversOf } from '../../household/heart-views.ts';
 import { mealIdeas, type IdeaKind } from '../../week/meal-ideas.ts';
 import type { OpenWeek, WeekPage } from '../../week/use-week-page.ts';
 import type { WeekDay } from '../../week/week-view.ts';
@@ -25,7 +27,12 @@ export function AddMeal({ day, week, page }: AddMealProps) {
   const [kind, setKind] = useState<IdeaKind>('dish');
   const [text, setText] = useState('');
   const { catalogue, hearts } = week;
-  const { title, ideas, note } = mealIdeas(kind, text, { catalogue, hearts, today: page.today });
+  const { title, ideas, note } = mealIdeas(kind, text, {
+    catalogue,
+    hearts: hearts.hearts,
+    today: page.today,
+  });
+  const level = kind === 'menu' ? 'menu' : 'recipe';
   const when = day.date === page.today ? 'today' : `on ${day.inWords}`;
   return (
     <Card label={`Add a meal ${when}`}>
@@ -49,7 +56,9 @@ export function AddMeal({ day, week, page }: AddMealProps) {
             label={`Add ${idea.name}`}
             disabled={page.changes.saving}
             onPress={() => page.add(idea, day.date)}
-          />
+          >
+            <Lovers lovers={loversOf(hearts, { level, id: idea.id })} />
+          </OfferRow>
         ))}
       </Rows>
       {note && <Caption>{note}</Caption>}
