@@ -1,6 +1,8 @@
 import { MAX_RECIPE_PHOTOS, type AssistantJobs } from '@cooking-assistant/core';
 import { useEffect, useState } from 'preact/hooks';
 import { useAssistant, type Conversation } from '../assistant/use-assistant.ts';
+import { ASSISTANT_PROBLEMS } from '../assistant/words.ts';
+import type { ProblemWords } from '../loading/problem-text.ts';
 import { toFile } from '../photos/to-jpeg.ts';
 import { usePhotoPages, type PhotoPages } from '../photos/use-photo-pages.ts';
 import { ROUTES, withQuery } from '../routes.ts';
@@ -10,6 +12,17 @@ import { useShared } from './use-shared.ts';
 
 const DRAFT_READY =
   'Draft ready. Check it against where it came from. Nothing is saved until then.';
+/**
+ * Reading a recipe takes minutes, and it may go on after the app stops waiting. Sending it again
+ * would then leave two drafts of one recipe.
+ */
+const PROBLEMS: ProblemWords = {
+  ...ASSISTANT_PROBLEMS,
+  offline:
+    'No answer came back. Check the connection. If it was sent, the recipe may still arrive, so look in Waiting for you on Home in a few minutes before sending it again.',
+  conflict:
+    'This recipe is still being read. It should be in Waiting for you on Home in a few minutes.',
+};
 const NO_DRAFT = 'No recipe came back. Try again, or add it another way.';
 const READ_PHOTOS = 'Read the recipe in what I have photographed.';
 const PHOTO_LIMIT = {
@@ -72,6 +85,7 @@ export function useAddPage(): AddPage {
       way === 'photos'
         ? { images: photos.pages.map(({ image }) => image), ask: READ_PHOTOS }
         : null,
+    problems: PROBLEMS,
     inWords: (reply) => (reply.draft ? DRAFT_READY : NO_DRAFT),
     onReply: (reply) => setDraft(reply.draft?.id ?? null),
   });

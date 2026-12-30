@@ -4,6 +4,14 @@ import { readPage, type Page } from '../../adapters/web-page.ts';
 import { ApiError } from '../../api/api-error.ts';
 import { library } from '../../data/library.ts';
 import { getHousehold } from '../../store/household.ts';
+import {
+  claimReading,
+  dropReading,
+  finishReading,
+  readingKey,
+  refreshReading,
+} from '../../store/readings.ts';
+import config from '../../config/assistant.json';
 import type { Env } from '../../env.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel, type Judged } from '../ask.ts';
@@ -64,7 +72,7 @@ function judged(answer: Judged<ReadRecipes>, wrongIn: (answer: unknown) => Probl
   return errors.length > 0 ? { ok: false as const, errors } : answer;
 }
 
-export const capture: Job<Context> = async (input) => {
+const readRecipe: Job<Context> = async (input) => {
   const { env, model, text, context, images = [] } = input;
   const { link, notes } = context;
   if (!link && images.length === 0 && !text) {
@@ -95,4 +103,31 @@ export const capture: Job<Context> = async (input) => {
   const draft = { ...read, flags: [...read.flags, ...names.flagsOn(read)] };
   const source = { link, text: text || undefined, notes, images };
   return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
+};
+
+const STILL_READING =
+  'This is still being read. It should be with the drafts waiting for you in a few minutes.';
+
+/**
+ * Reading takes minutes, and may go on after the app has stopped waiting. So the same thing sent
+ * again, while it is being read or while its draft waits, leads to that draft. A different note
+ * is a different thing, and so is anything sent after the draft was saved or thrown away.
+ */
+export const capture: Job<Context> = async (input) => {
+  const { env, text, context, images = [] } = input;
+  const key = await readingKey([text, context.link, context.notes, images]);
+  const { refreshSeconds, giveUpAfterSeconds } = config.reading;
+  const claim = await claimReading(env, key, giveUpAfterSeconds * 1000);
+  if (claim.state === 'made') return { draft: { id: claim.draft } };
+  if (claim.state === 'reading') throw new ApiError('conflict', STILL_READING);
+  // If the Worker is stopped part-way this stops too, and the reading is soon given up.
+  const stillGoing = setInterval(() => void refreshReading(env, key), refreshSeconds * 1000);
+  try {
+    const made = await readRecipe(input);
+    if (made.draft) await finishReading(env, key, made.draft.id);
+    return made;
+  } finally {
+    clearInterval(stillGoing);
+    await dropReading(env, key);
+  }
 };

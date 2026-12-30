@@ -102,6 +102,7 @@ export async function removeDraft(env: Env, id: string): Promise<boolean> {
   const [gone] = await env.DB.batch([
     env.DB.prepare('DELETE FROM drafts WHERE id = ?').bind(id),
     env.DB.prepare('DELETE FROM draft_photos WHERE draft = ?').bind(id),
+    env.DB.prepare('DELETE FROM readings WHERE draft = ?').bind(id),
   ]);
   return (gone?.meta.changes ?? 0) > 0;
 }

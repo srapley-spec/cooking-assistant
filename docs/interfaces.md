@@ -240,7 +240,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 
 `list-freezer` answers with `frozen: [{ name, amount, kind, frozen, bestBefore, unsure, check }]`. `check` says what to look at again, or is `null`. Nothing is stored: once a person has checked it, the screen adds the place and an id and sends it to `POST /private/freezer`.
 
-Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has the `notes` it was made with, if any. A draft's `source` has every photo in `images` and the first in `image`.
+The same `capture` sent again (the same text, link, notes and photos) while its draft waits answers with that draft and asks no model; while the first is still being read it answers `409 conflict`. Once the draft is saved or thrown away, or with anything changed, it is read afresh. A reading says it is still going every 15 seconds, and one that has been silent for a minute, because the Worker was stopped, is given up. Photos for `capture` go in `images`: one to six pages of one recipe, in reading order. `image` still takes a single photo, and sending both is refused. A draft's `source` has the `notes` it was made with, if any. A draft's `source` has every photo in `images` and the first in `image`.
 
 ### The assistant, drafts and proposals
 
