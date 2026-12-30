@@ -5,7 +5,7 @@
  */
 import written from '../data/allergens.json' with { type: 'json' };
 import { flatten, resolveRecipe } from '../meal/resolve.ts';
-import { isSame, names, namesExactly } from '../people/words.ts';
+import { isSame, names, namesExactly, plainDashes } from '../people/words.ts';
 import type { Ingredient, Recipe, RecipeMap } from '../types.ts';
 
 export interface Allergen {
@@ -111,7 +111,7 @@ function clearClaimed(text: string, allergen: Allergen): string {
 
 /** One food at a time, so that "flour or gluten-free flour" is still flour. */
 const foodsNotFree = (text: string, allergen: Allergen): string[] =>
-  joinClaim(text, allergen.free)
+  joinClaim(plainDashes(text), allergen.free)
     .split(/[,;:./&+()]|\b(?:and|or|with)\b/i)
     .map((food) => clearClaimed(food, allergen));
 

@@ -145,6 +145,8 @@ test.each([
   ['gluten free flour', 'gluten', false],
   ['lactose-free milk', 'milk', true],
   ['gluten-free flour', 'gluten', false],
+  // A longer dash, as web pages have it.
+  ['nut–free chocolate', 'nuts', false],
   ['egg-free mayonnaise and egg', 'egg', true],
   ['nuts of a tree', 'tree nuts', false],
   ['watercress', 'cress', true],

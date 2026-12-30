@@ -32,6 +32,12 @@ test('nothing is free of it until a person says so, even with nothing suspicious
   expect(statusOf(['leeks'], FREE)).toBe('free');
 });
 
+test('a claim copied from a web page with a longer dash still counts', () => {
+  for (const dash of ['\u2011', '\u2013']) {
+    expect(statusOf([`gluten${dash}free flour`])).toBe('unchecked');
+  }
+});
+
 test('a claim that came with the recipe is told apart from a check', () => {
   for (const diet of [['gluten-free'], ['vegan', 'Gluten free']]) {
     expect(allergenInRecipe(made(['leeks'], { diet }), gluten)).toEqual({
