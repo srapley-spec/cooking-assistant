@@ -18,6 +18,16 @@ export async function allFaces(env: Env): Promise<Map<string, Face>> {
   return new Map(results.map(({ person, face }) => [person, face]));
 }
 
+/** Gives people a picture. Whoever has chosen one keeps it. */
+export async function fillFaces(
+  env: Env,
+  faces: readonly (readonly [string, Face])[],
+): Promise<void> {
+  if (faces.length === 0) return;
+  const insert = env.DB.prepare('INSERT OR IGNORE INTO faces (person, face) VALUES (?, ?)');
+  await env.DB.batch(faces.map(([person, face]) => insert.bind(person, face)));
+}
+
 export async function setFace(env: Env, person: string, face: Face): Promise<void> {
   await env.DB.prepare(
     'INSERT INTO faces (person, face) VALUES (?, ?) ON CONFLICT (person) DO UPDATE SET face = excluded.face',
