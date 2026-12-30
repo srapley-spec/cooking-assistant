@@ -40,7 +40,7 @@ test('left together, the rows share one card and none has a tab', () => {
 
 test('what somebody said is in the handwriting, and what the app says about it is not', () => {
   const said = render(
-    <SaidCard tone="done" verdict="Keep it" about="Soup" text="More basil" by="From Sam" />,
+    <SaidCard tone="done" verdict="Keep it" about="Soup" text="More basil" by="From the cook" />,
   );
   expect(said).toContain('<p class="note">More basil</p>');
   expect(said).not.toContain('<p class="note">Keep it');
