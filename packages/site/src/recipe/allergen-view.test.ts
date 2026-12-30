@@ -89,3 +89,17 @@ test('a row says what is known and leaves out what is not, and the list says wha
   }
   expect(unsaidText([checked, flour], recipes)).toBeUndefined();
 });
+
+test('a row speaks for the parts of a dish as well as for the dish', () => {
+  const dish = { ...example('example-roast'), checkedFree: ['gluten'] };
+  const butter = example('example-butter');
+  const flour = [{ id: 'flour', item: 'plain flour' }];
+  const withPart = (part: Recipe) => ({ ...recipes, [butter.id]: part });
+  expect(knownAllergens(dish, withPart(butter))).toEqual([]);
+  expect(knownAllergens(dish, withPart({ ...butter, ingredients: flour }))).toEqual([
+    'Contains gluten',
+  ]);
+  expect(knownAllergens(dish, withPart({ ...butter, checkedFree: ['gluten'] }))).toEqual([
+    'Gluten-free',
+  ]);
+});

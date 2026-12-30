@@ -126,10 +126,10 @@ const kindOf = ({ cooked }: Filters): string =>
   cooked === undefined ? 'All recipes' : cookedText(cooked);
 
 function emptyText({ cooked }: Filters): string {
-  if (cooked === undefined) return 'Nothing matches. Clear a filter or change the search.';
+  if (cooked === undefined) return 'Nothing matches. Take off a filter or change the search.';
   return cooked
-    ? 'Nothing here has been cooked yet. Choose All, or clear a filter.'
-    : 'Nothing here is waiting to be cooked. Choose All, or clear a filter.';
+    ? 'Nothing here has been cooked yet. Take off a filter above.'
+    : 'Nothing here is waiting to be cooked. Take off a filter above.';
 }
 
 /** What each view lists, of what was found. */
