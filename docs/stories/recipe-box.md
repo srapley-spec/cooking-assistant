@@ -68,7 +68,7 @@ Each is one small pull request with its own tests, and adds its tests to F24, in
 Sam, 29 Dec 2026, chose a bar of five entries in two groups: Recipes, Add, Ideas, then Week and Cook. Built so far: the two groups and the line between them, with the entries that have screens. Still to do, in this order:
 
 1. Ideas and Week, each with its screen. Done.
-2. Recipes takes over what Home shows (search, add, what is waiting, the shelves, and Kitchen, People and devices at the foot), the app opens on it, and Home leaves the bar. Proposed.
+2. Home stays in the bar as a sixth entry and the app opens on it (Sam, 30 Dec 2026, D203). Nothing to build.
 3. Every recipe has one "Cook this" action: cook it now, or put it on a day. Proposed.
 4. A cook that is running shows on every screen but its own, one tap away. Proposed.
 
