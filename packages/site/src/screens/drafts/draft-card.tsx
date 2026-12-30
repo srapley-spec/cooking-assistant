@@ -1,4 +1,3 @@
-import type { Recipe, RecipeMap } from '@cooking-assistant/core';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CookedMark } from '../../components/cooked-mark.tsx';
@@ -7,13 +6,7 @@ import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import type { Marked } from '../../draft/draft-view.ts';
 import type { DraftEditor } from '../../draft/use-draft-page.ts';
 import { tagsText } from '../../library/library-text.ts';
-import { toRecipeView } from '../../recipe/recipe-view-model.ts';
-
-/** A part of a draft has no page yet, so its name leads to it on this one. */
-const inThisDraft = (id: string): string => `#${id}`;
-
-const byId = (recipes: Recipe[]): RecipeMap =>
-  Object.fromEntries(recipes.map((recipe) => [recipe.id, recipe]));
+import type { RecipeViewModel } from '../../recipe/recipe-view-model.ts';
 
 /** Only what is doubtful, so a recipe with nothing marked is read once and saved. */
 function ToCheck({ marked }: { marked: Marked[] }) {
@@ -52,15 +45,19 @@ function HowItIsSaved({ editor }: { editor: DraftEditor }) {
   );
 }
 
+interface DraftCardProps {
+  editor: DraftEditor;
+  card: RecipeViewModel;
+  edit: () => void;
+}
+
 /** The draft drawn as the recipe it will be, with one way in to change it. */
-export function DraftCard({ editor, edit }: { editor: DraftEditor; edit: () => void }) {
-  const { recipe, parts } = editor.content;
-  const view = toRecipeView(recipe, byId([recipe, ...parts]), inThisDraft);
+export function DraftCard({ editor, card, edit }: DraftCardProps) {
   return (
     <>
-      <SectionTitle>{recipe.name}</SectionTitle>
+      <SectionTitle>{card.name}</SectionTitle>
       <ToCheck marked={editor.view.marked} />
-      <RecipeDetails recipe={view} />
+      <RecipeDetails recipe={card} />
       <HowItIsSaved editor={editor} />
       <Button onPress={edit}>Edit the recipe</Button>
     </>

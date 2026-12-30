@@ -237,6 +237,41 @@ test('a draft that is refused says where it is wrong, and is still there', async
   const step = page.getByRole('listitem').filter({ hasText: 'Simmer the leeks' });
   await expect(step).toContainText('timer must be longer than 0 minutes');
   await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+
+  // A line being put right stays open through another try, and the recipe can be shown again.
+  await page.getByRole('button', { name: 'Change: 3 leeks' }).click();
+  const quantity = page.getByLabel('Quantity', { exact: true });
+  await page.getByRole('button', { name: SAVE }).click();
+  await expect(page.getByText('It cannot be saved yet.')).toBeVisible();
+  await expect(quantity).toBeVisible();
+  await quantity.fill('lots');
+  await page.getByRole('button', { name: 'Show it as the recipe' }).click();
+  await expect(page.getByRole('button', { name: EDIT })).toBeVisible();
+  await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
+  await expect(page.getByText('Something typed cannot be used yet.')).toBeVisible();
+});
+
+test('a draft that uses a saved recipe shows it, and opens as its lines if that has gone', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const draft = realDraft();
+  const using = (id: string) => ({
+    ...draft,
+    recipe: { ...draft.recipe, parts: [{ recipe: id }] },
+  });
+  worker.answer('drafts-read', { status: 200, body: using('example-butter') });
+  await page.goto(DRAFT);
+  await expect(page.getByRole('button', { name: EDIT })).toBeVisible();
+  const part = page.getByRole('link', { name: 'Example herb butter' });
+  await expect(part).toHaveAttribute('href', '/recipes/example-butter');
+
+  worker.answer('drafts-read', { status: 200, body: using('gone-since') });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Change: 3 leeks' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show it as the recipe' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+  await expectSoundScreen(page);
 });
 
 test('a made-up draft can be looked at but not saved', async ({ page }) => {

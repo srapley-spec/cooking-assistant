@@ -1,5 +1,6 @@
 import type { Draft, DraftContent, Ingredient, Recipe, Step } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
+import { toDraftCard } from './draft-card-view.ts';
 import { toDraftSource, toDraftView } from './draft-view.ts';
 import { ingredientFields, stepFields } from './draft-fields.ts';
 import {
@@ -201,4 +202,21 @@ test('typing anywhere a person reads to check for an allergen undoes the check',
   }
   expect(isRead('recipe/name')).toBe(false);
   expect(isRead('recipe/serves')).toBe(false);
+});
+
+test('a draft is drawn with the saved recipes it uses, and not at all when one has gone', () => {
+  const butter: Recipe = { ...structuredClone(recipe), id: 'saved-butter', name: 'Saved butter' };
+  const uses: DraftContent = {
+    recipe: { ...recipe, parts: [{ recipe: 'part' }, { recipe: 'saved-butter' }] },
+    parts: content.parts,
+  };
+  const card = toDraftCard(uses, { 'saved-butter': butter });
+  // Its own part has no page yet, so that one is found on this page.
+  expect(card?.parts.map(({ name, href }) => ({ name, href }))).toEqual([
+    { name: 'Part', href: '#part' },
+    { name: 'Saved butter', href: '/recipes/saved-butter' },
+  ]);
+  expect(toDraftCard(uses, {})).toBeNull();
+  // What is in the draft is shown as the draft has it, whatever is saved under the same id.
+  expect(toDraftCard(content, { 'example-soup': butter })?.name).toBe('Example soup');
 });
