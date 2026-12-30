@@ -47,6 +47,17 @@ export interface AddPage {
   waiting: number;
 }
 
+/**
+ * The draft is what was asked for, so it opens by itself. Only when more shared recipes are
+ * waiting does this screen stay, so that the next one can be started from it.
+ */
+function useOpenDraft(draft: string | null, waiting: number): void {
+  const { address } = useServices();
+  useEffect(() => {
+    if (draft !== null && waiting === 0) address.go(withQuery(ROUTES.drafts, { id: draft }));
+  }, [address, draft, waiting]);
+}
+
 export function useAddPage(): AddPage {
   const [typed, setTyped] = useState<'link' | 'words' | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
@@ -88,12 +99,7 @@ export function useAddPage(): AddPage {
     if (photo) photos.add([toFile(photo, SHARED_PHOTO)]);
   });
 
-  // The draft is what was asked for, so it opens by itself. Only when more shared recipes
-  // are waiting does this screen stay, so that the next one can be started from it.
-  const { address } = useServices();
-  useEffect(() => {
-    if (draft !== null && waiting === 0) address.go(withQuery(ROUTES.drafts, { id: draft }));
-  }, [address, draft, waiting]);
+  useOpenDraft(draft, waiting);
 
   return {
     way,
