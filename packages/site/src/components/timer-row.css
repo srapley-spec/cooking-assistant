@@ -1,21 +1,18 @@
+.timers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .timer {
   display: flex;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
-  border-left: var(--edge) solid transparent;
 }
 
-.timer--next {
-  border-left-color: var(--color-ember);
-  background: var(--color-ember-tint);
-}
-
-.timer__when {
+/* The clock keeps its width, so what to do lines up from card to card. */
+.timer__clock {
   flex: none;
   width: var(--when-width);
-}
-
-.timer__clock {
   font: var(--type-clock);
   font-variant-numeric: tabular-nums;
 }

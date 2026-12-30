@@ -32,6 +32,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The live cook, on the server | `stories/live-cook-server.md` |
 | The assistant in the app, and what comes after a meal, on the server | `stories/assistant-server.md` |
 | Asking for a new recipe | `stories/new-recipes.md` |
+| The look: Recipe tin, and what of it is built | `stories/recipe-tin-look.md` |
 | Cooked, or not cooked yet | `stories/cooked-or-not.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |

@@ -5,7 +5,7 @@
   min-height: var(--touch-min);
   padding: var(--space-2) var(--space-4);
   border: var(--hairline) solid var(--color-line-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-ink);
   font: var(--type-body-strong);

@@ -28,15 +28,17 @@ test('the ground is paper and the pot the accent, in the theme of the appearance
   for (const theme of ['light', 'dark'] as const) {
     const drawing = appIcon(tokens, theme);
     expect(drawing).toContain(
-      `<rect width="1024" height="1024" fill="${colour('paper', theme)}"/>`,
+      `<rect width="1024" height="1024" fill="${colour('icon-ground', theme)}"/>`,
     );
-    expect(drawing).toContain(`fill="${colour('ember', theme)}"`);
+    expect(drawing).toContain(`fill="${colour('icon-pot', theme)}"`);
   }
 });
 
 test('the heart is cut out of the pot: it is the colour of the ground', () => {
   expect(appIcon(tokens, 'light')).toMatch(
-    new RegExp(`<path transform="translate[^>]*fill="${colour('paper', 'light')}"/>\\n</svg>`),
+    new RegExp(
+      `<path transform="translate[^>]*fill="${colour('icon-ground', 'light')}"/>\\n</svg>`,
+    ),
   );
 });
 
@@ -47,7 +49,7 @@ test('on a dark ground each head has a light edge, and on a light one none', () 
     expect(drawing).toContain('<filter id="edge"');
     expect(drawing.match(/<g filter="url\(#edge\)">/g)).toHaveLength(3);
   }
-  expect(appIcon(tokens, 'dark')).toContain(`flood-color="${colour('ink', 'dark')}"`);
+  expect(appIcon(tokens, 'dark')).toContain(`flood-color="${colour('icon-ink', 'dark')}"`);
 });
 
 test('the tinted icon has no colour in it, only greys', () => {
@@ -61,7 +63,9 @@ test('a changed token changes the icon, so nothing in it is a copy', () => {
     ...tokens,
     color: {
       tokens: tokens.color.tokens.map((token) =>
-        token.name === 'ember' ? { ...token, value: { light: '#123456', dark: '#654321' } } : token,
+        token.name === 'icon-pot'
+          ? { ...token, value: { light: '#123456', dark: '#654321' } }
+          : token,
       ),
     },
   };

@@ -290,7 +290,9 @@ Not designed: iPad layouts for People, Kitchen, Menu, Adjust, Plan (before a coo
 
 Tokens: `docs/design-system/tokens.json` (colour for light and dark, type, spacing, radii). Generate CSS variables from this file; do not copy values into components. The prototype uses the light values directly.
 
-Principles: warm paper ground so a kitchen screen never glares; one accent colour for the primary action and the "now" marker; serif for titles, system sans for everything else; touch targets at least 44px, and at least 64px on cook screens for wet or floury hands; status is never shown by colour alone.
+The look is "Recipe tin" (Sam, 30 Dec 2026, D480): index cards with coloured tabs, kept in a tin. `docs/stories/recipe-tin-look.md` says what of it is built.
+
+Principles: a soft green ground so a kitchen screen never glares, with cards that sit on it by their shadow; one accent colour, raspberry, for the primary action and the "now" marker; one rounded typeface that travels with the app, and a handwriting face for the household's own notes only; touch targets at least 44px, and at least 64px on cook screens for wet or floury hands; status is never shown by colour alone.
 
 Patterns to build as shared components: step row with status, timer row with steps, probe tile, temperature plot, assistant card, hand-off card, proposal (before and after, with reason, accept and reject), carry-on card, menu with nested courses and dishes, appliance tag, "not recorded" flag.
 

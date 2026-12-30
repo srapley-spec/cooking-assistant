@@ -30,5 +30,12 @@ export default defineConfig({
       { find: /^.*\/adapters\/claude\.ts$/, replacement: here('server/no-model.ts') },
     ],
   },
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2024', modulePreload: false },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    target: 'es2024',
+    modulePreload: false,
+    // The typefaces go inside the one page too, whatever their size.
+    assetsInlineLimit: Number.POSITIVE_INFINITY,
+  },
 });
