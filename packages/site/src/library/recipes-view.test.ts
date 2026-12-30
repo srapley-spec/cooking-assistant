@@ -50,7 +50,7 @@ test('each part of the switch says how many it would show, with the other choice
 
 test('where it is not known which are cooked nothing says so, and nothing is left out for it', () => {
   const unknown = { ...soupToCook, knowsCooked: false };
-  const { cookedCounts, lists } = toRecipesView(
+  const { cookedCounts, lists, chosen } = toRecipesView(
     unknown,
     { view: 'recipes', cooked: false },
     { openRecipe: undefined, folds: {}, fold: () => undefined },
@@ -59,6 +59,8 @@ test('where it is not known which are cooked nothing says so, and nothing is lef
   const rows = lists.flatMap((list) => list.rows);
   expect(rows).toHaveLength(all);
   expect(rows.filter(({ cooked }) => cooked !== undefined)).toEqual([]);
+  // Nor is a filter named that is not in use.
+  expect(chosen).toEqual([]);
 });
 
 test('one kind is listed under its own name, and an empty one says why', () => {
@@ -206,4 +208,16 @@ test('the only card, filed out of what is shown, is still there and not nothing'
   );
   expect(found.cards?.slides.map(({ id }) => id)).toEqual([soup.id]);
   expect(found.isEmpty).toBe(false);
+});
+
+test('by menu, the dishes on the menus count for what a row that says nothing means', () => {
+  const onMenus = new Set(menu.courses.flatMap(({ dishes }) => dishes));
+  const only = Object.fromEntries(Object.entries(recipes).filter(([id]) => onMenus.has(id)));
+  const { lists, unsaid } = toRecipesView(
+    { ...catalogue, recipes: only },
+    { view: 'menus' },
+    { openRecipe: undefined, folds: {}, fold: () => undefined },
+  );
+  expect(lists.flatMap(({ rows }) => rows)).toEqual([]);
+  expect(unsaid).toMatch(/gluten, nobody has checked/);
 });
