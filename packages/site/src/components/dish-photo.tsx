@@ -4,7 +4,6 @@ import type { PhotoChanges } from '../library/use-dish-pictures.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { Button } from './button.tsx';
 import { DishPicture } from './dish-picture.tsx';
-import { PictureCredit } from './picture-credit.tsx';
 import { pictureOf, PublicPicture } from './public-picture.tsx';
 import './dish-photo.css';
 import { Notice } from './notice.tsx';
@@ -59,7 +58,6 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
           picker('Add a photo of the dish')
         )}
       </DishPicture>
-      <PictureCredit look={look} />
       {photo && open && (
         <div class="dish-photo__choices">
           {picker('Add a newer photo')}

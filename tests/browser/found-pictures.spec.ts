@@ -12,6 +12,7 @@ const OWN: DishPhotos = {
 };
 
 const found = (page: Page) => page.getByRole('img', { name: `Picture for ${NAME}` });
+const own = (page: Page) => page.getByRole('img', { name: `Photo of ${NAME}` });
 const credit = (page: Page) => page.getByText('Not our photo');
 
 async function signedIn(page: Page, photos: DishPhotos): Promise<void> {
@@ -58,7 +59,7 @@ test('the household can add its own, and its own takes the place of it, credit a
   await expect(found(page)).toBeVisible();
   await expectSoundScreen(page);
   await page.getByLabel('Add a photo of the dish').setInputFiles(PHOTO);
-  await expect(page.getByRole('img', { name: `Photo of ${NAME}` })).toBeVisible();
+  await expect(own(page)).toHaveAttribute('src', /^blob:/);
   await expect(found(page)).toHaveCount(0);
   await expect(credit(page)).toHaveCount(0);
 });
@@ -66,7 +67,9 @@ test('the household can add its own, and its own takes the place of it, credit a
 test('a photo the household already has is shown first', async ({ page }) => {
   await signedIn(page, OWN);
   await page.goto(`/recipes/${ID}/`);
-  await expect(page.getByRole('img', { name: `Photo of ${NAME}` })).toBeVisible();
+  // One the script fetched with the sign-in, not the public one the page was built with.
+  await expect(own(page)).toHaveAttribute('src', /^blob:/);
+  await expect(own(page)).toHaveCount(1);
   await expect(credit(page)).toHaveCount(0);
 });
 
@@ -78,4 +81,34 @@ test('one that cannot be fetched leaves the tile', async ({ page }) => {
   await row.scrollIntoViewIfNeeded();
   await expect(row.locator('.dish-picture__plate')).toBeVisible();
   await expect(row.locator('img')).toHaveCount(0);
+});
+
+for (const [who, prepare] of [
+  ['somebody not signed in', signedOutWith],
+  ['the household', (page: Page) => signedIn(page, {})],
+] as const) {
+  test(`one that fails before the script runs leaves the tile and no credit, for ${who}`, async ({
+    page,
+  }) => {
+    await prepare(page);
+    await page.route('**/pictures/**', (route) => route.abort());
+    // The scripts wait until the picture has failed.
+    const failed = page.waitForEvent('requestfailed', (request) =>
+      request.url().includes('/pictures/'),
+    );
+    await page.route('**/assets/*.js', async (route) => {
+      await failed;
+      await route.fallback();
+    });
+    await page.goto(`/recipes/${ID}/`);
+    await expect(page.locator('.dish-picture--card .dish-picture__plate')).toBeVisible();
+    await expect(page.locator('.dish-picture--card img')).toHaveCount(0);
+    await expect(credit(page)).toHaveCount(0);
+  });
+}
+
+test('pictures are not among the files kept for reading offline', async ({ request }) => {
+  const worker = await (await request.get('/sw.js')).text();
+  expect(worker).toContain('/recipes/');
+  expect(worker).not.toContain('/pictures/');
 });

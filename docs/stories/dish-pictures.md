@@ -23,7 +23,7 @@ Sam, 30 Dec 2026, asked for a picture on the recipes now, with the household's o
 2. The recipe says that it is not the household's photo, who took it and on what licence, with links.
 3. A photo the household adds takes its place at once, credit and all. Deleting that photo brings it back.
 4. The site does not build with a picture that nobody is credited for, or on a licence that forbids changes or commercial use.
-5. With no picture, or one that cannot be fetched, the tile shows.
+5. With no picture, or one that cannot be fetched, the tile shows, with no credit.
 
 A new recipe has the tile until somebody finds a picture for it and adds it to the data repository.
 

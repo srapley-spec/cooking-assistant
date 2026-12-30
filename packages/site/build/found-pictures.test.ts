@@ -46,11 +46,24 @@ test('a credit with no picture, and one with no small copy, stop the build', () 
   expect(() => readSiteData(folder)).toThrow(`pictures/${ID}-small.jpg: is credited but not there`);
 });
 
-test('two for one recipe, or a licence with no link to it, stop the build', () => {
+test('two for one recipe, a blank name, or no list at all, stop the build and name the file', () => {
+  const build = () => readSiteData(folder);
   credit((all) => [...all, ...all]);
-  expect(() => readSiteData(folder)).toThrow('has more than one');
-  credit(([one]) => [{ ...one, licenceUrl: undefined }]);
-  expect(() => readSiteData(folder)).toThrow('pictures/pictures.json');
+  expect(build).toThrow('has more than one');
+  credit(([one]) => [{ ...one, author: ' ' }]);
+  expect(build).toThrow('pictures/pictures.json');
+  writeFileSync(at('pictures.json'), '{ "v": 1, "pictures": null }');
+  expect(build).toThrow('pictures/pictures.json');
+});
+
+test.each([
+  ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+  ['CC BY 2.0', 'https://creativecommons.org/licenses/by/2.0/'],
+  ['CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
+  ['Public domain', undefined],
+])('%s links to its own terms', (licence, link) => {
+  credit(([one]) => [{ ...one, licence }]);
+  expect(readSiteData(folder).found?.[ID]?.licenceUrl).toBe(link);
 });
 
 test('a recipe that has gone takes its picture with it, and the site still builds', () => {

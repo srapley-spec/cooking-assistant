@@ -41,6 +41,15 @@ function published(folder: string, recipe: string, size: Size) {
   return { source, fileName: `${PICTURES}/${recipe}${SIZES[size]}-${mark}.jpg` };
 }
 
+/** From the licence's own name, so that the two can never disagree. */
+function licenceLink(licence: PictureCredit['licence']): Pick<FoundPicture, 'licenceUrl'> {
+  if (licence === 'Public domain') return {};
+  const at = 'https://creativecommons.org';
+  if (licence === 'CC0 1.0') return { licenceUrl: `${at}/publicdomain/zero/1.0/` };
+  const [, terms = '', version = ''] = licence.toLowerCase().split(' ');
+  return { licenceUrl: `${at}/licenses/${terms}/${version}/` };
+}
+
 /** What the screens are told of each: where it is, and who took it. */
 export const foundIn = (
   folder: string,
@@ -49,7 +58,8 @@ export const foundIn = (
   Object.fromEntries(
     credits.map((credit) => {
       const at = (size: Size) => `/${published(folder, credit.recipe, size).fileName}`;
-      return [credit.recipe, { ...omit(credit, ['recipe']), url: at('url'), small: at('small') }];
+      const who = { ...omit(credit, ['recipe']), ...licenceLink(credit.licence) };
+      return [credit.recipe, { ...who, url: at('url'), small: at('small') }];
     }),
   );
 

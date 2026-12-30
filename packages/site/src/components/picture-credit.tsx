@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import type { DishLook } from '../library/dish-look.ts';
+import type { FoundPicture } from '../catalogue/catalogue.ts';
 import { Caption } from './text.tsx';
 
 const Away = ({ href, children }: { href: string; children: ComponentChildren }) => (
@@ -9,8 +9,7 @@ const Away = ({ href, children }: { href: string; children: ComponentChildren })
 );
 
 /** Under a picture that is not the household's: that it is not, who took it, and on what terms. */
-export function PictureCredit({ look: { photo, found } }: { look: DishLook }) {
-  if (photo || !found) return null;
+export function PictureCredit({ found }: { found: FoundPicture }) {
   const { title, author, licence, licenceUrl, source } = found;
   return (
     <Caption>

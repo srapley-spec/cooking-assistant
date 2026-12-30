@@ -10,6 +10,8 @@ import type {
 export interface FoundPicture extends Omit<PictureCredit, 'recipe'> {
   url: string;
   small: string;
+  /** The licence itself. There is none for what is in the public domain. */
+  licenceUrl?: string;
 }
 
 /** Everything public, written by the build and read by the screens. No sign-in needed. */

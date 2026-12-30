@@ -78,7 +78,10 @@ export function readDataFolder(folder: string): DataFolder {
   const check = (files: DataFile[], validate: (json: unknown) => Checked): Problem[] =>
     files.flatMap(({ path, json }) => under(path, validate(json).errors));
 
-  const { pictures = [] } = (pictureFiles[0]?.json ?? {}) as Partial<Pictures>;
+  const creditProblems = check(pictureFiles, validatePictures);
+  const credits =
+    creditProblems.length === 0 ? (pictureFiles[0]?.json as Pictures | undefined) : undefined;
+  const pictures = credits?.pictures ?? [];
 
   const problems = [
     ...[...recipeFiles, ...menuFiles, ...cookFiles].flatMap(misnamed),
@@ -87,8 +90,7 @@ export function readDataFolder(folder: string): DataFolder {
     ...check(recipeFiles, (json) => validateRecipe(json, { recipes, foodSafety })),
     ...check(menuFiles, (json) => validateMenu(json, { recipes })),
     ...check(cookFiles, validateCook),
-    ...check(pictureFiles, validatePictures),
-    ...pictureProblems(folder, pictures),
+    ...(creditProblems.length > 0 ? creditProblems : pictureProblems(folder, pictures)),
   ];
   if (problems.length > 0) {
     const lines = problems.map(({ path, message }) => `  ${path}: ${message}`);

@@ -517,7 +517,6 @@ export interface PictureCredit {
     | "CC BY-SA 2.5"
     | "CC BY-SA 3.0"
     | "CC BY-SA 4.0";
-  licenceUrl?: string;
   /**
    * The page it came from.
    */
