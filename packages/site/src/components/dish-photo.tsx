@@ -22,6 +22,10 @@ interface ChangeableProps extends DishPhotoProps {
 }
 
 const WHOSE = 'Food, not people. Only people signed in can see it.';
+/** The photo there now may have been made public with a meal, so this speaks only of a new one. */
+const WHOSE_NEWER = 'Food, not people. Only people signed in can see a photo added here.';
+const DELETING =
+  'This deletes the photo from the app for good, from the meal it was taken at too. If it was made public with that meal, the public copy stays.';
 
 function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
   const [open, setOpen] = useState(false);
@@ -57,7 +61,7 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
         <div class="dish-photo__choices">
           {picker('Add a newer photo')}
           <SureButton
-            warning="This deletes the photo for good, from the meal it was taken at too."
+            warning={DELETING}
             yes="Delete it"
             no="Keep it"
             disabled={saving}
@@ -67,7 +71,7 @@ function Changeable({ dish: { id, name }, look, changes }: ChangeableProps) {
           </SureButton>
         </div>
       )}
-      {(open || !photo) && <Caption>{WHOSE}</Caption>}
+      {(open || !photo) && <Caption>{photo ? WHOSE_NEWER : WHOSE}</Caption>}
       <div role="status">{saving && <Caption>Saving…</Caption>}</div>
       <Notice>{problem}</Notice>
     </div>

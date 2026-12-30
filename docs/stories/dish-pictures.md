@@ -10,7 +10,7 @@ Status: built. Tested with invented recipes and pictures only, not on a real pho
 2. Somebody signed in adds a photo from the recipe in one tap, and it is the picture at once, with nothing else to fill in.
 3. A photo of a dish added after a meal is its picture too.
 4. The photo can be replaced by a newer one, or deleted after a second tap. Deleting brings back the one before.
-5. No photo is in a recipe, in the public data repository, or shown to anyone not signed in. Where it was taken is removed.
+5. No photo added from a recipe is in the public data repository, no photo is in a recipe, and none is shown in the app to anyone not signed in. One added after a meal is public only if somebody chooses that when publishing the meal (D141). Where it was taken is removed.
 6. A list fetches small copies, and only those near the screen.
 7. A photo that cannot be fetched leaves the tile, and nothing else changes.
 8. The page a recipe was read from is never used as its picture.
@@ -18,6 +18,7 @@ Status: built. Tested with invented recipes and pictures only, not on a real pho
 ## Known limits
 
 - Rows elsewhere, such as choosing a dish for a day in Week, have no picture yet.
+- The recipe does not say whether its picture was made public with a meal. Deleting the photo leaves that public copy where it is, and the words before deleting say so.
 - A photo cannot be cropped or turned. It is shown cut to fit, from its middle.
 - With no connection the tiles show, because photos are not kept for reading offline.
 - A photo saved before this has no small copy, so a list fetches the whole one.

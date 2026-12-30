@@ -67,6 +67,27 @@ test('a photo is added from the recipe, with a small copy, and is its picture at
   await expectSoundScreen(page);
 });
 
+test('a newer photo takes the place of the one there at once', async ({ page }) => {
+  await withPhotos(page, { [ID]: [OLDER] });
+  await open(page);
+  await expect(picture(page)).toHaveJSProperty('naturalHeight', 2);
+  await button(page, 'Change photo').click();
+  await page.getByLabel('Add a newer photo').setInputFiles(PHOTO);
+  await expect(picture(page)).toHaveJSProperty('naturalHeight', 1);
+});
+
+test('nothing says a photo is private, or gone for good, that a meal may have made public', async ({
+  page,
+}) => {
+  await withPhotos(page, { [ID]: [MINE] });
+  await open(page);
+  await button(page, 'Change photo').click();
+  await expect(page.getByText('Only people signed in can see a photo added here.')).toBeVisible();
+  await expect(page.getByText('Only people signed in can see it.')).toHaveCount(0);
+  await button(page, 'Delete this photo').click();
+  await expect(page.getByText('the public copy stays')).toBeVisible();
+});
+
 test('if it cannot be saved it says so, and there is no picture', async ({ page }) => {
   const worker = await withPhotos(page, {});
   worker.answer('photos-add-with-small', {
@@ -137,7 +158,10 @@ test('somebody not signed in sees tiles, and is not offered to add a photo', asy
   await expect(page.locator('.dish-picture--card')).toBeVisible();
   await expect(adder(page)).toHaveCount(0);
   await expect(page.locator('.dish-picture img')).toHaveCount(0);
-  await page.goto('/recipes/');
+  // On an iPad it opens beside the list.
+  await page.goto(`/recipes/?as=list&open=${ID}`);
+  await expect(row(page)).toBeVisible();
+  await expect(adder(page)).toHaveCount(0);
   await expect(row(page).locator('.dish-picture')).toBeVisible();
   await expectSoundScreen(page);
 });

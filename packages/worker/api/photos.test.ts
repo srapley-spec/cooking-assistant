@@ -63,6 +63,8 @@ test('the library has every photo of a dish, newest first, from its card or afte
   expect(await photosOf(SOUP.id)).toBeUndefined();
   const { id: afterMeal } = await photo();
   await addPhoto({ target: { level: 'step', id: 'example-soup/simmer' } });
+  // What a photo is of can share an id with a recipe and still not be the dish as a whole.
+  await addPhoto({ cook: undefined, target: { level: 'menu', id: SOUP.id } });
   const fromCard = await (await addPhoto({ cook: undefined, small })).json<{ id: string }>();
   expect(await photosOf(SOUP.id)).toEqual([fromCard.id, afterMeal]);
   await client.ask('DELETE', `/photos/${fromCard.id}`);
