@@ -221,3 +221,24 @@ test('by menu, the dishes on the menus count for what a row that says nothing me
   expect(lists.flatMap(({ rows }) => rows)).toEqual([]);
   expect(unsaid).toMatch(/gluten, nobody has checked/);
 });
+
+test('a filed recipe has its type of meal for the tab on its row, and the line beside it leaves it out', () => {
+  const filed: Catalogue = {
+    ...catalogue,
+    categories: { ...categories, typeOfMeal: ['Supper', 'Tea'] },
+    recipes: {
+      ...recipes,
+      [soup.id]: { ...soup, typeOfMeal: ['Tea', 'Supper'], timeOfYear: [] },
+      [roast.id]: { ...roast, typeOfMeal: [] },
+    },
+  };
+  const rows = toRecipesView(
+    filed,
+    { view: 'recipes' },
+    { openRecipe: undefined, folds: {}, fold: () => undefined },
+  ).lists.flatMap((list) => list.rows);
+  const row = (name: string) => rows.find(({ title }) => title === name);
+  expect(row(soup.name)?.look).toMatchObject({ tone: 2, meal: 'Tea' });
+  expect(row(soup.name)?.detail).toMatch(/^Supper(?! · Tea|, Tea)/);
+  expect(row(roast.name)?.look).toMatchObject({ tone: null, meal: null });
+});

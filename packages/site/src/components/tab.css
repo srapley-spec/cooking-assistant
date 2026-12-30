@@ -73,3 +73,11 @@
   --tab-colour: var(--color-dish-6);
   --tab-place: 5;
 }
+
+/* In a line of a row it stands on nothing, so it sits where the line puts it. */
+.tab--in-line {
+  position: static;
+  flex: none;
+  max-width: 100%;
+  border-radius: var(--radius-tab) var(--radius-tab) var(--radius-corner) var(--radius-corner);
+}

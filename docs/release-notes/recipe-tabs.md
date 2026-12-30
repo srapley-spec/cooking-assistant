@@ -1,4 +1,4 @@
 Change
 
-- In Recipes, each recipe is a card of its own with its type of meal on a coloured tab, like a card in a tin. A recipe's own page has the same tab above its picture.
-- What you said after a meal, and what you typed to fill a gap in the record, are shown in handwriting.
+- A recipe has its type of meal on a coloured tab: a small one on its row in Recipes, and a full one above its picture on its own page.
+- What you type to fill a gap in the record of a meal is shown back in handwriting.

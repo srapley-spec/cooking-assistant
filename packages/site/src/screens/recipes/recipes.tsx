@@ -164,7 +164,7 @@ function List({ page, view }: PageAndView) {
         <MenuCard key={menu.href} {...menu} />
       ))}
       {view.lists.map((list) => (
-        <RowsCard key={list.title} {...list} apart />
+        <RowsCard key={list.title} {...list} />
       ))}
       {view.unsaid && <Caption>{view.unsaid}</Caption>}
       <div role="status">{view.isEmpty && <p>{view.empty}</p>}</div>

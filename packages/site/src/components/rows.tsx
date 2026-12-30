@@ -1,11 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import type { DishLook } from '../library/dish-look.ts';
-import { Card } from './card.tsx';
-import { classes } from './classes.ts';
 import { CookedMark } from './cooked-mark.tsx';
 import { DishPicture } from './dish-picture.tsx';
 import './rows.css';
-import { dishTab } from './tab.tsx';
+import { dishTab, RowTab } from './tab.tsx';
 
 export interface LinkRowProps {
   href: string;
@@ -13,7 +11,7 @@ export interface LinkRowProps {
   detail?: string;
   /** For a recipe: whether anybody here has cooked it, where that is known. */
   cooked?: boolean | undefined;
-  /** For a recipe: its picture, at the start of the row. */
+  /** For a recipe: its picture, at the start of the row, and its type of meal on a small tab. */
   look?: DishLook;
   /** Shown at the end of the row, such as a count. */
   end?: string;
@@ -24,56 +22,47 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-function RowLink({ href, title, detail, cooked, look, end, current, onOpen }: LinkRowProps) {
+type Marks = Pick<LinkRowProps, 'detail' | 'cooked' | 'look'>;
+
+/** Under a row's title: for a recipe its small tab and whether it has been cooked, then the detail. */
+function RowMarks({ detail, cooked, look }: Marks) {
+  const { tone = null, meal = null } = look ?? {};
+  const tab = tone !== null && meal !== null && <RowTab tone={dishTab(tone)}>{meal}</RowTab>;
+  const words = detail && <span class="caption">{detail}</span>;
+  if (!tab && cooked === undefined) return <>{words}</>;
   return (
-    <a
-      class="row__link"
-      href={href}
-      aria-current={current ? 'true' : undefined}
-      onClick={(event) => {
-        if (!onOpen || wantsNewTab(event)) return;
-        event.preventDefault();
-        onOpen();
-      }}
-    >
-      {look && <DishPicture look={look} shape="row" />}
-      <span class="row__text">
-        <span>{title}</span>
-        {cooked === undefined ? (
-          detail && <span class="caption">{detail}</span>
-        ) : (
-          <span class="row__marked">
-            <CookedMark cooked={cooked} />
-            {detail && <span class="caption">{detail}</span>}
-          </span>
-        )}
-      </span>
-      {end && <span class="row__end">{end}</span>}
-    </a>
+    <span class="row__marked">
+      {tab}
+      {cooked !== undefined && <CookedMark cooked={cooked} />}
+      {words}
+    </span>
   );
 }
 
-export function LinkRow(row: LinkRowProps) {
+export function LinkRow({ href, title, end, current, onOpen, ...marks }: LinkRowProps) {
   return (
     <li class="row">
-      <RowLink {...row} />
+      <a
+        class="row__link"
+        href={href}
+        aria-current={current ? 'true' : undefined}
+        onClick={(event) => {
+          if (!onOpen || wantsNewTab(event)) return;
+          event.preventDefault();
+          onOpen();
+        }}
+      >
+        {marks.look && <DishPicture look={marks.look} shape="row" />}
+        <span class="row__text">
+          <span>{title}</span>
+          <RowMarks {...marks} />
+        </span>
+        {end && <span class="row__end">{end}</span>}
+      </a>
     </li>
   );
 }
 
-/** A recipe's row as a card of its own in the tin, with its type of meal on the tab. */
-export function CardRow(row: LinkRowProps) {
-  const { tone = null, meal = null } = row.look ?? {};
-  const tab = tone === null || meal === null ? {} : { tab: meal, tabTone: dishTab(tone) };
-  return (
-    <li class="row">
-      <Card rows {...tab}>
-        <RowLink {...row} />
-      </Card>
-    </li>
-  );
-}
-
-export function Rows({ children, apart }: { children: ComponentChildren; apart?: boolean }) {
-  return <ul class={classes('rows', apart && 'rows--apart')}>{children}</ul>;
+export function Rows({ children }: { children: ComponentChildren }) {
+  return <ul class="rows">{children}</ul>;
 }

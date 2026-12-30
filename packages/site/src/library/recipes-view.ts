@@ -94,22 +94,27 @@ function rowsFor(catalogue: Catalogue, { openId, openRecipe, saysWhatItIsIn }: R
     return names.length > 0 ? `Part of ${inWords(names)}` : '';
   };
   const linkTo = recipeLinks(catalogue);
-  return (recipe: Recipe): LinkRowProps => ({
-    href: linkTo(recipe.id),
-    title: recipe.name,
-    look: lookOf(catalogue, recipe),
-    cooked: cookedHere(catalogue, recipe),
-    detail: [
-      tagsText(recipe),
-      ...knownAllergens(recipe, catalogue.recipes),
-      recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
-      saysWhatItIsIn ? usedText(recipe) : '',
-    ]
-      .filter(Boolean)
-      .join(' · '),
-    current: recipe.id === openId,
-    onOpen: openRecipe && (() => openRecipe(recipe.id)),
-  });
+  return (recipe: Recipe): LinkRowProps => {
+    const look = lookOf(catalogue, recipe);
+    /** The tab says the type of meal it is coloured by, so the line beside it leaves that out. */
+    const others = (recipe.typeOfMeal ?? []).filter((name) => name !== look.meal);
+    return {
+      href: linkTo(recipe.id),
+      title: recipe.name,
+      look,
+      cooked: cookedHere(catalogue, recipe),
+      detail: [
+        tagsText({ ...recipe, typeOfMeal: others }),
+        ...knownAllergens(recipe, catalogue.recipes),
+        recipe.parts?.length ? count(recipe.parts.length, 'part') : '',
+        saysWhatItIsIn ? usedText(recipe) : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      current: recipe.id === openId,
+      onOpen: openRecipe && (() => openRecipe(recipe.id)),
+    };
+  };
 }
 
 interface Shown {
