@@ -58,6 +58,7 @@ test('a name that looks wrong can be put right by a person, food by food', async
     body: { ...draft, recipe, parts: [], flags: [], example: false },
   });
   await page.goto(`/drafts/?id=${draft.id}`);
+  await page.getByRole('button', { name: 'Edit the recipe' }).click();
   const allergens = page.getByRole('region', { name: 'Allergens' });
   await expect(allergens.getByText('It is in: barley sugar.')).toBeVisible();
   await allergens.getByRole('button', { name: /^That is wrong/ }).click();
@@ -96,6 +97,7 @@ test('a draft is checked before it is saved, and again if an ingredient is added
     },
   });
   await page.goto(`/drafts/?id=${draft.id}`);
+  await page.getByRole('button', { name: 'Edit the recipe' }).click();
   const allergens = page.getByRole('region', { name: 'Allergens' });
   const say = async () => {
     await allergens.getByRole('button', { name: /^I’ve checked/ }).click();

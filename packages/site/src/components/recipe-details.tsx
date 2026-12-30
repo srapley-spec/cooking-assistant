@@ -28,7 +28,7 @@ function IngredientsAndMethod({ groups, stages }: Pick<RecipeSection, 'groups' |
 
 function Part({ part }: { part: RecipeSection }) {
   return (
-    <section class="recipe__section">
+    <section class="recipe__section" id={part.id}>
       <SectionTitle>
         <a href={part.href}>{part.name}</a>
       </SectionTitle>

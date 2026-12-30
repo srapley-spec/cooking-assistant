@@ -40,8 +40,8 @@ export function DraftScreen({ page }: { page: DraftPage }) {
         <Outcome outcome={outcome} />
       ) : (
         <LoadedView state={loading.state}>
-          {({ draft, categories }) => (
-            <CheckDraft draft={draft} categories={categories} finish={finish} />
+          {({ draft, categories, saved }) => (
+            <CheckDraft draft={draft} categories={categories} saved={saved} finish={finish} />
           )}
         </LoadedView>
       )}
