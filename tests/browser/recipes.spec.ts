@@ -186,3 +186,55 @@ test('a recipe saved since the site was built is listed, found and opened', asyn
   if (!isWide()) await expect(page.getByRole('link', { name: 'All recipes' })).toBeVisible();
   await expectSoundScreen(page);
 });
+
+/**
+ * Run in the page, which these tests have no types for. A long type of meal and a long detail are
+ * given to the row that says what it contains, as no example has both.
+ */
+const CROWD_THE_ROW = `(() => {
+  const words = [...document.querySelectorAll('.row__allergens')].find((one) =>
+    one.textContent.includes('Contains gluten'),
+  );
+  const text = words.closest('.row__text');
+  // Where nothing is known of who has cooked it, the row has no such line yet, so it is given one.
+  const line = text.querySelector('.row__marked') ?? document.createElement('span');
+  line.className = 'row__marked';
+  words.before(line);
+  const mark = document.createElement('span');
+  mark.className = 'cooked-mark';
+  mark.textContent = 'Not cooked yet';
+  line.prepend(mark);
+  const tab = document.createElement('span');
+  tab.className = 'tab tab--in-line tabbed--dish-1';
+  tab.textContent = 'Breakfast and brunch and elevenses';
+  line.prepend(tab);
+  const detail = document.createElement('span');
+  detail.className = 'caption';
+  detail.textContent = 'Any time of year · Part of a dish with a long name of its own';
+  line.append(detail);
+  const inside = (one, box) => one.left >= box.left - 1 && one.right <= box.right + 1;
+  const row = words.closest('.row').getBoundingClientRect();
+  const tops = [...line.children].map((one) => Math.round(one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2));
+  return {
+    wordsWhole: words.scrollWidth <= words.clientWidth && inside(words.getBoundingClientRect(), row),
+    lineInside: [...line.children].every((one) => inside(one.getBoundingClientRect(), row)),
+    oneLine: Math.max(...tops) - Math.min(...tops) <= 2,
+    things: line.children.length,
+  };
+})()`;
+
+test('what a recipe contains is read in full on its row, however crowded the line above it', async ({
+  page,
+}) => {
+  await inventHousehold(page);
+  await page.goto('/recipes/');
+  await expect(page.locator('.row__allergens').first()).toBeVisible();
+  const row = await page.evaluate<{
+    wordsWhole: boolean;
+    lineInside: boolean;
+    oneLine: boolean;
+    things: number;
+  }>(CROWD_THE_ROW);
+  expect(row.things).toBeGreaterThanOrEqual(3);
+  expect(row).toMatchObject({ wordsWhole: true, lineInside: true, oneLine: true });
+});

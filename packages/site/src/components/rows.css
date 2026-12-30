@@ -26,11 +26,34 @@
   min-width: 0;
 }
 
+/* One line under the name in every row, so the eye finds each thing in the same place: the tab
+   and the mark keep their size, and the words give way. */
 .row__marked {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.row__marked > .caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__marked > :not(.caption) {
+  flex: none;
+}
+
+/* A long type of meal gives way too, down to a few letters, before anything leaves the row. */
+.row__marked > .tab {
+  flex: 0 1 auto;
+  min-width: var(--space-6);
+}
+
+.row__allergens {
+  overflow-wrap: anywhere;
 }
 
 .row__end {

@@ -242,3 +242,10 @@ test('a filed recipe has its type of meal for the tab on its row, and the line b
   expect(row(soup.name)?.detail).toMatch(/^Supper(?! · Tea|, Tea)/);
   expect(row(roast.name)?.look).toMatchObject({ tone: null, meal: null });
 });
+
+test('what a recipe contains is kept apart from its other details, so that it is never cut short', () => {
+  const rows = viewOf({ view: 'recipes' }).lists.flatMap((list) => list.rows);
+  const withGluten = rows.filter(({ allergens }) => allergens?.includes('Contains gluten'));
+  expect(withGluten.length).toBeGreaterThan(0);
+  expect(rows.every(({ detail }) => !detail?.includes('Contains'))).toBe(true);
+});

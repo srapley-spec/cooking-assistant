@@ -18,19 +18,27 @@ export interface TileProps {
   lovers?: Lover[];
 }
 
+/**
+ * One card on a shelf. Each thing on it has a line of its own that every card on the shelf shares
+ * (shelf.css), so the same thing is at the same height all the way along.
+ */
 export function RecipeTile({ href, kind, title, detail, look, cooked, lovers }: TileProps) {
   return (
     <a class="tile" href={href}>
       {look && <DishPicture look={look} shape="tile" />}
       <Label>{kind}</Label>
-      <CardTitle>{title}</CardTitle>
+      <CardTitle clamped>{title}</CardTitle>
       {cooked !== undefined && (
-        <span>
+        <span class="tile__cooked">
           <CookedMark cooked={cooked} />
         </span>
       )}
       <Caption>{detail}</Caption>
-      {lovers && <Lovers lovers={lovers} />}
+      {lovers && (
+        <span class="tile__lovers">
+          <Lovers lovers={lovers} />
+        </span>
+      )}
     </a>
   );
 }
