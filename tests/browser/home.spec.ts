@@ -155,35 +155,35 @@ test('adding a recipe is in the bar, and the kitchen and people are at the foot 
   await expectSoundScreen(page);
 });
 
+/** Run in the page, which these tests have no types for: a second card beside the first, with a long name. */
+const ADD_A_LONG_NAMED_CARD = `(() => {
+  const tiles = document.querySelector('.shelf__tiles');
+  const card = tiles.firstElementChild;
+  tiles.append(card.cloneNode(true));
+  card.querySelector('.section-title').textContent +=
+    ' with a name that runs on and on and on, far past what a card has room for';
+})()`;
+const LINE_OF_A_NAME = `Number.parseFloat(
+  getComputedStyle(document.querySelector('.tile .section-title')).lineHeight,
+)`;
+
 test('cards side by side line up, and a title stops at three lines', async ({ page }) => {
   await inventHousehold(page);
   await page.goto('/');
-  const shelf = page.locator('.shelf__tiles');
-  await expect(shelf.first().locator('.tile')).toHaveCount(1);
-  // The examples have one card to a shelf and no long name, so a second card is put beside it here.
-  await shelf.first().evaluate((tiles) => {
-    const card = tiles.firstElementChild;
-    const beside = card?.cloneNode(true);
-    const title = card?.querySelector('.section-title');
-    if (!beside || !title) throw new Error('the shelf has a card with a title');
-    title.textContent = `${title.textContent} with a name that runs on and on and on, far past what a card has room for`;
-    tiles.append(beside);
-  });
-  const { lines, tops } = await shelf.first().evaluate((tiles) => {
-    const top = (one: Element | null) => one && Math.round(one.getBoundingClientRect().top);
-    const title = tiles.querySelector('.section-title');
-    if (!title) throw new Error('a card has a title');
-    const lineHeight = Number.parseFloat(getComputedStyle(title).lineHeight);
-    return {
-      lines: Math.round(title.getBoundingClientRect().height / lineHeight),
-      tops: [...tiles.querySelectorAll('.tile')].map((tile) => ({
-        title: top(tile.querySelector('.section-title')),
-        detail: top(tile.querySelector('.caption')),
-      })),
-    };
-  });
-  expect(lines).toBe(3);
-  expect(tops.length).toBeGreaterThan(1);
-  expect(new Set(tops.map(({ title }) => title)).size).toBe(1);
-  expect(new Set(tops.map(({ detail }) => detail)).size).toBe(1);
+  const shelf = page.locator('.shelf__tiles').first();
+  // The examples have one card to a shelf and no long name, so a second card is put beside it.
+  await expect(shelf.locator('.tile')).toHaveCount(1);
+  await page.evaluate(ADD_A_LONG_NAMED_CARD);
+  const box = async (one: Locator) => {
+    const { y = Number.NaN, height = Number.NaN } = (await one.boundingBox()) ?? {};
+    return { top: Math.round(y), height };
+  };
+  const [long, short] = [shelf.locator('.tile').first(), shelf.locator('.tile').last()];
+  const name = await box(long.locator('.section-title'));
+  const lineHeight = await page.evaluate<number>(LINE_OF_A_NAME);
+  expect(Math.round(name.height / lineHeight)).toBe(3);
+  expect((await box(short.locator('.section-title'))).top).toBe(name.top);
+  expect((await box(short.locator('.caption'))).top).toBe(
+    (await box(long.locator('.caption'))).top,
+  );
 });
