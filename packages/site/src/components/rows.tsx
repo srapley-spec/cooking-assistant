@@ -3,6 +3,7 @@ import type { DishLook } from '../library/dish-look.ts';
 import { CookedMark } from './cooked-mark.tsx';
 import { DishPicture } from './dish-picture.tsx';
 import './rows.css';
+import { dishTab, RowTab } from './tab.tsx';
 
 export interface LinkRowProps {
   href: string;
@@ -10,7 +11,7 @@ export interface LinkRowProps {
   detail?: string;
   /** For a recipe: whether anybody here has cooked it, where that is known. */
   cooked?: boolean | undefined;
-  /** For a recipe: its picture, at the start of the row. */
+  /** For a recipe: its picture, at the start of the row, and its type of meal on a small tab. */
   look?: DishLook;
   /** Shown at the end of the row, such as a count. */
   end?: string;
@@ -21,7 +22,24 @@ export interface LinkRowProps {
 
 const wantsNewTab = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey;
 
-export function LinkRow({ href, title, detail, cooked, look, end, current, onOpen }: LinkRowProps) {
+type Marks = Pick<LinkRowProps, 'detail' | 'cooked' | 'look'>;
+
+/** Under a row's title: for a recipe its small tab and whether it has been cooked, then the detail. */
+function RowMarks({ detail, cooked, look }: Marks) {
+  const { tone = null, meal = null } = look ?? {};
+  const tab = tone !== null && meal !== null && <RowTab tone={dishTab(tone)}>{meal}</RowTab>;
+  const words = detail && <span class="caption">{detail}</span>;
+  if (!tab && cooked === undefined) return <>{words}</>;
+  return (
+    <span class="row__marked">
+      {tab}
+      {cooked !== undefined && <CookedMark cooked={cooked} />}
+      {words}
+    </span>
+  );
+}
+
+export function LinkRow({ href, title, end, current, onOpen, ...marks }: LinkRowProps) {
   return (
     <li class="row">
       <a
@@ -34,17 +52,10 @@ export function LinkRow({ href, title, detail, cooked, look, end, current, onOpe
           onOpen();
         }}
       >
-        {look && <DishPicture look={look} shape="row" />}
+        {marks.look && <DishPicture look={marks.look} shape="row" />}
         <span class="row__text">
           <span>{title}</span>
-          {cooked === undefined ? (
-            detail && <span class="caption">{detail}</span>
-          ) : (
-            <span class="row__marked">
-              <CookedMark cooked={cooked} />
-              {detail && <span class="caption">{detail}</span>}
-            </span>
-          )}
+          <RowMarks {...marks} />
         </span>
         {end && <span class="row__end">{end}</span>}
       </a>

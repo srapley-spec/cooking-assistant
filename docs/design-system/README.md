@@ -9,7 +9,7 @@ Status: the first tokens were made on 28 Dec 2026. On 30 Dec 2026 Sam chose Reci
 1. **A kitchen screen, read at arm's length with busy hands.** Large type on cook screens, big targets, nothing that needs precision.
 2. **Cards in a tin, one accent.** The ground is a soft green so the screen never glares. A card is white and sits on it by its shadow, with no outline. `ember`, which holds raspberry (D482), is the only accent: the primary action on a screen and the "now" marker.
 
-   A card can carry a **tab**: a word or two standing above it, in one of four tab colours. The word tells cards apart; the colour only helps.
+   A card can carry a **tab**: a word or two standing above it, in one of four tab colours, or, on a recipe, the colour of its type of meal (D487). The word tells cards apart; the colour only helps.
 3. **Colour is never the only signal.** Every status has words or a mark with it: "✓ Done", "planned", "! Time passed, not confirmed".
 4. **Honest about what is known.** Anything planned but not confirmed, or not recorded, says so. Nothing is guessed.
 5. **Food safety has its own colour**, used for nothing else.
@@ -83,7 +83,9 @@ Each is built once in `packages/site/src/components/` and used everywhere. "See"
 | Component | What it is | States | See |
 |---|---|---|---|
 | Step row | Time, text, appliance tag, status flag; opens to what is needed and the method; Mark as done, Skip | not started, due now, under way, done, time passed and not confirmed, skipped; changed-for-this-meal mark | `Timeline.dc.html`, `Pad.dc.html` |
-| Card | White, on the ground by its shadow. May carry a tab: a word or two above it, in a tab colour or the accent (D484) | plain, now, planned, safety, sunken, dark; with or without a tab | Built in `packages/site/src/components/card.tsx`; not in a prototype file |
+| Card | White, on the ground by its shadow. May carry a tab: a word or two above it, in a tab colour or the accent (D484) | plain, now, planned, safety, sunken, dark; with or without a tab | Built in `packages/site/src/components/card.tsx`, with the tab in `tab.tsx`; not in a prototype file |
+| Recipe row (in a list) | Rows together in one card. A recipe filed under a type of meal has that type on a small tab in its row, in the colour of its tile; on the recipe itself the tab is full size above the picture (D487) | filed under a type, or not (no tab) | Built in `rows.tsx` and `tab.tsx` (`RowTab`); `Library.dc.html` shows rows without tabs |
+| Note | Words the app knows somebody in the household typed, in the handwriting face and the accent colour (D488). Never what the app or an assistant wrote | | Built in `text.tsx` (`Note`); not in a prototype file |
 | Timer row | A card of its own: how long away on its tab, clock time, the instruction, its source (clock or probe); opens its steps in place | next (the accent on its tab, and the tint), later, forecast (tilde before the time) | `Live.dc.html`, which shows rows in one card |
 | Probe tile | Label, readout, one line of what it means | in the oven with forecast, out and resting, stale, below the safe line | `Live.dc.html` |
 | Temperature plot | One line per probe, target lines, "now" marker, dashed forecast, last time's curve behind | | `Live.dc.html` |

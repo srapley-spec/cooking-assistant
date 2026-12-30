@@ -17,6 +17,11 @@
   font: var(--type-title);
 }
 
+.note {
+  color: var(--color-ember);
+  font: var(--type-note);
+}
+
 .caption {
   color: var(--color-ink-muted);
   font: var(--type-caption);

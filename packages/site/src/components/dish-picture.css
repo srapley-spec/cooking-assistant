@@ -87,3 +87,11 @@
 .dish-picture--tone-6 {
   --dish-tone: var(--color-dish-6);
 }
+
+.dish-picture-tabbed {
+  display: block;
+}
+
+.dish-picture-tabbed.tabbed--dish-1 > .dish-picture {
+  border-top-left-radius: var(--radius-corner);
+}

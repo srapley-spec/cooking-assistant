@@ -27,6 +27,11 @@ export function CardTitle({ children }: TextProps) {
   return <Heading class="section-title">{children}</Heading>;
 }
 
+/** Words somebody in the household wrote, shown back in their own hand. Never what the app says. */
+export function Note({ children }: TextProps) {
+  return <p class="note">{children}</p>;
+}
+
 export function Caption({ children }: TextProps) {
   return <p class="caption">{children}</p>;
 }

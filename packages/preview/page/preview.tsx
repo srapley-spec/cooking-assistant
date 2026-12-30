@@ -1,6 +1,6 @@
 /** The whole site in one page. Every screen is the site's own. */
 import { recipePath } from '../../site/src/routes.ts';
-import { toneOf } from '../../site/src/library/dish-look.ts';
+import { filedAs } from '../../site/src/library/dish-look.ts';
 import { RecipePage } from '../../site/src/recipe-page/recipe-page.tsx';
 import { RecipePageActions } from '../../site/src/recipe-page/recipe-page-actions.tsx';
 import { toRecipeView } from '../../site/src/recipe/recipe-view-model.ts';
@@ -33,7 +33,7 @@ export function Preview({ services, address, catalogue }: PreviewProps) {
           actions={
             <RecipePageActions
               services={services}
-              recipe={{ ...view, tone: toneOf(catalogue, recipe) }}
+              recipe={{ ...view, ...filedAs(catalogue, recipe) }}
             />
           }
         />
