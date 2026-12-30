@@ -36,7 +36,8 @@ The lists put those sources into the words recipes use, and add everyday foods m
 
 - The app cannot know the brand somebody buys, what a packet says today, or whether crumbs from other food got in. The card says so.
 - It looks for gluten in ingredients and the notes on them, not in the words of the method. If flour is not an ingredient, "Dust with flour" in a step leaves the recipe "Not checked", not "Contains gluten". The person checking has to read the method too.
-- The footnote is checked against ingredients, not the method: a step that brings in flour no ingredient names has to be spotted by whoever checks it.
+- The footnote is checked against ingredients, not the method or the footnote's own notes: a step or a note that brings in flour no ingredient names has to be spotted by whoever checks it.
+- Where the recipe itself lists gluten or wheat, at least one swap must be for an ingredient that may have it. The app cannot tell whether that was all of it, so the footnote says what the recipe lists and to make sure nothing else has any.
 - Whether a swap works in the pan is the assistant's opinion until somebody cooks it. What it writes has not been tried with the real model.
 - A note that also offers a choice, such as "gluten-free, white or brown", is taken for a remark, so it is not asked about. Only the foods in `packages/core/src/data/absences.json` are asked about: the 14 allergens that [have to be declared in the UK](https://www.food.gov.uk/business-guidance/allergen-guidance-for-food-businesses), their common kinds, and some other foods people avoid. "Without seeds" is left alone. So is any food not on that list, and "no salt", which is usually about the cooking.
 - A person who says a recipe is gluten-free is believed, except where an ingredient plainly says otherwise.

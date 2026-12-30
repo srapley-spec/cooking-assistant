@@ -161,6 +161,14 @@ export const foodsNaming = ({ ingredients }: Recipe, allergen: Allergen): string
     allergen,
   );
 
+/** What the recipe itself lists, among what it contains, that has it: "gluten", "wheat". */
+export const listedAsHaving = ({ contains = [] }: Recipe, allergen: Allergen): string[] =>
+  foodsThat(
+    'contains',
+    contains.map((entry) => ({ food: entry, text: entry })),
+    allergen,
+  );
+
 /** What this recipe says of itself. What its parts say is theirs. */
 export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFinding {
   const cleared = (recipe.checkedFoods ?? [])
@@ -171,7 +179,7 @@ export function allergenInRecipe(recipe: Recipe, allergen: Allergen): AllergenFi
   const named = foodsNaming(recipe, allergen);
   const has = [
     ...new Set([
-      ...foodsThat('contains', declared, allergen),
+      ...listedAsHaving(recipe, allergen),
       ...named.filter((food) => !cleared.includes(food)),
     ]),
   ];

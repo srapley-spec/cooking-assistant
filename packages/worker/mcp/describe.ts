@@ -97,7 +97,7 @@ function describeAllergen({ name, status, foods, canBeMadeWithout = [] }: Allerg
   if (status === 'contains') {
     const contains = `It contains ${name}: ${foods.join(', ')}.`;
     if (canBeMadeWithout.length === 0) return contains;
-    return `${contains} It could be made without another time. ${canBeMadeWithout.join(' ')}`;
+    return `${contains} It could be made without another time, by doing all of this. ${canBeMadeWithout.join(' ')}`;
   }
   return `Nobody has checked it for ${name}, so do not call it free of ${name}.`;
 }

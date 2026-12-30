@@ -5,7 +5,13 @@
 import { omit } from '../lookup.ts';
 import type { Problem } from '../problem.ts';
 import type { Ingredient, Recipe, RecipeMap } from '../types.ts';
-import { allergenInRecipe, ALLERGENS, everyRecipeIn, type Allergen } from './allergens.ts';
+import {
+  allergenInRecipe,
+  ALLERGENS,
+  everyRecipeIn,
+  listedAsHaving,
+  type Allergen,
+} from './allergens.ts';
 
 export interface Swap {
   /** The ingredient, as the recipe names it. */
@@ -22,21 +28,38 @@ export interface Way {
   gaps: string[];
   /** Foods whose packets have to be read once the swaps are made. */
   check: string[];
+  /** What the recipe lists of its own accord, which no swap can be shown to deal with. */
+  listed: string[];
 }
 
 export interface DishWay {
   ways: Way[];
   /** The same for the whole dish. */
   check: string[];
+  /** Parts of the dish that nobody has checked. */
+  parts: string[];
 }
 
 type Written = NonNullable<Recipe['canBeMadeFree']>[number];
 
+/** Every swap that is said is tried, so two for one ingredient both have to work. */
 const swapped = (ingredient: Ingredient, { swaps }: Written): Ingredient[] => {
-  const swap = swaps.find((one) => one.ingredient === ingredient.id);
-  if (!swap) return [ingredient];
-  return swap.use === undefined ? [] : [{ id: ingredient.id, item: swap.use }];
+  const its = swaps.filter((one) => one.ingredient === ingredient.id);
+  if (its.length === 0) return [ingredient];
+  return its.flatMap(({ use }) => (use === undefined ? [] : [{ id: ingredient.id, item: use }]));
 };
+
+/** Only the ingredients, without what the recipe or a person says of them all. */
+const holding = (recipe: Recipe, ingredients: Ingredient[]): Recipe => ({
+  ...omit(recipe, ['contains', 'checkedFree']),
+  ingredients,
+});
+
+/** A swap for the leeks says nothing about where the gluten the recipe lists is. */
+const swapsOneThatMayHaveIt = (recipe: Recipe, { swaps }: Written, allergen: Allergen): boolean =>
+  recipe.ingredients
+    .filter(({ id }) => swaps.some(({ ingredient }) => ingredient === id))
+    .some((one) => allergenInRecipe(holding(recipe, [one]), allergen).foods.length > 0);
 
 /** What the recipe says, tried out: the same words that find the allergen look at what is left. */
 export function wayIn(recipe: Recipe, allergen: Allergen): Way | undefined {
@@ -48,17 +71,18 @@ export function wayIn(recipe: Recipe, allergen: Allergen): Way | undefined {
     return item === undefined ? [] : [{ item, use }];
   });
   const left = allergenInRecipe(
-    {
-      ...omit(recipe, ['contains', 'checkedFree']),
-      ingredients: recipe.ingredients.flatMap((one) => swapped(one, written)),
-    },
+    holding(
+      recipe,
+      recipe.ingredients.flatMap((one) => swapped(one, written)),
+    ),
     allergen,
   );
   const stillIn = left.status === 'contains' ? left.foods : [];
   return {
     ...{ recipe, swaps, notes: written.notes ?? [] },
-    gaps: swaps.length === 0 ? now.foods : stillIn,
+    gaps: swapsOneThatMayHaveIt(recipe, written, allergen) ? stillIn : now.foods,
     check: left.status === 'unchecked' ? left.foods : [],
+    listed: listedAsHaving(recipe, allergen),
   };
 }
 
@@ -70,16 +94,20 @@ export function wayInDish(
 ): DishWay | undefined {
   const ways: Way[] = [];
   const check: string[] = [];
+  const parts: string[] = [];
   for (const one of everyRecipeIn(recipe, recipes) ?? []) {
     const { status, foods } = allergenInRecipe(one, allergen);
-    if (status === 'unchecked') check.push(...foods);
+    if (status === 'unchecked') {
+      check.push(...foods);
+      if (one !== recipe) parts.push(one.name);
+    }
     if (status !== 'contains') continue;
     const way = wayIn(one, allergen);
     if (!way || way.gaps.length > 0) return undefined;
     ways.push(way);
     check.push(...way.check);
   }
-  return ways.length > 0 ? { ways, check: [...new Set(check)] } : undefined;
+  return ways.length > 0 ? { ways, check: [...new Set(check)], parts } : undefined;
 }
 
 /** What is wrong with the ways an assistant wrote. A person's own are shown or not, never refused. */
@@ -115,8 +143,26 @@ export function withWaysThatWork(recipe: Recipe): Recipe {
 export const saySwap = ({ item, use }: Swap): string =>
   use === undefined ? `Leave out: ${item}.` : `Instead of ${item}, use ${use}.`;
 
-/** Everything the footnote says to do, a sentence at a time. */
+/** What is written about one recipe, a sentence at a time. */
 export const sayWay = ({ swaps, notes }: Pick<Way, 'swaps' | 'notes'>): string[] => [
   ...swaps.map(saySwap),
   ...notes,
+];
+
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+const sayListed = ({ listed }: Way): string[] =>
+  listed.length === 0
+    ? []
+    : [`The recipe lists ${list.format(listed)}, so make sure that nothing else in it has any.`];
+
+/** Everything to do for the whole dish. The screen and an assistant reading aloud both say this. */
+export const sayDishWay = (recipe: Recipe, { ways, check, parts }: DishWay): string[] => [
+  ...ways.flatMap((way) =>
+    [...sayWay(way), ...sayListed(way)].map((line) =>
+      way.recipe === recipe ? line : `${way.recipe.name}: ${line}`,
+    ),
+  ),
+  ...(check.length > 0 ? [`Read the packet for: ${list.format(check)}.`] : []),
+  ...(parts.length > 0 ? [`Parts nobody has checked: ${list.format(parts)}.`] : []),
 ];

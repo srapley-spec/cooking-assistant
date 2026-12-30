@@ -8,7 +8,7 @@ import {
   ALLERGENS,
   foodsNaming,
   isOnlyParts,
-  sayWay,
+  sayDishWay,
   wayIn,
   wayInDish,
   type Allergen,
@@ -92,20 +92,12 @@ const canBeMade = ({ free }: Allergen): Flag => ({
 function toWay(recipe: Recipe, recipes: RecipeMap, allergen: Allergen): AllergenWay | undefined {
   const found = wayInDish(recipe, recipes, allergen);
   if (!found) return undefined;
-  const { ways, check } = found;
-  const { parts } = allergenInDish(recipe, recipes, allergen);
   const { free, name } = allergen;
   return {
     anchor: `${recipe.id}-${free}`,
     flag: canBeMade(allergen),
     title: `To make it ${free}`,
-    lines: [
-      ...ways.flatMap((way) =>
-        sayWay(way).map((line) => (way.recipe === recipe ? line : `${way.recipe.name}: ${line}`)),
-      ),
-      ...(check.length > 0 ? [`Read the packet for: ${inWords(check)}.`] : []),
-      ...(parts.length > 0 ? [`Parts nobody has checked: ${inWords(parts)}.`] : []),
-    ],
+    lines: sayDishWay(recipe, found),
     warning: `As written it contains ${name}, so do all of this. ${BRANDS}`,
   };
 }

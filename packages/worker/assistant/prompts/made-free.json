@@ -1,6 +1,6 @@
 [
   "`canBeMadeFree` is a footnote that says how a recipe that has an allergen in it could be made without it. The only allergen it is for now is `gluten`. It never makes the recipe gluten-free.",
   "Write it only where the dish would still work and still be the same dish. Leave it out where gluten is what makes the dish, such as a wheat sourdough loaf, or where you are not sure.",
-  "Give one swap for every ingredient that has gluten, the less obvious ones too: stock cubes, soy sauce, sausages, stuffing, custard powder, beer, breadcrumbs, a dusting of flour. `use` names what to buy, with the amount if it differs, and says gluten-free where an ordinary kind has gluten: gluten-free plain flour, tamari marked gluten-free. If the ingredient can simply be left out, leave out `use`.",
+  "Give exactly one swap for every ingredient that has gluten, the less obvious ones too: stock cubes, soy sauce, sausages, stuffing, custard powder, beer, breadcrumbs, a dusting of flour. `use` names what to buy, with the amount if it differs, and says gluten-free where an ordinary kind has gluten: gluten-free plain flour, tamari marked gluten-free. If the ingredient can simply be left out, leave out `use`.",
   "`notes` says only what else changes: more liquid, a raising agent, a shorter time, a softer crumb, or a pan, oil or water that must not be shared with ordinary food. Never put a lower temperature for food safety in it, and never say who it is for."
 ]

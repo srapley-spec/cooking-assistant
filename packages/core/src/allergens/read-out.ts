@@ -3,7 +3,7 @@ import { omit } from '../lookup.ts';
 import type { Recipe, RecipeMap } from '../types.ts';
 import { allergenInDish, ALLERGENS, otherDiets, type DishFinding } from './allergens.ts';
 import { withoutChecks } from './checks.ts';
-import { sayWay, wayInDish } from './ways.ts';
+import { sayDishWay, wayInDish } from './ways.ts';
 
 export interface AllergenAnswer extends DishFinding {
   id: string;
@@ -22,7 +22,7 @@ export function forReadingOut(recipe: Recipe, recipes: RecipeMap) {
     return {
       ...{ id: allergen.id, name: allergen.name },
       ...allergenInDish(recipe, recipes, allergen),
-      ...(way && { canBeMadeWithout: way.ways.flatMap(sayWay) }),
+      ...(way && { canBeMadeWithout: sayDishWay(recipe, way) }),
     };
   });
   return {

@@ -138,13 +138,13 @@
               "required": ["ingredient"],
               "properties": {
                 "ingredient": { "$ref": "common.schema.json#/$defs/id", "description": "The id of one of this recipe's ingredients." },
-                "use": { "type": "string", "minLength": 1, "description": "What to use instead, as it would be named in the list of ingredients. Left out when the ingredient is simply left out." }
+                "use": { "type": "string", "pattern": "\\S", "description": "What to use instead, as it would be named in the list of ingredients. Left out when the ingredient is simply left out." }
               }
             }
           },
           "notes": {
             "type": "array",
-            "items": { "type": "string", "minLength": 1 },
+            "items": { "type": "string", "pattern": "\\S" },
             "description": "What else to do differently, or how the dish changes. One sentence each."
           }
         }

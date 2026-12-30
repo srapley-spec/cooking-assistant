@@ -6,7 +6,7 @@ import type { Household, Recipe } from '../types.ts';
 import { allergenInDish } from './allergens.ts';
 import { gluten, made } from './invented.ts';
 import { forReadingOut } from './read-out.ts';
-import { sayWay, wayIn, wayInDish, wayProblems, withWaysThatWork } from './ways.ts';
+import { sayDishWay, sayWay, wayIn, wayInDish, wayProblems, withWaysThatWork } from './ways.ts';
 
 type Swaps = NonNullable<Recipe['canBeMadeFree']>[number]['swaps'];
 const saying = (items: string[], swaps: Swaps, over: Partial<Recipe> = {}): Recipe =>
@@ -33,6 +33,16 @@ test.each<[string, Recipe, string[]]>([
     ['beer'],
   ],
   ['what is used instead has it too', saying(['couscous'], [swap(0, 'barley')]), ['barley']],
+  [
+    'one of two swaps for the same ingredient has it',
+    saying(['plain flour'], [swap(0, 'cornflour'), swap(0, 'barley flour')]),
+    ['barley flour'],
+  ],
+  [
+    'the recipe lists it and the swap is for something else',
+    saying(['soy sauce', 'leeks'], [swap(1, 'kale')], { contains: ['gluten'] }),
+    ['gluten'],
+  ],
   ['the only swap is for something that is gone', saying(['flour'], [swap(7, 'rice')]), ['flour']],
 ])('it is no way at all when %s', (_, recipe, gaps) => {
   expect(wayIn(recipe, gluten)?.gaps).toEqual(gaps);
@@ -53,6 +63,27 @@ test('nothing is said on a recipe that does not have it', () => {
 test('packets that have to be read are named, whether swapped in or there already', () => {
   const stew = saying(['beer', 'stock cube'], [swap(0, 'gluten-free beer')]);
   expect(wayInDish(stew, {}, gluten)?.check).toEqual(['stock cube']);
+});
+
+test('what the recipe itself lists is never dropped in silence', () => {
+  const buns = saying(['plain flour', 'bao shells'], [swap(0, 'rice flour')], {
+    contains: ['wheat', 'milk'],
+  });
+  const way = wayInDish(buns, {}, gluten);
+  expect(way && sayDishWay(buns, way)).toEqual([
+    'Instead of plain flour, use rice flour.',
+    'The recipe lists wheat, so make sure that nothing else in it has any.',
+  ]);
+});
+
+test('read aloud, it says the packets to read and the parts nobody has checked', () => {
+  const gravy = { ...made(['stock cube']), id: 'gravy', name: 'Gravy' };
+  const pie = saying(['flour'], [swap(0, 'cornflour')], { parts: [{ recipe: 'gravy' }] });
+  expect(forReadingOut(pie, { gravy }).allergens[0]?.canBeMadeWithout).toEqual([
+    'Instead of flour, use cornflour.',
+    'Read the packet for: stock cube.',
+    'Parts nobody has checked: Gravy.',
+  ]);
 });
 
 test('a dish can be made without it only if every part that has it can', () => {
@@ -84,6 +115,8 @@ test('the recipe still contains it: in the filter, for whoever cannot have it, a
   const { canBeMadeFree, ...plain } = cake;
   expect(canBeMadeFree).toBeDefined();
   expect(needsBrokenBy([plain], { household })[0]?.message).not.toContain('can be made');
+  const short = { ...cake, canBeMadeFree: [{ allergen: 'gluten', swaps: [swap(2)] }] };
+  expect(needsBrokenBy([short], { household })[0]?.message).not.toContain('can be made');
   const read = forReadingOut(cake, {});
   expect(read).not.toHaveProperty('canBeMadeFree');
   expect(read.allergens[0]).toMatchObject({ status: 'contains' });

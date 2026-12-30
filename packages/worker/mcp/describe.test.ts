@@ -1,9 +1,10 @@
-import type { CookState } from '@cooking-assistant/core';
+import { forReadingOut, type CookState, type Recipe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import cooling from '../../../tests/contracts/i2/states/food-cooling.json';
 import degraded from '../../../tests/contracts/i2/states/degraded.json';
 import late from '../../../tests/contracts/i2/states/late.json';
-import { describeCook } from './describe.ts';
+import soup from '../../../tests/fixtures/recipes/example-soup.json';
+import { describeCook, describeRecipe } from './describe.ts';
 
 const say = (state: unknown, over: Partial<CookState> = {}) =>
   describeCook({ ...(state as CookState), ...over }).split('\n');
@@ -37,4 +38,21 @@ test('food that has cooled too far, and what no longer works, are told', () => {
   );
   const problem = { kind: 'gap', severity: 'clash', stepIds: [], message: 'Too early' } as const;
   expect(say(cooling, { problems: [{ ...problem, stepIds: [] }] })).toContain('Too early.');
+});
+
+test('a recipe that can be made without gluten is still said to contain it, and all of how is told', () => {
+  const floury = {
+    ...(soup as unknown as Recipe),
+    ingredients: [
+      { id: 'flour', item: 'plain flour' },
+      { id: 'cube', item: 'stock cube' },
+    ],
+    contains: ['wheat'],
+    canBeMadeFree: [{ allergen: 'gluten', swaps: [{ ingredient: 'flour', use: 'cornflour' }] }],
+  };
+  const said = describeRecipe(forReadingOut(floury, {}));
+  expect(said).toContain('It contains gluten: wheat, plain flour. It could be made without');
+  expect(said).toContain('Instead of plain flour, use cornflour.');
+  expect(said).toContain('The recipe lists wheat, so make sure');
+  expect(said).toContain('Read the packet for: stock cube.');
 });
