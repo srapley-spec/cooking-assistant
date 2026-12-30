@@ -8,7 +8,7 @@ import { useRef, useState } from 'preact/hooks';
 import { askAssistant } from '../api/assistant.ts';
 import type { AssistantCardProps } from '../components/assistant-card.tsx';
 import type { Exchange } from '../components/assistant-reply.tsx';
-import { problemText } from '../loading/problem-text.ts';
+import { problemText, type ProblemWords } from '../loading/problem-text.ts';
 import { useServices } from '../services.ts';
 import { ASSISTANT_PROBLEMS } from './words.ts';
 
@@ -21,6 +21,8 @@ export interface AssistantTask<J extends AssistantJob> {
   pictures?: { images: JpegImage[]; ask: string } | null;
   /** The answer in a sentence, for the person. */
   inWords: (reply: AssistantReply) => string;
+  /** What to say when it fails, where the usual words would mislead. */
+  problems?: ProblemWords;
   /** Runs once the answer has arrived, to show what came with it. */
   onReply?: (reply: AssistantReply) => void;
 }
@@ -40,7 +42,7 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
   const [exchange, setExchange] = useState<Exchange>({ state: 'idle' });
   /** Counts up when a new start is made, so that an answer to what came before is dropped. */
   const start = useRef(0);
-  const { job, context, pictures, inWords, onReply } = task;
+  const { job, context, pictures, inWords, onReply, problems = ASSISTANT_PROBLEMS } = task;
   const asked = text.trim() || (pictures?.ask ?? '');
 
   async function send(words: string): Promise<void> {
@@ -57,7 +59,7 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
       onReply?.(reply);
     } catch (error) {
       if (start.current !== from) return;
-      setExchange({ state: 'failed', problem: problemText(error, ASSISTANT_PROBLEMS) });
+      setExchange({ state: 'failed', problem: problemText(error, problems) });
     }
   }
 

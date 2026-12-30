@@ -1,0 +1,34 @@
+/** Adding a recipe when the assistant cannot answer: what is said, and what is kept. */
+import { expect, test } from '@playwright/test';
+import { agreed, signedInWith } from './contract-worker.ts';
+
+const MAKE = 'Make the recipe';
+
+test('when the allowance is spent it says so, and the words are kept', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('assistant-capture', {
+    status: 429,
+    body: agreed('assistant-adjust', 'cap-reached'),
+  });
+  await page.goto('/add/');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByRole('textbox').fill('Leek soup');
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('used this month’s allowance')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
+  await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
+});
+
+test('when no answer comes back it says the recipe may still arrive, so it is not sent twice', async ({
+  page,
+}) => {
+  await signedInWith(page);
+  await page.goto('/add/');
+  await page.getByRole('button', { name: 'Type it in' }).click();
+  await page.getByRole('textbox').fill('Leek soup');
+  await page.route('**/api/v1/assistant', (route) => route.abort());
+  await page.getByRole('button', { name: MAKE }).click();
+  await expect(page.getByText('the recipe may still be on its way')).toBeVisible();
+  await expect(page.getByText('Look in Waiting for you on Home')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
+});

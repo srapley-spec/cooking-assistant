@@ -98,21 +98,6 @@ test('several photos are sent as one recipe, in the order they were added', asyn
   await expect(page.getByRole('img', { name: /^Photo/ })).toHaveCount(0);
 });
 
-test('when the allowance is spent it says so, and the words are kept', async ({ page }) => {
-  const worker = await signedInWith(page);
-  worker.answer('assistant-capture', {
-    status: 429,
-    body: agreed('assistant-adjust', 'cap-reached'),
-  });
-  await page.goto('/add/');
-  await page.getByRole('button', { name: 'Type it in' }).click();
-  await page.getByRole('textbox').fill('Leek soup');
-  await page.getByRole('button', { name: MAKE }).click();
-  await expect(page.getByText('used this month’s allowance')).toBeVisible();
-  await expect(page.getByRole('textbox')).toHaveValue('Leek soup');
-  await expect(page.getByRole('button', { name: MAKE })).toBeEnabled();
-});
-
 test('drafts and proposed changes wait in one place', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto('/drafts/');
