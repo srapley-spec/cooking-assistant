@@ -30,39 +30,47 @@ interface TimerRowProps {
   children: ComponentChildren;
 }
 
-/** One time that matters, and what to do when it comes. It opens where it is. */
+/**
+ * One time that matters, and what to do when it comes: a card of its own, with how far off it is on
+ * its tab. It opens where it is.
+ */
 export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
   const toggle = open ? 'Hide the steps' : 'Show the steps';
   return (
-    <li class={classes('row', 'timer', row.next && 'timer--next')}>
-      <div class="timer__when">
-        <span class="timer__clock">{row.clock}</span>
-        <Caption>{row.away}</Caption>
-      </div>
-      <div class="timer__what">
-        <p class="timer__text">{row.text}</p>
-        <Caption>{row.detail}</Caption>
-        {row.flags.length > 0 && (
-          <div class="tag-row">
-            {row.flags.map((flag) => (
-              <StatusFlag key={flag.text} {...flag} />
-            ))}
+    <li>
+      <Card
+        tone={row.next ? 'now' : 'plain'}
+        tabTone={row.next ? 'accent' : 'sage'}
+        {...(row.away === '' ? {} : { tab: row.away })}
+      >
+        <div class={classes('timer', row.next && 'timer--next')}>
+          <span class="timer__clock">{row.clock}</span>
+          <div class="timer__what">
+            <p class="timer__text">{row.text}</p>
+            <Caption>{row.detail}</Caption>
+            {row.flags.length > 0 && (
+              <div class="tag-row">
+                {row.flags.map((flag) => (
+                  <StatusFlag key={flag.text} {...flag} />
+                ))}
+              </div>
+            )}
+            <TagRow tags={row.tags} />
+            {open && children}
+            <Button expanded={open} label={`${toggle}: ${row.text}`} onPress={onToggle}>
+              {toggle}
+            </Button>
           </div>
-        )}
-        <TagRow tags={row.tags} />
-        {open && children}
-        <Button expanded={open} label={`${toggle}: ${row.text}`} onPress={onToggle}>
-          {toggle}
-        </Button>
-      </div>
+        </div>
+      </Card>
     </li>
   );
 }
 
 export function TimerRows({ label, children }: { label: string; children: ComponentChildren }) {
   return (
-    <Card rows flush>
-      <ol aria-label={label}>{children}</ol>
-    </Card>
+    <ol class="timers" aria-label={label}>
+      {children}
+    </ol>
   );
 }

@@ -1,5 +1,7 @@
 # Prototype screens
 
+> The look changed on 30 Dec 2026 to "Recipe tin" (D480). These files still show the first look: their layouts and wording stand, their colours and type do not. `../design-system/` is current.
+
 Source of the clickable prototype as of 29 Dec 2026.
 
 These files are a design record, not app code. They run only inside the design canvas they were made in, and none of this code carries over to the build.

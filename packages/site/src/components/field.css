@@ -11,7 +11,7 @@
   min-height: var(--touch-min);
   padding: var(--space-3) var(--space-4);
   border: var(--hairline) solid var(--color-line-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-ink);
   font: var(--type-body);
@@ -22,6 +22,8 @@
   opacity: 1;
 }
 
+/* A pill cannot hold several lines. */
 .field__input--tall {
+  border-radius: var(--radius-md);
   resize: vertical;
 }

@@ -22,6 +22,8 @@ export interface DesignTokens {
   };
   spacing: { tokens: NamedValue[] };
   radius: { tokens: NamedValue[] };
+  /** Shadows are the same in both themes: on a dark ground they are simply not seen. */
+  shadow?: { tokens: NamedValue[] };
 }
 
 const ROOT_FONT_SIZE = 16;
@@ -49,7 +51,8 @@ function typeStyles(tokens: DesignTokens): string[] {
 }
 
 function lengths(tokens: DesignTokens): string[] {
-  return [...tokens.spacing.tokens, ...tokens.radius.tokens].map(
+  const shadows = tokens.shadow?.tokens ?? [];
+  return [...tokens.spacing.tokens, ...tokens.radius.tokens, ...shadows].map(
     ({ name, value }) => `--${name}: ${value};`,
   );
 }

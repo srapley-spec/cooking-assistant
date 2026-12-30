@@ -8,6 +8,8 @@
   },
   "dependencies": {
     "@cooking-assistant/core": "0.0.0",
+    "@fontsource-variable/nunito": "6.0.1",
+    "@fontsource/caveat": "6.0.1",
     "@simplewebauthn/browser": "14.2.0",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4"

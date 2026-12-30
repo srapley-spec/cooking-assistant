@@ -20,10 +20,13 @@ const LOOKS: Record<Appearance, Look> = {
   tinted: { theme: 'dark', grey: true, edged: true },
 };
 
-/** The colour token each part takes. The heart is cut out of the pot, so it is the ground's. */
-const PARTS = { ground: 'paper', pot: 'ember' } as const;
+/**
+ * The colour token each part takes. The heart is cut out of the pot, so it is the ground's. The icon
+ * has tokens of its own, so the look of the screens can change without redrawing it.
+ */
+const PARTS = { ground: 'icon-ground', pot: 'icon-pot' } as const;
 /** Faces are drawn on skin, which is light in every appearance. */
-export const INK = { token: 'ink', theme: 'light' } as const;
+export const INK = { token: 'icon-ink', theme: 'light' } as const;
 
 /** Apple's canvas. The corners are cut by the system, so the drawing fills the square. */
 export const ICON_SIZE = 1024;
@@ -36,7 +39,7 @@ const PEOPLE: [Face, Head][] = [
 const POT = { x: 367, y: 836, width: 290, height: 142 };
 const LID = { overhang: 22, height: 32, gap: 10, knob: 46 };
 const HEART = { x: 512, y: 906, scale: 1.2 };
-const EDGE = { id: 'edge', token: 'ink', width: 9 } as const;
+const EDGE = { id: 'edge', token: INK.token, width: 9 } as const;
 const HEART_SHAPE = 'M0 34 C-70 -8 -44 -62 0 -30 C44 -62 70 -8 0 34Z';
 /** How bright each of red, green and blue looks (Rec. 709). */
 const BRIGHTNESS = [0.2126, 0.7152, 0.0722] as const;
