@@ -31,3 +31,29 @@ test('a way in with a long name keeps its words readable beside its button', asy
   expect(asked.width).toBeGreaterThanOrEqual(150);
   expect(second.x >= asked.x + asked.width || second.y >= asked.y + asked.height).toBe(true);
 });
+
+/**
+ * Run in the page, which these tests have no types for: the row is made just too narrow for its
+ * buttons and a readable width of words side by side, which is where the words used to be squeezed.
+ */
+const NARROW_THE_ROW = `(() => {
+  const row = document.querySelector('.removable');
+  const buttons = row.querySelector('.removable__actions').getBoundingClientRect().width;
+  row.style.boxSizing = 'border-box';
+  row.style.width = buttons + 100 + 'px';
+})()`;
+
+test('where the buttons leave too little room beside them, the words keep theirs', async ({
+  page,
+}) => {
+  await signedInWith(page);
+  await page.goto('/devices/');
+  const row = page.locator('.removable').first();
+  await row.getByRole('button').click();
+  await expect(row.getByRole('button', { name: 'Keep' })).toBeVisible();
+  await page.evaluate(NARROW_THE_ROW);
+  const [words, whole] = [await row.locator('.row__text').boundingBox(), await row.boundingBox()];
+  if (!words || !whole) throw new Error('the row and its words are drawn');
+  // Not the 100 pixels left beside the buttons: the buttons have gone below, and the words have the row.
+  expect(words.width).toBeGreaterThanOrEqual(150);
+});
