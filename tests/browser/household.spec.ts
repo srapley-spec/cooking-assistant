@@ -43,7 +43,8 @@ test('somebody who does not sign in is given a heart and a picture', async ({ pa
   await expectSoundScreen(page);
   await heart.getByRole('button', { name: 'No heart' }).click();
   await expect(heart.getByRole('button', { name: 'No heart', pressed: true })).toBeVisible();
-  expect(home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit' });
+  // The button shows as pressed before the save has arrived.
+  await expect.poll(() => home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit' });
 });
 
 test('removing someone takes a second press, and takes what was said about them', async ({
