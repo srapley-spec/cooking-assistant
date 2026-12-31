@@ -77,4 +77,8 @@ test('work that has gone, or a device signed out, ends the wait', async () => {
   const reply = askAssistant(workerThat(gone), request).catch((error: unknown) => error);
   await vi.advanceTimersByTimeAsync(ASK_EVERY_MS);
   expect(await reply).toMatchObject({ code: 'not-found' });
+  const out = () => Promise.reject(new ApiFailure('unauthorised', 'Signed out'));
+  const refused = askAssistant(workerThat(out), request).catch((error: unknown) => error);
+  await vi.advanceTimersByTimeAsync(ASK_EVERY_MS);
+  expect(await refused).toMatchObject({ code: 'unauthorised' });
 });

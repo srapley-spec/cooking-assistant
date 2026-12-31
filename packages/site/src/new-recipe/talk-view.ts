@@ -19,6 +19,8 @@ export interface TalkView {
   thinking: boolean;
   /** The name of the recipe being written. */
   writing: string | null;
+  /** The Worker has the request, so the recipe is written whatever happens to this page. */
+  canLeave: boolean;
   problem: string | null;
 }
 
@@ -50,6 +52,7 @@ export function talkView(talk: Talk, doing: Doing, people: Option[]): TalkView {
     whom: isNew ? null : forWhom(people, talk.eating),
     thinking: doing.state === 'thinking',
     writing: doing.state === 'writing' ? (doing.idea?.name ?? doing.name ?? YOUR_RECIPE) : null,
+    canLeave: doing.state === 'writing' && doing.kept === true,
     problem: doing.state === 'failed' ? doing.problem : null,
   };
 }

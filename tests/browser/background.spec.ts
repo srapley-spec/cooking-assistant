@@ -28,6 +28,14 @@ async function ideasWith(page: Page): Promise<ContractWorker> {
 test('a recipe being written says you can leave, and opens when it is done if you stay', async ({
   page,
 }) => {
+  // Until the Worker has the request, the page does not say you can leave.
+  await page.route('**/api/v1/assistant', async (route) => {
+    if ((route.request().postDataJSON() as { job: string }).job !== 'invent')
+      return route.fallback();
+    await expect(page.getByText('Stay on this screen for a moment')).toBeVisible();
+    await expect(page.getByText('You do not have to wait here')).toBeHidden();
+    return route.fallback();
+  });
   const worker = await ideasWith(page);
   await expect(page.getByText('Keep this screen open')).toBeHidden();
   await expect.poll(() => looks(worker)).toBeGreaterThan(0);
@@ -59,7 +67,10 @@ test('coming back to a recipe that could not be written says why, once', async (
   const worker = await ideasWith(page);
   await page.goto('/recipes/');
   worker.answer('assistant-work-read', 'failed');
+  const before = looks(worker);
   await page.goto('/new-recipe/');
+  await expect(page.getByText('Writing the recipe')).toBeVisible();
+  await expect.poll(() => looks(worker), { timeout: 15_000 }).toBeGreaterThan(before);
   await expect(page.getByText('The assistant is not available.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Write this recipe: Leek pie' })).toBeVisible();
 });

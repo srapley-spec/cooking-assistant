@@ -14,6 +14,8 @@ import { ROUTES, withQuery } from '../../routes.ts';
 import { Source } from './source.tsx';
 
 const PREPARING = 'Getting the photos ready…';
+/** Until the Worker has the recipe, leaving the page could lose it. */
+const SENDING = 'Sending the recipe. Stay on this screen for a moment.';
 const READING =
   'Reading the recipe. It can take a few minutes. You can leave this screen: the draft will be in Waiting for you on Home.';
 
@@ -82,7 +84,8 @@ export function Add({ page }: { page: AddPage }) {
         {asking && <Ask page={page} />}
         <AssistantReply
           exchange={exchange}
-          waiting={READING}
+          waiting={SENDING}
+          kept={READING}
           another="Add another recipe"
           again={another}
           next={

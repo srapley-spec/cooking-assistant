@@ -52,7 +52,9 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
     try {
       const images = pictures?.images;
       const request = { job, text: words, context: context(words), ...(images && { images }) };
-      const reply = await askAssistant(api, request);
+      const reply = await askAssistant(api, request, () => {
+        if (start.current === from) setExchange({ state: 'waiting', asked: words, kept: true });
+      });
       if (start.current !== from) return;
       const example = reply.example ?? false;
       setExchange({ state: 'answered', asked: words, reply: inWords(reply), example });

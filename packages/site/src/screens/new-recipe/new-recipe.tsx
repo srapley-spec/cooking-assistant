@@ -89,16 +89,17 @@ function EarlierTurn({ page, turn }: PageProps & { turn: Turn }) {
   );
 }
 
-function Writing({ name }: { name: string }) {
+const CAN_LEAVE =
+  'This can take a couple of minutes. You do not have to wait here: the recipe will be in Waiting for you on Home. If you stay, it opens for you to look over. Nothing is saved until you save it.';
+/** Until the Worker has the request, leaving the page could lose it. */
+const SENDING = 'Asking for it. Stay on this screen for a moment.';
+
+function Writing({ name, canLeave }: { name: string; canLeave: boolean }) {
   return (
     <Card tone="now">
       <Label tone="ember">Writing the recipe</Label>
       <CardTitle>{name}</CardTitle>
-      <p>
-        This can take a couple of minutes. You do not have to wait here: the recipe will be in
-        Waiting for you on Home. If you stay, it opens for you to look over. Nothing is saved until
-        you save it.
-      </p>
+      <p>{canLeave ? CAN_LEAVE : SENDING}</p>
     </Card>
   );
 }
@@ -112,10 +113,10 @@ const Reply = ({ turn }: { turn: Turn }) => (
   </>
 );
 
-const Waiting = ({ view: { thinking, writing } }: { view: TalkView }) => (
+const Waiting = ({ view: { thinking, writing, canLeave } }: { view: TalkView }) => (
   <>
     {thinking && <p>Thinking of ideas… This can take a minute.</p>}
-    {writing !== null && <Writing name={writing} />}
+    {writing !== null && <Writing name={writing} canLeave={canLeave} />}
   </>
 );
 
