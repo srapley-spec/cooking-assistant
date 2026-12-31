@@ -22,6 +22,8 @@ export const NO_KIND = 'none';
 /** Somewhere a probe can go. */
 interface Place {
   stepId: string;
+  /** What its step says to do. */
+  text: string;
   /** Null for a part of the food that nothing is measuring or was meant to. */
   label: string | null;
   /** The probe there now. */
@@ -64,12 +66,12 @@ const beginsAt = ({ status, start }: CookStep) => (status === 'not-started' ? st
 
 const knownPlaces = (step: CookStep): Place[] =>
   placesOf(step).map(({ label, target }) => ({
-    ...{ stepId: step.id, label, target },
+    ...{ stepId: step.id, text: step.text, label, target },
     ...{ number: probeAt(step, label), food: NO_KIND, begins: beginsAt(step) },
   }));
 
 const newPlace = (step: CookStep, kinds: FoodKind[]): Place => ({
-  ...{ stepId: step.id, label: null, number: null, begins: beginsAt(step) },
+  ...{ stepId: step.id, text: step.text, label: null, number: null, begins: beginsAt(step) },
   target: placesOf(step)[0]?.target ?? null,
   food: kinds.find(({ id }) => step.foods?.includes(id))?.id ?? NO_KIND,
 });
@@ -158,7 +160,12 @@ export function safetyText(rule: FoodKind | undefined): string | null {
 export function laterText(view: ProbePlacesView, { number, chosen }: ProbeRow, picked: string) {
   const place = view.places[picked];
   if (picked === chosen || place?.number !== number || place.begins === null) return null;
-  return `Probe ${number} goes on to this at ${formatClock(place.begins)}. If it is in already, say so again then.`;
+  const when = `Probe ${number} goes on to this at about ${formatClock(place.begins)}.`;
+  const first = view.places[chosen];
+  // What begins later can wait for the first, so only finishing with that is sure to pass it on.
+  return first?.begins === null
+    ? `${when} If it is in already, mark “${first.text}” as done.`
+    : when;
 }
 
 /** What happens to another probe that is there already. */

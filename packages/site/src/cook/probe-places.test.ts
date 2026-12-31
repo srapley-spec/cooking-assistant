@@ -161,7 +161,7 @@ test('choosing the food a probe goes on to later says when, as there is nothing 
   const potato = optionFor(view, 'Example potato');
   const start = steps.find(({ id }) => id === 'example-vegetables/steam')?.start ?? '';
   expect(laterText(view, first, potato)).toBe(
-    `Probe 1 goes on to this at ${formatClock(start)}. If it is in already, say so again then.`,
+    `Probe 1 goes on to this at about ${formatClock(start)}. If it is in already, mark “Roast until the probe reaches target” as done.`,
   );
   expect(laterText(view, first, first.chosen)).toBeNull();
   expect(laterText(view, third, potato)).toBeNull();
