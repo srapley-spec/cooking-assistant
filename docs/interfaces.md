@@ -423,7 +423,7 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 
 | Method | Params | Result |
 |---|---|---|
-| `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same, aloud: bool }`. `aloud` says whether this device says alerts in words; a frame without it always does |
+| `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same, aloud: bool }`. `aloud` says whether this device says alerts in words; a frame without it always does (`info-with-voice.json`) |
 | `notify.requestPermission` | | `{ state }` |
 | `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
 | `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |

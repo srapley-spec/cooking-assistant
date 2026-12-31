@@ -69,7 +69,7 @@ export function createNativePlatform(
     // Not left to the browser when an old app lacks it: the app would go on speaking.
     setAloud: (on) =>
       ask('alerts.aloud', { on }, () => Promise.resolve(failed('unavailable', TOO_OLD)), callMs),
-    chime: fallback.chime,
+    chime: () => fallback.chime(),
     setCookActive: (active) =>
       ask('cook.active', { active }, () => fallback.setCookActive(active), callMs),
     addReminders: (list, items) =>

@@ -54,8 +54,18 @@ final class BridgeContractTests: XCTestCase {
     }
 
     func testEveryMethodHasAFixtureAndEveryFixtureAMethod() async throws {
-        let methods = try fixtures().values.filter { $0.request != nil }.map(\.name)
+        let methods = try fixtures().values.compactMap { $0.request?["method"]?.string }
         XCTAssertEqual(Set(methods), BridgeRouter.methods)
+    }
+
+    /// What has been added to an answer since a fixture was agreed is left out of the comparison. Only
+    /// `info` has grown, and `info-with-voice` is the whole of it.
+    private func holding(_ expected: JSONValue, _ answer: JSONValue, in name: String) -> JSONValue {
+        guard name == "info", case .object(let agreed)? = expected["result"],
+            case .object(let result)? = answer["result"], case .object(var whole) = answer
+        else { return answer }
+        whole["result"] = .object(result.filter { agreed[$0.key] != nil })
+        return .object(whole)
     }
 
     func testAnswersEveryFixtureAsTheScreensExpect() async throws {
@@ -71,7 +81,7 @@ final class BridgeContractTests: XCTestCase {
                     XCTAssertEqual(answer["error"]?["code"], error["code"], "\(name) \(kind)")
                     XCTAssertNil(answer["result"], "\(name) \(kind)")
                 } else {
-                    XCTAssertEqual(answer, expected, "\(name) \(kind)")
+                    XCTAssertEqual(holding(expected, answer, in: name), expected, "\(name) \(kind)")
                 }
             }
         }

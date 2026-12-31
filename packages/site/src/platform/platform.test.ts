@@ -49,7 +49,11 @@ function browserHost(over: Partial<BrowserHost> = {}): BrowserHost {
 }
 
 /** A frame that answers every request with the named recorded response, or stays silent. */
-function framed(responseName: string | null, over: Partial<BrowserHost> = {}) {
+function framed(
+  responseName: string | null,
+  over: Partial<BrowserHost> = {},
+  fixture?: MethodFixture,
+) {
   const requests: BridgeRequest[] = [];
   const host: BridgeHost & BrowserHost = browserHost(over);
   host.webkit = {
@@ -57,7 +61,8 @@ function framed(responseName: string | null, over: Partial<BrowserHost> = {}) {
       bridge: {
         postMessage(request) {
           requests.push(request);
-          const response = responseName && methodNamed(request.method).responses[responseName];
+          const { responses } = fixture ?? methodNamed(request.method);
+          const response = responseName && responses[responseName];
           if (response) host.__bridge?.receive({ ...response, id: request.id });
         },
       },
@@ -98,11 +103,12 @@ const callFor = (name: string) => {
 
 describe('inside the frame', () => {
   test.each(methods)('$name sends the recorded request and returns the result', async (fixture) => {
-    const { platform, requests } = framed('ok');
-    const answer = await callFor(fixture.name)(platform);
+    const { platform, requests } = framed('ok', {}, fixture);
+    const { method } = fixture.request;
+    const answer = await callFor(method)(platform);
     expect(requests).toEqual([fixture.request]);
     const result = fixture.responses['ok']?.result;
-    expect(answer).toEqual(fixture.name === 'info' ? result : { ok: true, value: result });
+    expect(answer).toEqual(method === 'info' ? result : { ok: true, value: result });
   });
 
   const refusals = methods.flatMap(({ name, responses }) =>

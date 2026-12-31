@@ -1,0 +1,23 @@
+{
+  "name": "info-with-voice",
+  "request": {
+    "v": 1,
+    "id": "1",
+    "method": "info",
+    "params": {}
+  },
+  "responses": {
+    "ok": {
+      "v": 1,
+      "id": "1",
+      "result": {
+        "bridge": 1,
+        "app": "1.0 (12)",
+        "device": "phone",
+        "notifications": "allowed",
+        "reminders": "not-asked",
+        "aloud": true
+      }
+    }
+  }
+}

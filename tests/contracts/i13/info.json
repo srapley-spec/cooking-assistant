@@ -15,8 +15,7 @@
         "app": "1.0 (12)",
         "device": "phone",
         "notifications": "allowed",
-        "reminders": "not-asked",
-        "aloud": true
+        "reminders": "not-asked"
       }
     },
     "unsupported": {
