@@ -75,6 +75,15 @@ test('where somebody cannot have something, the packet has to be read first', as
   expect((await stock()).state).toBe('have');
 });
 
+test('only the meals that still need it are checked for', async () => {
+  await live('gluten');
+  const coming = { ids: ['ash'], others: 0 };
+  await meals.client.get('PUT', `/plans/${meals.soup}/coming`, { revision: 1, coming });
+  await say('have', undefined, [meals.lunch]);
+  expect((await say('use-cupboard')).status).toBe(204);
+  expect((await stock()).state).toBe('have');
+});
+
 test('what its name says somebody cannot have is to buy, whatever is said', async () => {
   await live('bouillon');
   expect(await stock()).not.toHaveProperty('cupboard');
