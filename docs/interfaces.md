@@ -185,6 +185,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /proposals/accept` | `{ ids[] }` | 204. Saves several changes to recipes in one commit, all or none, each checked again after the ones before it: `409` if one has moved on or been answered, `422` if one is not safe or does not fit |
 | `POST /proposals/accept-as-new` | `{ ids[], recipe, name }`: the recipe that was open, and what the new one is called | 201 `{ id, commit }`. Makes the same checks, then saves the changed recipe as a new one and leaves every stored recipe as it is (D334). A part that changed is copied too, and one that did not is shared. `409` also if a recipe has that name already |
 | `GET /private/kitchen` | | `{ revision, kitchen }`; until one is saved `revision` is 0 and `kitchen` is the list in `packages/worker/config/home-kitchen.json` (D506) |
+| `GET /private/kitchen/measured` | | `{ measured[] }`, newest first: what each piece did in each step of the last meals cooked at home, from the marks and the probes. Worked out on each request and never stored. Types: `Measured` in `packages/core/src/api/private.ts` |
 | `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
 | `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs. Whoever signs in is always among the people once there is a list, with `eatsHere: true` |
 | `GET /private/freezer` | | `{ things: [{ id, revision, name, amount, place, kind, frozen, bestBefore, unsure }] }`, in the order they were added. Anything not known is `null`. How good each still is comes from `useFirst`, on the device's own date. Once any meal still to come is keeping something here, each thing also has `keptFor: [{ plan, name, date, quantity, unit }]`, where a `quantity` of `null` is all of it |
@@ -284,7 +285,7 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 | `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
 | `get_probe_history` | `probe` | `{ curves, forecast }`: the readings, as `GET /cooks/:id/curves` gives them, and the forecast from the cook state |
 | `get_recipe` | `id` | the recipe as it is written, without any change made for one meal. In place of `checkedFree` and `checkedFoods`, and of claims in `diet` about an allergen, it has `allergens[]`: `{ id, name, status, foods, isClaimed, parts }` for the whole dish |
-| `get_kitchen` | none | the equipment list |
+| `get_kitchen` | none | the equipment list, and what it did at earlier meals |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
 | `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
@@ -349,7 +350,7 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`, `ideas` and `invent`, and in the `notes` given to `capture`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
 - `invent` is told what somebody eating cannot have and must have, how many are eating and the food-safety table. It is not told whose need it is.
-- `invent`, `capture`, `change-recipe` and `ideas` are given the kitchen list (`equipment`) without any `model`, because a recipe that names a make is refused, and the number of probes. `isOurKitchen` is false only when somebody has emptied the list, and `equipment` is then the generic kitchen. How to use it is in `prompts/equipment.json` (D500 to D506). `ask-step` and `adjust` are given the equipment of the kitchen the meal is cooked in.
+- `invent`, `capture`, `change-recipe` and `ideas` are given the kitchen list (`equipment`) without any `model`, because a recipe that names a make is refused, the number of probes, and what the equipment did at earlier meals (`measured`, D507). `isOurKitchen` is false only when somebody has emptied the list, and `equipment` is then the generic kitchen. How to use it is in `prompts/equipment.json` (D500 to D506). `ask-step` and `adjust` are given the equipment of the kitchen the meal is cooked in.
 - `capture` and `invent` are given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 

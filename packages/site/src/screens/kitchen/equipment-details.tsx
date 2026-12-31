@@ -17,6 +17,7 @@ import {
 } from '../../kitchen/edit-kitchen.ts';
 import type { EquipmentView } from '../../kitchen/kitchen-view.ts';
 import type { KitchenPageState } from '../../kitchen/use-kitchen-page.ts';
+import { WhatItHasDone } from './measured.tsx';
 
 interface DetailsProps {
   open: EquipmentView;
@@ -91,6 +92,7 @@ export function EquipmentDetails({ open, page }: DetailsProps) {
   return (
     <>
       <SectionTitle>{open.words.label}</SectionTitle>
+      <WhatItHasDone open={open} />
       <InAPlan open={open} page={page} />
       <Words key={page.reading} open={open} page={page} />
       <Card label="Remove">
