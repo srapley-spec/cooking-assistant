@@ -64,7 +64,14 @@ function toThing({ name, brand, pack, count, dateOnLid, note }: CupboardItem, to
   };
 }
 
-/** Everything that may do, or null. What its name says somebody cannot have is left out. */
+/** What to check on the packet, or null when anything written about it says that it will not do. */
+function checksOn({ name, alsoCalled = [], note }: CupboardItem, meals: readonly Eating[]) {
+  const others = [...alsoCalled, ...(note === undefined ? [] : [note])];
+  const isRuledOut = others.some((text) => checksFor({ id: name, name: text }, meals) === null);
+  return isRuledOut ? null : checksFor({ id: name, name }, meals);
+}
+
+/** Everything that may do, or null. What its names or its note say somebody cannot have is left out. */
 export function cupboardFor(
   line: Asked,
   { checkedOn, items }: Cupboard,
@@ -73,7 +80,7 @@ export function cupboardFor(
   const found = items
     .filter((item) => isFor(line, item))
     .flatMap((item) => {
-      const checks = checksFor({ id: item.name, name: item.name }, meals);
+      const checks = checksOn(item, meals);
       return checks ? [{ thing: toThing(item, today), checks }] : [];
     });
   if (found.length === 0) return null;

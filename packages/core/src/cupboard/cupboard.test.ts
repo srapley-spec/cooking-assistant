@@ -101,3 +101,22 @@ test('it is held to what whoever is eating cannot have', () => {
   const pasta = inHouse(thing('Barley'));
   expect(cupboardFor({ item: 'barley', amounts: [] }, pasta, known)).toBeNull();
 });
+
+test.each([{ alsoCalled: ['Barley stock'] }, { note: 'Contains wheat.' }])(
+  'its other names and its note rule it out too: %o',
+  (more) => {
+    const household: Household = {
+      ...{ v: 1, people: [{ id: 'robin', name: 'Robin' }], groups: [], preferences: [] },
+      needs: [{ id: 'need', who: 'robin', label: 'Invented', avoid: ['gluten'] }],
+    };
+    const items = [thing('Stock', more)];
+    const stock = (...meals: { household: Household }[]) =>
+      cupboardFor(
+        { item: 'stock', amounts: [] },
+        { v: 1, checkedOn: TODAY, items },
+        { today: TODAY, meals },
+      );
+    expect(stock({ household })).toBeNull();
+    expect(stock()?.things).toHaveLength(1);
+  },
+);
