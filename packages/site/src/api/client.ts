@@ -146,8 +146,14 @@ export class ApiClient {
   }
 
   /** As a signed-in device. `limitMs` is for a request known to be slow, such as asking a model. */
-  ask<T>(method: string, path: string, body?: object, limitMs?: number): Promise<T> {
-    return this.signedIn((token) => this.send<T>(method, path, body, token, limitMs));
+  ask<T>(
+    method: string,
+    path: string,
+    body?: object,
+    limitMs?: number,
+    extra?: Record<string, string>,
+  ): Promise<T> {
+    return this.signedIn((token) => this.send<T>(method, path, body, token, limitMs, extra));
   }
 
   /** As a device whose session has not started here, or as nobody. */
@@ -187,8 +193,9 @@ export class ApiClient {
     body: object | undefined,
     token: string | null,
     limitMs = REQUEST_LIMIT_MS,
+    extra: Record<string, string> = {},
   ): Promise<Response> {
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { ...extra };
     if (body) headers['content-type'] = 'application/json';
     if (token) headers['authorization'] = `Bearer ${token}`;
     const signal = AbortSignal.timeout(limitMs);

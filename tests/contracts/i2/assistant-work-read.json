@@ -1,0 +1,78 @@
+{
+  "name": "assistant-work-read",
+  "request": {
+    "method": "GET",
+    "path": "/assistant/work/:id",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "work-1",
+        "job": "invent",
+        "asked": "A vegetable traybake for four, in under an hour.",
+        "at": "2027-01-03T12:00:00.000Z",
+        "state": "done",
+        "reply": {
+          "draft": {
+            "id": "draft-1"
+          },
+          "usage": {
+            "spent": 0,
+            "cap": 0,
+            "currency": "USD"
+          },
+          "example": true
+        }
+      }
+    },
+    "working": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "work-1",
+        "job": "invent",
+        "asked": "A vegetable traybake for four, in under an hour.",
+        "at": "2027-01-03T12:00:00.000Z",
+        "state": "working"
+      }
+    },
+    "failed": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "work-2",
+        "job": "capture",
+        "asked": "https://recipes.example.test/soup",
+        "at": "2027-01-03T12:00:00.000Z",
+        "state": "failed",
+        "problem": {
+          "code": "unavailable",
+          "message": "The assistant could not be reached. Try again in a minute."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such piece of work."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { APP_ASSOCIATION_PATH, appAssociation } from './auth/app-association.ts'
 import type { Env } from './env.ts';
 import { handleVoice, isVoicePath } from './mcp/index.ts';
 
+export { WorkObject } from './assistant/work-object.ts';
 export { CookObject } from './live/cook-object.ts';
 
 export default {

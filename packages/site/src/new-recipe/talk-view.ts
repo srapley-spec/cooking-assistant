@@ -3,7 +3,7 @@ import type { MealIdea } from '@cooking-assistant/core';
 import type { Option } from '../components/choices.tsx';
 import { inWords } from '../format/words.ts';
 import type { Talk, Turn } from './kept-talk.ts';
-import type { Doing } from './use-talk.ts';
+import { YOUR_RECIPE, type Doing } from './use-resumed.ts';
 
 export interface TalkView {
   /** Nothing has been said yet. */
@@ -49,7 +49,7 @@ export function talkView(talk: Talk, doing: Doing, people: Option[]): TalkView {
     isNew,
     whom: isNew ? null : forWhom(people, talk.eating),
     thinking: doing.state === 'thinking',
-    writing: doing.state === 'writing' ? (doing.idea?.name ?? 'Your recipe') : null,
+    writing: doing.state === 'writing' ? (doing.idea?.name ?? doing.name ?? YOUR_RECIPE) : null,
     problem: doing.state === 'failed' ? doing.problem : null,
   };
 }

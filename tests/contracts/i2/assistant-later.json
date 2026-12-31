@@ -1,0 +1,36 @@
+{
+  "name": "assistant-later",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "headers": {
+      "Prefer": "respond-async"
+    },
+    "body": {
+      "job": "invent",
+      "text": "A vegetable traybake for four, in under an hour."
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 202,
+      "body": {
+        "v": 1,
+        "work": {
+          "id": "work-1"
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
