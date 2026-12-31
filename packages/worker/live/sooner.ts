@@ -1,5 +1,11 @@
 /** How much sooner a meal running early could be eaten, found by trying it. Pure. */
-import { problemName, spareMinutes, type CookState, type LiveStep } from '@cooking-assistant/core';
+import {
+  problemName,
+  spareMinutes,
+  type Clash,
+  type CookState,
+  type LiveStep,
+} from '@cooking-assistant/core';
 import live from '../config/live.json';
 import { shiftCook } from './changes.ts';
 import type { RunningCook } from './running.ts';

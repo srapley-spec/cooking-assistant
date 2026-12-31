@@ -6,6 +6,8 @@ import { holdSafety } from './hold-safety.ts';
 
 const at = (clock: string) => `2031-01-05T${clock}:00+00:00`;
 const minuteOf = (iso: string) => Date.parse(iso) / 60_000;
+const rule = foodSafety.hotHolding ?? { minimum: 0, source: '' };
+
 /** One reading every ten minutes from noon. */
 const every10 = (...values: number[]): Reading[] =>
   values.map((value, index) => ({ at: at(`12:${String(index * 10).padStart(2, '0')}`), value }));
@@ -104,8 +106,6 @@ describe('forecast', () => {
 });
 
 describe('food kept hot', () => {
-  const rule = foodSafety.hotHolding ?? { minimum: 0, source: '' };
-
   test('has dropped once its latest reading is below the line, since the first that was', () => {
     expect(holdSafety(every10(70, 59, 61, 59.5, 58), rule)).toEqual({
       state: 'dropped',
@@ -120,63 +120,63 @@ describe('food kept hot', () => {
     expect(holdSafety([], rule)).toBeNull();
   });
 
-  describe('and it fell fast', () => {
-    type Row = [seconds: number, value: number, typed?: boolean];
-    const says = (rows: Row[]) =>
-      holdSafety(
-        rows.map(([seconds, value, typed]) => ({
-          at: new Date(Date.parse(at('12:00')) + seconds * 1000).toISOString(),
-          value,
-          ...(typed && { typed }),
-        })),
-        rule,
-      )?.message;
-    const minutely = (...values: number[]): Row[] =>
-      values.map((value, minute) => [minute * 60, value]);
-    const OUT = /may be out: check the food by hand$/;
-    const pulled = [81.4, 64, 46.7, 36.8, 30.9];
-
-    test('gives the danger first, then says that the probe may be out', () => {
-      expect(says(minutely(...pulled))).toMatch(/^30\.9°C is below the 60°C /);
-      expect(says(minutely(...pulled))).toMatch(OUT);
-      const lying = Array.from({ length: 30 }, () => 20);
-      expect(says(minutely(...pulled, 24, 21, ...lying))).toMatch(OUT);
-    });
-
-    test.each<[string, Row[]]>([
-      [
-        'a temperature typed in after a silence',
-        [
-          [0, 75],
-          [180, 58, true],
-        ],
-      ],
-      [
-        'one typed in seconds later',
-        [
-          [0, 60.4],
-          [5, 59, true],
-        ],
-      ],
-      [
-        'two readings seconds apart as food cools',
-        [
-          [0, 60.1],
-          [2, 59.9],
-          [60, 59.5],
-        ],
-      ],
-      ['a probe put back in warmer food', minutely(81.4, 64, 46.7, 45, 50, 50.2)],
-      ['a probe put back that settles', minutely(81.4, 64, 52, 50.4, 50.1, 50, 50, 50, 50, 50)],
-    ])('does not say so of %s', (_, rows) => {
-      expect(says(rows)).toMatch(/must stay at$/);
-    });
-  });
-
   test('the recorded rest stayed above 60, and would have dropped below 63 by the end', () => {
     const { readings } = curves.resting;
     expect(holdSafety(readings, rule)?.state).toBe('hot');
     expect(holdSafety(readings, { ...rule, minimum: 63 })?.since).toBe(at('15:21'));
+  });
+});
+
+describe('food kept hot whose probe fell fast', () => {
+  type Row = [seconds: number, value: number, typed?: boolean];
+  const says = (rows: Row[]) =>
+    holdSafety(
+      rows.map(([seconds, value, typed]) => ({
+        at: new Date(Date.parse(at('12:00')) + seconds * 1000).toISOString(),
+        value,
+        ...(typed && { typed }),
+      })),
+      rule,
+    )?.message;
+  const minutely = (...values: number[]): Row[] =>
+    values.map((value, minute) => [minute * 60, value]);
+  const OUT = /may be out: check the food by hand$/;
+  const pulled = [81.4, 64, 46.7, 36.8, 30.9];
+
+  test('gives the danger first, then says that the probe may be out', () => {
+    expect(says(minutely(...pulled))).toMatch(/^30\.9°C is below the 60°C /);
+    expect(says(minutely(...pulled))).toMatch(OUT);
+    const lying = Array.from({ length: 30 }, () => 20);
+    expect(says(minutely(...pulled, 24, 21, ...lying))).toMatch(OUT);
+  });
+
+  test.each<[string, Row[]]>([
+    [
+      'a temperature typed in after a silence',
+      [
+        [0, 75],
+        [180, 58, true],
+      ],
+    ],
+    [
+      'one typed in seconds later',
+      [
+        [0, 60.4],
+        [5, 59, true],
+      ],
+    ],
+    [
+      'two readings seconds apart as food cools',
+      [
+        [0, 60.1],
+        [2, 59.9],
+        [60, 59.5],
+      ],
+    ],
+    ['a probe put back in warmer food', minutely(81.4, 64, 46.7, 45, 50, 50.2)],
+    ['a probe put back that settles', minutely(81.4, 64, 52, 50.4, 50.1, 50, 50, 50, 50, 50)],
+  ])('does not say so of %s', (_, rows) => {
+    expect(says(rows)).toMatch(/must stay at$/);
   });
 });
 
