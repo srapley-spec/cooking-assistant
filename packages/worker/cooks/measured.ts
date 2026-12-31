@@ -30,6 +30,9 @@ function heaviestIn(plan: Plan, { recipes }: Library): Map<string, Heaviest> {
   return heaviest;
 }
 
+const readingsOf = (probe: number, curves: CookHistory['probes']) =>
+  curves.filter(({ number }) => number === probe).flatMap(({ readings }) => readings);
+
 function probesIn(
   { id, probes = [] }: LiveStep,
   { steps, probes: curves }: CookHistory,
@@ -37,10 +40,7 @@ function probesIn(
 ) {
   const start = steps.find((step) => step.id === id)?.start ?? until;
   return probes.flatMap(({ number, label, target }) => {
-    const read = curves
-      .filter((curve) => curve.number === number)
-      .flatMap(({ readings }) => readings)
-      .filter(({ at }) => at >= start && at <= until);
+    const read = readingsOf(number, curves).filter(({ at }) => at >= start && at <= until);
     const [first, last] = [read[0], read.at(-1)];
     return first && last ? [{ place: label, target, from: first.value, to: last.value }] : [];
   });
@@ -68,14 +68,27 @@ const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measu
     : 'plan';
 
 /**
- * Nobody marked the start, and the food was already hot when a probe first read it. It may have
- * gone in long before, and then counting from the plan makes the oven look much faster than it is.
+ * Food that was hot as it went in had gone in before, so counting from then makes the oven look
+ * much faster than it is. That happens when nobody marked the start, and also when somebody marks
+ * it late. Without a mark, any first reading that is hot is enough to doubt the start.
  */
-const mayHaveBegunEarlier = ({
-  startedBy,
-  probes,
-}: Pick<Measured, 'startedBy' | 'probes'>): boolean =>
-  startedBy === 'plan' && probes.some(({ from }) => from >= config.coldBelow);
+function mayHaveBegunEarlier(
+  { start, probes = [] }: LiveStep,
+  { probes: curves }: CookHistory,
+  startedBy: Measured['startedBy'],
+): boolean {
+  const isHot = ({ value }: { value: number }) => value >= config.coldBelow;
+  const isNear = ({ at }: { at: string }) =>
+    Math.abs(Date.parse(at) - Date.parse(start)) <= config.nearMinutes * MINUTE;
+  return probes.some(({ number }) => {
+    const read = readingsOf(number, curves);
+    const first = read.find(({ at }) => at >= start);
+    return (
+      read.some((one) => isNear(one) && isHot(one)) ||
+      (startedBy === 'plan' && first !== undefined && isHot(first))
+    );
+  });
+}
 
 /** Cooking or heating in something set to a temperature. Keeping warm says nothing about speed. */
 const isInHeat = ({ kind, setting }: LiveStep): boolean =>
@@ -90,15 +103,14 @@ export const measuredIn = (history: CookHistory, about: About): Measured[] =>
     if (!recipeId || !equipment || !planned || !until) return [];
     const minutes = minutesBetween(start, until);
     const startedBy = startOf(step, history);
-    const probes = probesIn(step, history, until);
-    if (minutes <= 0 || mayHaveBegunEarlier({ startedBy, probes })) return [];
+    if (minutes <= 0 || mayHaveBegunEarlier(step, history, startedBy)) return [];
     return [
       {
         ...{ equipment, setting, step: text, minutes },
         plannedMinutes: minutesBetween(planned.start, planned.end),
         startedBy,
         endedBy: reachedAt ? ('probe' as const) : ('person' as const),
-        probes,
+        probes: probesIn(step, history, until),
         ...about(recipeId),
       },
     ];

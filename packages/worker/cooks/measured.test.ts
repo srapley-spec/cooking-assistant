@@ -178,3 +178,11 @@ test('a probe put in late still counts when somebody marked the start', async ()
   await finish();
   expect(await theRoast()).toMatchObject({ minutes: 80, startedBy: 'person' });
 });
+
+test('food already hot when somebody marks the start is left out, because the mark was late', async () => {
+  const { start } = await birdGoesIn(40);
+  await bothRead(start, 1, 73);
+  await bothRead(start, 49, 76);
+  await finish();
+  expect(await theRoast()).toBeUndefined();
+});
