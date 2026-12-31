@@ -1,6 +1,7 @@
 import { lookup } from '../lookup.ts';
 import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
+import type { ServedRecipe } from './eaters.ts';
 import { prepareMeal, type Meal, type MealOptions } from './meal.ts';
 import { asWritten } from './notices.ts';
 import { flatten } from './resolve.ts';
@@ -15,15 +16,26 @@ export interface PlannedIngredient extends ScaledIngredient {
 
 export type IngredientsResult = { ok: true; ingredients: PlannedIngredient[] } | Failed;
 
-const ingredientsOf = ({ dishes, selections }: Meal, written: RecipeMap) =>
-  dishes.flatMap(({ resolved }) =>
-    flatten(resolved).flatMap(({ recipe, headCount }) =>
-      scaleIngredients({
-        written: asWritten(recipe, written),
-        adapted: recipe,
-        headCount,
-        selection: lookup(selections, recipe.id) ?? {},
-      }).map((ingredient) => ({ ...ingredient, dishId: resolved.recipe.id })),
+/** What one recipe in a dish needs at this meal. */
+export const scaledFor = (
+  { recipe, headCount }: Pick<ServedRecipe, 'recipe' | 'headCount'>,
+  { selections }: Pick<Meal, 'selections'>,
+  written: RecipeMap,
+): ScaledIngredient[] =>
+  scaleIngredients({
+    written: asWritten(recipe, written),
+    adapted: recipe,
+    headCount,
+    selection: lookup(selections, recipe.id) ?? {},
+  });
+
+const ingredientsOf = (meal: Meal, written: RecipeMap) =>
+  meal.dishes.flatMap(({ resolved }) =>
+    flatten(resolved).flatMap((served) =>
+      scaledFor(served, meal, written).map((ingredient) => ({
+        ...ingredient,
+        dishId: resolved.recipe.id,
+      })),
     ),
   );
 

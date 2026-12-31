@@ -19,6 +19,13 @@ export const formatMinutes = (minutes: Minutes): string =>
 
 export const formatTemperature = (celsius: number): string => `${celsius}°C`;
 
+/** How hot, and in which mode, without anything else there is to say about it. */
+export const formatHeat = ({ mode, temperature }: Setting): string =>
+  formatSetting({
+    ...(mode !== undefined && { mode }),
+    ...(temperature !== undefined && { temperature }),
+  });
+
 export const formatSetting = ({ mode, temperature, note }: Setting): string =>
   [temperature === undefined ? undefined : formatTemperature(temperature), mode, note]
     .filter(Boolean)

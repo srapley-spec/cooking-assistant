@@ -13,6 +13,7 @@ import cookConfig from '../config/cook.json';
 import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { newNeeds, stepNeeds } from '../meal/step-needs.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import {
   formatStepClock,
@@ -52,7 +53,7 @@ export const dishOf = ({ recipeId }: CookStep): string =>
 
 export const toDetails = (step: CookStep): StepDetailsView => ({
   dish: dishOf(step),
-  needs: [],
+  needs: stepNeeds(step),
   method: step.method ?? [],
 });
 
@@ -110,6 +111,17 @@ export function stepMarks(step: CookStep): Flag[] {
   ];
 }
 
+/**
+ * A step begins by the clock, often before anybody has done it. Its row then says how it ends, so
+ * the amounts stay, and say that they are what it began with.
+ */
+function amountsOf(step: CookStep): string[] {
+  const needs = newNeeds(step);
+  return whatToDo(step) === step.text || needs.length === 0
+    ? needs
+    : [`Started with ${needs.join(' · ')}`];
+}
+
 export function toTimerViews({ steps, probes, now, mode, degraded }: CookState): TimerView[] {
   const time = Date.parse(now);
   return inTimeOrder(steps.filter((step) => !isFinishedWith(step)))
@@ -120,6 +132,7 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
         clock: formatStepClock(when),
         away: formatAway(when.at, time),
         text: whatToDo(step),
+        needs: amountsOf(step),
         detail: detailOf(step, probes, mode === 'away' || degraded),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),

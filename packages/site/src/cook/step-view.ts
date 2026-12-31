@@ -4,6 +4,7 @@ import type { StepCardProps } from '../components/step-card.tsx';
 import { formatSetting } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { readable } from '../format/words.ts';
+import { stepNeeds } from '../meal/step-needs.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 
 export type StepView = Omit<StepCardProps, 'heading' | 'children' | 'now'> & { id: string };
@@ -32,9 +33,10 @@ export const instruction = (step: CookStep): string =>
 export const whatToDo = (step: CookStep): string =>
   step.kind !== 'action' && placeOf(step).begun ? (step.endText ?? step.text) : step.text;
 
-export const stepTags = ({ equipment, setting }: CookStep): string[] =>
-  [equipment && readable(equipment), setting && formatSetting(setting)].filter(
-    (tag): tag is string => Boolean(tag),
+/** `inWords` puts the setting into words: all of it, unless there is only room for how hot. */
+export const stepTags = ({ equipment, setting }: CookStep, inWords = formatSetting): string[] =>
+  [equipment && readable(equipment), setting && inWords(setting)].filter((tag): tag is string =>
+    Boolean(tag),
   );
 
 /** The soonest first, and steps for the same moment as they came. */
@@ -53,6 +55,7 @@ export function toStepView(step: CookStep, now: number): StepView {
     clock: formatStepClock(time),
     away: formatAway(time.at, now),
     text: instruction(step),
+    needs: stepNeeds(step),
     method: step.method ?? [],
     tags: stepTags(step),
     flag: STEP_FLAGS[step.status],

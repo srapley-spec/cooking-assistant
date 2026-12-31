@@ -1,5 +1,6 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { StepIngredient } from '../meal/step-ingredients.ts';
 import type { Duration } from '../minutes.ts';
 import type { ProbeAim, ProbeHold } from '../probes/arrival.ts';
 import type { Forecast } from '../probes/forecast.ts';
@@ -66,6 +67,8 @@ export interface LiveStep {
   /** The foods its probes are for, whether or not a probe was free for each. */
   foods?: string[];
   method?: string[];
+  /** What it uses, scaled to the people eating. Left out when it uses nothing. */
+  ingredients?: StepIngredient[];
   /** Changed from the recipe by an adaptation for this meal. */
   changed: boolean;
   /** When the probes reached target. Until then the end is only an estimate. */

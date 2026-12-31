@@ -2,6 +2,7 @@
 import { currentAndNext, type CookState, type CookStep } from '@cooking-assistant/core';
 import type { StepRowView } from '../components/step-row.tsx';
 import cookConfig from '../config/cook.json';
+import { formatHeat } from '../format/measures.ts';
 import { formatClock } from '../format/time.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import {
@@ -38,7 +39,7 @@ function toRow(step: CookStep, current: CookStep | null, inPlace: boolean): Step
     id: step.id,
     clock: finished && !inPlace ? formatClock(step.start) : formatStepClock(stepTime(step)),
     text: step.text,
-    tags: finished && inPlace ? [] : stepTags(step).slice(0, 1),
+    tags: finished && inPlace ? [] : stepTags(step, formatHeat),
     flag: STEP_FLAGS[step.status],
     changed: step.changed || step.changedBy !== undefined,
     now: step.id === current?.id,

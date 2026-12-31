@@ -53,6 +53,9 @@ test('the plan shows every step, what to check, and a step’s details', async (
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
   await expect(page.getByText('Check before serving')).toBeVisible();
   await expect(page.getByText(/^Robin, no celery: check Example soup/)).toBeVisible();
+  const chop = page.getByRole('button', { name: /^\S+ Slice the leeks/ });
+  await expect(chop).toContainText('4½ leeks');
+  await expect(page.getByRole('button', { name: /160°C fan/ }).first()).toBeVisible();
   await page.getByRole('button', { name: /Simmer the leeks/ }).click();
   await expect(page.getByText('Take the soup off the hob.')).toBeVisible();
   if (isPad()) await expect(page.getByRole('region', { name: 'Selected step' })).toBeVisible();
