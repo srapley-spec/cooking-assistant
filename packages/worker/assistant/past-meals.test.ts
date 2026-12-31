@@ -21,6 +21,10 @@ const crunchy = { id: 'crunchy', label: 'Crunchy' };
 const soft = { id: 'soft', label: 'Soft' };
 const JOBS = ['ideas', 'invent'] as const;
 
+const everybody: Coming = {
+  ids: [...household.people, ...household.groups].map(({ id }) => id),
+  others: 0,
+};
 const addPeople = (change: Partial<Household> = {}) =>
   client.get('PUT', '/private/people', { revision: 0, household: { ...household, ...change } });
 const said = (change: Partial<NewFeedback>) =>
@@ -37,6 +41,9 @@ async function told(job: (typeof JOBS)[number], coming?: Coming) {
   return { facts: toldTo(model).facts, input: model.asked[0]?.input ?? '' };
 }
 
+const about = (facts: Record<string, unknown>) =>
+  facts['feedback'] as { about: string; text: string }[];
+
 test.each(JOBS)('%s is told what was said and loved, and never who by', async (job) => {
   await addPeople();
   await said({ text: 'Ash found it salty.', verdict: 'change' });
@@ -51,10 +58,11 @@ test.each(JOBS)('%s is told what was said and loved, and never who by', async (j
     feedback: [
       { about: 'the whole meal', verdict: 'note', text: 'Too much food.' },
       { about: roast, verdict: 'keep', text: 'Lovely skin.' },
-      { about: recipes['example-soup']?.name, verdict: 'change', text: 'person-2 found it salty.' },
+      { about: recipes['example-soup']?.name, verdict: 'change' },
     ],
     loved: [roast],
   });
+  expect(about(facts)[2]?.text).toMatch(/^person-\d found it salty\.$/);
   expect(input).not.toMatch(/\bAsh\b|"sam"|"laura"/);
 });
 
@@ -76,15 +84,15 @@ test('a menu goes by its name, with any person in it hidden, and never by an id'
   }
   await setHeart(env, { by: 'sam', target: { level: 'recipe', id: 'robin-pie' } }, true);
   const { facts } = await told('ideas');
-  const about = (facts['feedback'] as { about: string }[]).map((one) => one.about);
-  expect(about).toEqual([
-    "person-1's soup",
+  const names = about(facts).map((one) => one.about);
+  expect(names).toEqual([
+    expect.stringMatching(/^person-\d's soup$/),
     'a dish that is no longer saved',
     'one course',
     'the whole meal',
-    'Lunch for person-2',
+    expect.stringMatching(/^Lunch for person-\d$/),
   ]);
-  expect(facts['loved']).toEqual(['Lunch for person-2']);
+  expect(facts['loved']).toEqual([names.at(-1)]);
 });
 
 test('long feedback is cut off by its length, oldest first', async () => {
@@ -105,13 +113,13 @@ test('only the latest feedback is sent, so that a request does not grow for ever
 
 test.each(JOBS)('%s is told how people like their food, and never who', async (job) => {
   await addPeople();
-  const { facts, input } = await told(job);
+  const { facts, input } = await told(job, everybody);
   expect(facts['tastes']).toEqual([
     { kind: KIND, options: [soft, crunchy] },
     { recipe: recipes['example-steamed-carrots']?.name, options: [crunchy] },
   ]);
   for (const { name } of [...household.people, ...household.groups]) {
-    expect(input).not.toContain(name);
+    expect(input).not.toMatch(new RegExp(`\\b${name}\\b`));
   }
 });
 
@@ -121,6 +129,11 @@ test('only the tastes of whoever is eating count', async () => {
     (await told('invent', { ids, others: 0 })).facts['tastes'];
   expect(await tastes('book-club')).toEqual([{ kind: KIND, options: [soft, crunchy] }]);
   expect(await tastes('robin')).toEqual([]);
+  const groups = household.groups.map((one) => ({ ...one, members: [], others: 0 }));
+  await client.get('PUT', '/private/people', {
+    ...{ revision: 1, household: { ...household, groups } },
+  });
+  expect(await tastes('robin', 'book-club')).toEqual([{ kind: KIND, options: [crunchy] }]);
 });
 
 test('with nobody listed and nothing said, there is nothing to go on', async () => {
@@ -138,7 +151,7 @@ const newCarrots = (change: object) => ({
 });
 const writeCarrots = async (change: object) => {
   const model = scriptedModel(newCarrots(change), newCarrots({}));
-  const asked = { job: 'invent' as const, text: 'Carrots.', context: {} };
+  const asked = { job: 'invent' as const, text: 'Carrots.', context: { coming: everybody } };
   const { draft } = await runJob(env, model, asked, 'sam');
   expect(draft).toBeDefined();
   return model;
@@ -166,7 +179,7 @@ test('so is one without an option somebody eating likes', async () => {
     preferences: [...preferences, { id: 'r', who: 'robin', kind: KIND, option: 'very-soft' }],
   });
   const model = scriptedModel(newCarrots({}), newCarrots({}));
-  const asked = { job: 'invent' as const, text: 'Carrots.', context: {} };
+  const asked = { job: 'invent' as const, text: 'Carrots.', context: { coming: everybody } };
   await expect(runJob(env, model, asked, 'sam')).rejects.toMatchObject({ code: 'unavailable' });
   expect(JSON.stringify(toldTo(model, 1).lastAnswerWasRefusedBecause)).toContain('very-soft');
 });

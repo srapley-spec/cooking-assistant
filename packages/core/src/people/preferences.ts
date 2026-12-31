@@ -85,7 +85,10 @@ function countChoice(recipe: Recipe, choice: Choice, eaters: Eater[], household:
 export function preferencesThatCount(household: Household, coming?: Coming): Preference[] {
   if (!coming) return household.preferences;
   const eaters = eatersOf(coming, household);
-  return household.preferences.filter(({ who }) => eaters.some((eater) => isAbout(who, eater)));
+  // A group can be picked before anybody has said who is in it.
+  return household.preferences.filter(
+    ({ who }) => coming.ids.includes(who) || eaters.some((eater) => isAbout(who, eater)),
+  );
 }
 
 /** The choices made once for a dish, without the ones counted person by person. */

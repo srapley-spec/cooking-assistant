@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import * as said from '../api/assistant-shapes.ts';
 import { PEOPLE, text } from '../api/shapes.ts';
+import limits from '../config/limits.json';
 import wording from '../config/wording.json';
 import { cookedMeal } from '../cooks/meal.ts';
 import { giveFacesNow, inWords } from '../proposals/faces.ts';
@@ -52,6 +53,11 @@ const taste = z.object({
   isGroup: z
     .boolean()
     .describe('True for a family or other group. One that is not listed is added on acceptance.'),
+  members: z
+    .array(text)
+    .max(limits.maxGroupMembers)
+    .optional()
+    .describe('Who is in a group that is not listed yet, by name, if somebody has said.'),
   kind: id.describe('The kind of choice, as recipes name it, for example vegetable-doneness.'),
   option: id.describe('The id of the option they like, for example soft.'),
 });

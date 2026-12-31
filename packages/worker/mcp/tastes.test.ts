@@ -27,7 +27,9 @@ const list = async () =>
 const addPeople = () => client.get('PUT', '/private/people', { revision: 0, household });
 
 test('a family nobody has listed is added with its taste, once a person says yes', async () => {
-  expect(wordsOf(await suggest())).toContain('Waiting for a yes in the app. Ash’s family');
+  expect(wordsOf(await suggest())).toContain(
+    'Waiting for a yes in the app. Ash’s family (a new group)',
+  );
   expect(await list()).toBeNull();
   const [proposal] = await waiting();
   expect(proposal).toMatchObject({ kind: 'preference', after: 'Soft', from: 'voice' });
@@ -37,6 +39,24 @@ test('a family nobody has listed is added with its taste, once a person says yes
   expect(preferences).toMatchObject([
     { who: 'ash-s-family', kind: 'vegetable-doneness', option: 'soft' },
   ]);
+});
+
+test('who is in a new family is said, so that its taste counts when they eat', async () => {
+  await addPeople();
+  const said = wordsOf(await suggest({ members: ['ash', 'Kit', 'Ash'] }));
+  expect(said).toContain('Ash’s family (a new group: Ash, Kit)');
+  await accept((await waiting())[0]?.id);
+  expect((await list())?.groups.at(-1)?.members).toEqual(['ash', 'kit']);
+});
+
+test('somebody taken off the list meanwhile is left out of it', async () => {
+  await addPeople();
+  await suggest({ members: ['Robin', 'Kit'] });
+  const people = household.people.filter(({ id }) => id !== 'robin');
+  const left = { ...household, people, needs: [] };
+  await client.get('PUT', '/private/people', { revision: 1, household: left });
+  expect(await accept((await waiting())[0]?.id)).toBe(204);
+  expect((await list())?.groups.at(-1)?.members).toEqual(['kit']);
 });
 
 test('two families are added side by side, and nobody else is changed', async () => {
@@ -86,6 +106,7 @@ test('a changed mind replaces what was stored', async () => {
 
 test.each([
   ['a person nobody has listed', { who: 'Somebody', isGroup: false }, 'not in the list'],
+  ['a member nobody has listed', { members: ['Somebody'] }, 'not in the list'],
   ['an option no recipe offers', { option: 'raw' }, 'vegetable-doneness: crunchy'],
   ['a kind no recipe offers', { kind: 'steak' }, 'No recipe offers that'],
 ])('%s is refused, and nothing waits', async (_, change, says) => {

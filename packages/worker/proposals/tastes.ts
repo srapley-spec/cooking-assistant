@@ -17,10 +17,14 @@ import { addProposals, listProposals, type StoredProposal } from '../store/propo
 import { describePreference } from './describe-people.ts';
 import type { Origin, PreferenceChange } from './types.ts';
 
+type NewGroup = NonNullable<PreferenceChange['newGroup']>;
+
 export interface SaidTaste {
   /** As they are called. */
   who: string;
   isGroup: boolean;
+  /** Who is in a group that is not listed yet, as they are called. */
+  members?: string[] | undefined;
   kind: string;
   option: string;
 }
@@ -45,22 +49,39 @@ function requireOffered({ kind, option }: SaidTaste, recipes: RecipeMap): void {
   throw new ApiError('invalid', `No recipe offers that. Recipes offer ${known}.`);
 }
 
+function onlyOne<T extends { name: string }>(all: T[], name: string): T | undefined {
+  const [found, another] = named(all, name);
+  if (another) throw new ApiError('invalid', `More than one is called ${name}.`);
+  return found;
+}
+
+function personCalled({ people }: Household, name: string) {
+  const found = onlyOne(people, name);
+  if (!found) throw new ApiError('invalid', `${name} is not in the list of people.`);
+  return found;
+}
+
 function changeFor(household: Household, said: SaidTaste): PreferenceChange {
-  const { isGroup, kind, option } = said;
+  const { isGroup, members = [], kind, option } = said;
   const who = said.who.trim();
-  const [found, another] = named(isGroup ? household.groups : household.people, who);
-  if (another) throw new ApiError('invalid', `More than one is called ${who}.`);
-  if (!found && !isGroup) throw new ApiError('invalid', `${who} is not in the list of people.`);
+  const found = isGroup ? onlyOne(household.groups, who) : personCalled(household, who);
+  const ids = members.map((name) => personCalled(household, name).id);
   return {
     kind: 'preference',
     preference: { who: found?.id ?? idForNew(household, who), kind, option },
-    ...(!found && { newGroup: who }),
+    ...(!found && { newGroup: { name: who, members: [...new Set(ids)] } }),
   };
 }
 
 const isTheSame = (one: PreferenceChange, other: PreferenceChange) =>
   isAboutTheSame(one.preference, other.preference) &&
   one.preference.option === other.preference.option;
+
+/** Who would be in it is part of what the person says yes to. */
+function titleOf({ name, members }: NewGroup, people: Household['people']): string {
+  const names = people.filter(({ id }) => members.includes(id)).map((one) => one.name);
+  return names.length > 0 ? `${name} (a new group: ${names.join(', ')})` : `${name} (a new group)`;
+}
 
 export async function proposeTaste(
   env: Env,
@@ -81,17 +102,21 @@ export async function proposeTaste(
     throw new ApiError('conflict', 'That is waiting for a yes in the app already.');
   }
   const { people, groups } = household;
-  const added = newGroup === undefined ? [] : [{ id: preference.who, name: newGroup, members: [] }];
+  const added = newGroup
+    ? [{ ...newGroup, id: preference.who, name: titleOf(newGroup, people) }]
+    : [];
   const shown = describePreference(change, { people, groups: [...groups, ...added] }, recipes);
   return addProposals(env, [{ ...origin, change, was: null, shown }]);
 }
 
 /** The group may have been added since, by hand or with another of its tastes. */
-function withGroup(household: Household, name: string): { household: Household; who: string } {
+function withGroup(household: Household, { name, members }: NewGroup) {
   const [listed] = named(household.groups, name);
   if (listed) return { household, who: listed.id };
   const who = idForNew(household, name);
-  const groups = [...household.groups, { id: who, name, members: [] }];
+  // Somebody may have been taken off the list while this waited.
+  const listedStill = members.filter((id) => household.people.some((one) => one.id === id));
+  const groups = [...household.groups, { id: who, name, members: listedStill }];
   return { household: { ...household, groups }, who };
 }
 
