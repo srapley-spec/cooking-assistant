@@ -46,12 +46,15 @@ async function birdGoesIn(late = 0) {
 const theRoast = async () => (await measured()).find(({ step }) => step.startsWith('Roast'));
 
 /** Both probes at these temperatures, this long after the bird went in. */
-async function bothRead(start: string, minutes: number, value: number) {
+const bothRead = (start: string, minutes: number, value: number) =>
+  probesRead(start, minutes, [value, value]);
+
+async function probesRead(start: string, minutes: number, values: number[]) {
   const time = Date.parse(start) + minutes * 60_000;
   vi.setSystemTime(time);
   const at = new Date(time).toISOString();
-  const readings = [1, 2].map((probe) => ({
-    ...{ source: `probe-${probe}`, kind: 'core-temperature', value, at },
+  const readings = values.map((value, index) => ({
+    ...{ source: `probe-${index + 1}`, kind: 'core-temperature', value, at },
   }));
   expect((await house('POST', '/ingest/readings', { readings })).status).toBe(204);
 }
@@ -161,4 +164,56 @@ test('a cook that cannot be read does not hide the others', async () => {
     .bind(client.cook)
     .run();
   expect(await theRoast()).toMatchObject({ minutes: 80 });
+});
+
+test('food already hot at a start nobody marked is left out, not called fast', async () => {
+  const { start } = await roastStep();
+  await bothRead(start, 1, 73);
+  await bothRead(start, 49, 76);
+  await finish();
+  expect(await theRoast()).toBeUndefined();
+});
+
+test('a probe put in late still counts when somebody marked the start', async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 60, 60);
+  await bothRead(start, 80, 76);
+  await finish();
+  expect(await theRoast()).toMatchObject({ minutes: 80, startedBy: 'person' });
+});
+
+test('food already hot when somebody marks the start is left out, because the mark was late', async () => {
+  const { start } = await birdGoesIn(40);
+  await bothRead(start, 1, 73);
+  await bothRead(start, 49, 76);
+  await finish();
+  expect(await theRoast()).toBeUndefined();
+});
+
+test('a first reading that is hot leaves out an unmarked start, even when it comes late', async () => {
+  const { start } = await roastStep();
+  await bothRead(start, 15, 73);
+  await bothRead(start, 49, 76);
+  await finish();
+  expect(await theRoast()).toBeUndefined();
+});
+
+test('a probe moved in from hotter food says nothing about how this food began', async () => {
+  const { start } = await roastStep();
+  await probesRead(start, 1, [5, 70]);
+  await probesRead(start, 60, [55, 50]);
+  await probesRead(start, 80, [76, 76]);
+  const cooked = await history();
+  const since = new Date(Date.parse(start) + 50 * 60_000).toISOString();
+  const steps = cooked.steps.map((step) => ({
+    ...step,
+    ...(step.probes && {
+      probes: step.probes.map((probe) => (probe.number === 2 ? { ...probe, since } : probe)),
+    }),
+  }));
+  const about = (recipe: string) => ({ date: '2031-01-05', recipe });
+  const roasts = (as: typeof steps) =>
+    measuredIn({ ...cooked, steps: as }, about).filter(({ step }) => step.startsWith('Roast'));
+  expect(roasts(steps)[0]).toMatchObject({ minutes: 80, probes: [{ from: 5 }, { from: 50 }] });
+  expect(roasts(cooked.steps)).toEqual([]);
 });
