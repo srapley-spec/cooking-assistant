@@ -14,6 +14,7 @@ import { tellPlan } from '../meals/prep.ts';
 import { endCook, moveCook } from '../store/cooks.ts';
 import { AlertLog } from './alert-log.ts';
 import { Announcer, deviceAlerts } from './announcer.ts';
+import { assignProbe, countingNow, type ProbeChoice } from './assign-probes.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
@@ -141,8 +142,15 @@ export class CookObject extends DurableObject<Env> {
     return this.#change((record) => {
       const source = probeSource(probe);
       if (!source) throw new ApiError('invalid', 'There is no probe with that number.');
-      return this.#withReadings(record, [typedIn(source, value, now())]);
+      return this.#withReadings(countingNow(record, probe, now()), [typedIn(source, value, now())]);
     });
+  }
+
+  /** Says what a probe is in. What it reads from now on may already be enough. */
+  setProbe(choice: ProbeChoice): Promise<Outcome<CookState>> {
+    return this.#change((record) =>
+      this.#withReadings(assignProbe(this.#at(record), choice, now()), []),
+    );
   }
 
   /** Readings from the house, or an empty list to say it is still there. */

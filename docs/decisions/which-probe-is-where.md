@@ -1,0 +1,10 @@
+# Decisions: which probe is where
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D700 | During a cook, a person can say what each probe is in: a part the recipe names, another part of the same food, or the food of any timer. The plan still hands out numbers to begin with. | There are four probes, and the recipe cannot know which was picked up, or that somebody wants the thigh measured as well as the breast. | **Sam**, 31 Dec 2026 (asked for); the details are proposed by Claude | Probes numbered only by the plan |
+| D701 | A step that is given one more place ends only when every probe in it is ready, whatever the recipe says. | Ending at the first would call a bird ready while its thigh is raw. | Proposed by Claude | Nothing |
+| D702 | One probe is in one place. Putting it where another is swaps the two if it was in use, and frees the other if not. Food that is not in yet, and loses its probe, is given a free one. | Two probes the wrong way round is the likeliest mistake, and one change mends it. | Proposed by Claude | Nothing |
+| D703 | What a probe reads counts for its new place only a minute after it is put there (`probeSettlesAfterSeconds`). A temperature typed in counts at once. A step called ready by a wrong probe waits again. | A probe lifted out of hot food still reads hot, and would call cold food ready. The cost is a minute with no reading, and earlier readings of that probe are not shown for the new place. | Proposed by Claude | Nothing |
+| D704 | A new part has a target, and a kind of food from the food-safety table, whose minimum it cannot go below. "Something else" has no rule. The table's foods are kept with the cook, so nothing is fetched while cooking. A timer given a probe ends when the probe says, and is a timer again when it comes out. | The table protects what a recipe asks for, and has to protect what a person adds. | Proposed by Claude | Nothing |
+| D705 | In the public record of a cook, a part somebody typed is called "Another part, probe 2". | Typed words can name a person. | Proposed by Claude | Nothing |

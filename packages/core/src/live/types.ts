@@ -36,10 +36,31 @@ export interface MarkRecord {
 /** Keyed by step id. */
 export type Marks = Record<string, MarkRecord>;
 
+/** Somewhere in the food of a step that a probe can go. */
+export interface ProbePlace extends ProbeAim {
+  label: string;
+  /** A person asked for it during the cook: the recipe does not. */
+  added?: true;
+}
+
+/** Where a person puts a probe (PUT /cooks/:id/probes/:number). */
+export interface ProbePut {
+  stepId: string;
+  /** Which part of the food. One the step has already, or a new one with a target. */
+  label: string;
+  target?: number | undefined;
+  /** For a new place: the id of a kind of food, or null for one with no rule. */
+  food?: string | null | undefined;
+}
+
 /** One physical probe watching one step. */
 export interface StepProbe extends ProbeAim {
   number: number;
   label: string;
+  /** When a person put it there during the cook. */
+  since?: string;
+  /** Only then has it stopped reading what it was in before. */
+  countsFrom?: string;
 }
 
 /** The part of a step that the live rules need. A planned step is one of these. */
@@ -66,6 +87,10 @@ export interface LiveStep {
   equipment?: string;
   setting?: Setting;
   probes?: StepProbe[];
+  /** Everywhere to be measured, whether or not a probe is there. */
+  places?: ProbePlace[];
+  /** It was a timer until a person put a probe in its food, and is one again if that comes out. */
+  wasTimer?: { timeSet?: true };
   allProbes?: boolean;
   /** The foods it sears all over, which makes them safe to eat at any temperature. */
   sears?: string[];
@@ -112,6 +137,24 @@ export interface ProbeState {
   stale: boolean;
   /** Its last reading was typed in by a person. */
   typed?: true;
+}
+
+/** A probe that is in nothing the cook knows of. Its reading helps to tell which one it is. */
+export interface SpareProbe {
+  number: number;
+  /** Null when it has sent nothing lately. */
+  value: number | null;
+}
+
+/** A kind of food a probe can be put in, with what makes that food safe. */
+export interface FoodKind {
+  id: string;
+  label: string;
+  hold?: ProbeHold;
+  /** The lowest its middle may be, where that is the same for everybody. */
+  minimum?: number;
+  /** Its outside has to be seared all over. */
+  sear?: true;
 }
 
 export interface OvenState {
@@ -164,6 +207,10 @@ export interface CookState {
   unconfirmed: string[];
   steps: CookStep[];
   probes: ProbeState[];
+  /** The other probes of the kitchen. */
+  spareProbes?: SpareProbe[];
+  /** What can be said to be on a probe. */
+  foodKinds?: FoodKind[];
   ovens: OvenState[];
   alerts: AlertState[];
   speaker: { on: boolean };

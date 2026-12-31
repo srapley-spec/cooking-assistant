@@ -16,7 +16,7 @@ const ADDED = 'timer-';
 
 export type Settlement = 'confirm' | 'undo';
 
-function findStep({ steps }: Pick<LiveRecord, 'steps'>, stepId: string): LiveStep {
+export function findStep({ steps }: Pick<LiveRecord, 'steps'>, stepId: string): LiveStep {
   const step = steps.find(({ id }) => id === stepId);
   if (!step) throw new ApiError('not-found', 'That step is not in this cook.');
   return step;

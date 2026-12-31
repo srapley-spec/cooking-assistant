@@ -6,6 +6,7 @@ import { TemperaturePlot } from '../../components/temperature-plot.tsx';
 import { Label, SectionTitle } from '../../components/text.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
+import { ProbePlaces } from './probe-places.tsx';
 
 interface Props {
   view: CookView;
@@ -37,6 +38,7 @@ export function LiveData({ view, page }: Props) {
       <SectionTitle>Temperatures and ovens</SectionTitle>
       <TemperaturePlot view={view.plot} />
       <ProbeTiles probes={view.probes} />
+      <ProbePlaces view={view} page={page} />
       <ByHand view={view} page={page} />
       <OvenLines ovens={view.ovens} />
     </>

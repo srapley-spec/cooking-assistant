@@ -49,6 +49,9 @@ export const cookChangeRoutes = [
   changeRoute('POST', '/readings', shapes.typedReading, (cook, { body }) =>
     cook.typedReading(body.probe, body.value),
   ),
+  changeRoute('PUT', '/probes/:number', shapes.probeChoice, (cook, { param, body }) =>
+    cook.setProbe({ number: Number(param('number')), ...body }),
+  ),
   changeRoute('POST', '/speaker', shapes.speaker, (cook, { body }) => cook.setSpeaker(body.on)),
   changeRoute('POST', '/confirm/:changeId', undefined, (cook, { param }) =>
     cook.settleChange(param('changeId'), 'confirm'),

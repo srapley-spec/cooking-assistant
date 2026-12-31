@@ -4,8 +4,10 @@ import {
   hasArrived,
   holdSafety,
   isBeingHeld,
+  measuredFrom,
   neededBy,
   scheduleDrift,
+  takenAt,
   type LiveStep,
   type Marks,
   type ProbeCurve,
@@ -31,7 +33,8 @@ export function noticeTargets(
     const { probes = [] } = step;
     const waiting = !step.reachedAt && !marks[step.id] && !isAfter(step.start, now);
     if (!waiting || probes.length === 0) return step;
-    const reached = (probe: StepProbe) => hasArrived(curves(probe.number, step.start), probe);
+    const reached = (probe: StepProbe) =>
+      hasArrived(curves(probe.number, measuredFrom(step, probe)), probe);
     const done = step.allProbes ? probes.every(reached) : probes.some(reached);
     return done ? { ...step, reachedAt: now } : step;
   });
@@ -64,7 +67,7 @@ const lastSaid = (latest: MeasuredPoint | undefined): Pick<ProbeState, 'value' |
 function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): ProbeState {
   const { step, probe } = use;
   const { hotHolding } = cook.record;
-  const readings = curves(probe.number, step.start);
+  const readings = curves(probe.number, use.from);
   const latest = readings.at(-1);
   const stale =
     latest !== undefined && secondsBetween(latest.at, now) > live.staleProbeAfterSeconds;
@@ -87,14 +90,23 @@ function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): P
 interface Use {
   step: LiveStep;
   probe: StepProbe;
+  /** When this step took the probe, and when what it reads began to count. */
+  taken: string;
+  from: string;
 }
 
 /** Every step each probe is used in, in time order. A skipped step never used its probe. */
 function usesByProbe(steps: LiveStep[], marks: Marks): Map<number, Use[]> {
   const uses = steps
     .filter(({ id }) => marks[id]?.mark !== 'skipped')
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-    .flatMap((step) => (step.probes ?? []).map((probe) => ({ step, probe })));
+    .flatMap((step) =>
+      (step.probes ?? []).map((probe) => ({
+        ...{ step, probe },
+        taken: takenAt(step, probe),
+        from: measuredFrom(step, probe),
+      })),
+    )
+    .sort((a, b) => Date.parse(a.taken) - Date.parse(b.taken));
   return Map.groupBy(uses, ({ probe }) => probe.number);
 }
 
@@ -104,7 +116,7 @@ function usesByProbe(steps: LiveStep[], marks: Marks): Map<number, Use[]> {
  */
 export function probeStates(cook: RunningCook, curves: Curves, now: string): ProbeState[] {
   return [...usesByProbe(cook.steps, cook.marks).values()]
-    .map((uses) => uses.findLast(({ step }) => !isAfter(step.start, now)) ?? uses[0])
+    .map((uses) => uses.findLast(({ taken }) => !isAfter(taken, now)) ?? uses[0])
     .filter((use) => use !== undefined)
     .map((use) => probeState(use, cook, curves, now))
     .sort((a, b) => a.number - b.number);
@@ -117,12 +129,12 @@ export function probeCurves(
   now: string,
 ): ProbeCurve[] {
   return [...usesByProbe(steps, marks).values()].flatMap((uses) =>
-    uses.flatMap(({ step, probe }, index) => {
-      if (isAfter(step.start, now)) return [];
+    uses.flatMap(({ probe, from }, index) => {
+      if (isAfter(from, now)) return [];
       const { number, label, target } = probe;
-      const taken = uses[index + 1]?.step.start ?? now;
+      const taken = uses[index + 1]?.taken ?? now;
       const until = isAfter(taken, now) ? now : taken;
-      return { number, label, target, readings: store.thinned(number, step.start, until) };
+      return { number, label, target, readings: store.thinned(number, from, until) };
     }),
   );
 }

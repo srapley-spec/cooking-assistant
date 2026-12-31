@@ -63,7 +63,8 @@ const clashesOf = (steps: readonly LiveStep[], kitchen: Kitchen) =>
     steps.map((step) => ({
       ...step,
       after: step.after ?? [],
-      probes: step.probes ?? [],
+      // Once its food is ready a probe can go into something else.
+      probes: step.reachedAt ? [] : (step.probes ?? []),
       minutes: step.minutes ?? NO_MINIMUM,
     })),
     kitchen,

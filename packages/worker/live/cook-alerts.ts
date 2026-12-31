@@ -4,6 +4,7 @@ import {
   hasArrived,
   isHeldUp,
   isWaitingForProbe,
+  measuredFrom,
   pendingAlerts,
   type Alert,
   type LiveStep,
@@ -16,13 +17,16 @@ import type { RunningCook } from './running.ts';
 import { isAfter, later, MINUTE, SECOND, spell } from './time.ts';
 
 /** What each probe of a step last said, and whether it is still wanted. */
-function lookAt({ probes = [], start }: LiveStep, readings: ReadingStore) {
+function lookAt(step: LiveStep, readings: ReadingStore) {
+  const { probes = [] } = step;
   return probes.map((probe) => {
-    const curve = readings.curve(probe.number, start);
+    const curve = readings.curve(probe.number, measuredFrom(step, probe));
     const point = curve.at(-1);
     const arrived = hasArrived(curve, probe);
     const isHot = point !== undefined && point.value >= probe.target;
-    return { probe, at: point?.at, arrived, held: isHot && !arrived ? probe.hold : undefined };
+    // One just put in is given a chance to say something before anybody is asked to look.
+    const at = point?.at ?? probe.countsFrom;
+    return { probe, at, arrived, held: isHot && !arrived ? probe.hold : undefined };
   });
 }
 type Look = ReturnType<typeof lookAt>[number];

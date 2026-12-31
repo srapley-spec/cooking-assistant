@@ -39,6 +39,17 @@ export const typedReading = z.object({
   probe: z.number().int().positive(),
   value: z.number().min(limits.temperature.min).max(limits.temperature.max),
 });
+/** What a probe is in: a part of the food of one step, or nothing. */
+export const probeChoice = z.object({
+  place: z
+    .object({
+      stepId: z.string().min(1),
+      label: text,
+      target: typedReading.shape.value.optional(),
+      food: z.string().min(1).nullable().optional(),
+    })
+    .nullable(),
+});
 export const speaker = z.object({ on: z.boolean() });
 export const spoken = z.object({ alertId: z.string().min(1).max(64), device: text });
 /** What a person agreed to make public. Nothing is, unless they said so. */

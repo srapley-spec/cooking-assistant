@@ -1,5 +1,11 @@
 /** What the equipment at home really did, learned from every meal cooked in the app. */
-import { planIngredients, type LiveStep, type Measured, type Plan } from '@cooking-assistant/core';
+import {
+  measuredFrom,
+  planIngredients,
+  type LiveStep,
+  type Measured,
+  type Plan,
+} from '@cooking-assistant/core';
 import config from '../config/measured.json';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
@@ -36,11 +42,13 @@ function probesIn(
   until: string,
 ) {
   const start = steps.find((step) => step.id === id)?.start ?? until;
-  return probes.flatMap(({ number, label, target }) => {
+  return probes.flatMap((probe) => {
+    const { number, label, target } = probe;
+    const from = measuredFrom({ start }, probe);
     const read = curves
       .filter((curve) => curve.number === number)
       .flatMap(({ readings }) => readings)
-      .filter(({ at }) => at >= start && at <= until);
+      .filter(({ at }) => at >= from && at <= until);
     const [first, last] = [read[0], read.at(-1)];
     return first && last ? [{ place: label, target, from: first.value, to: last.value }] : [];
   });
