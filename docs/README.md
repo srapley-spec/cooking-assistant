@@ -22,6 +22,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The schemas and the timeline | `stories/formats-and-timeline.md` |
 | The recipe box: photo or link to a card, filed and searchable. What is built and what is missing | `stories/recipe-box.md` |
 | The menu, plan, shopping, people and kitchen screens | `stories/meal-screens.md` |
+| Making a menu from courses and dishes | `stories/make-a-menu.md` |
 | Meals across days, and one shopping list for them | `stories/meals-across-days.md` |
 | The assistant and debrief screens | `stories/assistant-and-debrief-screens.md` |
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |

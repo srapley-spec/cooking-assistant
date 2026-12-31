@@ -6,6 +6,7 @@ import { Field } from '../../components/field.tsx';
 import { Form } from '../../components/form.tsx';
 import { CardGrid } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
+import { MakeMenuLink } from '../../components/make-menu-link.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { RowsCard } from '../../components/rows-card.tsx';
@@ -14,6 +15,7 @@ import { Shelf } from '../../components/shelf.tsx';
 import { SectionTitle } from '../../components/text.tsx';
 import type { HomeView, PrivateHome } from '../../home/home-view.ts';
 import type { HomePage } from '../../home/use-home-page.ts';
+import { recipesPath } from '../../library/filters.ts';
 import { ROUTES } from '../../routes.ts';
 
 const SIGN_IN: ActionCardProps = {
@@ -58,6 +60,10 @@ function Browse({ view }: { view: HomeView }) {
       <ChipLinks label="Type of meal" links={view.meals} />
       <ChipLinks label="Time of year" links={view.seasons} />
       <a class="text-link" href={ROUTES.recipes}>{`All recipes: ${view.counts}`}</a>
+      <a class="text-link" href={recipesPath({ view: 'menus' })}>
+        All menus
+      </a>
+      <MakeMenuLink />
     </section>
   );
 }

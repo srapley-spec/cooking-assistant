@@ -8,6 +8,7 @@ export const ROUTES = {
   join: '/join/',
   week: '/week/',
   menu: '/menu/',
+  editMenu: '/menu/edit/',
   adjust: '/adjust/',
   change: '/change/',
   plan: '/plan/',

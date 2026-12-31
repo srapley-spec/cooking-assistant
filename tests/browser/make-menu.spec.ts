@@ -1,0 +1,151 @@
+/** Making a menu from the dishes there are, and changing one. */
+import { expect, test, type Page } from '@playwright/test';
+import type { Menu } from '@cooking-assistant/core';
+import { categories, menu, recipes } from '../fixtures/index.ts';
+import { signedInWith, type ContractWorker } from './contract-worker.ts';
+import { expectSoundScreen } from './screen.ts';
+
+const SOUP = recipes['example-soup']?.name ?? '';
+const ROAST = recipes['example-roast']?.name ?? '';
+const NEW = '/menu/edit/';
+const CHANGE = `${NEW}?id=${menu.id}`;
+
+test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows only the cook.');
+
+const store = (worker: ContractWorker, stored: Menu | null) =>
+  worker.answer('library-read', {
+    status: 200,
+    body: {
+      v: 1,
+      recipes: {},
+      menus: stored ? { [stored.id]: stored } : {},
+      categories: { ...categories, typeOfMeal: [...categories.typeOfMeal, 'Puddings'] },
+    },
+  });
+
+const course = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const save = (page: Page) => page.getByRole('button', { name: 'Save the menu' });
+const nameBox = (page: Page) => page.getByLabel('Name of the menu');
+
+async function addTo(page: Page, name: string, dish: string) {
+  await page.getByRole('button', { name: `Add a dish to ${name}` }).click();
+  await page.getByRole('button', { name: `Add ${dish} to ${name}` }).click();
+}
+
+test('a menu is made from dishes in courses, and opens once it is saved', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto('/recipes/?view=menus');
+  await page.getByRole('link', { name: 'Make a menu' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make a menu');
+  await expect(save(page)).toBeDisabled();
+  await nameBox(page).fill('Easter lunch');
+  await expect(page.getByText('Add at least one dish.')).toBeVisible();
+  await addTo(page, 'Starter', SOUP);
+  await addTo(page, 'Main', ROAST);
+  await page.getByLabel('Search your recipes for Main').fill(SOUP);
+  await expect(course(page, 'Main').getByText('Already on this menu: ')).toContainText(SOUP);
+  await page.getByLabel('Another course').fill('Cheese');
+  await page.getByRole('button', { name: 'Add course' }).click();
+  await expect(course(page, 'Cheese')).toBeVisible();
+  await expectSoundScreen(page);
+  expect(worker.sentTo('POST', '/menus')).toEqual([]);
+
+  await save(page).click();
+  await expect(page).toHaveURL('/menu/?id=easter-lunch');
+  expect(worker.sentTo('POST', '/menus')).toEqual([
+    {
+      v: 1,
+      id: 'easter-lunch',
+      name: 'Easter lunch',
+      courses: [
+        { id: 'starter', name: 'Starter', dishes: ['example-soup'] },
+        { id: 'main', name: 'Main', dishes: ['example-roast'] },
+      ],
+    },
+  ]);
+});
+
+test('a course called Puddings starts with the puddings', async ({ page }) => {
+  const worker = await signedInWith(page);
+  store(worker, null);
+  await page.goto(NEW);
+  await page.getByRole('button', { name: 'Add a dish to Puddings' }).click();
+  await expect(
+    course(page, 'Puddings').getByRole('button', { name: 'Puddings', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(course(page, 'Puddings').getByText('Nothing matches.')).toBeVisible();
+  await course(page, 'Puddings').getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page.getByRole('button', { name: `Add ${SOUP} to Puddings` })).toBeVisible();
+});
+
+test('a saved menu is changed from its own screen', async ({ page }) => {
+  const worker = await signedInWith(page);
+  store(worker, menu);
+  await page.goto(`/menu/?id=${menu.id}`);
+  await page.getByRole('link', { name: 'Change this menu' }).click();
+  await expect(nameBox(page)).toHaveValue(menu.name);
+  await page.getByRole('button', { name: `Take off: ${SOUP}` }).click();
+  await page.getByRole('button', { name: 'Remove course: Starter' }).click();
+  await page.getByRole('button', { name: 'Yes, remove it' }).click();
+  await save(page).click();
+  await expect(page).toHaveURL(`/menu/?id=${menu.id}`);
+  expect(worker.sentTo('PUT', `/menus/${menu.id}`)).toEqual([
+    { ...menu, courses: menu.courses.slice(1) },
+  ]);
+});
+
+test('leaving and coming back loses nothing, and it can all be undone', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto(NEW);
+  await nameBox(page).fill('Easter lunch');
+  await addTo(page, 'Main', ROAST);
+  await page.goto('/recipes/');
+  await page.goto(NEW);
+  await expect(page.getByText('These are your changes from before')).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Easter lunch');
+  await expect(course(page, 'Main').getByText(ROAST)).toBeVisible();
+  await page.getByRole('button', { name: 'Undo all changes' }).click();
+  await page.getByRole('button', { name: 'Yes, undo them all' }).click();
+  await expect(nameBox(page)).toHaveValue('');
+  await page.reload();
+  await expect(nameBox(page)).toHaveValue('');
+});
+
+test('somebody else’s newer menu is shown, not written over', async ({ page }) => {
+  const worker = await signedInWith(page);
+  store(worker, menu);
+  await page.goto(CHANGE);
+  await nameBox(page).fill('My name for it');
+  store(worker, { ...menu, name: 'Their name for it' });
+  await save(page).click();
+  await expect(page.getByText('Somebody saved this menu after')).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Their name for it');
+  expect(worker.sentTo('PUT', `/menus/${menu.id}`)).toEqual([]);
+});
+
+test('if it cannot be saved it says so, and nothing made is lost', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('menus-add', 'invalid');
+  await page.goto(NEW);
+  await nameBox(page).fill('Easter lunch');
+  await addTo(page, 'Main', ROAST);
+  await save(page).click();
+  await expect(page.getByText('a timer must be longer than 0 minutes')).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Easter lunch');
+  await expect(save(page)).toBeEnabled();
+});
+
+test('Home and Week lead to making a menu', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Make a menu' })).toHaveAttribute('href', NEW);
+  await page.getByRole('link', { name: 'All menus' }).click();
+  await expect(page.getByRole('link', { name: `Open the menu: ${menu.name}` })).toBeVisible();
+  await page.goto('/week/');
+  await page
+    .getByRole('button', { name: /^Add a meal/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'A menu', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Make a menu' })).toHaveAttribute('href', NEW);
+});

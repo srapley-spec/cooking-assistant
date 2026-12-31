@@ -13,6 +13,7 @@ import { Field } from '../../components/field.tsx';
 import { LayoutChoices } from '../../components/layout-choices.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
+import { MakeMenuLink } from '../../components/make-menu-link.tsx';
 import { MenuCard } from '../../components/menu-card.tsx';
 import { Page } from '../../components/page.tsx';
 import { RecipeActions } from '../../components/recipe-actions.tsx';
@@ -155,14 +156,24 @@ function FilterChoices({ page, view }: PageAndView) {
   );
 }
 
+/** Menus in full, and the way to make another. */
+function Menus({ page: { filters }, view }: PageAndView) {
+  return (
+    <>
+      {filters.view === 'menus' && <MakeMenuLink />}
+      {view.menus.map((menu) => (
+        <MenuCard key={menu.href} {...menu} />
+      ))}
+    </>
+  );
+}
+
 function List({ page, view }: PageAndView) {
   return (
     <>
       <FilterChoices page={page} view={view} />
       {view.leftOut && <Caption>{view.leftOut}</Caption>}
-      {view.menus.map((menu) => (
-        <MenuCard key={menu.href} {...menu} />
-      ))}
+      <Menus page={page} view={view} />
       {view.lists.map((list) => (
         <RowsCard key={list.title} {...list} />
       ))}
