@@ -120,6 +120,18 @@ describe('food kept hot', () => {
     expect(holdSafety([], rule)).toBeNull();
   });
 
+  test('a probe pulled out is still a warning, and says that the probe may be out', () => {
+    const pulled = [81.4, 64, 46.7, 36.8, 30.9].map((value, minute) => ({
+      at: at(`12:0${minute}`),
+      value,
+    }));
+    const { state, since, message } = holdSafety(pulled, rule) ?? {};
+    expect({ state, since }).toEqual({ state: 'dropped', since: at('12:02') });
+    expect(message).toMatch(
+      /^30\.9°C, but it fell too fast to be the food\..*check the food by hand$/,
+    );
+  });
+
   test('the recorded rest stayed above 60, and would have dropped below 63 by the end', () => {
     const { readings } = curves.resting;
     expect(holdSafety(readings, rule)?.state).toBe('hot');
