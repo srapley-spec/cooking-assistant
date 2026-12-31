@@ -9,6 +9,7 @@ import {
   losesSafety,
   recipesIn,
   valueAt,
+  whoCounts,
   wayProblems,
   type BrokenNeed,
   type Household,
@@ -158,8 +159,8 @@ const keyOf = ({ needId, recipeId, kind, term }: BrokenNeed) =>
 function newlyBroken(before: Plan, after: Plan, { recipes }: Library, table: Table): Problem[] {
   const { household } = table;
   if (!household) return [];
-  const broken = (plan: Plan) =>
-    brokenNeeds({ plan, recipes, household, coming: table.saved.coming });
+  const coming = whoCounts(household, table.saved.coming);
+  const broken = (plan: Plan) => brokenNeeds({ plan, recipes, household, coming });
   const already = new Set(broken(before).map(keyOf));
   const eaten = new Set(recipesIn(before, recipesForMeal(before, recipes)).map(({ id }) => id));
   const isToCheck = ({ kind, recipeId }: BrokenNeed) =>

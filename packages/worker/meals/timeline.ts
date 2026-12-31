@@ -3,6 +3,7 @@ import {
   buildTimeline,
   findClashes,
   genericKitchen,
+  whoCounts,
   type CookMode,
   type HoldRule,
   type Kitchen,
@@ -71,7 +72,9 @@ async function work(
       cooks: plan.cooks,
       now: lateFrom(plan, new Date()),
     }),
-    needs: household ? brokenNeeds({ plan, recipes, household, coming }) : [],
+    needs: household
+      ? brokenNeeds({ plan, recipes, household, coming: whoCounts(household, coming) })
+      : [],
     equipmentLabels: labelsFor(timeline, list),
     kitchen,
     marks: await prepMarks(env, plan.id, timeline),

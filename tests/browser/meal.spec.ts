@@ -1,3 +1,4 @@
+import type { Household } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
 import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
@@ -46,8 +47,28 @@ test('naming who is coming counts how everyone likes things', async ({ page }) =
   expect(home.plan.headCount).toBe(6);
 });
 
+test('a new meal starts with whoever usually eats here, and says whose needs are left out', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  const usual = (one: { id: string }) => (one.id === 'kit' ? { ...one, eatsHere: true } : one);
+  const { people = [] } = home.household ?? {};
+  home.household = { ...home.household, people: people.map(usual) } as Household;
+  await page.goto(MENU);
+  await page.getByRole('button', { name: 'Skip adjusting: build the plan' }).click();
+  await signIn(page);
+  await expect(page.getByText('1 person eating.')).toBeVisible();
+  const left = page.getByText('Not counted: Robin (No celery). Pick them if they’re eating.');
+  await expect(left).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Robin', exact: true }).click();
+  await expect(page.getByText('2 people eating.')).toBeVisible();
+  await expect(left).toHaveCount(0);
+});
+
 test('the plan shows every step, what to check, and a step’s details', async ({ page }) => {
-  await inventStore(page);
+  const home = await inventStore(page);
+  home.coming = { ids: ['robin'], others: 0 };
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
@@ -56,6 +77,7 @@ test('the plan shows every step, what to check, and a step’s details', async (
   const chop = page.getByRole('button', { name: /^\S+ Slice the leeks/ });
   await expect(chop).toContainText('4½ leeks');
   await expect(page.getByRole('button', { name: /160°C fan/ }).first()).toBeVisible();
+  await expect(page.getByText(/^Not counted: Book club \(Vegetarian\)/)).toBeVisible();
   await page.getByRole('button', { name: /Simmer the leeks/ }).click();
   await expect(page.getByText('Take the soup off the hob.')).toBeVisible();
   if (isPad()) await expect(page.getByRole('region', { name: 'Selected step' })).toBeVisible();

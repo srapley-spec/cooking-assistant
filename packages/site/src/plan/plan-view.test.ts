@@ -16,6 +16,7 @@ const view = (over: Partial<PlanTimeline> = {}, eaten = plan, statuses = {}) =>
     name: 'Example lunch',
     recipes,
     needLines: [],
+    leftOut: null,
     statuses,
   });
 const rowsIn = ({ groups }: PlanView, label?: string) =>
@@ -38,12 +39,12 @@ test('a step says what it needs, what it uses, and what to do when it ends', () 
     facts: ['20 min'],
     then: 'Take the soup off the hob.',
   });
-  expect(simmer?.details.needs).toEqual(['4½ leeks', '1200ml stock']);
+  expect(simmer?.details.needs).toEqual(['4½ leeks, in all', '1200ml stock']);
 });
 
 test('a row says how much goes in without being opened, once for each ingredient', () => {
   const needs = (id: string) => rowsIn(view()).find(({ row }) => row.id === id)?.row.needs;
-  expect(needs('example-soup/chop')).toEqual(['4½ leeks']);
+  expect(needs('example-soup/chop')).toEqual(['4½ leeks, in all']);
   expect(needs('example-soup/simmer')).toEqual(['1200ml stock']);
 });
 

@@ -9,7 +9,19 @@ import { markAll } from '../store/cooked.ts';
 import { call, freshStore, signIn } from './app.ts';
 import { fakeGitHub, type FakeGitHub } from './github.ts';
 
-export const household = householdJson as Household;
+const listed = householdJson as Household;
+const usual = (id: string, name: string) => ({ id, name, eatsHere: true });
+/** Everybody usually eats here, so everybody's needs count until somebody is picked. */
+export const household: Household = {
+  ...listed,
+  people: [
+    usual('sam', 'Sam'),
+    usual('laura', 'Laura'),
+    ...listed.people.map(({ id, name }) => usual(id, name)),
+  ],
+};
+/** The same people, of whom only those who sign in usually eat here. */
+export const withVisitors = listed;
 export const coming = comingJson;
 export { kitchen, plan };
 

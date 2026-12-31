@@ -1,6 +1,7 @@
 /** Every change that can be made to the people, their groups, their tastes and their needs. */
 import {
   newId,
+  omit,
   type Face,
   type Household,
   type Need,
@@ -56,16 +57,22 @@ export const heartAs = ({ heart }: Household['people'][number]): HeartAs =>
   heart ? (heart.face ?? 'initial') : 'none';
 
 const withHeart = (
-  { id, name }: Household['people'][number],
+  person: Household['people'][number],
   as: HeartAs,
 ): Household['people'][number] => {
-  if (as === 'none') return { id, name };
-  return { id, name, heart: as === 'initial' ? {} : { face: as } };
+  if (as === 'none') return omit(person, ['heart']);
+  return { ...person, heart: as === 'initial' ? {} : { face: as } };
 };
 
 export const giveHeart = (household: Household, id: string, as: HeartAs): Household => ({
   ...household,
   people: household.people.map((one) => (one.id === id ? withHeart(one, as) : one)),
+});
+
+/** Whether they count when nobody is picked. */
+export const setEatsHere = (household: Household, id: string, eatsHere: boolean): Household => ({
+  ...household,
+  people: household.people.map((one) => (one.id === id ? { ...one, eatsHere } : one)),
 });
 
 type Group = Household['groups'][number];

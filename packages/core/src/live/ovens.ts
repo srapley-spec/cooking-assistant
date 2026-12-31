@@ -10,15 +10,18 @@ export function expectedSetting(steps: CookStep[], oven: string): Setting | null
   return using[0]?.setting ?? null;
 }
 
-/** Null when there is nothing to compare. An oven that is off never matches. */
+/**
+ * Null when there is nothing to compare, or when the oven does not say something the step asks
+ * for. An oven that is off never matches.
+ */
 export function settingMatches(
   reported: (Setting & { on: boolean }) | null,
   expected: Setting | null,
 ): boolean | null {
   if (!reported || !expected) return null;
   if (!reported.on) return false;
-  const sameMode = expected.mode === undefined || expected.mode === reported.mode;
-  const sameHeat =
-    expected.temperature === undefined || expected.temperature === reported.temperature;
-  return sameMode && sameHeat;
+  const asked = (['mode', 'temperature'] as const).filter((key) => expected[key] !== undefined);
+  const told = asked.filter((key) => reported[key] !== undefined);
+  if (told.some((key) => reported[key] !== expected[key])) return false;
+  return told.length === asked.length ? true : null;
 }

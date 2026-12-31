@@ -174,7 +174,8 @@
                 {
                   "id": "leeks",
                   "item": "leeks",
-                  "quantity": 4.5
+                  "quantity": 4.5,
+                  "shared": true
                 }
               ]
             },
@@ -208,6 +209,7 @@
                   "id": "leeks",
                   "item": "leeks",
                   "quantity": 4.5,
+                  "shared": true,
                   "again": true
                 },
                 {

@@ -13,43 +13,64 @@ export interface StepIngredient {
   amount?: string;
   /** Set when the quantity is for this many batches together, and not for one step's batch. */
   batches?: number;
+  /** Other steps use it too. The quantity is for all of them together, not for this one. */
+  shared?: true;
   /** An earlier step of the same dish took the same amount, so it is likely out already. */
   again?: true;
 }
 
+interface Used {
+  step: Pick<Step, 'id' | 'uses' | 'when'>;
+  batch?: { of: number };
+}
+
 interface Using {
   options: readonly ChosenOption[];
-  batches?: number | undefined;
+  /** Every step of the recipe that is done at this meal. */
+  all: readonly Used[];
 }
 
 /** Someone cooking the soft half needs the soft half's quantity, not all of it. */
-function quantityFor({ quantity, shares }: ScaledIngredient, { options }: Using) {
-  const share = shares?.find((one) =>
+const shareFor = ({ shares }: ScaledIngredient, options: Using['options']) =>
+  shares?.find((one) =>
     options.some(
       ({ choiceId, optionId }) => choiceId === one.choiceId && optionId === one.optionId,
     ),
   );
-  return share?.quantity ?? quantity;
+
+/**
+ * Who else the quantity is for. A recipe says which steps use a thing, and not how much of it each
+ * takes, so what several steps use can only be given as their total.
+ */
+function sharingOf(id: string, all: readonly Used[]): Pick<StepIngredient, 'shared' | 'batches'> {
+  const users = all.filter(({ step }) => step.uses?.includes(id));
+  const batches = users.find(({ batch }) => batch)?.batch?.of;
+  const isShared = new Set(users.map(({ step }) => step.id)).size > 1;
+  return { ...(isShared && { shared: true }), ...(batches !== undefined && { batches }) };
 }
 
 /** `scaled` is everything the step's recipe needs at this meal. */
 export function stepIngredients(
   { uses = [] }: Pick<Step, 'uses'>,
   scaled: readonly ScaledIngredient[],
-  using: Using,
+  { options, all }: Using,
 ): StepIngredient[] {
-  const { batches } = using;
   return scaled
     .filter(({ id }) => uses.includes(id))
     .map((ingredient) => {
       const { id, item, unit, amount } = ingredient;
-      const quantity = quantityFor(ingredient, using);
+      const share = shareFor(ingredient, options);
+      const quantity = share?.quantity ?? ingredient.quantity;
+      // A share is only for the steps of the people who chose that option.
+      const sharers = share
+        ? all.filter(({ step }) => step.when?.[share.choiceId] === share.optionId)
+        : all;
       return {
         ...{ id, item },
         ...(quantity !== undefined && { quantity }),
         ...(unit !== undefined && { unit }),
         ...(amount !== undefined && { amount }),
-        ...(batches !== undefined && { batches }),
+        ...sharingOf(id, sharers),
       };
     });
 }

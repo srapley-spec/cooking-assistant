@@ -7,9 +7,14 @@ interface Using {
   ingredients?: StepIngredient[] | undefined;
 }
 
-/** Recipes state quantities for every batch together, so a batch's step has to say that. */
-const inWords = ({ batches, ...ingredient }: StepIngredient): string =>
-  formatIngredient(ingredient) + (batches === undefined ? '' : `, for all ${batches} batches`);
+/** What a quantity covers, when that is more than the one step it is read in. */
+function coverage({ batches, shared, quantity }: StepIngredient): string {
+  if (batches !== undefined) return `, for all ${batches} batches`;
+  return shared && quantity !== undefined ? ', in all' : '';
+}
+
+const inWords = (ingredient: StepIngredient): string =>
+  formatIngredient(ingredient) + coverage(ingredient);
 
 /** Everything the step uses. */
 export const stepNeeds = ({ ingredients = [] }: Using): string[] => ingredients.map(inWords);

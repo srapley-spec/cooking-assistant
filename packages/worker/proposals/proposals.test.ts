@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { runJob } from '../assistant/run.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel } from '../test/model.ts';
-import { household, newPlan } from '../test/private.ts';
+import { household, newPlan, withVisitors } from '../test/private.ts';
 import { propose } from './propose.ts';
 import type { FeedbackChange, MealChange, RecipeChange, ValueChange } from './types.ts';
 
@@ -206,6 +206,21 @@ test('a change that would harm somebody who is eating is refused, without saying
   const { details } = (await refusal.catch((thrown: unknown) => thrown)) as { details: object };
   expect(JSON.stringify(details)).toContain('celery');
   expect(JSON.stringify(details)).not.toMatch(/robin/i);
+});
+
+test('with nobody picked, a change is held to whoever usually eats here and to no visitor', async () => {
+  const celery = {
+    path: 'ingredients/celery',
+    value: { id: 'celery', item: 'celery', quantity: 1 },
+  };
+  const change = () => propose(env, forMeal(celery), origin);
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  await expect(change()).rejects.toMatchObject({ code: 'invalid' });
+  const coming = { ids: [], others: 4 };
+  await client.get('PUT', `/plans/${client.plan}/coming`, { revision: 1, coming });
+  await expect(change()).rejects.toMatchObject({ code: 'invalid' });
+  await client.get('PUT', '/private/people', { revision: 1, household: withVisitors });
+  await expect(change()).resolves.toHaveLength(1);
 });
 
 test('a new ingredient for somebody who needs it checked is allowed, unless it has gluten', async () => {
