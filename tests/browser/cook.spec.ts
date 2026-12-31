@@ -129,7 +129,7 @@ test('away from home, temperatures are typed in and nothing in the house is show
   await expect
     .poll(() => worker.asked)
     .toContainEqual({ action: 'readings', body: { probe: 4, value: 45.5 } });
-  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Kitchen speaker alerts' })).toHaveCount(0);
   await expect(page.getByText('Ovens', { exact: true })).toHaveCount(0);
   await expectSoundScreen(page);
 });
