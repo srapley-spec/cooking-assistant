@@ -7,10 +7,12 @@ import { unwrap } from '../live/outcome.ts';
 import { runJob } from '../assistant/run.ts';
 import { scriptedModel, toldTo } from '../test/model.ts';
 import { house } from '../test/app.ts';
+import { measuredIn } from './measured.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { expectKept } from '../test/contracts.ts';
 
 const ROAST = 'example-roast/roast';
+const HEAT = 'example-roast/heat';
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -25,12 +27,23 @@ const mark = (step: string, body: object = { mark: 'done' }) =>
   client.ask('POST', `/cooks/${client.cook}/steps/${encodeURIComponent(step)}`, body);
 const finish = () => client.ask('POST', `/cooks/${client.cook}/finish`);
 
+const history = async () => unwrap(await cookObject(env, client.cook).history());
+
 async function roastStep() {
-  const { steps } = unwrap(await cookObject(env, client.cook).history());
+  const { steps } = await history();
   const step = steps.find(({ id }) => id === ROAST);
   if (!step) throw new Error('There is no roast');
   return step;
 }
+
+/** The oven is hot and the bird goes in, this long after the plan said. */
+async function birdGoesIn(late = 0) {
+  vi.setSystemTime(Date.parse((await roastStep()).start) + late * 60_000);
+  await mark(HEAT);
+  return roastStep();
+}
+
+const theRoast = async () => (await measured()).find(({ step }) => step.startsWith('Roast'));
 
 /** Both probes at these temperatures, this long after the bird went in. */
 async function bothRead(start: string, minutes: number, value: number) {
@@ -49,7 +62,7 @@ test('a fast roast is remembered with its setting, weight, times and what the pr
     'kitchen-measured',
     'nothing',
   );
-  const { start } = await roastStep();
+  const { start } = await birdGoesIn();
   await bothRead(start, 1, 5);
   await bothRead(start, 60, 60);
   await bothRead(start, 80, 76);
@@ -61,7 +74,8 @@ test('a fast roast is remembered with its setting, weight, times and what the pr
     ...{ equipment: 'main-oven', setting: { mode: 'fan', temperature: 160 } },
     ...{ date: '2031-01-05', recipe: 'Example roast bird' },
     heaviest: { item: 'bird', kilograms: 2.5 },
-    ...{ plannedMinutes: 115, minutes: 80, endedBy: 'probe' },
+    ...{ plannedMinutes: 115, minutes: 80 },
+    ...{ startedBy: 'person', endedBy: 'probe' },
   });
   expect(roast?.probes[0]).toMatchObject({ target: 75, from: 5, to: 76 });
   await expectKept(await client.ask('GET', '/private/kitchen/measured'), 'kitchen-measured', 'ok');
@@ -94,4 +108,57 @@ test('a meal cooked somewhere else says nothing about the ovens at home', async 
   await finish();
   await env.DB.prepare("UPDATE cooks SET mode = 'away'").run();
   expect(await measured()).toEqual([]);
+});
+
+test('a bird that went in late is timed from when the oven was marked as hot', async () => {
+  const { start } = await birdGoesIn(30);
+  await bothRead(start, 1, 5);
+  await bothRead(start, 80, 76);
+  await finish();
+  expect(await theRoast()).toMatchObject({ minutes: 80, startedBy: 'person', endedBy: 'probe' });
+});
+
+test('a start nobody marked is only the plan, and says so', async () => {
+  const { start } = await roastStep();
+  await bothRead(start, 1, 5);
+  await bothRead(start, 30, 5);
+  await bothRead(start, 110, 76);
+  await mark(ROAST);
+  await finish();
+  expect(await theRoast()).toMatchObject({ minutes: 110, startedBy: 'plan', endedBy: 'probe' });
+});
+
+test('a probe that reached its target ends the time, though nobody tapped', async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 1, 5);
+  await bothRead(start, 80, 76);
+  vi.setSystemTime(Date.parse(start) + 200 * 60_000);
+  await finish();
+  expect(await theRoast()).toMatchObject({ minutes: 80, endedBy: 'probe' });
+});
+
+test('keeping food warm teaches nothing about speed', async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 80, 76);
+  const cooked = await history();
+  const about = (recipe: string) => ({ date: '2031-01-05', recipe });
+  const roasts = (kind: 'probe' | 'hold') =>
+    measuredIn({ ...cooked, steps: cooked.steps.map((step) => ({ ...step, kind })) }, about).filter(
+      ({ step }) => step.startsWith('Roast'),
+    );
+  expect(roasts('probe')).toHaveLength(1);
+  expect(roasts('hold')).toEqual([]);
+});
+
+test('a cook that cannot be read does not hide the others', async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 80, 76);
+  await finish();
+  await env.DB.prepare(
+    `INSERT INTO cooks (id, status, mode, plan, finished_at, created_at)
+     SELECT 'lost-cook', status, mode, plan, finished_at, created_at FROM cooks WHERE id = ?`,
+  )
+    .bind(client.cook)
+    .run();
+  expect(await theRoast()).toMatchObject({ minutes: 80 });
 });

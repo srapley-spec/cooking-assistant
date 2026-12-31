@@ -24,3 +24,8 @@ test('a time that rests on a tap says so', () => {
   const tapped = all.map((one): Measured => ({ ...one, endedBy: 'person', probes: [] }));
   expect(measuredFor(tapped, ['main-oven'])[0]?.detail).toContain('rough');
 });
+
+test('a start that is only the planned one says so', () => {
+  const planned = all.map((one): Measured => ({ ...one, startedBy: 'plan' }));
+  expect(measuredFor(planned, ['main-oven'])[0]?.detail).toContain('Start taken from the plan');
+});

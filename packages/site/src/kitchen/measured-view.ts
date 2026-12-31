@@ -18,7 +18,8 @@ const toRow = (one: Measured): MeasuredRow => ({
     one.heaviest && `${Number(one.heaviest.kilograms.toFixed(2))}kg ${one.heaviest.item}`,
     `Took ${formatMinutes(one.minutes)}, planned ${formatMinutes(one.plannedMinutes)}`,
     ...one.probes.map(probed),
-    one.endedBy === 'person' && 'Timed by a tap, so it is rough',
+    one.startedBy === 'plan' && 'Start taken from the plan, so it is rough',
+    one.endedBy === 'person' && 'End timed by a tap, so it is rough',
   ]
     .filter(Boolean)
     .join(' · '),

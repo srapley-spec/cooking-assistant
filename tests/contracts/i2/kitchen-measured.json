@@ -26,6 +26,7 @@
             },
             "plannedMinutes": 115,
             "minutes": 80,
+            "startedBy": "person",
             "endedBy": "probe",
             "probes": [
               {

@@ -48,17 +48,27 @@ function probesIn(
 
 type About = (recipe: string) => Pick<Measured, 'date' | 'recipe' | 'heaviest'>;
 
-/** When a step was over, if that is known. A probe is believed before a person's tap. */
+/** When a step was over, if that is known. A probe needs no tap, and is believed before one. */
 function endOf({ id, reachedAt }: LiveStep, { marks }: CookHistory): string | undefined {
   const mark = marks[id];
-  return mark?.mark === 'done' ? (reachedAt ?? mark.at) : undefined;
+  if (mark?.mark === 'skipped') return undefined;
+  return reachedAt ?? mark?.at;
 }
+
+/**
+ * A step begins when it was planned to, unless somebody marked one it waits for as done and that
+ * is what let it begin. The probes cannot say: the middle of a joint stays cold long after it is in.
+ */
+const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measured['startedBy'] =>
+  after.some((id) => marks[id]?.mark === 'done' && Date.parse(marks[id].at) === Date.parse(start))
+    ? 'person'
+    : 'plan';
 
 /** Cooking or heating in something set to a temperature. Keeping warm says nothing about speed. */
 const isInHeat = ({ kind, setting }: LiveStep): boolean =>
   kind !== 'hold' && setting?.temperature !== undefined;
 
-/** Only steps that were done, and nothing about them guessed. */
+/** Only steps known to be over, each saying how its start and its end are known. */
 export const measuredIn = (history: CookHistory, about: About): Measured[] =>
   history.steps.filter(isInHeat).flatMap((step) => {
     const { id, recipeId, equipment, setting = {}, start, text, reachedAt } = step;
@@ -71,6 +81,7 @@ export const measuredIn = (history: CookHistory, about: About): Measured[] =>
       {
         ...{ equipment, setting, step: text, minutes },
         plannedMinutes: minutesBetween(planned.start, planned.end),
+        startedBy: startOf(step, history),
         endedBy: reachedAt ? ('probe' as const) : ('person' as const),
         probes: probesIn(step, history, until),
         ...about(recipeId),

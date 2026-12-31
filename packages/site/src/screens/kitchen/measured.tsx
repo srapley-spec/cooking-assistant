@@ -21,7 +21,8 @@ export function WhatItHasDone({ open }: { open: EquipmentView }) {
           return rows.length === 0 ? (
             <Caption>
               Nothing yet. When you cook a meal in the app and end it, how long each step took here
-              is added by itself, and new recipes use it.
+              is added by itself, and new recipes use it. Mark each step done as you go, such as the
+              oven being hot, so that the times are right.
             </Caption>
           ) : (
             rows.map(({ title, detail }, index) => (

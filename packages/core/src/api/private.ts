@@ -46,6 +46,11 @@ export interface Measured {
   heaviest?: { item: string; kilograms: number };
   plannedMinutes: number;
   minutes: number;
+  /**
+   * How the start is known: somebody marked the step before it as done, or it is only when the
+   * plan said, and then the food may have gone in early or late.
+   */
+  startedBy: 'person' | 'plan';
   /** What said it was over. A person can be early or late to say so; a probe is not. */
   endedBy: 'probe' | 'person';
   /** What each probe read when it went in and when the step was over. */
