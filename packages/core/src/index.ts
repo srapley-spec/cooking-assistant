@@ -36,6 +36,7 @@ export {
 export {
   countComing,
   countMissing,
+  preferencesThatCount,
   type CountedPlan,
   type Undecided,
   type UndecidedReason,
