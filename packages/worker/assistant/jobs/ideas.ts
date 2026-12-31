@@ -15,7 +15,9 @@ import {
 import { needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { recipeNames } from '../new-recipes.ts';
+import { pastMeals } from '../past-meals.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
+import { tastesOf } from '../tastes.ts';
 import { namesTemperature } from '../temperatures.ts';
 
 const words = z.string().trim().min(1);
@@ -99,6 +101,8 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
     facts: {
       ...needsWithoutNames(eating.household, eating.coming),
       eating: howMany(eating),
+      tastes: tastesOf(eating, books.recipes),
+      ...(await pastMeals(env, books.recipes, hide)),
       existingRecipes: offered(books, eating),
     },
     shape: answerShape,

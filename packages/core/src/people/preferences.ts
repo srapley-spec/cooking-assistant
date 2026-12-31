@@ -9,7 +9,7 @@ import type {
   Recipe,
   RecipeMap,
 } from '../types.ts';
-import { eatersOf, type Eater } from './eaters.ts';
+import { eatersOf, isAbout, type Eater } from './eaters.ts';
 import { recipesIn } from './recipes-in.ts';
 
 export type UndecidedReason = 'no-preference' | 'preferences-disagree';
@@ -79,6 +79,13 @@ function countChoice(recipe: Recipe, choice: Choice, eaters: Eater[], household:
     ...{ headCount, reason },
   }));
   return { counts, undecided };
+}
+
+/** What whoever is eating likes. Without `coming`, everybody listed counts. */
+export function preferencesThatCount(household: Household, coming?: Coming): Preference[] {
+  if (!coming) return household.preferences;
+  const eaters = eatersOf(coming, household);
+  return household.preferences.filter(({ who }) => eaters.some((eater) => isAbout(who, eater)));
 }
 
 /** The choices made once for a dish, without the ones counted person by person. */

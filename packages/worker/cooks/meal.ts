@@ -7,7 +7,7 @@ import { unwrap } from '../live/outcome.ts';
 import type { CookHistory } from '../live/record.ts';
 import { cookExists, cookObject } from '../store/cooks.ts';
 import { getPlan } from '../store/plans.ts';
-import { gapsOf } from './record.ts';
+import { gapsOf, whatHappened, type Happened } from './record.ts';
 import { recordedCook } from './recorded.ts';
 import { recipesTo } from './step-path.ts';
 
@@ -35,6 +35,7 @@ export interface CookedMeal {
   /** It comes from the public record, so it is public already. */
   isRecord: boolean;
   gaps: CookRecord['gaps'];
+  happened: Happened;
 }
 
 /** What a meal is called: its own name, or its menu's. */
@@ -58,6 +59,7 @@ export async function cookedHere(env: Env, cook: string): Promise<CookedHere> {
 
 function fromHistory({ history, plan }: CookedHere): CookedMeal {
   const steps = [...history.prep, ...history.steps];
+  const happened = whatHappened(history);
   const recipeIds = once(
     steps
       .filter(({ recipeId }) => recipeId !== null)
@@ -73,7 +75,8 @@ function fromHistory({ history, plan }: CookedHere): CookedMeal {
         : history.steps.map(({ id }) => dishOf(id)).filter((id) => recipeIds.includes(id)),
     ),
     ...{ recipeIds, steps: steps.map(({ id }) => id) },
-    ...{ finished: history.finishedAt !== null, isRecord: false, gaps: gapsOf(history) },
+    ...{ finished: history.finishedAt !== null, isRecord: false, gaps: gapsOf(happened) },
+    happened,
   };
 }
 
@@ -92,6 +95,7 @@ function fromRecord(record: CookRecord, { menus, recipes }: Library): CookedMeal
     courses: record.courses.map(({ id }) => id),
     dishes: once([...onMenu, ...steps.map(dishOf)]).filter((id) => recipeIds.includes(id)),
     ...{ finished: true, isRecord: true },
+    happened: { steps: record.steps, probes: record.probes ?? [] },
   };
 }
 

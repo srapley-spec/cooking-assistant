@@ -1,0 +1,8 @@
+# Decisions: what came before counts in what is made next
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D500 | Ideas and new recipes are told the latest 40 things said about past meals, and which dishes and meals have a heart. Never who said or loved it. What the person asks for now comes first, and no feedback can lower a safe temperature. | Sam asked for feedback on past meals to feed into what is made next, and it reached only changes to a recipe or a meal. 40 keeps the cost of a request from growing for ever; the number is in `config/assistant.json`. Notes made while cooking count among the 40. | Sam asked for it. The number is proposed by Claude | Nothing |
+| D501 | They are also told how the people eating like their food. If they differ, a new recipe offers the choice both ways, with the same kind and option ids that people's likings use, and one that does not is sent back. | Sam, 28 Dec 2026, wanted likings such as crunchy or well-cooked vegetables "captured and collected". Matching ids let a plan count who wants which without anybody typing it again. It adds steps to such a recipe. | Sam asked for it. How is proposed by Claude | Nothing |
+| D502 | Talking a meal over is told when each step was due and ticked, and what each probe read, cut to 24 readings a probe with the highest kept. A record alone never leads to a suggestion. | So that "the beef took ages" can become a figure. A tick can come late, so a time nobody mentioned is weak evidence for changing a recipe. | Proposed by Claude | Nothing |
+| D503 | Times are sent as minutes from the earliest one recorded, and how late a step was is worked out by the app. | Models are unreliable at sums with clock times. | Proposed by Claude | Nothing |

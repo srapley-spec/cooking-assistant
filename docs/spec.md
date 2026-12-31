@@ -138,7 +138,7 @@ It can also start as a conversation (D346 to D349). The person says what they ha
 
 ### 4.5 People and how they like things (D40)
 
-People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.
+People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan. Ideas and new recipes are told how the people eating like their food, what was said about past meals and what has a heart, and never whose any of it is (F45).
 
 **Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
 
