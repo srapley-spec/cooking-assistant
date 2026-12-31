@@ -89,7 +89,10 @@ function detailFor(number: number, steps: CookStep[]): string {
 }
 
 function readingsOf({ probes, spareProbes = [] }: CookState): Map<number, number | null> {
-  const used = probes.map(({ number, value, stale }) => [number, stale ? null : value] as const);
+  const used = probes.map(
+    ({ number, value, stale, settling }) =>
+      [number, stale ? null : (value ?? settling?.value ?? null)] as const,
+  );
   const spare = spareProbes.map(({ number, value }) => [number, value] as const);
   return new Map([...used, ...spare].sort(([a], [b]) => a - b));
 }

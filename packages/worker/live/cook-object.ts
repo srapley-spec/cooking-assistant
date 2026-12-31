@@ -13,7 +13,7 @@ import { tellPlan } from '../meals/prep.ts';
 import { endCook, moveCook } from '../store/cooks.ts';
 import { AlertLog } from './alert-log.ts';
 import { Announcer, deviceAlerts } from './announcer.ts';
-import { assignProbe, countingNow, type ProbeChoice } from './assign-probes.ts';
+import { assignProbe, type ProbeChoice } from './assign-probes.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
@@ -29,6 +29,7 @@ import { RecordStore } from './record-store.ts';
 import { running, type RunningCook } from './running.ts';
 import { RequestLimit } from './request-limit.ts';
 import { buildState, type Stores } from './state.ts';
+import { keepReadings, placedAt } from './settling.ts';
 import { now } from './time.ts';
 
 /**
@@ -133,15 +134,21 @@ export class CookObject extends DurableObject<Env> {
 
   /** A temperature somebody read and typed in. */
   typedReading(probe: number, value: number): Promise<Outcome<CookState>> {
-    return this.#change((record) =>
-      this.#withReadings(countingNow(record, probe, now()), [readOff(probe, value, now())]),
-    );
+    // After anything the house has sent, even from a clock a little ahead.
+    const at = placedAt(this.#stores.readings, probe, now());
+    return this.#change((record) => this.#withReadings(record, [readOff(probe, value, at)]));
   }
 
   /** Says what a probe is in. What it reads from now on may already be enough. */
   setProbe(choice: ProbeChoice): Promise<Outcome<CookState>> {
     return this.#change((record) =>
-      this.#withReadings(assignProbe(this.#at(record), choice, now()), []),
+      this.#withReadings(
+        assignProbe(this.#at(record), choice, {
+          now: now(),
+          placed: (number) => placedAt(this.#stores.readings, number, now()),
+        }),
+        [],
+      ),
     );
   }
 
@@ -246,8 +253,8 @@ export class CookObject extends DurableObject<Env> {
   }
 
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
-    this.#stores.readings.add(readings);
-    return withTargets(this.#at(record), this.#stores.readings, now());
+    const kept = keepReadings(this.#at(record), readings, this.#stores.readings);
+    return withTargets(this.#at(kept), this.#stores.readings, now());
   }
 
   /** Saves what may have changed a mark. The plan hears of it, and prep that is all done ends. */

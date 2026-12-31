@@ -87,7 +87,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const { record, times } = cook;
   const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
-  const probes = probeStates(cook, (...args) => readings.curve(...args), now);
+  const probes = probeStates(cook, readings, now);
   const sooner = soonerMinutes(cook, { steps, probes, now });
   const checksOvens = record.mode === 'home' && !degraded;
   return {

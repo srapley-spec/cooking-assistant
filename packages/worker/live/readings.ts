@@ -16,6 +16,8 @@ export interface Reading {
   state?: 'on' | 'off' | undefined;
   /** Read off a thermometer and typed in by a person, not sent by the house. */
   typed?: true;
+  /** Sent while the probe settled in a new place, so it does not count. */
+  settling?: true;
 }
 
 export interface Point {
@@ -60,16 +62,40 @@ export class ReadingStore {
     }
   }
 
-  /** Core temperatures of one probe since a time, oldest first. */
+  /** What one probe says about its food since a time, oldest first. */
   curve(probe: number, since: string): MeasuredPoint[] {
+    return this.#core(probe, since)
+      .filter(({ settling }) => !settling)
+      .map(({ at, value, typed }) => ({ at, value, ...(typed && { typed }) }));
+  }
+
+  /** What one probe has sent since a time that does not count, because it was settling. */
+  settling(probe: number, since: string): Point[] {
+    return this.#core(probe, since)
+      .filter(({ settling }) => settling)
+      .map(({ at, value }) => ({ at, value }));
+  }
+
+  /** The latest time any core temperature of a probe is for, which can be a little ahead. */
+  lastAt(probe: number): string | undefined {
+    const [row] = this.#sql
+      .exec<{ at: number | null }>(
+        "SELECT MAX(at) AS at FROM readings WHERE source = ? AND kind = 'core-temperature'",
+        probeSource(probe) ?? '',
+      )
+      .toArray();
+    return row?.at ? isoTime(row.at) : undefined;
+  }
+
+  #core(probe: number, since: string): (MeasuredPoint & { settling?: true })[] {
     const rows = this.#sql.exec<Row>(
       `SELECT at, body FROM readings
        WHERE source = ? AND kind = 'core-temperature' AND at >= ? ORDER BY at`,
       ...[probeSource(probe) ?? '', Date.parse(since)],
     );
     return rows.toArray().map(({ at, body }) => {
-      const { value, typed } = JSON.parse(body) as MeasuredPoint;
-      return { at: isoTime(at), value, ...(typed && { typed }) };
+      const { value, typed, settling } = JSON.parse(body) as Reading & { value: number };
+      return { at: isoTime(at), value, ...(typed && { typed }), ...(settling && { settling }) };
     });
   }
 

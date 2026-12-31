@@ -41,6 +41,8 @@ export interface ProbePlace extends ProbeAim {
   label: string;
   /** A person asked for it during the cook: the recipe does not. */
   added?: true;
+  /** A person took its probe out before the food was ready, so it has to be checked by hand. */
+  emptied?: true;
 }
 
 /** Where a person puts a probe (PUT /cooks/:id/probes/:number). */
@@ -59,7 +61,9 @@ export interface StepProbe extends ProbeAim {
   label: string;
   /** When a person put it there during the cook. */
   since?: string;
-  /** Only then has it stopped reading what it was in before. */
+  /** It may still say how hot the last thing was, so what it sends does not count yet. */
+  settling?: true;
+  /** When it had settled. What it sent before that never counts. */
   countsFrom?: string;
 }
 
@@ -103,6 +107,8 @@ export interface LiveStep {
   changed: boolean;
   /** When the probes reached target. Until then the end is only an estimate. */
   reachedAt?: string;
+  /** When every probe still in it had got there, though a part a person emptied has to be checked. */
+  restReadyAt?: string;
   /** Someone set when it ends during the cook, so nothing else moves it. */
   timeSet?: true;
 }
@@ -137,6 +143,8 @@ export interface ProbeState {
   stale: boolean;
   /** Its last reading was typed in by a person. */
   typed?: true;
+  /** Only while it settles in a new place: what it says, which does not count yet. */
+  settling?: { value: number | null };
 }
 
 /** A probe that is in nothing the cook knows of. Its reading helps to tell which one it is. */

@@ -10,6 +10,7 @@ import {
   toProbePlaces,
   type ProbePlacesView,
 } from './probe-places.ts';
+import { toProbeTile } from './probe-view.ts';
 import { toTimerViews } from './timer-view.ts';
 
 const cook = agreed.responses.ok.body as unknown as CookState;
@@ -28,7 +29,7 @@ test('every probe says what it is in, or that it is not in use, and what it read
   const { rows } = look(cook);
   expect(rows.map(({ number, detail, reading }) => [number, detail, reading])).toEqual([
     [1, 'Example roast, centre', '42.1°'],
-    [2, 'Example roast, thigh', '–'],
+    [2, 'Example roast, thigh', '55.0°'],
     [3, 'Not in use', '19.5°'],
     [4, 'Not in use', '–'],
   ]);
@@ -112,5 +113,36 @@ test('a Worker that cannot be told where a probe is offers nothing', () => {
 test('the row of a step with several probes says which part each is in', () => {
   const roast = toTimerViews(cook).find(({ row }) => row.id === ROAST)?.row;
   expect(roast?.detail).toContain('Example roast, centre: Probe 1 is 42.1°C');
-  expect(roast?.detail).toContain('Example roast, thigh: Target 65°C. Check by hand.');
+  expect(roast?.detail).toContain('Example roast, thigh: Probe 2 is settling. Target 65°C.');
+});
+
+test('a probe that is settling shows what it reads, and that it does not count yet', () => {
+  const [, thigh] = cook.probes;
+  if (!thigh) throw new Error('no probe');
+  expect(toProbeTile(thigh, { steps: cook.steps })).toMatchObject({
+    reading: '55.0°',
+    meaning: 'Settling, so this does not count yet. Type in the temperature if it is right.',
+    stale: true,
+  });
+  const roast = toTimerViews(cook).find(({ row }) => row.id === ROAST);
+  expect(roast?.row.detail).toContain('Example roast, thigh: Probe 2 is settling. Target 65°C.');
+});
+
+test('a part a person took the probe out of has to be checked by hand', () => {
+  const steps = cook.steps.map((step) =>
+    step.id === ROAST
+      ? {
+          ...step,
+          probes: step.probes?.slice(0, 1) ?? [],
+          places: step.places?.map((place, index) =>
+            index === 1 ? { ...place, emptied: true as const } : place,
+          ),
+        }
+      : step,
+  );
+  const changed = { ...cook, steps } as CookState;
+  expect(look(changed).unmeasured).toEqual(['Example roast, thigh']);
+  const roast = toTimerViews(changed).find(({ row }) => row.id === ROAST);
+  expect(roast?.row.detail).toContain('Example roast, centre: Probe 1');
+  expect(roast?.row.detail).toContain('Example roast, thigh: Target 65°C. Check by hand.');
 });

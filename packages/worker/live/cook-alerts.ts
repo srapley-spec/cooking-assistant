@@ -1,6 +1,7 @@
 /** Every alert of a running cook: those its steps give, and the prompts to check a temperature. */
 import {
   alertId,
+  emptiedPlaces,
   hasArrived,
   isHeldUp,
   isWaitingForProbe,
@@ -8,6 +9,7 @@ import {
   pendingAlerts,
   type Alert,
   type LiveStep,
+  type StepProbe,
 } from '@cooking-assistant/core';
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
@@ -25,7 +27,7 @@ function lookAt(step: LiveStep, readings: ReadingStore) {
     const arrived = hasArrived(curve, probe);
     const isHot = point !== undefined && point.value >= probe.target;
     // One just put in is given a chance to say something before anybody is asked to look.
-    const at = point?.at ?? probe.countsFrom;
+    const at = point?.at ?? probe.since;
     return { probe, at, arrived, held: isHot && !arrived ? probe.hold : undefined };
   });
 }
@@ -56,6 +58,7 @@ function holdEnds(waiting: Look[], allProbes = false): string | undefined {
  * looked at again once it has, whatever the plan says.
  */
 function checkTime(step: LiveStep, looks: Look[]): string {
+  if (step.restReadyAt) return step.restReadyAt;
   const waiting = looks.filter(({ arrived }) => !arrived);
   const held = holdEnds(waiting, step.allProbes);
   if (held) return held;
@@ -72,7 +75,12 @@ function checkTime(step: LiveStep, looks: Look[]): string {
   return isAfter(next, step.end) ? next : step.end;
 }
 
-function wanted({ probe: { label, target }, held }: Look): string {
+interface Part {
+  probe: Pick<StepProbe, 'label' | 'target'>;
+  held: StepProbe['hold'];
+}
+
+function wanted({ probe: { label, target }, held }: Part): string {
   const words = held ? wording.probeHeld : wording.probeWanted;
   return words
     .replace('{label}', () => label)
@@ -81,8 +89,14 @@ function wanted({ probe: { label, target }, held }: Look): string {
     .replace('{time}', spell(held?.minutes ?? 0));
 }
 
-const checkText = ({ text }: LiveStep, looks: Look[]): string =>
-  [wording.checkTemperature, ...(looks.length > 0 ? looks.map(wanted) : [`${text}.`])].join(' ');
+/** Every part to look at. Once the rest are ready, that is only what a person took a probe out of. */
+function checkText(step: LiveStep, looks: Look[]): string {
+  const parts = [
+    ...(step.restReadyAt ? [] : looks),
+    ...emptiedPlaces(step).map((probe) => ({ probe, held: undefined })),
+  ].map(wanted);
+  return [wording.checkTemperature, ...(parts.length > 0 ? parts : [`${step.text}.`])].join(' ');
+}
 
 function checkAlerts(cook: RunningCook, readings: ReadingStore): Alert[] {
   const { record, times, steps, marks } = cook;

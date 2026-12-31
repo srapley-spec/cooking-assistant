@@ -7,6 +7,12 @@ import { coolingText } from './warnings-view.ts';
 
 export const formatReading = (value: number): string => `${value.toFixed(1)}°`;
 
+/** What to show it reads, which while it settles is not yet about its food. */
+function shown({ value, settling }: ProbeState): string {
+  const reading = value ?? settling?.value ?? null;
+  return reading === null ? '–' : formatReading(reading);
+}
+
 interface Surroundings {
   steps: CookStep[];
   curves?: ProbeCurve[];
@@ -47,7 +53,9 @@ function arrived({ target, hold, forecast }: ProbeState, at: string): string {
 }
 
 function meaning(probe: ProbeState, around: Surroundings): string {
-  const { value, at, target, stale } = probe;
+  const { value, at, target, stale, settling } = probe;
+  if (value === null && settling)
+    return 'Settling, so this does not count yet. Type in the temperature if it is right.';
   if (value === null || at === null) return 'No reading yet';
   const cooling = coolingText(probe);
   if (cooling !== null) return cooling;
@@ -60,7 +68,7 @@ function meaning(probe: ProbeState, around: Surroundings): string {
 export const toProbeTile = (probe: ProbeState, around: Surroundings): ProbeTileProps => ({
   number: probe.number,
   label: probe.label,
-  reading: probe.value === null ? '–' : formatReading(probe.value),
+  reading: shown(probe),
   meaning: meaning(probe, around),
   stale: probe.stale || probe.value === null,
   unsafe: coolingText(probe) !== null,

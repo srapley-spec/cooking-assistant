@@ -87,7 +87,7 @@
                 "label": "Example roast, thigh",
                 "target": 65,
                 "since": "2027-01-03T12:06:00.000Z",
-                "countsFrom": "2027-01-03T12:07:00.000Z"
+                "settling": true
               }
             ],
             "method": ["Put probe 1 in the thickest part.", "Close the door and leave it."],
@@ -234,7 +234,8 @@
             "forecast": null,
             "behindMinutes": null,
             "holdSafety": null,
-            "stale": false
+            "stale": false,
+            "settling": { "value": 55 }
           }
         ],
         "ovens": [

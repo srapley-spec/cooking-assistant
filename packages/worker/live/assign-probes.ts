@@ -10,18 +10,23 @@ import {
   type StepProbe,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
-import live from '../config/live.json';
 import { findStep } from './changes.ts';
 import { probeSource } from './house.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
-import { isAfter, later, SECOND } from './time.ts';
+import { isAfter } from './time.ts';
 import { dropChange, withStep } from './without.ts';
 
 export interface ProbeChoice {
   number: number;
   /** Null when it is in nothing. */
   place: ProbePut | null;
+}
+
+/** The time now, and from when a probe says something about a place it is put in now. */
+export interface When {
+  now: string;
+  placed: (number: number) => string;
 }
 
 const MEASURABLE = new Set<LiveStep['kind']>(['probe', 'fixed']);
@@ -83,24 +88,27 @@ function withPlace(step: LiveStep, place: ProbePlace): LiveStep {
   };
 }
 
-/** What a probe reads counts once it has settled. Before that it says how hot the last food was. */
-function measuredBy(step: LiveStep, place: ProbePlace, number: number, now: string): LiveStep {
+/** What it sends counts once it has settled. Before that it says how hot the last food was. */
+function measuredBy(step: LiveStep, place: ProbePlace, number: number, when: When): LiveStep {
   const { label, target, hold } = place;
   const others = (step.probes ?? []).filter((probe) => probe.label !== label);
   const probe: StepProbe = {
     ...{ number, label, target, ...(hold && { hold }) },
-    ...{ since: now, countsFrom: later(now, live.probeSettlesAfterSeconds * SECOND) },
+    ...{ since: when.placed(number), settling: true },
   };
-  const places = placesOf(step);
+  const places = placesOf(step).map((one) => (one.label === label ? omit(one, ['emptied']) : one));
   // It may have been called ready by what the wrong probe said.
-  return { ...omit(step, ['reachedAt']), places, probes: [...others, probe] };
+  return { ...omit(step, ['reachedAt', 'restReadyAt']), places, probes: [...others, probe] };
 }
 
-/** Without a probe in it, a place that only a person asked for is gone too. */
+/** A place that only a person asked for goes with its probe. One of the recipe has to be checked. */
 function withoutProbe(step: LiveStep, number: number): LiveStep {
   const taken = probeIn(step, number);
   const probes = (step.probes ?? []).filter((probe) => probe !== taken);
-  const places = placesOf(step).filter(({ label, added }) => !added || label !== taken?.label);
+  const places = placesOf(step).flatMap((place): ProbePlace[] => {
+    if (place.label !== taken?.label) return [place];
+    return place.added ? [] : [{ ...place, emptied: true }];
+  });
   const left = { ...step, probes, places };
   if (!step.wasTimer || places.some(({ added }) => added)) return left;
   return { ...omit(left, ['wasTimer']), kind: 'fixed', ...step.wasTimer };
@@ -115,12 +123,12 @@ function areTogether(one: LiveStep, other: LiveStep, now: string): boolean {
 interface Work {
   cook: RunningCook;
   record: LiveRecord;
-  now: string;
+  when: When;
 }
 
 /** The steps still to be measured that need this probe while one step does, and that step. */
 function wantedWith(
-  { cook, record, now }: Work,
+  { cook, record, when }: Work,
   { number, stepId }: { number: number; stepId: string },
 ) {
   const timed = findStep(cook, stepId);
@@ -128,7 +136,8 @@ function wantedWith(
     (step) =>
       probeIn(step, number) &&
       (step.id === stepId ||
-        (isStillMeasured(step, record.marks) && areTogether(findStep(cook, step.id), timed, now))),
+        (isStillMeasured(step, record.marks) &&
+          areTogether(findStep(cook, step.id), timed, when.now))),
   );
 }
 
@@ -137,37 +146,20 @@ function wantedWith(
  * was one. Food that is not in yet can have any that is free: nobody has put a probe in it.
  */
 function replaced(
-  { cook, record, now }: Work,
+  { cook, record, when }: Work,
   { step, lost, spare }: { step: LiveStep; lost: number; spare: number | undefined },
 ): LiveStep {
   const place = placesOf(step).find(({ label }) => label === probeIn(step, lost)?.label);
-  const isIn = !isAfter(findStep(cook, step.id).start, now);
+  const isIn = !isAfter(findStep(cook, step.id).start, when.now);
   const wanted = [...(spare === undefined ? [] : [spare]), ...(isIn ? [] : probeNumbers(record))];
   const isFree = (number: number) =>
-    number !== lost && wantedWith({ cook, record, now }, { number, stepId: step.id }).length === 0;
+    number !== lost && wantedWith({ cook, record, when }, { number, stepId: step.id }).length === 0;
   const found = wanted.find(isFree);
   const left = withoutProbe(step, lost);
   return place && found !== undefined
-    ? measuredBy({ ...step, probes: left.probes ?? [] }, place, found, now)
+    ? measuredBy({ ...step, probes: left.probes ?? [] }, place, found, when)
     : left;
 }
-
-/** Somebody who types in what a probe reads has seen it settle. */
-export const countingNow = (record: LiveRecord, number: number, now: string): LiveRecord => ({
-  ...record,
-  steps: record.steps.map((step) =>
-    step.probes
-      ? {
-          ...step,
-          probes: step.probes.map((probe) =>
-            probe.number === number && probe.countsFrom && isAfter(probe.countsFrom, now)
-              ? { ...probe, countsFrom: now }
-              : probe,
-          ),
-        }
-      : step,
-  ),
-});
 
 function takeOut(cook: RunningCook, number: number): LiveRecord {
   const { record } = cook;
@@ -179,26 +171,29 @@ function takeOut(cook: RunningCook, number: number): LiveRecord {
   return { ...record, steps };
 }
 
-function putIn(cook: RunningCook, number: number, chosen: ProbePut, now: string): LiveRecord {
+function putIn(running: RunningCook, number: number, chosen: ProbePut, when: When): LiveRecord {
+  const { record: before } = running;
   const { stepId } = chosen;
-  const step = findStep(cook.record, stepId);
-  if (cook.record.marks[stepId]) throw new ApiError('conflict', 'That step is already finished.');
-  const place = placeFor(cook.record, step, chosen);
-  const before = step.probes?.find(({ label }) => label === place.label)?.number;
-  if (before === number) return cook.record;
+  const step = findStep(before, stepId);
+  if (before.marks[stepId]) throw new ApiError('conflict', 'That step is already finished.');
+  const place = placeFor(before, step, chosen);
+  const earlier = step.probes?.find(({ label }) => label === place.label)?.number;
+  if (earlier === number) return before;
+  const emptied = { ...step, probes: (step.probes ?? []).filter((one) => one.number !== earlier) };
+  // It is waited for again, so it lasts longer than what the wrong probe said.
+  const cook = running.asIf(withStep(before, omit(emptied, ['reachedAt', 'restReadyAt'])));
   // What else needs this probe now, looked at before anything moves.
-  const losing = wantedWith({ cook, record: cook.record, now }, { number, stepId });
+  const losing = wantedWith({ cook, record: before, when }, { number, stepId });
   // Free first, so that the two can change places.
-  const emptied = { ...step, probes: (step.probes ?? []).filter((one) => one.number !== before) };
-  let record = withStep(cook.record, withPlace(emptied, place));
+  let record = withStep(before, withPlace(emptied, place));
   for (const { id } of losing) {
     const from = findStep(record, id);
     record = withStep(
       record,
-      replaced({ cook, record, now }, { step: from, lost: number, spare: before }),
+      replaced({ cook, record, when }, { step: from, lost: number, spare: earlier }),
     );
   }
-  return withStep(record, measuredBy(findStep(record, stepId), place, number, now));
+  return withStep(record, measuredBy(findStep(record, stepId), place, number, when));
 }
 
 /** A person said it, so what the assistant had done to those steps is theirs now. */
@@ -222,12 +217,12 @@ const withPlaces = (record: LiveRecord): LiveRecord => ({
 export function assignProbe(
   running: RunningCook,
   { number, place }: ProbeChoice,
-  now: string,
+  when: When,
 ): LiveRecord {
   const cook = running.asIf(withPlaces(running.record));
   if (!probeNumbers(cook.record).includes(number)) {
     throw new ApiError('not-found', 'There is no probe with that number.');
   }
-  const next = place ? putIn(cook, number, place, now) : takeOut(cook, number);
+  const next = place ? putIn(cook, number, place, when) : takeOut(cook, number);
   return settled(cook.record, next);
 }

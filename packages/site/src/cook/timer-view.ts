@@ -1,5 +1,6 @@
 /** Every time that still matters in a cook, in order, and what to do when each comes. */
 import {
+  emptiedPlaces,
   isWaitingForProbe,
   omit,
   type CookState,
@@ -68,23 +69,30 @@ export function toChoices(step: CookStep, now: number): StepChoices {
 function probeDetail(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {
   const typesIn = step.probes?.some(({ number }) => byHand.has(number));
   const uses = step.probes ?? [];
+  const emptied = emptiedPlaces(step);
   const sentences = uses.map(({ number, label, target, hold }) => {
     // With several, which part each is in matters.
-    const part = uses.length > 1 ? `${label}: ` : '';
+    const part = uses.length + emptied.length > 1 ? `${label}: ` : '';
     const live = probes.find((probe) => probe.number === number);
     const stay = hold
       ? ` Then keep it at ${formatTemperature(hold.minimum)} or above for ${count(hold.minutes, 'minute')}.`
       : '';
     const aim = `Target ${formatTemperature(target)}.${stay}`;
+    if (live?.value === null && live.settling) return `${part}Probe ${number} is settling. ${aim}`;
     if (!live || live.value === null || live.stale) return `${part}${aim} Check by hand.`;
     const pace = live.forecast
       ? `, rising ${formatTemperature(Number(live.forecast.ratePerMinute.toFixed(1)))} a minute`
       : '';
     return `${part}Probe ${number} is ${formatTemperature(live.value)}${pace}. ${aim}`;
   });
-  return [...sentences, ...(typesIn ? ['Type in what you read, under Temperatures.'] : [])].join(
-    ' ',
+  const unmeasured = emptied.map(
+    ({ label, target }) => `${label}: Target ${formatTemperature(target)}. Check by hand.`,
   );
+  return [
+    ...sentences,
+    ...unmeasured,
+    ...(typesIn ? ['Type in what you read, under Temperatures.'] : []),
+  ].join(' ');
 }
 
 function detailOf(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {

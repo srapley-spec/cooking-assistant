@@ -146,7 +146,7 @@ test('a probe moved on from food that is ready leaves that ready, with its readi
   expect(state.problems).toEqual([]);
   expect(state.probes).toMatchObject([{ number: 1, label: 'Example potato' }]);
   await pass(1, { 1: 55 });
-  await pass(1, { 1: 40 });
+  await pass(2, { 1: 40 });
   const { curves } = await (
     await client.get('/curves')
   ).json<{ curves: { label: string; readings: { value: number }[] }[] }>();

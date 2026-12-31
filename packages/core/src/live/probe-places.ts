@@ -20,8 +20,15 @@ export const takenAt = ({ start }: Started, { since }: Pick<StepProbe, 'since'>)
 /** When what a probe reads begins to count for a step. */
 export const measuredFrom = (
   { start }: Started,
-  { countsFrom }: Pick<StepProbe, 'countsFrom'>,
-): string => later(start, countsFrom);
+  { since, countsFrom }: Pick<StepProbe, 'since' | 'countsFrom'>,
+): string => later(start, countsFrom ?? since);
+
+/** The parts a person emptied, where the step is over only once every part is ready. */
+export const emptiedPlaces = ({
+  allProbes,
+  places = [],
+}: Pick<LiveStep, 'allProbes' | 'places'>): ProbePlace[] =>
+  allProbes ? places.filter(({ emptied }) => emptied) : [];
 
 /** Whether a step still needs its probes: nobody has marked it, and they have not reached target. */
 export const isStillMeasured = (

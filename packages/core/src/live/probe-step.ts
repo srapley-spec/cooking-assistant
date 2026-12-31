@@ -2,14 +2,16 @@
 import { forecastArrival } from '../probes/arrival.ts';
 import type { Reading } from '../probes/forecast.ts';
 import { MINUTE, toMs } from '../time.ts';
-import { measuredFrom } from './probe-places.ts';
+import { emptiedPlaces, measuredFrom } from './probe-places.ts';
 import type { LiveStep } from './types.ts';
 
 /** What a probe has read since a time, oldest first. */
 export type ProbeReadings = (probe: number, since: string) => readonly Reading[];
 
 /** The first probe to finish ends a step, or the last if it needs them all. */
-function expectedEnd({ allProbes }: LiveStep, etas: readonly (number | null)[]): number | null {
+function expectedEnd(step: LiveStep, etas: readonly (number | null)[]): number | null {
+  const { allProbes } = step;
+  if (emptiedPlaces(step).length > 0) return null;
   const known = etas.filter((eta) => eta !== null);
   if (known.length === 0 || (allProbes && known.length < etas.length)) return null;
   return allProbes ? Math.max(...known) : Math.min(...known);
