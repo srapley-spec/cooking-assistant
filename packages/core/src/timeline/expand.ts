@@ -42,10 +42,10 @@ function timing({ step: { anchor }, prep }: Doing, serveMs: number) {
 const unassigned = (step: Step) => (step.probes ?? []).map((probe) => ({ ...probe, number: null }));
 
 function toNode(doing: Doing, { recipe, path }: ServedRecipe, context: StepContext): Node {
-  const { step, id, after, batch } = doing;
-  const { dish, meal, kitchen, selection, scaled } = context;
+  const { step, id, after } = doing;
+  const { dish, meal, kitchen, selection, scaled, doings } = context;
   const options = chosenOptions(recipe, step.when, selection);
-  const ingredients = stepIngredients(step, scaled, { options, batches: batch?.of });
+  const ingredients = stepIngredients(step, scaled, { options, all: doings });
   return {
     id,
     after,
@@ -80,6 +80,8 @@ interface StepContext extends ExpandContext {
   dish: Dish;
   selection: Selection;
   scaled: ScaledIngredient[];
+  /** All that is done of the recipe the step is in. */
+  doings: Doing[];
 }
 
 /** Every step of one dish, its parts' first. */
@@ -101,7 +103,7 @@ export function expandDish(dish: Dish, context: ExpandContext): Node[] {
     const scaled = scaledFor(resolved, meal, written);
     return doings.map((doing) => {
       const topic = topics.get(doing.id);
-      const node = toNode(doing, resolved, { ...context, dish, selection, scaled });
+      const node = toNode(doing, resolved, { ...context, dish, selection, scaled, doings });
       return topic === undefined ? node : { ...node, topic };
     });
   });

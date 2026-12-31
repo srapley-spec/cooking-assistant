@@ -19,6 +19,16 @@ test('everything a step uses is said with how much', () => {
   ]);
 });
 
+test('what several steps use is said as their total, and never as one step’s amount', () => {
+  const butter = { id: 'butter', item: 'butter', quantity: 50, unit: 'g', shared: true as const };
+  const pepper = { id: 'pepper', item: 'pepper', amount: 'to taste', shared: true as const };
+  expect(stepNeeds({ ingredients: [butter, { ...butter, batches: 4 }, pepper] })).toEqual([
+    '50g butter, in all',
+    '50g butter, for all 4 batches',
+    'pepper, to taste',
+  ]);
+});
+
 test('a list leaves out what an earlier step had out already', () => {
   expect(newNeeds({ ingredients: [leaves, water] })).toEqual(['2 dried leaves']);
 });
