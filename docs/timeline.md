@@ -51,7 +51,7 @@ The screens list steps job by job (`jobsOf`, D560 to D563, Proposed), so that ri
 - All of a job is about one thing: one recipe and, where the recipe has several, one `topic`. A topic is an ingredient `group` that some timer, probe or hold uses by itself, and a recipe with fewer than two has none. A step that names no ingredients takes the topic of what waits for it, if that is all one.
 - Jobs are listed by their soonest step. Jobs next to each other about the same thing are shown as one.
 - Nothing is listed before a step it waits for.
-- In a live cook, a step marked early or late keeps its job: what follows straight on is judged by when the step was to begin and end as well (`marked.was`).
+- In a live cook, a step marked early or late keeps its job: what follows straight on, and which of two steps that start together is first, is judged by when it was to start and end (`marked.was`).
 - No step changes its time. `inTimeOrder` lists by the clock and uses jobs only to settle steps that start together.
 
 ## While cooking

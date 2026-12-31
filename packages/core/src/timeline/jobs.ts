@@ -7,7 +7,7 @@ import type { TimelineStep } from './types.ts';
 export type Jobbed = Pick<TimelineStep, 'id' | 'kind' | 'start' | 'end' | 'recipeId'> &
   Partial<Pick<TimelineStep, 'after' | 'topic'>> & {
     /** In a live cook, where a step was just before it was marked. */
-    marked?: { was?: { at: string; begun: boolean; until?: string } };
+    marked?: { was?: { from?: string; until?: string } };
   };
 
 /** Steps to do one after another, without turning to something else between them. */
@@ -33,17 +33,27 @@ type Subject = Pick<Jobbed, 'recipeId' | 'topic'>;
 const isSameSubject = (one: Subject, other: Subject) =>
   one.recipeId === other.recipeId && one.topic === other.topic;
 
-/** When a step starts and, if it was marked before it had begun, when it was to start. */
-const startsOf = ({ start, marked }: Jobbed) =>
-  marked?.was && !marked.was.begun ? [start, marked.was.at] : [start];
+/** When a step starts and ends or, once it has been marked, when it was to. */
+const unmarked = ({ start, end, marked }: Jobbed) => ({
+  start: marked?.was?.from ?? start,
+  end: marked?.was?.until ?? end,
+});
 
-/** Something marked early or late still leads on to what it led on to before that. */
+/** Settles which goes first of steps that start together, the same way before and after a mark. */
+const byPlace = (a: Jobbed, b: Jobbed) =>
+  toMs(unmarked(a).start) - toMs(unmarked(b).start) ||
+  toMs(unmarked(a).end) - toMs(unmarked(b).end) ||
+  a.id.localeCompare(b.id);
+
+/**
+ * Something marked early or late still leads on to what it led on to before that. If it was late,
+ * what waited for it has moved to the minute it ended.
+ */
 function straightAfter(step: Jobbed, next: Jobbed): boolean {
-  const ends = [step.end, step.marked?.was?.until ?? step.end];
-  const waits = ends.flatMap((end) =>
-    startsOf(next).map((start) => Math.abs(toMs(start) - toMs(end))),
-  );
-  return isSameSubject(step, next) && Math.min(...waits) <= minutesToMs(STRAIGHT_ON_MINUTES);
+  if (!isSameSubject(step, next)) return false;
+  const wait = Math.abs(toMs(unmarked(next).start) - toMs(unmarked(step).end));
+  const hasMoved = !next.marked && toMs(next.start) === toMs(step.end);
+  return hasMoved || wait <= minutesToMs(STRAIGHT_ON_MINUTES);
 }
 
 /** The step that each one leads straight on to. A timer leads to none: it leaves the cook free. */
@@ -51,13 +61,13 @@ function leadsTo<S extends Jobbed>(steps: readonly S[]): Map<S, S> {
   const followers = followersOf(steps);
   const actions = steps
     .filter(({ kind }) => kind === 'action')
-    .sort((a, b) => toMs(b.end) - toMs(a.end));
+    .sort((a, b) => toMs(unmarked(b).end) - toMs(unmarked(a).end) || byPlace(a, b));
   const next = new Map<S, S>();
   const taken = new Set<S>();
   for (const step of actions) {
     const [first] = (followers.get(step.id) ?? [])
       .filter((other) => straightAfter(step, other))
-      .sort((a, b) => toMs(a.start) - toMs(b.start));
+      .sort(byPlace);
     if (!first || taken.has(first)) continue;
     next.set(step, first);
     taken.add(first);
@@ -93,7 +103,7 @@ export function jobsOf<S extends Jobbed>(
   { timeOf = ({ start }) => start, isListed = () => true }: JobOptions<S> = {},
 ): Job<S>[] {
   const soonest = (run: S[]) => Math.min(...run.map((step) => toMs(timeOf(step))));
-  const runs = runsOf(steps)
+  const runs = runsOf(steps.toSorted(byPlace))
     .map((run) => run.filter(isListed))
     .filter((run) => run.length > 0)
     .sort((a, b) => soonest(a) - soonest(b));

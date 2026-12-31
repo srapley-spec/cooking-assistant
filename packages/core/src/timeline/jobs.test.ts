@@ -110,13 +110,34 @@ describe('what a job leaves out, and in what order', () => {
     const markEarly = (id: string) =>
       steps.map((step) => {
         if (step.id !== `dish/${id}`) return step;
-        const was = { at: step.start, begun: false, until: step.end };
+        const was = { from: step.start, until: step.end };
         return { ...step, start: early, end: early, marked: { was } };
       });
-    const timeOf = ({ start, marked }: Jobbed) => marked?.was?.at ?? start;
+    const timeOf = ({ start, marked }: Jobbed) => marked?.was?.from ?? start;
     for (const id of ['rinse', 'cover', 'fry']) {
       expect(listed(markEarly(id), { timeOf }), id).toEqual(listed(steps));
     }
+  });
+
+  test('which of two steps goes on with a job does not change when one is marked early', () => {
+    const steps = served([
+      recipe('d', [
+        byHand('cut', 5),
+        byHand('mix', 5, { after: ['cut'] }),
+        byHand('wipe', 3, { after: ['cut'] }),
+        timer('bake', 20, { after: ['mix', 'wipe'] }),
+      ]),
+    ]).steps;
+    const marked = steps.map((step) =>
+      step.stepId === 'wipe'
+        ? {
+            ...{ ...step, start: steps[0]?.start ?? '', end: steps[0]?.start ?? '' },
+            marked: { was: { from: step.start, until: step.end } },
+          }
+        : step,
+    );
+    const timeOf = ({ start, marked: mark }: Jobbed) => mark?.was?.from ?? start;
+    expect(listed(marked, { timeOf })).toEqual(listed(steps));
   });
 
   test('nothing is listed before a step it waits for', () => {

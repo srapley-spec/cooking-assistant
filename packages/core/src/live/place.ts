@@ -7,7 +7,7 @@ import { statusAmong } from './waiting.ts';
 export function placeOf(step: Omit<CookStep, 'estimated'>): StepPlace {
   if (step.marked?.was) return step.marked.was;
   const begun = step.status !== 'not-started';
-  return { at: begun ? attentionAt(step) : step.start, begun, until: step.end };
+  return { at: begun ? attentionAt(step) : step.start, begun, from: step.start, until: step.end };
 }
 
 /** Where a step nobody has marked belongs at some time, to keep with a mark made then. */

@@ -19,7 +19,8 @@ export type StepStatus =
 export interface StepPlace {
   at: string;
   begun: boolean;
-  /** When it was to end, which says what follows straight on from it. */
+  /** When it was to start and end, which says what follows straight on from it. */
+  from?: string;
   until?: string;
 }
 
