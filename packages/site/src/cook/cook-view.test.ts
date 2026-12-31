@@ -196,6 +196,12 @@ describe('finished steps kept in the list', () => {
   });
 });
 
+test('the last job left still has its heading once the others are finished', () => {
+  const rice = step('rice', { topic: 'Rice', start: at(0), end: at(10), status: 'due' });
+  const { timers } = look(cookWith(step('fry', { topic: 'Curry', ...mark(-5) }), rice));
+  expect(timers.map(({ row: { id, heading } }) => [id, heading])).toEqual([['rice', 'Rice']]);
+});
+
 describe('away from home, or with no readings from it', () => {
   test.each([
     ['away', away],
