@@ -58,7 +58,10 @@ const oven = z.object({
   source: text,
   kind: z.literal('oven'),
   setting: text.optional(),
+  /** What it is set to. */
   temperature: temperature.optional(),
+  /** How hot it is inside. */
+  measured: temperature.optional(),
   state: z.enum(['on', 'off']),
   at: time,
 });
