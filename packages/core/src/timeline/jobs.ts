@@ -5,7 +5,10 @@ import type { TimelineStep } from './types.ts';
 
 /** As much of a step as finding its job needs, so that a step in a live cook will do too. */
 export type Jobbed = Pick<TimelineStep, 'id' | 'kind' | 'start' | 'end' | 'recipeId'> &
-  Partial<Pick<TimelineStep, 'after' | 'topic'>>;
+  Partial<Pick<TimelineStep, 'after' | 'topic'>> & {
+    /** In a live cook, where a step was just before it was marked. */
+    marked?: { was?: { at: string; begun: boolean; until?: string } };
+  };
 
 /** Steps to do one after another, without turning to something else between them. */
 export interface Job<S extends Jobbed> {
@@ -30,9 +33,17 @@ type Subject = Pick<Jobbed, 'recipeId' | 'topic'>;
 const isSameSubject = (one: Subject, other: Subject) =>
   one.recipeId === other.recipeId && one.topic === other.topic;
 
+/** When a step starts and, if it was marked before it had begun, when it was to start. */
+const startsOf = ({ start, marked }: Jobbed) =>
+  marked?.was && !marked.was.begun ? [start, marked.was.at] : [start];
+
+/** Something marked early or late still leads on to what it led on to before that. */
 function straightAfter(step: Jobbed, next: Jobbed): boolean {
-  const wait = Math.abs(toMs(next.start) - toMs(step.end));
-  return isSameSubject(step, next) && wait <= minutesToMs(STRAIGHT_ON_MINUTES);
+  const ends = [step.end, step.marked?.was?.until ?? step.end];
+  const waits = ends.flatMap((end) =>
+    startsOf(next).map((start) => Math.abs(toMs(start) - toMs(end))),
+  );
+  return isSameSubject(step, next) && Math.min(...waits) <= minutesToMs(STRAIGHT_ON_MINUTES);
 }
 
 /** The step that each one leads straight on to. A timer leads to none: it leaves the cook free. */

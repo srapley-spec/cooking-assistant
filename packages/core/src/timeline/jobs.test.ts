@@ -104,6 +104,21 @@ describe('what a job leaves out, and in what order', () => {
     ]);
   });
 
+  test('a job done ahead of time stays together, however early each step was marked', () => {
+    const { steps } = served([sauceAndRice()]);
+    const early = '2030-12-31T12:00:00Z';
+    const markEarly = (id: string) =>
+      steps.map((step) => {
+        if (step.id !== `dish/${id}`) return step;
+        const was = { at: step.start, begun: false, until: step.end };
+        return { ...step, start: early, end: early, marked: { was } };
+      });
+    const timeOf = ({ start, marked }: Jobbed) => marked?.was?.at ?? start;
+    for (const id of ['rinse', 'cover', 'fry']) {
+      expect(listed(markEarly(id), { timeOf }), id).toEqual(listed(steps));
+    }
+  });
+
   test('nothing is listed before a step it waits for', () => {
     const steps = [
       timer('heat', 5, { after: [] }),
