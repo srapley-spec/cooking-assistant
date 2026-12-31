@@ -8,6 +8,7 @@ import {
   getUnpublishedCooks,
 } from './assistant.ts';
 import { NO_HEARTS } from '../household/heart-views.ts';
+import { getUnfinished } from './work.ts';
 import type { ApiClient } from './client.ts';
 import { getPlans } from './plans.ts';
 
@@ -20,6 +21,8 @@ export interface Household {
   cook: string | null;
   plans: Plan[];
   draftsToCheck: number;
+  /** Recipes and changes the assistant is still working on. */
+  beingMade: number;
   proposedChanges: number;
   hearts: HeartList;
   /** Finished, with no public record yet. Newest first. */
@@ -37,7 +40,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
       return missing;
     });
 
-  const [owner, cook, plans, drafts, proposals, hearts, unpublished] = await Promise.all([
+  const [owner, cook, plans, drafts, proposals, hearts, unpublished, work] = await Promise.all([
     orElse(getDeviceOwner(api), null),
     orElse(api.activeCook(), null),
     orElse(getPlans(api), []),
@@ -45,6 +48,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     orElse(getProposals(api), []),
     orElse(getHeartList(api), NO_HEARTS),
     orElse(getUnpublishedCooks(api), []),
+    orElse(getUnfinished(api), []),
   ]);
   return {
     person: owner?.person ?? null,
@@ -52,6 +56,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     cook,
     plans: plans.map(({ plan }) => plan),
     draftsToCheck: drafts.length,
+    beingMade: work.filter(({ state }) => state === 'working').length,
     proposedChanges: proposals.filter(({ status }) => status === 'waiting').length,
     hearts,
     unpublished,

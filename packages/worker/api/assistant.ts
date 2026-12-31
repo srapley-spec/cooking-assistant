@@ -1,5 +1,7 @@
+import { BACKGROUND_JOBS } from '@cooking-assistant/core';
 import { configuredModel } from '../assistant/model.ts';
-import { runJob } from '../assistant/run.ts';
+import { runJob, type AskedJob } from '../assistant/run.ts';
+import { inFewWords } from '../assistant/in-few-words.ts';
 import config from '../config/assistant.json';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeChange } from '../data/documents.ts';
@@ -9,6 +11,7 @@ import { acceptAsNew, acceptProposal, acceptTogether } from '../proposals/accept
 import { showProposals } from '../proposals/show.ts';
 import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
 import { monthSoFar } from '../store/model-usage.ts';
+import { addWork, getWork, listUnfinished, removeWork } from '../store/work.ts';
 import {
   getProposal,
   listProposals,
@@ -141,6 +144,57 @@ const proposalRoutes = [
   }),
 ];
 
+const ACCEPTED = 202;
+const noWork = () => new ApiError('not-found', 'There is no such piece of work.');
+
+/**
+ * A job that takes minutes is done away from this request when the caller says it will come
+ * back for the answer. The answer is then the id to ask about, or null to do it here and now.
+ */
+async function inBackground(
+  env: Env,
+  request: Request,
+  asked: AskedJob,
+  by: string,
+): Promise<string | null> {
+  const willComeBack = request.headers.get('Prefer') === 'respond-async';
+  const isLong = (BACKGROUND_JOBS as readonly string[]).includes(asked.job);
+  if (!env.WORK || !willComeBack || !isLong) return null;
+  const id = crypto.randomUUID();
+  await addWork(env, { id, job: asked.job, asked: inFewWords(asked), by });
+  await env.WORK.get(env.WORK.idFromName(id)).begin({ id, by, asked });
+  return id;
+}
+
+const workRoutes = [
+  route({
+    method: 'GET',
+    path: '/assistant/work',
+    access: 'device',
+    handle: async ({ env }) => json({ work: await listUnfinished(env) }),
+  }),
+  route({
+    method: 'GET',
+    path: '/assistant/work/:id',
+    access: 'device',
+    async handle({ env, param }) {
+      const work = await getWork(env, param('id'));
+      if (!work) throw noWork();
+      if (work.state !== 'done') return json(work);
+      return json({ ...work, reply: { ...work.reply, usage: await monthSoFar(env) } });
+    },
+  }),
+  route({
+    method: 'DELETE',
+    path: '/assistant/work/:id',
+    access: 'device',
+    async handle({ env, param }) {
+      if (!(await removeWork(env, param('id')))) throw noWork();
+      return noContent();
+    },
+  }),
+];
+
 export const assistantRoutes = [
   route({
     method: 'POST',
@@ -148,13 +202,16 @@ export const assistantRoutes = [
     access: 'device',
     shape: shapes.assistant,
     maxBodyBytes: config.maxRequestBytes,
-    async handle({ env, body, device }) {
+    async handle({ env, body, device, request }) {
+      const started = await inBackground(env, request, body, device.person);
+      if (started) return json({ work: { id: started } }, ACCEPTED);
       const model = configuredModel(env);
       const reply = await runJob(env, model, body, device.person);
       const usage = await monthSoFar(env);
       return json({ ...reply, usage, ...(model.isExample && { example: true }) });
     },
   }),
+  ...workRoutes,
   ...draftRoutes,
   ...proposalRoutes,
 ];

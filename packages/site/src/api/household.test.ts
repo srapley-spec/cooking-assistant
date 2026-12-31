@@ -11,6 +11,7 @@ const ANSWERS: Record<string, object> = {
   },
   '/hearts': { hearts: [] },
   '/cooks/unpublished': { cooks: [] },
+  '/assistant/work': { work: [{ state: 'working' }, { state: 'failed' }] },
 };
 const api = {
   activeCook: () => Promise.resolve(null),
@@ -21,6 +22,7 @@ test('only a proposal still waiting for an answer is counted as waiting', async 
   expect(await getHousehold(api)).toMatchObject({
     person: 'laura',
     draftsToCheck: 2,
+    beingMade: 1,
     proposedChanges: 1,
     incomplete: false,
   });

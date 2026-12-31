@@ -20,6 +20,7 @@ const household: Household = {
   cook: null,
   plans: [],
   draftsToCheck: 0,
+  beingMade: 0,
   proposedChanges: 0,
   hearts: NO_HEARTS,
   unpublished: [],
@@ -130,4 +131,11 @@ test('however much there is, Home shows a few of each', () => {
 
 test('a device that is not signed in is shown nothing private', () => {
   expect(toHomeView(catalogue, null, daysAfterCook(0)).private).toBeNull();
+});
+
+test('a recipe still being made is the first thing waiting, and is not listed when there is none', () => {
+  const titles = (beingMade: number) =>
+    home({ beingMade }, 1).private.waiting.map(({ title, end }) => `${title}: ${end}`);
+  expect(titles(2)[0]).toBe('Being made now: 2');
+  expect(titles(0)).not.toContainEqual(expect.stringContaining('Being made'));
 });

@@ -5,6 +5,7 @@ import { LoadedView } from '../../components/loaded-view.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { LinkRow, Rows, type LinkRowProps } from '../../components/rows.tsx';
+import { WorkInHand } from '../../components/work-in-hand.tsx';
 import { SectionTitle } from '../../components/text.tsx';
 import type { DraftsPage } from '../../draft/use-drafts-page.ts';
 
@@ -24,6 +25,7 @@ function DraftRows({ rows }: { rows: LinkRowProps[] }) {
 export function Drafts({ page }: { page: DraftsPage }) {
   return (
     <Page title="Waiting for you" current="home" wide>
+      <WorkInHand work={page.work} />
       <SideBySide
         first={
           <Section>

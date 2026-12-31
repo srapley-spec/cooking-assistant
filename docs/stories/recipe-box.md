@@ -22,6 +22,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 12. None of this needs a plan, a timer, a person or the kitchen list.
 13. Whichever way a recipe is added, the person can give notes of their own, which are worked into the recipe and marked on the draft (D205, D206).
 14. The same photo, link or words sent twice makes one draft, not two: a repeat leads to the draft that waits, or says the recipe is still being read. If no answer comes back, the app says the recipe may still arrive and where to look.
+15. Nobody has to wait on a page while a recipe is read or written. It is made in the background, and is in Waiting for you when it is ready (D208, D209).
 
 ## What was found
 
@@ -41,6 +42,7 @@ Points 2, 5 and 10's search by source, and the suggesting and adding in point 7,
 | 12 | Met. Add, drafts, Recipes and the card ask for none of them. | The screens above |
 | 13 | Built, not yet tried with a real recipe. "Add your own notes" is below the source on Add, the same for photos, a link, typing and something shared. The notes go to the assistant with the source, each line they changed is listed under "Check these", and the notes are shown on the draft. | `components/own-notes.tsx`, `packages/worker/assistant/jobs/capture.ts`, `packages/worker/assistant/prompts/capture.json` |
 | 14 | Met. Reading may go on at the server after the app stops waiting, or may be stopped, so the server remembers what is being read and what has a draft waiting, by a fingerprint of what was sent (D207). A fresh reading comes from throwing the draft away or changing the notes. | `packages/worker/store/readings.ts`, `packages/worker/assistant/jobs/capture.ts`, `add/use-add-page.ts` |
+| 15 | Built, not yet seen on the live app. The Worker answers at once and does the reading, writing or changing from a Durable Object alarm. Waiting for you lists what is being made and what failed, Home counts it, and Ideas comes back to a recipe it was waiting for. | `packages/worker/assistant/work-object.ts`, `packages/worker/store/work.ts`, `packages/site/src/api/work.ts`, `assistant/use-work.ts`, `new-recipe/use-resumed.ts` |
 
 One card for every recipe is met: `components/recipe-details.tsx` draws every recipe on Recipes and on its own page.
 

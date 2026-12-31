@@ -112,7 +112,9 @@ function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
   const last = cooks[0];
   const [unpublished] = household.unpublished;
   const shown = (n: number) => (n === 0 ? 'None' : String(n));
+  const making = { href: ROUTES.drafts, title: 'Being made now', end: shown(household.beingMade) };
   return [
+    ...(household.beingMade > 0 ? [making] : []),
     { href: ROUTES.drafts, title: 'Drafts to check', end: shown(household.draftsToCheck) },
     { href: ROUTES.proposals, title: 'Proposed changes', end: shown(household.proposedChanges) },
     ...(unpublished
