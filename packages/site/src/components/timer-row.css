@@ -38,3 +38,8 @@
 .timer .step-details {
   align-self: stretch;
 }
+
+/* What is finished sits close together, so that what is left is not pushed far down. */
+.timers > .step-row + .step-row {
+  margin-top: calc(-1 * var(--space-3));
+}

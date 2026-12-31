@@ -25,4 +25,17 @@ final class AppSettingsTests: XCTestCase {
     func testTheSilentSoundCanBePlayed() async throws {
         XCTAssertEqual(try AVAudioPlayer(data: SilentSound.wav).duration, 1, accuracy: 0.01)
     }
+
+    func testTheChimeCanBePlayed() async throws {
+        XCTAssertEqual(try AVAudioPlayer(data: Chime.wav).duration, 1.25, accuracy: 0.01)
+    }
+
+    func testTheVoiceIsOffUntilTurnedOnAndThenKept() async throws {
+        let name = "test-\(UUID().uuidString)"
+        let store = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        XCTAssertFalse(VoiceSetting(store: store).isAloud())
+        VoiceSetting(store: store).setAloud(true)
+        XCTAssertTrue(VoiceSetting(store: store).isAloud())
+    }
 }

@@ -1,12 +1,13 @@
 import Foundation
 
 /// Keeps the device's notifications in step with the cook, and while a cook is active says each
-/// alert at its time. It never decides what an alert says or when it is due.
+/// alert at its time, or only makes a sound where the person has turned the voice off. It never decides what an alert says or when it is due.
 @MainActor
 public final class AlertCoordinator {
     private let notifications: any NotificationsPort
     private let presence: any CookPresencePort
     private let speech: any SpeechPort
+    private let voice: any VoiceSettingPort
     private let service: AlertsService
     private let time: any TimeSource
     private let rules: AlertRules
@@ -29,6 +30,7 @@ public final class AlertCoordinator {
         notifications = device.notifications
         presence = device.presence
         speech = device.speech
+        voice = device.voice
         queue = SpeechQueue(speech: device.speech)
         self.service = service
         self.time = time
@@ -65,6 +67,13 @@ public final class AlertCoordinator {
         }
     }
 
+    /// Whether alerts are said in words from now on, including those already scheduled.
+    public func setAloud(_ aloud: Bool) {
+        voice.setAloud(aloud)
+        _ = schedule()
+        prepareSounds()
+    }
+
     public func say(_ sentence: String) async -> Bool {
         await queue.say(sentence)
     }
@@ -81,7 +90,7 @@ public final class AlertCoordinator {
         }
     }
 
-    /// Says a pushed alert, if a cook is active here, and brings the schedule up to date.
+    /// Announces a pushed alert, if a cook is active here, and brings the schedule up to date.
     public func received(_ push: PushPayload) async {
         if cookIsActive, let alertId = push.alertId, let sentence = push.speak {
             deliver(alertId, sentence, cook: push.cook) {}
@@ -141,13 +150,14 @@ public final class AlertCoordinator {
 
     private func sound(for alert: Alert) -> ScheduledAlert.Sound {
         guard let sentence = alert.speak, alert != claimed else { return .none }
+        guard voice.isAloud() else { return .standard }
         return speech.soundFile(for: sentence).map { .file($0) } ?? .standard
     }
 
     /// Records each sentence, so that a notification can say it even if iOS has stopped the app.
     private func prepareSounds() {
         preparing?.cancel()
-        let sentences = upcoming().compactMap(\.speak)
+        let sentences = voice.isAloud() ? upcoming().compactMap(\.speak) : []
         preparing = Task { [weak self] in
             await self?.speech.prepareSoundFiles(for: sentences)
             guard !Task.isCancelled, !sentences.isEmpty else { return }
@@ -198,12 +208,11 @@ public final class AlertCoordinator {
         _ alertId: String, _ sentence: String, cook: String, ifNotSaid: @escaping () -> Void
     ) {
         guard history.markSpoken(alertId) else { return }
+        let aloud = voice.isAloud()
         Task {
-            if await queue.say(sentence) {
-                await service.reportSpoken(alertId, cook: cook)
-            } else {
-                ifNotSaid()
-            }
+            guard await aloud ? queue.say(sentence) : queue.chime() else { return ifNotSaid() }
+            // A sound has told nobody what to do, so only words are reported as spoken.
+            if aloud { await service.reportSpoken(alertId, cook: cook) }
         }
     }
 

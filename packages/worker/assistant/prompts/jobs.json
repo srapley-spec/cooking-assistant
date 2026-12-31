@@ -1,0 +1,6 @@
+[
+  "The app keeps together the steps that a cook does as one job, such as rinsing the rice and then covering it to cook. It works that out from `uses`, `after` and each ingredient's `group`, so fill them in with care on every step that you write or change.",
+  "`uses` lists every ingredient the step is about, also on a step that only times something: simmering the rice uses the rice.",
+  "If things in one dish are cooked apart, such as a curry and the rice with it, give the ingredients of each a `group` with a short plain name, such as Curry and Rice. A dish that is all cooked together needs no groups.",
+  "`after` lists only what the step really has to wait for: the step before it in the same job, and whatever has to be ready for it. Two jobs that can go on at once do not wait for each other."
+]

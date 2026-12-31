@@ -1,3 +1,6 @@
+import settings from '../config/cook.json';
+import { Kept, type KeyValueStorage } from '../live/kept.ts';
+import { playChime } from './chime.ts';
 import { browserPasskeys } from './passkeys.ts';
 import { share, type ShareHost } from './share.ts';
 import {
@@ -15,6 +18,8 @@ export interface BrowserHost {
   navigator: ShareHost & { wakeLock?: Pick<WakeLock, 'request'> };
   speechSynthesis?: Pick<SpeechSynthesis, 'speak'>;
   SpeechSynthesisUtterance?: new (text: string) => SpeechSynthesisUtterance;
+  AudioContext?: new () => AudioContext;
+  localStorage: KeyValueStorage;
   open(url: string, target: string, features: string): unknown;
 }
 
@@ -56,6 +61,7 @@ function createScreenLock(host: BrowserHost) {
 
 /** A plain browser: the HomeView, a laptop, or a frame too old to know a method. */
 export function createBrowserPlatform(host: BrowserHost): Platform {
+  const aloud = new Kept<boolean>(host.localStorage, settings.aloudKey);
   return {
     speaksScheduledAlerts: false,
     passkeys: browserPasskeys,
@@ -67,6 +73,7 @@ export function createBrowserPlatform(host: BrowserHost): Platform {
         device: 'browser',
         notifications: 'unavailable',
         reminders: 'unavailable',
+        aloud: aloud.read() === true,
       }),
     requestNotificationPermission: () => notHere('Notifications'),
     scheduleAlerts: () => notHere('Notifications'),
@@ -81,6 +88,11 @@ export function createBrowserPlatform(host: BrowserHost): Platform {
         synthesis.speak(utterance);
       });
     },
+    setAloud: (on) => {
+      aloud.write(on);
+      return Promise.resolve(succeeded(undefined));
+    },
+    chime: () => (host.AudioContext ? playChime(new host.AudioContext()) : notHere('Sound')),
     setCookActive: createScreenLock(host),
     addReminders: () => notHere('Reminders'),
     openExternal: (url) => {

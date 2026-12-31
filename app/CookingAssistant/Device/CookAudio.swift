@@ -89,31 +89,3 @@ final class CookAudio {
         observers = []
     }
 }
-
-/// One second of silence as a sound file: 8-bit mono, where silence is the middle value.
-enum SilentSound {
-    private static let rate: UInt32 = 8000
-
-    static let wav: Data = {
-        var data = Data("RIFF".utf8)
-        data.append(littleEndian: 36 + rate)
-        data.append(Data("WAVEfmt ".utf8))
-        data.append(littleEndian: UInt32(16))
-        data.append(littleEndian: UInt16(1))
-        data.append(littleEndian: UInt16(1))
-        data.append(littleEndian: rate)
-        data.append(littleEndian: rate)
-        data.append(littleEndian: UInt16(1))
-        data.append(littleEndian: UInt16(8))
-        data.append(Data("data".utf8))
-        data.append(littleEndian: rate)
-        data.append(Data(repeating: 128, count: Int(rate)))
-        return data
-    }()
-}
-
-extension Data {
-    fileprivate mutating func append(littleEndian value: some FixedWidthInteger) {
-        Swift.withUnsafeBytes(of: value.littleEndian) { append(contentsOf: $0) }
-    }
-}

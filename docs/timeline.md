@@ -43,9 +43,21 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 
 `findClashes` returns what steps 6 to 8 could not resolve. The planner never drops a step and never shortens a duration to make things fit.
 
+## Jobs
+
+The screens list steps job by job (`jobsOf`, D560 to D563, Proposed), so that rinsing the rice and covering it are not split by something else that starts in the same minute.
+
+- A job is a run of `action` steps where each waits for the one before and starts within five minutes of its end, up to the timer, probe or hold that the last one sets going. That timer leaves the cook free, so it ends the job.
+- All of a job is about one thing: one recipe and, where the recipe has several, one `topic`. A topic is an ingredient `group` that some timer, probe or hold uses by itself, and a recipe with fewer than two has none. A step that names no ingredients takes the topic of what waits for it, if that is all one.
+- Jobs are listed by their soonest step. Jobs next to each other about the same thing are shown as one.
+- Nothing is listed before a step it waits for.
+- In a live cook, a step marked early or late keeps its job: what follows straight on, and which of two steps that start together is first, is judged by when it was to start and end (`marked.was`).
+- The prep list has no times, so there the blocks about one thing are put together under one heading (D592). Blocks with nothing to time have no button to start timers.
+- No step changes its time. `inTimeOrder` lists by the clock and uses jobs only to settle steps that start together.
+
 ## While cooking
 
-- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short.
+- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short. A probe step under way counts as ending when its probe says, so marking something else done does not hold up what waits for it.
 - A probe step's end is replaced by the forecast in the same way, once there is one. The method, and how it did on the recorded curves, is in `docs/forecast.md`.
 - Nothing re-timed is stored. `cookTimes` works the times out from the plan, the marks in the order they happened, and the readings, so taking back a mark puts everything back.
 - A probe step under way has not ended, so once its expected end has passed it is always a minute away.
@@ -53,6 +65,7 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 - A timer someone gives a new time keeps it, and what waits for it moves.
 - **Running late** (`shift`) moves every step not yet started by the given minutes, and the serve time with them. Holds already under way stretch; if one would pass its maximum, say so.
 - Slack is always taken from holds first. If the forecast shows a probe step finishing late and no hold can absorb it, the app says how many minutes behind the meal is and offers to shift.
+- **Ready early** (`spareMinutes`, D494). Once a probe step has reached its target, or its forecast has high confidence, the app works out how much sooner everything still to start could start: nothing before now, nothing before what it waits for has ended, and each rest kept to its planned length. That is only the most it could be, so the Worker then tries it on a copy of the cook (`soonerMinutes`), 5 minutes less each time, until nothing is late, newly broken, started in the past or rested for less than planned. From 10 minutes, and up to an hour, it offers to move the meal by that much. It never moves it by itself.
 
 ## Rules for the cases the method above leaves open
 
@@ -62,6 +75,9 @@ Added after a second independent review traced the example recipes through the m
 - **A step whose `after` names a step that was dropped** (by `when`, or because its dish is not included) simply loses that dependency. Each option of a split choice is therefore written with its full duration and its own dependencies, never as "the other option plus more" (see `example-steamed-carrots`).
 - **Options of a split choice end together**, so their starts are staggered: soft carrots go on seven minutes before crunchy ones.
 - **Prep blocks.** A `day-before` or `morning` anchor applies to that step and to every following step in the same recipe, up to the next step that has its own anchor. Those steps form a prep block. A prep block is not placed on the clock by the planner. It is listed in order with durations, and the cook starts it with one tap; from then its steps have timers like any others. Batch baking in the morning works this way. `prepBlocks` splits the list into blocks, and `startPrep` gives one its times, forwards from when it was started. Each step starts as soon as what it waits for is done and its equipment is free. Nothing else in the meal moves. A step already marked is left out, and what waited for it waits for what that step waited for.
+- **Only one step early.** With `only`, the anchor applies to that step alone, so that a recipe can soak beans the day before and cook them on the day (D591).
+- **Getting ahead** (D590). `ahead` on a step is the earliest it can be done, by choice. Unless the plan has `ahead` too, it is timed with the rest. When the plan does, the step joins the prep list at the later of the two times, and never earlier than what it waits for. If it waits for something that stays with the cooking, it stays as well. A step with an anchor, and one that sears or ends at a probe, cannot have `ahead`. `timeline.canGetAhead` says which times would move anything.
+- **Defrosting** (D593). For each thing a meal keeps in the freezer (`defrostRows`), the Worker adds a row for the day before, unless its kind cooks from frozen. Over 2 kg it says how many days before, at 12 hours a kilo. It is worked out each time, never saved in the plan, and never in the public record.
 - **A hold with no `minutes`** has a minimum of zero. A hold with no `maxMinutes` has no upper limit and is never reported as over-stretched.
 - **Step ids** in a resolved plan are `dish-id/part-id/step-id`, following the path by which the part was reached. A part used by two dishes appears twice with different ids. A part used twice by one dish is refused.
 - **Repeats and people.** `repeat.times` does not change with the number of people. A batch recipe states its total yield in `serves` and its quantities for all batches. If more people are coming than it serves, the plan screen says so and the person changes the number of batches as an adaptation. Automatic batch counts are not in this version.

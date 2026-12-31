@@ -35,7 +35,10 @@ function offerSeeing(server: McpServer, caller: Caller) {
     title: 'See the cook',
     description:
       'What is happening in the kitchen right now: steps nobody has confirmed, what to do now, ' +
-      'what is under way and when it ends, what is next, and the temperatures.',
+      'what is under way and when it ends, what is next, and the temperatures. The `ingredients` of ' +
+      'a step are what it uses, already scaled for the people eating. With `shared` or `batches` ' +
+      'the quantity is the total for several steps or for every batch: say it is the total, never ' +
+      'that it all goes into one step. `again` means an earlier step used it too.',
     inputSchema: z.object({}),
     annotations: READS,
     run: withCook(async (cook) => {

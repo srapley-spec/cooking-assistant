@@ -1,14 +1,20 @@
 import type { ComponentChildren } from 'preact';
+import { Amounts } from './amounts.tsx';
 import { Card } from './card.tsx';
 import { classes } from './classes.ts';
+import { JobHeading } from './job-heading.tsx';
 import { StatusFlag, Tag, type Flag } from './status-flag.tsx';
 import './step-row.css';
 
 export interface StepRowView {
   id: string;
+  /** What this step and the ones after it are for, where that changes. */
+  heading?: string;
   /** Ready to show, with a tilde when it is an estimate. A row with no time says when in words. */
   clock: string;
   text: string;
+  /** How much of each thing it takes, where that is not already said further up the list. */
+  needs?: string[];
   /** The equipment, or null for none, then whatever else tells this row from its neighbours. */
   tags: string[];
   flag: Flag;
@@ -20,6 +26,8 @@ export interface StepRowView {
   now?: boolean;
   /** Finished with, one way or the other. */
   quiet?: boolean;
+  /** On one short line, so that it takes little room among the rest. */
+  small?: boolean;
 }
 
 interface StepRowProps {
@@ -44,6 +52,7 @@ function Summary({ row, open }: { row: StepRowView; open: boolean | undefined })
       </span>
       <span class="step-row__what">
         <span>{row.text}</span>
+        {!open && <Amounts lines={row.needs ?? []} />}
         <span class="tag-row">
           <StatusFlag {...row.flag} />
           {row.changed && <StatusFlag {...CHANGED} />}
@@ -69,10 +78,12 @@ export function StepRow({ row, onPress, selected, open, children }: StepRowProps
     'step-row',
     row.now && 'step-row--now',
     row.quiet && 'step-row--quiet',
+    row.small && 'step-row--small',
     (selected ?? open) && 'step-row--chosen',
   );
   return (
     <li class={look}>
+      <JobHeading text={row.heading} />
       <button
         type="button"
         class="step-row__button"

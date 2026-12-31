@@ -113,6 +113,13 @@
       },
       "description": "Overrides for this meal, applied in order."
     },
+    "ahead": {
+      "enum": [
+        "day-before",
+        "morning"
+      ],
+      "description": "Do what the recipes say can be done ahead as early as this, and no earlier than each allows. Omit to do it with the rest of the cooking."
+    },
     "extraRows": {
       "type": "array",
       "items": {

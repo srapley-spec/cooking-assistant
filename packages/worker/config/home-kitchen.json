@@ -52,8 +52,8 @@
     {
       "id": "hob",
       "label": "Hob",
-      "notes": "Gas. Used with a wok, a griddle plate, frying pans and steamers. How many burners is not recorded, so four is assumed.",
-      "capacity": 4
+      "notes": "Gas, five burners, all of which can be used at once. Say which one to use. Rear left: wok burner, 4.3kW, the strongest, for a wok, stir-frying, searing, fast boiling, and large stockpots and frying pans. Centre: long burner from front to back, 3.1kW, for a griddle plate, a fish kettle or a roasting tray that is safe on a hob. Rear right: large burner, 2.6kW, for large saucepans, potatoes, pasta, frying and reducing. Front left and front right: small burners, 1.7kW each, for small and medium saucepans, simmering, sauces and reheating. Turned by hand: no temperature setting and no timer. How low each burner goes is not recorded, so say to check that a gentle simmer stays gentle.",
+      "capacity": 5
     },
     {
       "id": "pressure-cooker",

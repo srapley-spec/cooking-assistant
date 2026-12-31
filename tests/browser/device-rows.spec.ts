@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { agreed, signedInWith } from './contract-worker.ts';
+import { expectSoundScreen } from './screen.ts';
 
 interface Lists {
   passkeys: { name: string }[];
@@ -56,4 +57,17 @@ test('where the buttons leave too little room beside them, the words keep theirs
   if (!words || !whole) throw new Error('the row and its words are drawn');
   // Not the 100 pixels left beside the buttons: the buttons have gone below, and the words have the row.
   expect(words.width).toBeGreaterThanOrEqual(150);
+});
+
+test('whether alerts are read out is chosen here too, and is remembered', async ({ page }) => {
+  await signedInWith(page);
+  await page.goto('/devices/');
+  const voice = page.getByRole('switch', { name: 'Read instructions out loud' });
+  await expect(voice).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Timers and probes make a short sound')).toBeVisible();
+  await voice.click();
+  await expect(page.getByText('Each alert is read out on this device')).toBeVisible();
+  await expectSoundScreen(page);
+  await page.reload();
+  await expect(voice).toHaveAttribute('aria-checked', 'true');
 });

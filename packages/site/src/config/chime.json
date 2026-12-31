@@ -1,0 +1,8 @@
+{
+  "notes": [784, 988, 1175],
+  "secondsApart": 0.25,
+  "secondsOfLast": 0.75,
+  "loudness": 0.3,
+  "quiet": 0.001,
+  "startWithinMs": 1000
+}

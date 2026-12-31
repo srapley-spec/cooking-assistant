@@ -1,0 +1,969 @@
+{
+  "name": "plans-timeline-with-amounts",
+  "request": {
+    "method": "GET",
+    "path": "/plans/:id/timeline",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "timeline": {
+          "steps": [
+            {
+              "id": "example-roast/prep",
+              "after": ["example-roast/example-butter/mix"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "prep",
+              "text": "Spread the butter under the skin and season.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 15,
+                "min": 15,
+                "max": 15
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T10:05:00+00:00",
+              "end": "2031-01-05T10:20:00+00:00",
+              "estimated": false,
+              "ingredients": [
+                {
+                  "id": "bird",
+                  "item": "bird",
+                  "quantity": 2.5,
+                  "unit": "kg"
+                },
+                {
+                  "id": "salt",
+                  "item": "salt",
+                  "amount": "to taste"
+                }
+              ]
+            },
+            {
+              "id": "example-roast/heat",
+              "after": ["example-roast/prep"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "heat",
+              "text": "Heat the main oven.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 15,
+                "min": 15,
+                "max": 15
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The main oven is hot. Put the bird in.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 160
+              },
+              "equipment": "main-oven",
+              "start": "2031-01-05T10:20:00+00:00",
+              "end": "2031-01-05T10:35:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-roast/roast",
+              "after": ["example-roast/heat"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "roast",
+              "text": "Roast until both probes reach target.",
+              "detail": [],
+              "kind": "probe",
+              "minutes": {
+                "planned": 115,
+                "min": 100,
+                "max": 130
+              },
+              "options": [],
+              "probes": [
+                {
+                  "place": "thickest part of the thigh",
+                  "target": 75,
+                  "safeMinimum": 75,
+                  "number": 1
+                },
+                {
+                  "place": "thickest part of the breast",
+                  "target": 72,
+                  "safeMinimum": 70,
+                  "number": 2
+                }
+              ],
+              "allProbes": true,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the bird out of the main oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 160
+              },
+              "equipment": "main-oven",
+              "start": "2031-01-05T10:35:00+00:00",
+              "end": "2031-01-05T12:30:00+00:00",
+              "estimated": true
+            },
+            {
+              "id": "extra/lay-table",
+              "recipeId": null,
+              "dishId": null,
+              "courseId": "starter",
+              "stepId": "lay-table",
+              "text": "Lay the table.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "after": [],
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T11:45:00+00:00",
+              "end": "2031-01-05T11:55:00+00:00",
+              "dueBy": "2031-01-05T11:55:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-soup/chop",
+              "after": [],
+              "recipeId": "example-soup",
+              "dishId": "example-soup",
+              "courseId": "starter",
+              "stepId": "chop",
+              "text": "Slice the leeks.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T11:55:00+00:00",
+              "end": "2031-01-05T12:05:00+00:00",
+              "estimated": false,
+              "ingredients": [
+                {
+                  "id": "leeks",
+                  "item": "leeks",
+                  "quantity": 4.5,
+                  "shared": true
+                }
+              ]
+            },
+            {
+              "id": "example-soup/simmer",
+              "after": ["example-soup/chop"],
+              "recipeId": "example-soup",
+              "dishId": "example-soup",
+              "courseId": "starter",
+              "stepId": "simmer",
+              "text": "Simmer the leeks in the stock.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 20,
+                "min": 20,
+                "max": 20
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the soup off the hob.",
+              "equipment": "hob",
+              "start": "2031-01-05T12:05:00+00:00",
+              "end": "2031-01-05T12:25:00+00:00",
+              "estimated": false,
+              "ingredients": [
+                {
+                  "id": "leeks",
+                  "item": "leeks",
+                  "quantity": 4.5,
+                  "shared": true,
+                  "again": true
+                },
+                {
+                  "id": "stock",
+                  "item": "stock",
+                  "quantity": 1200,
+                  "unit": "ml"
+                }
+              ]
+            },
+            {
+              "id": "example-soup/ladle",
+              "after": ["example-soup/simmer"],
+              "recipeId": "example-soup",
+              "dishId": "example-soup",
+              "courseId": "starter",
+              "stepId": "ladle",
+              "text": "Ladle into bowls.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 5,
+                "min": 5,
+                "max": 5
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T12:25:00+00:00",
+              "end": "2031-01-05T12:30:00+00:00",
+              "dueBy": "2031-01-05T12:30:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-roast/crisp",
+              "after": ["example-roast/roast"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "crisp",
+              "text": "Turn the oven up to crisp the skin.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 15,
+                "min": 15,
+                "max": 15
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": true,
+              "certainty": "planned",
+              "endText": "Take the bird out of the main oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "main-oven",
+              "start": "2031-01-05T12:30:00+00:00",
+              "end": "2031-01-05T12:45:00+00:00",
+              "estimated": true
+            },
+            {
+              "id": "example-roast/rest",
+              "after": ["example-roast/crisp"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "rest",
+              "text": "Rest under foil.",
+              "detail": [],
+              "kind": "hold",
+              "minutes": {
+                "planned": 30,
+                "min": 30,
+                "max": 30
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The bird has rested. Carve when ready.",
+              "maxMinutes": 75,
+              "start": "2031-01-05T12:45:00+00:00",
+              "end": "2031-01-05T13:15:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-steamed-veg/example-steamed-carrots/cut",
+              "after": [],
+              "recipeId": "example-steamed-carrots",
+              "dishId": "example-steamed-veg",
+              "courseId": "main",
+              "stepId": "cut",
+              "text": "Peel and cut the carrots into batons.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 8,
+                "min": 8,
+                "max": 8
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T13:03:00+00:00",
+              "end": "2031-01-05T13:11:00+00:00",
+              "estimated": false,
+              "ingredients": [
+                {
+                  "id": "carrots",
+                  "item": "carrots",
+                  "quantity": 600,
+                  "unit": "g"
+                }
+              ]
+            },
+            {
+              "id": "example-steamed-veg/example-steamed-carrots/steam-soft",
+              "after": ["example-steamed-veg/example-steamed-carrots/cut"],
+              "recipeId": "example-steamed-carrots",
+              "dishId": "example-steamed-veg",
+              "courseId": "main",
+              "stepId": "steam-soft",
+              "text": "Steam the soft portion.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 17,
+                "min": 17,
+                "max": 17
+              },
+              "options": [
+                {
+                  "choiceId": "doneness",
+                  "optionId": "soft",
+                  "label": "Soft",
+                  "headCount": 2
+                }
+              ],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the soft carrots out of the steamer.",
+              "equipment": "steamer",
+              "start": "2031-01-05T13:11:00+00:00",
+              "end": "2031-01-05T13:28:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-roast/carve",
+              "after": ["example-roast/rest"],
+              "recipeId": "example-roast",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "carve",
+              "text": "Carve.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T13:15:00+00:00",
+              "end": "2031-01-05T13:25:00+00:00",
+              "dueBy": "2031-01-05T13:25:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-steamed-veg/example-steamed-carrots/steam",
+              "after": ["example-steamed-veg/example-steamed-carrots/cut"],
+              "recipeId": "example-steamed-carrots",
+              "dishId": "example-steamed-veg",
+              "courseId": "main",
+              "stepId": "steam",
+              "text": "Steam the crunchy portion.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [
+                {
+                  "choiceId": "doneness",
+                  "optionId": "crunchy",
+                  "label": "Crunchy",
+                  "headCount": 4
+                }
+              ],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the crunchy carrots out of the steamer.",
+              "equipment": "steamer",
+              "start": "2031-01-05T13:18:00+00:00",
+              "end": "2031-01-05T13:28:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-batch-puddings/reheat",
+              "after": ["example-batch-puddings/bake.4"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "reheat",
+              "text": "Reheat just before serving.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 4,
+                "min": 4,
+                "max": 4
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "planned",
+              "endText": "Take the puddings out of the main oven.",
+              "equipment": "main-oven",
+              "start": "2031-01-05T13:24:00+00:00",
+              "end": "2031-01-05T13:28:00+00:00",
+              "dueBy": "2031-01-05T13:28:00+00:00",
+              "estimated": false
+            },
+            {
+              "id": "example-steamed-veg/serve",
+              "after": [
+                "example-steamed-veg/example-steamed-carrots/steam",
+                "example-steamed-veg/example-steamed-carrots/steam-soft"
+              ],
+              "recipeId": "example-steamed-veg",
+              "dishId": "example-steamed-veg",
+              "courseId": "main",
+              "stepId": "serve",
+              "text": "Bring the vegetables to the table together.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 2,
+                "min": 2,
+                "max": 2
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "start": "2031-01-05T13:28:00+00:00",
+              "end": "2031-01-05T13:30:00+00:00",
+              "dueBy": "2031-01-05T13:30:00+00:00",
+              "estimated": false
+            }
+          ],
+          "prep": [
+            {
+              "id": "example-roast/example-butter/mix",
+              "after": [],
+              "recipeId": "example-butter",
+              "dishId": "example-roast",
+              "courseId": "main",
+              "stepId": "mix",
+              "text": "Beat the herbs into the butter.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 5,
+                "min": 5,
+                "max": 5
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "butter",
+                  "item": "butter",
+                  "quantity": 100,
+                  "unit": "g"
+                },
+                {
+                  "id": "herbs",
+                  "item": "chopped herbs",
+                  "quantity": 2,
+                  "unit": "tbsp"
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/batter",
+              "after": [],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "batter",
+              "text": "Make the batter and rest it in the fridge.",
+              "detail": [],
+              "kind": "action",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "flour",
+                  "item": "flour",
+                  "quantity": 400,
+                  "unit": "g"
+                },
+                {
+                  "id": "eggs",
+                  "item": "eggs",
+                  "quantity": 12
+                },
+                {
+                  "id": "milk",
+                  "item": "milk",
+                  "quantity": 600,
+                  "unit": "ml"
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/heat-tin.1",
+              "after": ["example-batch-puddings/batter"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "heat-tin",
+              "text": "Heat the tin with the fat.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The fat is hot. Fill the tin and put it back.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 1,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "fat",
+                  "item": "dripping",
+                  "amount": "about 1 tsp per well",
+                  "batches": 4
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/bake.1",
+              "after": ["example-batch-puddings/heat-tin.1"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "bake",
+              "text": "Bake without opening the door.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 17.5,
+                "min": 15,
+                "max": 20
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the puddings out of the small oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 1,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning"
+            },
+            {
+              "id": "example-batch-puddings/heat-tin.2",
+              "after": ["example-batch-puddings/bake.1"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "heat-tin",
+              "text": "Heat the tin with the fat.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The fat is hot. Fill the tin and put it back.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 2,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "fat",
+                  "item": "dripping",
+                  "amount": "about 1 tsp per well",
+                  "batches": 4,
+                  "again": true
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/bake.2",
+              "after": ["example-batch-puddings/heat-tin.2"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "bake",
+              "text": "Bake without opening the door.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 17.5,
+                "min": 15,
+                "max": 20
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the puddings out of the small oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 2,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning"
+            },
+            {
+              "id": "example-batch-puddings/heat-tin.3",
+              "after": ["example-batch-puddings/bake.2"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "heat-tin",
+              "text": "Heat the tin with the fat.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The fat is hot. Fill the tin and put it back.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 3,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "fat",
+                  "item": "dripping",
+                  "amount": "about 1 tsp per well",
+                  "batches": 4,
+                  "again": true
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/bake.3",
+              "after": ["example-batch-puddings/heat-tin.3"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "bake",
+              "text": "Bake without opening the door.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 17.5,
+                "min": 15,
+                "max": 20
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the puddings out of the small oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 3,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning"
+            },
+            {
+              "id": "example-batch-puddings/heat-tin.4",
+              "after": ["example-batch-puddings/bake.3"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "heat-tin",
+              "text": "Heat the tin with the fat.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 10,
+                "min": 10,
+                "max": 10
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "The fat is hot. Fill the tin and put it back.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 4,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning",
+              "ingredients": [
+                {
+                  "id": "fat",
+                  "item": "dripping",
+                  "amount": "about 1 tsp per well",
+                  "batches": 4,
+                  "again": true
+                }
+              ]
+            },
+            {
+              "id": "example-batch-puddings/bake.4",
+              "after": ["example-batch-puddings/heat-tin.4"],
+              "recipeId": "example-batch-puddings",
+              "dishId": "example-batch-puddings",
+              "courseId": "main",
+              "stepId": "bake",
+              "text": "Bake without opening the door.",
+              "detail": [],
+              "kind": "fixed",
+              "minutes": {
+                "planned": 17.5,
+                "min": 15,
+                "max": 20
+              },
+              "options": [],
+              "probes": [],
+              "allProbes": false,
+              "changed": false,
+              "certainty": "confirmed",
+              "endText": "Take the puddings out of the small oven.",
+              "setting": {
+                "mode": "fan",
+                "temperature": 200
+              },
+              "equipment": "small-oven",
+              "batch": {
+                "number": 4,
+                "of": 4,
+                "label": "Batch"
+              },
+              "when": "morning"
+            }
+          ],
+          "notices": []
+        },
+        "clashes": [],
+        "needs": [
+          {
+            "needId": "robin-celery",
+            "who": "robin",
+            "recipeId": "example-soup",
+            "kind": "not-recorded",
+            "term": "celery",
+            "message": "Example soup doesn’t say whether it contains celery. Robin can’t have it, so check."
+          },
+          {
+            "needId": "robin-celery",
+            "who": "robin",
+            "recipeId": "example-butter",
+            "kind": "not-recorded",
+            "term": "celery",
+            "message": "Example herb butter doesn’t say whether it contains celery. Robin can’t have it, so check."
+          },
+          {
+            "needId": "robin-celery",
+            "who": "robin",
+            "recipeId": "example-roast",
+            "kind": "not-recorded",
+            "term": "celery",
+            "message": "Example roast bird doesn’t say whether it contains celery. Robin can’t have it, so check."
+          },
+          {
+            "needId": "robin-celery",
+            "who": "robin",
+            "recipeId": "example-steamed-carrots",
+            "kind": "not-recorded",
+            "term": "celery",
+            "message": "Example steamed carrots doesn’t say whether it contains celery. Robin can’t have it, so check."
+          },
+          {
+            "needId": "robin-celery",
+            "who": "robin",
+            "recipeId": "example-batch-puddings",
+            "kind": "not-recorded",
+            "term": "celery",
+            "message": "Example batch puddings doesn’t say whether it contains celery. Robin can’t have it, so check."
+          },
+          {
+            "needId": "club-vegetarian",
+            "who": "book-club",
+            "recipeId": "example-soup",
+            "kind": "not-recorded",
+            "term": "vegetarian",
+            "message": "Example soup doesn’t say whether it is vegetarian. Book club needs it to be, so check."
+          },
+          {
+            "needId": "club-vegetarian",
+            "who": "book-club",
+            "recipeId": "example-butter",
+            "kind": "not-recorded",
+            "term": "vegetarian",
+            "message": "Example herb butter doesn’t say whether it is vegetarian. Book club needs it to be, so check."
+          },
+          {
+            "needId": "club-vegetarian",
+            "who": "book-club",
+            "recipeId": "example-roast",
+            "kind": "not-recorded",
+            "term": "vegetarian",
+            "message": "Example roast bird doesn’t say whether it is vegetarian. Book club needs it to be, so check."
+          },
+          {
+            "needId": "club-vegetarian",
+            "who": "book-club",
+            "recipeId": "example-steamed-carrots",
+            "kind": "not-recorded",
+            "term": "vegetarian",
+            "message": "Example steamed carrots doesn’t say whether it is vegetarian. Book club needs it to be, so check."
+          },
+          {
+            "needId": "club-vegetarian",
+            "who": "book-club",
+            "recipeId": "example-batch-puddings",
+            "kind": "not-recorded",
+            "term": "vegetarian",
+            "message": "Example batch puddings doesn’t say whether it is vegetarian. Book club needs it to be, so check."
+          }
+        ],
+        "equipmentLabels": {
+          "main-oven": "Main oven",
+          "small-oven": "Small oven",
+          "hob": "Hob",
+          "steamer": "Steamer"
+        },
+        "kitchen": "home",
+        "marks": {
+          "example-roast/example-butter/mix": {
+            "mark": "done",
+            "at": "2031-01-04T18:30:00.000Z",
+            "by": "shared"
+          }
+        },
+        "started": {
+          "example-batch-puddings/batter": {
+            "cook": "example-lunch-2031-01-05-x7k2",
+            "at": "2031-01-05T07:30:00.000Z"
+          }
+        }
+      }
+    }
+  }
+}

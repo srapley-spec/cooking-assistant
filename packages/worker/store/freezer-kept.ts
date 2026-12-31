@@ -16,6 +16,12 @@ export async function listKept(env: Env): Promise<KeptFrozen[]> {
   return (await env.DB.prepare(STILL_KEPT).all<KeptFrozen>()).results;
 }
 
+/** What one meal is keeping. */
+export async function keptBy(env: Env, plan: string): Promise<KeptFrozen[]> {
+  const kept = env.DB.prepare(`${STILL_KEPT} AND plan_id = ?`).bind(plan);
+  return (await kept.all<KeptFrozen>()).results;
+}
+
 /** Keeps shares of something for meals, if nobody has touched it since it was read. */
 export async function keepFrozen(
   env: Env,

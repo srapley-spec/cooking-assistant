@@ -19,6 +19,14 @@ describe('carryOn', () => {
     expect(late.now).toBe(at(28));
   });
 
+  test('an offer to eat sooner lasts a moment, and goes when something is marked here', () => {
+    const early = { ...state, now: at(6), soonerMinutes: 20 };
+    expect(carryOn(early, at(7)).soonerMinutes).toBe(20);
+    expect(carryOn(early, at(9))).not.toHaveProperty('soonerMinutes');
+    const mark = { mark: 'done', at: at(6), by: 'this device' } as const;
+    expect(carryOn(early, at(6), [{ stepId: CHOP, mark }])).not.toHaveProperty('soonerMinutes');
+  });
+
   test('a mark made here shows at once, and one taken back goes', () => {
     const mark = { mark: 'done', at: at(6), by: 'this device' } as const;
     const done = carryOn(state, at(6), [{ stepId: CHOP, mark }]);
@@ -29,6 +37,18 @@ describe('carryOn', () => {
     const undone = carryOn(done, at(6), [{ stepId: CHOP, mark: null }]);
     expect(statusOf(undone, CHOP)).toBe('due');
     expect(undone.steps.find(({ id }) => id === CHOP)).not.toHaveProperty('marked');
+  });
+
+  test('a mark changed here to another keeps the place the step had before the first', () => {
+    const was = { at: at(3), begun: false };
+    const steps = state.steps.map((step) =>
+      step.id === CHOP
+        ? { ...step, marked: { mark: 'done' as const, at: at(6), by: 'shared', was } }
+        : step,
+    );
+    const mark = { mark: 'skipped', at: at(20), by: 'this device' } as const;
+    const changed = carryOn({ ...state, steps }, at(20), [{ stepId: CHOP, mark }]);
+    expect(changed.steps.find(({ id }) => id === CHOP)?.marked).toEqual({ ...mark, was });
   });
 
   test('what waits for a probe is held back until someone says it is done, then follows it', () => {

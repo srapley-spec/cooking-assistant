@@ -80,7 +80,8 @@ export class CookObject extends DurableObject<Env> {
 
   mark(request: change.MarkRequest): Promise<Outcome<CookState>> {
     return outcome(() => {
-      const record = change.markStep(this.#records.running(), request, now());
+      const { readings } = this.#stores;
+      const record = change.markStep(this.#records.running(), request, { now: now(), readings });
       return this.#applyMark(record, request.stepId);
     });
   }

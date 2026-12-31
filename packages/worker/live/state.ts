@@ -2,6 +2,7 @@
 import {
   CONTRACT_VERSION,
   expectedSetting,
+  inTimeOrder,
   settingMatches,
   statusAmong,
   type AlertState,
@@ -20,6 +21,7 @@ import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
+import { soonerMinutes } from './sooner.ts';
 import { isAfter, later, SECOND, secondsBetween } from './time.ts';
 
 export interface Stores {
@@ -35,8 +37,8 @@ export function isDegraded({ mode, heardAt }: LiveRecord, now: string): boolean 
 function cookSteps(cook: RunningCook, now: string): CookStep[] {
   const { record, times, steps } = cook;
   const changes = new Map(record.changes.map((change) => [change.stepId, change.id]));
-  return steps
-    .map((step) => {
+  return inTimeOrder(
+    steps.map((step) => {
       const marked = record.marks[step.id];
       const changeId = changes.get(step.id);
       return {
@@ -46,8 +48,8 @@ function cookSteps(cook: RunningCook, now: string): CookStep[] {
         ...(marked && { marked }),
         ...(changeId && { changedBy: 'assistant' as const, changeId }),
       };
-    })
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id));
+    }),
+  );
 }
 
 function ovenState(id: string, steps: CookStep[], readings: ReadingStore, now: string): OvenState {
@@ -71,6 +73,8 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const { record, times } = cook;
   const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
+  const probes = probeStates(cook, (...args) => readings.curve(...args), now);
+  const sooner = soonerMinutes(cook, { steps, probes, now });
   const checksOvens = record.mode === 'home' && !degraded;
   return {
     v: CONTRACT_VERSION,
@@ -83,10 +87,11 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     courses: record.courses,
     shiftMinutes: record.shiftMinutes,
     behindMinutes: times.behindMinutes,
+    ...(sooner > 0 && { soonerMinutes: sooner }),
     problems: times.problems,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
-    probes: probeStates(cook, (...args) => readings.curve(...args), now),
+    probes,
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings, now)) : [],
     alerts: alertStates(cook, stores, now),
     speaker: { on: record.speakerOn },

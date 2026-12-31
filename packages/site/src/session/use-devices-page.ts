@@ -8,6 +8,7 @@ import {
   type Ask,
   type WaysIn,
 } from '../api/passkeys.ts';
+import { useAloud, type Aloud } from '../cook/use-aloud.ts';
 import { useLastLayout, type LastLayout } from '../library/use-last-layout.ts';
 import { asSaid, type ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
@@ -33,6 +34,8 @@ export interface DevicesPage {
   chooseFace: (face: Face) => void;
   /** List or cards, the same choice as in Recipes. */
   recipes: LastLayout;
+  /** The same choice as on the cook's screen. */
+  aloud: Aloud;
   remove: (row: RemovableRow) => void;
 }
 
@@ -71,6 +74,7 @@ export function useDevicesPage(): DevicesPage {
     ...{ state, busy, problem: problem ?? loading.problem },
     showing,
     recipes: useLastLayout(),
+    aloud: useAloud(),
     add: canAdd ? () => void change(add) : null,
     inviting: isOnePersons ? inviting : null,
     chooseFace: (face) => void change(() => chooseFace(ask, face)),

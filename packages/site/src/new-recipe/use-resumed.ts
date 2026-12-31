@@ -12,7 +12,8 @@ import type { Talk } from './kept-talk.ts';
 export type Doing =
   | { state: 'idle' }
   | { state: 'thinking'; asked: string }
-  | { state: 'writing'; asked: string | null; idea: MealIdea | null; name?: string }
+  /** `kept` once the Worker has the request and will write the recipe whatever the page does. */
+  | { state: 'writing'; asked: string | null; idea: MealIdea | null; name?: string; kept?: true }
   | { state: 'failed'; problem: string };
 
 export const YOUR_RECIPE = 'Your recipe';
@@ -43,7 +44,7 @@ export function useResumed(talk: Talk): [Doing, (doing: Doing) => void] {
   const { api, address, talk: kept } = useServices();
   const [mark] = useState(() => kept.read()?.writing);
   const [doing, setDoing] = useState<Doing>(
-    mark ? { state: 'writing', asked: null, idea: null, name: mark.name } : IDLE,
+    mark ? { state: 'writing', asked: null, idea: null, name: mark.name, kept: true } : IDLE,
   );
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 /** What a running cook looks like to every screen and assistant (docs/interfaces.md section 2). */
 import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { StepIngredient } from '../meal/step-ingredients.ts';
 import type { Duration } from '../minutes.ts';
 import type { ProbeAim, ProbeHold } from '../probes/arrival.ts';
 import type { Forecast } from '../probes/forecast.ts';
@@ -14,11 +15,22 @@ export type Actor = 'person' | 'assistant';
 export type StepStatus =
   'not-started' | 'due' | 'under-way' | 'done' | 'overdue-unconfirmed' | 'skipped';
 
+/** The time that matters for a step, and whether it had begun. */
+export interface StepPlace {
+  at: string;
+  begun: boolean;
+  /** When it was to start and end, which says what follows straight on from it. */
+  from?: string;
+  until?: string;
+}
+
 export interface MarkRecord {
   mark: Mark;
   at: string;
   /** The person, or "shared" when a shared device did not say who. */
   by: string;
+  /** Its place just before it was marked, so that a list can keep it there. */
+  was?: StepPlace;
 }
 
 /** Keyed by step id. */
@@ -35,6 +47,8 @@ export interface LiveStep {
   id: string;
   /** Null for a timer someone added during the cook. */
   recipeId: string | null;
+  /** The part of its dish it is about, where the dish has several, such as "Rice". */
+  topic?: string;
   text: string;
   /** What to do when it ends, said aloud and shown in the notification. */
   endText?: string;
@@ -58,6 +72,8 @@ export interface LiveStep {
   /** The foods its probes are for, whether or not a probe was free for each. */
   foods?: string[];
   method?: string[];
+  /** What it uses, scaled to the people eating. Left out when it uses nothing. */
+  ingredients?: StepIngredient[];
   /** Changed from the recipe by an adaptation for this meal. */
   changed: boolean;
   /** When the probes reached target. Until then the end is only an estimate. */
@@ -142,6 +158,8 @@ export interface CookState {
   shiftMinutes: number;
   /** How late the meal will be if nobody moves it, in whole minutes. 0 when it is on time. */
   behindMinutes: number;
+  /** How much sooner the meal could be eaten, tried and found to work. Left out when it is not worth moving. */
+  soonerMinutes?: number;
   /** What no longer works because of how the cook has gone, ready to show. */
   problems: Clash[];
   /** Steps whose time has passed with nobody saying they were done, earliest first. */

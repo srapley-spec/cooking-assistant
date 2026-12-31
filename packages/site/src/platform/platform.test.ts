@@ -29,17 +29,31 @@ const methodNamed = (name: string): MethodFixture => {
   return found;
 };
 
+function storage(): BrowserHost['localStorage'] {
+  const kept = new Map<string, string>();
+  return {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+  };
+}
+
 function browserHost(over: Partial<BrowserHost> = {}): BrowserHost {
   return {
     document: Object.assign(new EventTarget(), { visibilityState: 'visible' as const }),
     navigator: {},
+    localStorage: storage(),
     open: vi.fn(),
     ...over,
   };
 }
 
 /** A frame that answers every request with the named recorded response, or stays silent. */
-function framed(responseName: string | null, over: Partial<BrowserHost> = {}) {
+function framed(
+  responseName: string | null,
+  over: Partial<BrowserHost> = {},
+  fixture?: MethodFixture,
+) {
   const requests: BridgeRequest[] = [];
   const host: BridgeHost & BrowserHost = browserHost(over);
   host.webkit = {
@@ -47,7 +61,8 @@ function framed(responseName: string | null, over: Partial<BrowserHost> = {}) {
       bridge: {
         postMessage(request) {
           requests.push(request);
-          const response = responseName && methodNamed(request.method).responses[responseName];
+          const { responses } = fixture ?? methodNamed(request.method);
+          const response = responseName && responses[responseName];
           if (response) host.__bridge?.receive({ ...response, id: request.id });
         },
       },
@@ -68,6 +83,7 @@ const calls: Record<string, (platform: Platform) => Promise<unknown>> = {
   },
   'notify.register': (p) => p.registerForPush(),
   speak: (p) => p.speak(params('speak')['id'] as string, params('speak')['text'] as string),
+  'alerts.aloud': (p) => p.setAloud(params('alerts.aloud')['on'] as boolean),
   'cook.active': (p) => p.setCookActive(params('cook.active')['active'] as boolean),
   'reminders.add': (p) => {
     const { list, items } = params('reminders.add');
@@ -87,11 +103,12 @@ const callFor = (name: string) => {
 
 describe('inside the frame', () => {
   test.each(methods)('$name sends the recorded request and returns the result', async (fixture) => {
-    const { platform, requests } = framed('ok');
-    const answer = await callFor(fixture.name)(platform);
+    const { platform, requests } = framed('ok', {}, fixture);
+    const { method } = fixture.request;
+    const answer = await callFor(method)(platform);
     expect(requests).toEqual([fixture.request]);
     const result = fixture.responses['ok']?.result;
-    expect(answer).toEqual(fixture.name === 'info' ? result : { ok: true, value: result });
+    expect(answer).toEqual(method === 'info' ? result : { ok: true, value: result });
   });
 
   const refusals = methods.flatMap(({ name, responses }) =>
@@ -113,6 +130,12 @@ describe('inside the frame', () => {
     const { platform } = framed('unsupported', { open });
     expect(await callFor('openExternal')(platform)).toEqual({ ok: true, value: { opened: true } });
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  test('an app too old to turn its voice off says so, and is not thought to be quiet', async () => {
+    const { platform, host } = framed('unsupported');
+    expect(await callFor('alerts.aloud')(platform)).toMatchObject({ reason: 'unavailable' });
+    expect(host.localStorage.getItem('alerts-aloud')).toBeNull();
   });
 
   test('an interrupted sentence and a missing app are told apart from success', async () => {
@@ -165,6 +188,13 @@ describe('a frame that does not answer', () => {
 });
 
 describe('in a plain browser', () => {
+  test('alerts are read out only once somebody has asked for it', async () => {
+    const platform = createPlatform(browserHost());
+    expect(await platform.info()).toMatchObject({ aloud: false });
+    await platform.setAloud(true);
+    expect(await platform.info()).toMatchObject({ aloud: true });
+  });
+
   test('what only the app can do says so', async () => {
     const platform = createPlatform(browserHost());
     for (const name of ['notify.requestPermission', 'notify.schedule', 'reminders.add', 'speak']) {

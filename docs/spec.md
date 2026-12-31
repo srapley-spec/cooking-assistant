@@ -160,7 +160,7 @@ Every timed action is a timer that says what to do and where when it ends ("Take
 When a timer ends:
 
 1. Each phone and iPad shows a notification with the instruction in its text. Timers with a known end are scheduled on the device itself, so they fire without signal; anything unpredictable, such as a probe reaching target, is pushed by the Worker.
-2. Any device with a cook active speaks the instruction, locked or not, and reports to the Worker that it spoke.
+2. Any device with a cook active makes a short sound, locked or not. Where the person has turned on "Read instructions out loud" it speaks the instruction instead, and reports to the Worker that it spoke. Each device has its own switch, off to begin with, on the cook's screen and in "You and this device" (Sam, 31 Dec 2026, D580).
 3. At home only: if no device reports having spoken within 10 seconds, the kitchen speaker says it once, over the music (section 8).
 4. A timer nobody confirms is chased: the app asks, the speaker repeats at 2 and 5 minutes then stops, and the assistant is told about unconfirmed steps first in every answer (D24).
 

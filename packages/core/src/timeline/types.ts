@@ -1,4 +1,5 @@
 import type { ChosenOption } from '../meal/choose.ts';
+import type { StepIngredient } from '../meal/step-ingredients.ts';
 import type { Notice } from '../meal/notices.ts';
 import type { Duration } from '../minutes.ts';
 import type { Failed } from '../problem.ts';
@@ -24,8 +25,12 @@ export interface PlannedStep {
   courseId: string | null;
   /** The step in its recipe, or the row in the plan. */
   stepId: string;
+  /** The part of its dish it is about, where the dish has several, such as "Rice". */
+  topic?: string;
   text: string;
   detail: string[];
+  /** What it uses, scaled to the people eating. Left out when it uses nothing. */
+  ingredients?: StepIngredient[];
   endText?: string;
   kind: StepKind;
   minutes: Duration;
@@ -68,6 +73,11 @@ export interface Timeline {
   steps: TimelineStep[];
   /** In the order to do them, day before first. */
   prep: PrepStep[];
+  /**
+   * When some of what is timed could be done instead, the day before first. It stays the same once
+   * the plan does so. Missing from an answer saved before there was a choice.
+   */
+  canGetAhead?: PrepTime[];
   notices: Notice[];
 }
 

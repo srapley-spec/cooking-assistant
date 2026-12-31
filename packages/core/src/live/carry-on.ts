@@ -1,10 +1,12 @@
 /** Keeps a loaded cook going on a device that cannot hear from the Worker. */
 import genericKitchen from '../generic-kitchen.ts';
 import { omit } from '../lookup.ts';
+import { msToMinutes, toMs } from '../time.ts';
 import { endStepAt } from '../timeline/retime.ts';
 import { carryAlerts } from './carry-alerts.ts';
+import { placeAmong } from './place.ts';
 import { isWaitingForProbe } from './step-status.ts';
-import type { CookState, CookStep, MarkRecord, Marks } from './types.ts';
+import type { CookState, CookStep, MarkRecord, Marks, OverdueRule } from './types.ts';
 import { isHeldUp, statusAmong } from './waiting.ts';
 
 /** A mark made on this device that the Worker may not have yet. Null takes a mark back. */
@@ -37,8 +39,27 @@ function retimed(steps: CookStep[], marks: Marks, own: LocalMark[]): CookStep[] 
   }, steps);
 }
 
+/** Only the Worker can try a sooner meal, so what it last found holds for a moment. */
+const isSoonerStale = (state: CookState, now: string, own: LocalMark[]): boolean =>
+  own.length > 0 || msToMinutes(toMs(now) - toMs(state.now)) > state.rules.overdueAfterMinutes;
+
+/** Each step's place when it was marked, as it looked with the marks made before it. */
+function withPlaces(steps: CookStep[], own: LocalMark[], rule: OverdueRule): LocalMark[] {
+  return own.map(({ stepId, mark }, index) => {
+    const step = steps.find(({ id }) => id === stepId);
+    if (!mark || !step) return { stepId, mark };
+    const earlier = own.slice(0, index).filter((other) => other.stepId !== stepId);
+    const marks = marksWith(steps, earlier);
+    const times = retimed(steps, marks, earlier);
+    const before = times.find(({ id }) => id === stepId) ?? step;
+    const was = placeAmong(before, { steps: times, marks }, mark.at, rule);
+    return { stepId, mark: { ...mark, was } };
+  });
+}
+
 /** The state as it stands at a later time, with this device's own marks applied. */
-export function carryOn(state: CookState, now: string, own: LocalMark[] = []): CookState {
+export function carryOn(state: CookState, now: string, made: LocalMark[] = []): CookState {
+  const own = withPlaces(state.steps, made, state.rules);
   const marks = marksWith(state.steps, own);
   const times = retimed(state.steps, marks, own);
   const among = { steps: times, marks };
@@ -52,7 +73,7 @@ export function carryOn(state: CookState, now: string, own: LocalMark[] = []): C
     return { ...moved, status, estimated, ...(mark && { marked: mark }) };
   });
   return {
-    ...state,
+    ...(isSoonerStale(state, now, own) ? omit(state, ['soonerMinutes']) : state),
     now,
     steps,
     alerts: own.length > 0 ? carryAlerts(state, steps, marks) : state.alerts,

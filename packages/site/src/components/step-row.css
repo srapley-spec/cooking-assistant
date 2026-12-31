@@ -67,3 +67,30 @@
 .step-row__details {
   padding: var(--space-1) var(--space-3) var(--space-4);
 }
+
+.step-row--small .step-row__button {
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-block: var(--space-1);
+  font: var(--type-caption);
+}
+
+.step-row--small .step-row__clock {
+  font: var(--type-caption);
+}
+
+.step-row--small .step-row__what {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.step-row--small .tag-row {
+  flex: none;
+}
+
+/* Only a time is there, so the words can have the room. */
+.step-row--small .step-row__when {
+  width: auto;
+}

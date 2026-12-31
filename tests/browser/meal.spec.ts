@@ -74,6 +74,9 @@ test('the plan shows every step, what to check, and a step’s details', async (
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
   await expect(page.getByText('Check before serving')).toBeVisible();
   await expect(page.getByText(/^Robin, no celery: check Example soup/)).toBeVisible();
+  const chop = page.getByRole('button', { name: /^\S+ Slice the leeks/ });
+  await expect(chop).toContainText('4½ leeks');
+  await expect(page.getByRole('button', { name: /160°C fan/ }).first()).toBeVisible();
   await expect(page.getByText(/^Not counted: Book club \(Vegetarian\)/)).toBeVisible();
   await page.getByRole('button', { name: /Simmer the leeks/ }).click();
   await expect(page.getByText('Take the soup off the hob.')).toBeVisible();
@@ -184,6 +187,22 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   await page.getByRole('button', { name: /15 minutes later/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:45');
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
+});
+
+test('the prep of a whole meal can be moved to the day before, and back', async ({ page }) => {
+  const home = await inventStore(page);
+  home.canGetAhead = ['day-before', 'morning'];
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const when = page.getByRole('group', { name: 'When to do the prep' });
+  await expect(when.getByRole('button', { name: 'With the cooking', pressed: true })).toBeVisible();
+  await expectSoundScreen(page);
+  await when.getByRole('button', { name: 'The day before' }).click();
+  await expect(when.getByRole('button', { name: 'The day before', pressed: true })).toBeVisible();
+  expect(home.plan.ahead).toBe('day-before');
+  await when.getByRole('button', { name: 'With the cooking' }).click();
+  await expect(when.getByRole('button', { name: 'With the cooking', pressed: true })).toBeVisible();
+  expect(home.plan).not.toHaveProperty('ahead');
 });
 
 // Registered as proof of F13 under this name. Since D192 a tick means "in the house", so unticking

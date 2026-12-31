@@ -16,7 +16,9 @@ export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export { newId } from './ids.ts';
 export { asNewRecipe } from './meal/copy.ts';
-export * from './meal/ingredients.ts';
+export { planIngredients } from './meal/ingredients.ts';
+export type { IngredientsResult, PlannedIngredient, ScaledIngredient } from './meal/ingredients.ts';
+export type { StepIngredient } from './meal/step-ingredients.ts';
 export { withoutIngredient } from './meal/without-ingredient.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
@@ -62,6 +64,7 @@ export {
   type PrepStart,
 } from './timeline/start-prep.ts';
 export { startsAlone } from './timeline/hand-over.ts';
+export { inTimeOrder, jobsOf, type Job, type Jobbed, type JobOptions } from './timeline/jobs.ts';
 export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';
 export * from './types.ts';

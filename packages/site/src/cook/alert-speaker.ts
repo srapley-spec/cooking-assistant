@@ -5,17 +5,19 @@ import type { Platform } from '../platform/index.ts';
 
 const SECOND = 1_000;
 
+type Voice = Pick<Platform, 'info' | 'speak' | 'chime'>;
+
 /**
- * Says each alert once when its time comes, on a page with no app around it to do so. Only a
- * sentence that was really said is reported, so a browser that refuses to speak leaves the alert
- * for the kitchen speaker.
+ * Announces each alert once when its time comes, on a page with no app around it to do so: in words
+ * where the person wants them, and otherwise with a sound. Only a sentence that was really said is
+ * reported, so a browser that refuses to speak leaves the alert for the kitchen speaker.
  */
 export class AlertSpeaker {
-  private readonly platform: Pick<Platform, 'speak'>;
+  private readonly platform: Voice;
   private readonly api: Pick<ApiClient, 'reportSpoken'>;
   private readonly tried = new Set<string>();
 
-  constructor(platform: Pick<Platform, 'speak'>, api: Pick<ApiClient, 'reportSpoken'>) {
+  constructor(platform: Voice, api: Pick<ApiClient, 'reportSpoken'>) {
     this.platform = platform;
     this.api = api;
   }
@@ -35,6 +37,11 @@ export class AlertSpeaker {
 
   private async say(cook: string, { id, text }: AlertState): Promise<void> {
     this.tried.add(id);
+    const { aloud } = await this.platform.info();
+    if (!aloud) {
+      await this.platform.chime();
+      return;
+    }
     const said = await this.platform.speak(id, text);
     if (!said.ok || !said.value.spoke) return;
     // Not reaching the Worker costs only a second announcement from the kitchen speaker.
