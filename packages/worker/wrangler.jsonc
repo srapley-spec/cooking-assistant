@@ -18,9 +18,17 @@
       "/.well-known/apple-app-site-association",
     ],
   },
-  // One object per running cook.
-  "durable_objects": { "bindings": [{ "name": "COOKS", "class_name": "CookObject" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CookObject"] }],
+  // One object per running cook, and one for each thing the assistant does in the background.
+  "durable_objects": {
+    "bindings": [
+      { "name": "COOKS", "class_name": "CookObject" },
+      { "name": "WORK", "class_name": "WorkObject" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CookObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["WorkObject"] },
+  ],
   // Created 29 Dec 2026. An id is not a secret: it opens nothing without the account.
   "d1_databases": [
     {

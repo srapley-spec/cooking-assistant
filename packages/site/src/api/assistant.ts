@@ -19,9 +19,12 @@ import type {
   Target,
   StoredPhoto,
   UnpublishedCook,
+  WorkStarted,
 } from '@cooking-assistant/core';
+import { BACKGROUND_JOBS } from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
+import { whenDone, WILL_COME_BACK } from './work.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
 
@@ -50,10 +53,25 @@ export interface NewPhoto {
 const at = (collection: string, id: string, action?: string): string =>
   ['', collection, encodeURIComponent(id), action].filter((part) => part !== undefined).join('/');
 
-export const askAssistant = <J extends AssistantJob>(
+const isLong = (job: AssistantJob): boolean => (BACKGROUND_JOBS as readonly string[]).includes(job);
+
+/**
+ * A job that takes minutes is done by the Worker in the background, and this waits for it only
+ * while the page is open. `onStarted` is told what to ask about by a page that may come back.
+ */
+export async function askAssistant<J extends AssistantJob>(
   api: Asker,
   request: AssistantRequest<J>,
-): Promise<AssistantReply> => api.ask('POST', '/assistant', request, MODEL_LIMIT_MS);
+  onStarted?: (work: string) => void,
+): Promise<AssistantReply> {
+  const later = isLong(request.job) ? WILL_COME_BACK : undefined;
+  const answer = await api.ask<AssistantReply | WorkStarted>(
+    ...(['POST', '/assistant', request, MODEL_LIMIT_MS, later] as const),
+  );
+  if (!('work' in answer)) return answer;
+  onStarted?.(answer.work.id);
+  return whenDone(api, answer.work.id);
+}
 
 export async function getDrafts(api: Asker): Promise<DraftSummary[]> {
   const { drafts } = await api.ask<{ drafts: DraftSummary[] }>('GET', '/drafts');

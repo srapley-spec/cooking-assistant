@@ -1,0 +1,33 @@
+{
+  "name": "assistant-work-dismiss",
+  "request": {
+    "method": "DELETE",
+    "path": "/assistant/work/:id",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "There is no such piece of work."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
