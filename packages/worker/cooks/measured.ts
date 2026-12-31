@@ -4,7 +4,7 @@ import config from '../config/measured.json';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import type { CookHistory } from '../live/record.ts';
-import { MINUTE } from '../live/time.ts';
+import { MINUTE, SECOND } from '../live/time.ts';
 import { recipesForMeal } from '../proposals/judge.ts';
 import { finishedAtHome } from '../store/published-cooks.ts';
 import { cookedHere } from './meal.ts';
@@ -55,12 +55,15 @@ function endOf({ id, reachedAt }: LiveStep, { marks }: CookHistory): string | un
   return reachedAt ?? mark?.at;
 }
 
+/** A step that has moved is written to the second, but a mark to the millisecond. */
+const inSeconds = (time: string): number => Math.floor(Date.parse(time) / SECOND);
+
 /**
  * A step begins when it was planned to, unless somebody marked one it waits for as done and that
  * is what let it begin. The probes cannot say: the middle of a joint stays cold long after it is in.
  */
 const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measured['startedBy'] =>
-  after.some((id) => marks[id]?.mark === 'done' && Date.parse(marks[id].at) === Date.parse(start))
+  after.some((id) => marks[id]?.mark === 'done' && inSeconds(marks[id].at) === inSeconds(start))
     ? 'person'
     : 'plan';
 

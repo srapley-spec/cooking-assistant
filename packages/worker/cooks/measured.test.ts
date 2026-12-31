@@ -36,9 +36,9 @@ async function roastStep() {
   return step;
 }
 
-/** The oven is hot and the bird goes in, this long after the plan said. */
+/** The oven is hot and the bird goes in, this long after the plan said. Nobody taps on a whole second. */
 async function birdGoesIn(late = 0) {
-  vi.setSystemTime(Date.parse((await roastStep()).start) + late * 60_000);
+  vi.setSystemTime(Date.parse((await roastStep()).start) + late * 60_000 + 736);
   await mark(HEAT);
   return roastStep();
 }
