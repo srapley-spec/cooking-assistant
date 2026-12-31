@@ -9,6 +9,7 @@ export * from './assistant/conversation.ts';
 export * from './assistant/limits.ts';
 export * from './assistant/made-up.ts';
 export type * from './assistant/types.ts';
+export * from './cupboard/cupboard.ts';
 export * from './freezer/index.ts';
 export * from './live/index.ts';
 export { default as genericKitchen } from './generic-kitchen.ts';

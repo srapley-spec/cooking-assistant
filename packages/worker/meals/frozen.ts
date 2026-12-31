@@ -13,7 +13,7 @@ import type { Env } from '../env.ts';
 import { listKept } from '../store/freezer-kept.ts';
 import { listFrozen } from '../store/freezer.ts';
 import { listPlans } from '../store/plans.ts';
-import { isAhead } from './ahead.ts';
+import { isAhead, today } from './ahead.ts';
 import { whoEats } from './eating.ts';
 
 /** What is kept for meals still to come. One that is over needs it no more. */
@@ -40,7 +40,7 @@ export async function offersFromFreezer(
   ]);
   const known = {
     kept: ahead.map(({ kept }): KeptFrozen => kept),
-    today: new Date().toISOString().slice(0, 'YYYY-MM-DD'.length),
+    today: today(),
   };
   return (line, plans) => frozenFor(line, things, { ...known, meals: eating(plans) });
 }

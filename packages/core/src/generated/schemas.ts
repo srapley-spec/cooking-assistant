@@ -5,6 +5,7 @@ export interface Schemas {
   categories?: Categories;
   coming?: Coming;
   cook?: CookRecord;
+  cupboard?: Cupboard;
   "food-safety"?: FoodSafety;
   household?: Household;
   kitchen?: Kitchen;
@@ -233,6 +234,53 @@ export interface Target {
    * A menu, course or recipe id, or a planned step id.
    */
   id: string;
+}
+/**
+ * Dry food seen in the cupboard on one day. It says what to look for, never what is left or that it is safe for somebody.
+ */
+export interface Cupboard {
+  v: 1;
+  /**
+   * The day somebody looked.
+   */
+  checkedOn: string;
+  note?: string;
+  items: CupboardItem[];
+  /**
+   * Things seen whose labels could not be read.
+   */
+  gaps?: string[];
+}
+export interface CupboardItem {
+  name: string;
+  /**
+   * What recipes call the same thing.
+   *
+   * @minItems 1
+   */
+  alsoCalled?: string[];
+  /**
+   * The group it is listed in.
+   */
+  kind: string;
+  brand?: string;
+  /**
+   * The size on the label.
+   */
+  pack?: string;
+  /**
+   * Left out when nobody counted.
+   */
+  count?: number;
+  /**
+   * A year, a month or a day, as far as it could be read.
+   */
+  dateOnLid?: string;
+  /**
+   * What still needs checking. Nothing is matched to it until this is gone.
+   */
+  unconfirmed?: string;
+  note?: string;
 }
 /**
  * What makes each kind of food safe to eat: a lowest core temperature, or searing it all over first. Sam confirms every value before first use.

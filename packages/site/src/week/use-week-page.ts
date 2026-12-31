@@ -8,7 +8,7 @@ import { formatDay } from '../format/time.ts';
 import { NO_HEARTS } from '../household/heart-views.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useServices } from '../services.ts';
-import { toBuyCount } from '../shop/shop-view.ts';
+import { shoppingLeft } from '../shop/shop-view.ts';
 import type { MealIdea } from './meal-ideas.ts';
 import { useMealChanges, type MealChanges } from './use-meal-changes.ts';
 import { useToday } from './use-today.ts';
@@ -62,7 +62,7 @@ export function useWeekPage(): WeekPage {
       // Favourites only order and mark what is suggested, so the week does not wait on them.
       getHeartList(api).catch(() => NO_HEARTS),
     ]);
-    return { plans, shopped: list.meals, toBuy: toBuyCount(list), catalogue, hearts };
+    return { plans, shopped: list.meals, left: shoppingLeft(list), catalogue, hearts };
   }, [api, loadCatalogue, today]);
   const { state, reload, problem } = useLoaded(load, { keep: true });
   useEffect(() => platform.on('app.foreground', reload), [platform, reload]);

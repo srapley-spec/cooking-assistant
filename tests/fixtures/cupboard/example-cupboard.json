@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "checkedOn": "2031-01-02",
+  "items": [
+    {
+      "name": "Bouillon",
+      "alsoCalled": ["Stock"],
+      "kind": "Tins, jars and stock",
+      "brand": "Example",
+      "pack": "500ml",
+      "count": 2,
+      "dateOnLid": "2030-11"
+    },
+    { "name": "Honey", "kind": "Sauces and pastes" },
+    { "name": "Salt", "kind": "Spices", "unconfirmed": "What it is. The label was hidden." }
+  ],
+  "gaps": ["A jar with no label."]
+}

@@ -27,7 +27,7 @@ export const whichMeals = z.union([
 const checked = z.array(text).max(limits.maxShoppingLines).optional();
 export const markShopping = z.object({
   plans,
-  mark: z.enum(['have', 'undo-have', 'undo-sent', 'use-spare']),
+  mark: z.enum(['have', 'undo-have', 'undo-sent', 'use-spare', 'use-cupboard', 'not-in-cupboard']),
   checked,
 });
 export const useFrozenFor = z.object({

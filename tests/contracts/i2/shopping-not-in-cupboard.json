@@ -1,0 +1,17 @@
+{
+  "name": "shopping-not-in-cupboard",
+  "request": {
+    "method": "PUT",
+    "path": "/shopping/:lineId",
+    "access": "device",
+    "body": {
+      "plans": ["example-lunch-plan", "example-supper-plan"],
+      "mark": "not-in-cupboard"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    }
+  }
+}

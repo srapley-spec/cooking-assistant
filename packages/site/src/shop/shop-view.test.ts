@@ -7,7 +7,7 @@ import {
 } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
-import { forDishes, forMeals, toBuyCount, toShoppingView } from './shop-view.ts';
+import { forDishes, forMeals, shoppingLeft, toShoppingView } from './shop-view.ts';
 
 const worked = shoppingList(plan, recipes);
 const lunch: MealLine[] = worked.ok
@@ -79,6 +79,7 @@ test('only what is new is sent, for the meals that still need it, less what is s
     texts: ['2.5 leeks'],
     lines: [{ plan: 'sun', line: 'leeks-count', quantity: 2.5 }],
     label: 'Add 1 top-up to Reminders',
+    notYet: null,
   });
   expect(view({ sat: [leeks] }).toSend.label).toBe('Add 1 new to Reminders');
   expect(view({ sat: [{ ...leeks, have: true }] }).toSend).toMatchObject({
@@ -123,8 +124,40 @@ test('a line with no amount anywhere says so instead of looking complete', () =>
 });
 
 test('what still has to go on a list is counted', () => {
-  expect(toBuyCount(listOf({ sat: lunch }))).toBe(lunch.length);
-  expect(toBuyCount(listOf({ sat: lunch.map((line) => ({ ...line, have: true })) }))).toBe(0);
+  expect(shoppingLeft(listOf({ sat: lunch }))).toBe(`${lunch.length} to buy`);
+  const allHere = lunch.map((line) => ({ ...line, have: true }));
+  expect(shoppingLeft(listOf({ sat: allHere }))).toBeNull();
+});
+
+test('what may be in the cupboard is apart, and is not sent until somebody has looked', () => {
+  const find = { seenOn: '2031-01-02', things: [{ text: 'Bouillon', isDatePast: false }] };
+  const stock = lunch.filter(({ id }) => id === 'stock-ml');
+  const listWith = (...lines: MealLine[]): MealsShopping => ({
+    ...{ meals: [], spare: [] },
+    lines: shoppingAcross([{ plan: 'sat', lines }], {
+      inCupboard: ({ item }) => (item === 'stock' ? find : null),
+    }),
+  });
+  const { groups, toSend } = toShoppingView(listWith(leeks, ...stock), byMeal);
+  expect(groups.map(({ id, rows }) => [id, rows.length])).toEqual([
+    ['to-check', 1],
+    ['to-buy', 1],
+    ['on-list', 0],
+    ['in-house', 0],
+  ]);
+  expect(groups[0]?.rows[0]?.cupboard).toEqual(find);
+  expect(toSend).toMatchObject({
+    texts: ['4.5 leeks'],
+    lines: [{ line: 'leeks-count' }],
+    notYet: '1 thing to look for in the cupboard first, not added yet.',
+  });
+  expect(shoppingLeft(listWith(leeks, ...stock))).toBe('1 to buy');
+  expect(shoppingLeft(listWith(...stock))).toBe('1 to check');
+  const looked = stock.map((line) => ({ ...line, notInCupboard: true }));
+  expect(toShoppingView(listWith(...looked), byMeal)).toMatchObject({
+    groups: [{ id: 'to-buy', rows: [{ cupboard: null }] }, {}, {}],
+    toSend: { texts: ['1700 ml stock'], notYet: null },
+  });
 });
 
 test('a line says what is in the freezer, and what a meal is keeping there', () => {

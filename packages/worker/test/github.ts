@@ -17,12 +17,12 @@ interface NewTree {
 
 const ROOT = `https://api.github.com/repos/${TEST_BINDINGS.DATA_REPOSITORY}/git/`;
 const fixtures = import.meta.glob<string>(
-  '../../../tests/fixtures/{recipes,menus,food-safety,categories}/*.json',
+  '../../../tests/fixtures/{recipes,menus,food-safety,categories,cupboard}/*.json',
   { query: '?raw', import: 'default', eager: true },
 );
 
 /** Fixtures that are one file of settings there, named after their folder here. */
-const CONFIG = ['food-safety', 'categories'];
+const CONFIG = ['food-safety', 'categories', 'cupboard'];
 
 /** The invented fixtures, laid out as the data repository is. */
 export function inventedFiles(): Record<string, string> {

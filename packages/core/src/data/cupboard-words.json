@@ -1,0 +1,23 @@
+{
+  "$comment": "For matching an ingredient to the cupboard. `harmless` words change nothing about a dry or tinned thing. `notDry` words say that the recipe wants it fresh or frozen, unless the thing in the cupboard is called that itself.",
+  "harmless": ["dried", "dry", "tinned", "canned", "tin", "tins", "can", "cans", "jar", "jars"],
+  "notDry": [
+    "fresh",
+    "frozen",
+    "defrosted",
+    "thawed",
+    "chopped",
+    "sliced",
+    "diced",
+    "grated",
+    "shredded",
+    "torn",
+    "picked",
+    "peeled",
+    "trimmed",
+    "bunch",
+    "sprig",
+    "handful",
+    "stalk"
+  ]
+}

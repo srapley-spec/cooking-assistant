@@ -4,10 +4,12 @@
  */
 import {
   buyingProgress,
+  cupboardFor,
   frozenFor,
   keptFor,
   shoppingAcross,
   shoppingList,
+  type Cupboard,
   type Household,
   type KeptFrozen,
   type ListedPlan,
@@ -54,6 +56,10 @@ export class InventedWeek {
   sent: Portions = new Map();
   /** What meals keep of what is in the store's freezer. */
   kept: KeptFrozen[] = [];
+  /** What was seen in the cupboard. */
+  cupboard: Cupboard | null = null;
+  /** By plan and line: looked for there, and to be bought. */
+  notInCupboard = new Set<string>();
   /** Whose needs count at every meal. */
   eating: Household | null = null;
   /** Plans whose recipes have changed under them. */
@@ -77,6 +83,7 @@ export class InventedWeek {
       have: this.have.has(`${plan.id}/${line.id}`),
       sent: this.sent.get(`${plan.id}/${line.id}`) ?? null,
       held: null,
+      notInCupboard: this.notInCupboard.has(`${plan.id}/${line.id}`),
       frozen: keptFor(
         line,
         this.kept.filter((one) => one.plan === plan.id && one.line === line.id),
@@ -85,7 +92,7 @@ export class InventedWeek {
   }
 
   shopping(query: URLSearchParams): MealsShopping {
-    const { eating } = this;
+    const { eating, cupboard } = this;
     const withNeeds = (plans: readonly string[]) =>
       eating ? plans.map(() => ({ household: eating })) : [];
     const [only, from, to] = ['plan', 'from', 'to'].map((name) => query.get(name));
@@ -103,6 +110,8 @@ export class InventedWeek {
       })),
       lines: shoppingAcross(meals, {
         spare: this.spare,
+        inCupboard: (line, plans) =>
+          cupboard && cupboardFor(line, cupboard, { today: '2031-01-04', meals: withNeeds(plans) }),
         eating: withNeeds,
         frozenFor: (line, plans) =>
           frozenFor(line, this.store.freezer, {
@@ -156,7 +165,9 @@ export class InventedWeek {
 
   private mark(line: string, body: AskedOfWeek['body']): void {
     for (const plan of body?.['plans'] as string[]) {
-      if (body?.['mark'] === 'have') this.have.add(`${plan}/${line}`);
+      const mark = body?.['mark'] as string;
+      if (mark === 'not-in-cupboard') this.notInCupboard.add(`${plan}/${line}`);
+      else if (['have', 'use-cupboard'].includes(mark)) this.have.add(`${plan}/${line}`);
       else this.have.delete(`${plan}/${line}`);
     }
   }
