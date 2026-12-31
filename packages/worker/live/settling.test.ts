@@ -178,3 +178,22 @@ test('a probe the plan uses only once counts from the first thing it says', () =
   cook.send({ 2: 38 });
   expect(cook.isReady('beef')).toBe(true);
 });
+
+test('food that was skipped never had the probe, so that goes on counting where it was', () => {
+  const next = food('beef', [20, 120], probe(1, 'Beef', 38));
+  const cook = cooking(food('bird', [0, 60], probe(1, 'Bird', 70)), next);
+  for (const value of [9, 9]) cook.send({ 1: value });
+  cook.wait(20);
+  cook.skip('beef');
+  cook.send({ 1: 70 });
+  expect(cook.isReady('bird')).toBe(true);
+});
+
+test('a temperature typed in long after the probe last said anything does not vouch for it', () => {
+  const cook = cooking(food('bird', [0, 90], BIRD), food('beef', [0, 90], BEEF));
+  cook.move(1, inBeef);
+  cook.send({ 1: 30 });
+  cook.wait(20);
+  cook.type(1, 30);
+  expect(cook.says(1)?.settling).toBeDefined();
+});

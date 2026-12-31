@@ -93,6 +93,10 @@ export function cooking(...steps: LiveStep[]) {
     type: (number: number, value: number) => {
       keep([readOff(number, value, at(minute))]);
     },
+    skip(id: string) {
+      const mark = { mark: 'skipped', at: at(minute), by: 'shared' } as const;
+      record = { ...record, marks: { ...record.marks, [id]: mark } };
+    },
     wait: (minutes: number) => (minute += minutes),
     move(number: number, place: ProbeChoice['place']) {
       record = assignProbe(

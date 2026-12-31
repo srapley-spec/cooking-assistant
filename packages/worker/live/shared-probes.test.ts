@@ -71,3 +71,17 @@ test('moving any probe anywhere never leaves one in two foods that are waited fo
     }
   }
 });
+
+test('two foods the plan itself gave one probe are left as they are when another is moved', () => {
+  const cook = cooking(
+    food('one', [0, 60], probe(1, 'One', 60)),
+    food('two', [30, 90], probe(1, 'Two', 60)),
+    food('beef', [0, 60], BEEF),
+  );
+  cook.move(3, inBeef);
+  expect([cook.probesIn('one'), cook.probesIn('two'), cook.probesIn('beef')]).toEqual([
+    [1],
+    [1],
+    [3],
+  ]);
+});
