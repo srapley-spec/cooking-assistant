@@ -34,20 +34,7 @@
               "certainty": "confirmed",
               "start": "2031-01-05T10:05:00+00:00",
               "end": "2031-01-05T10:20:00+00:00",
-              "estimated": false,
-              "ingredients": [
-                {
-                  "id": "bird",
-                  "item": "bird",
-                  "quantity": 2.5,
-                  "unit": "kg"
-                },
-                {
-                  "id": "salt",
-                  "item": "salt",
-                  "amount": "to taste"
-                }
-              ]
+              "estimated": false
             },
             {
               "id": "example-roast/heat",
@@ -169,14 +156,7 @@
               "certainty": "confirmed",
               "start": "2031-01-05T11:55:00+00:00",
               "end": "2031-01-05T12:05:00+00:00",
-              "estimated": false,
-              "ingredients": [
-                {
-                  "id": "leeks",
-                  "item": "leeks",
-                  "quantity": 4.5
-                }
-              ]
+              "estimated": false
             },
             {
               "id": "example-soup/simmer",
@@ -202,21 +182,7 @@
               "equipment": "hob",
               "start": "2031-01-05T12:05:00+00:00",
               "end": "2031-01-05T12:25:00+00:00",
-              "estimated": false,
-              "ingredients": [
-                {
-                  "id": "leeks",
-                  "item": "leeks",
-                  "quantity": 4.5,
-                  "again": true
-                },
-                {
-                  "id": "stock",
-                  "item": "stock",
-                  "quantity": 1200,
-                  "unit": "ml"
-                }
-              ]
+              "estimated": false
             },
             {
               "id": "example-soup/ladle",
@@ -321,15 +287,7 @@
               "certainty": "confirmed",
               "start": "2031-01-05T13:03:00+00:00",
               "end": "2031-01-05T13:11:00+00:00",
-              "estimated": false,
-              "ingredients": [
-                {
-                  "id": "carrots",
-                  "item": "carrots",
-                  "quantity": 600,
-                  "unit": "g"
-                }
-              ]
+              "estimated": false
             },
             {
               "id": "example-steamed-veg/example-steamed-carrots/steam-soft",
@@ -499,21 +457,7 @@
               "allProbes": false,
               "changed": false,
               "certainty": "confirmed",
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "butter",
-                  "item": "butter",
-                  "quantity": 100,
-                  "unit": "g"
-                },
-                {
-                  "id": "herbs",
-                  "item": "chopped herbs",
-                  "quantity": 2,
-                  "unit": "tbsp"
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/batter",
@@ -535,26 +479,7 @@
               "allProbes": false,
               "changed": false,
               "certainty": "confirmed",
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "flour",
-                  "item": "flour",
-                  "quantity": 400,
-                  "unit": "g"
-                },
-                {
-                  "id": "eggs",
-                  "item": "eggs",
-                  "quantity": 12
-                },
-                {
-                  "id": "milk",
-                  "item": "milk",
-                  "quantity": 600,
-                  "unit": "ml"
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/heat-tin.1",
@@ -587,15 +512,7 @@
                 "of": 4,
                 "label": "Batch"
               },
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "fat",
-                  "item": "dripping",
-                  "amount": "about 1 tsp per well",
-                  "batches": 4
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/bake.1",
@@ -661,16 +578,7 @@
                 "of": 4,
                 "label": "Batch"
               },
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "fat",
-                  "item": "dripping",
-                  "amount": "about 1 tsp per well",
-                  "batches": 4,
-                  "again": true
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/bake.2",
@@ -736,16 +644,7 @@
                 "of": 4,
                 "label": "Batch"
               },
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "fat",
-                  "item": "dripping",
-                  "amount": "about 1 tsp per well",
-                  "batches": 4,
-                  "again": true
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/bake.3",
@@ -811,16 +710,7 @@
                 "of": 4,
                 "label": "Batch"
               },
-              "when": "morning",
-              "ingredients": [
-                {
-                  "id": "fat",
-                  "item": "dripping",
-                  "amount": "about 1 tsp per well",
-                  "batches": 4,
-                  "again": true
-                }
-              ]
+              "when": "morning"
             },
             {
               "id": "example-batch-puddings/bake.4",

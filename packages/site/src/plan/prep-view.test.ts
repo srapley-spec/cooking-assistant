@@ -1,6 +1,6 @@
 import type { Marks, PlanTimeline } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import contract from '../../../../tests/contracts/i2/plans-timeline.json';
+import contract from '../../../../tests/contracts/i2/plans-timeline-with-amounts.json';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
 import { prepGroups } from './prep-view.ts';
 
