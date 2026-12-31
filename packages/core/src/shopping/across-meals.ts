@@ -1,3 +1,4 @@
+import type { CupboardFind } from '../cupboard/cupboard.ts';
 import type { FrozenOffer } from '../freezer/for-meals.ts';
 import { checksFor, type FrozenCheck } from '../freezer/needs.ts';
 import type { Eating } from '../people/needs.ts';
@@ -22,6 +23,8 @@ export interface MealLine extends ShoppingLine {
   held: Portion | null;
   /** What this meal is keeping from the freezer. Null when it keeps nothing. */
   frozen: Portion | null;
+  /** Somebody looked in the cupboard for it, and it was not there or not enough. */
+  notInCupboard?: boolean;
 }
 
 export interface MealToBuy {
@@ -61,6 +64,8 @@ export interface LineForMeals extends Merged {
   spareChecks?: FrozenCheck[];
   /** Something in the freezer that would do for some of what is still to buy, or null. */
   frozen?: FrozenOffer | null;
+  /** What was seen in the cupboard that may do. Left out when there is nothing, or somebody has looked. */
+  cupboard?: CupboardFind;
   meals: MealShare[];
 }
 
@@ -79,6 +84,7 @@ export interface Offers {
   eating?: (plans: readonly string[]) => readonly Eating[];
   /** `plans` are the meals that still have it to buy. */
   frozenFor?: (line: ShoppingLine, plans: readonly string[]) => FrozenOffer | null;
+  inCupboard?: (line: ShoppingLine, plans: readonly string[]) => CupboardFind | null;
 }
 
 export interface BuyingProgress {
@@ -168,20 +174,29 @@ const offered = (line: MealLine, offers: Offers, plans: readonly string[]) => ({
   frozen: offers.frozenFor?.(line, plans) ?? null,
 });
 
+/** Once it is on the list that was sent, or somebody has looked, there is nothing to look for. */
+function toLookFor(line: MealLine, toBuy: readonly MealLine[], offers: Offers, plans: string[]) {
+  if (toBuy.length === 0 || toBuy.some(({ notInCupboard }) => notInCupboard)) return {};
+  const cupboard = offers.inCupboard?.(line, plans);
+  return cupboard ? { cupboard } : {};
+}
+
 function toLine(id: string, claims: [Claim, ...Claim[]], offers: Offers): LineForMeals {
   const [first, ...others] = claims.map(({ line }) => line) as [MealLine, ...MealLine[]];
   const missing = [first, ...others].filter((line) => !isInHouse(line));
   const toBuy = missing.filter((line) => stateOf(line) === 'to-buy');
   const plans = claims.filter(({ line }) => toBuy.includes(line)).map(({ plan }) => plan);
   const state = missing.length === 0 ? 'have' : toBuy.length === 0 ? 'sent' : 'to-buy';
+  const onList = textOf(missing.flatMap(sentPart));
   return {
     id,
     ...(mergeAll(missing.map((line) => without(line, ...given(line)))) ??
       merge([first, ...others])),
     state,
-    onList: textOf(missing.flatMap(sentPart)),
+    onList,
     toSend: textOf(toBuy.map((line) => without(line, ...given(line), line.sent))),
     ...(state === 'to-buy' ? offered(first, offers, plans) : { spare: null, frozen: null }),
+    ...(onList === null && toLookFor(first, toBuy, offers, plans)),
     meals: claims.map(toShare),
   };
 }

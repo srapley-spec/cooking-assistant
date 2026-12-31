@@ -1,5 +1,5 @@
 /** A shopping list with everything that can be said about it. Each thing said is saved at once. */
-import type { FrozenOffer, MealsShopping } from '@cooking-assistant/core';
+import type { CupboardFind, FrozenOffer, MealsShopping } from '@cooking-assistant/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   clearSpare,
@@ -7,6 +7,7 @@ import {
   markLine,
   recordBought,
   recordSent,
+  useCupboardFor,
   useFrozenFor,
   useSpareFor,
   type SentLine,
@@ -32,9 +33,12 @@ export interface Buying {
   /** Whether a line is ticked, counting a tick that is still being saved. */
   isTicked: (row: ShoppingRow) => boolean;
   tick: (row: ShoppingRow, inHouse: boolean) => void;
-  /** For both: where the offer has something to check, the person has said that they checked it. */
+  /** For these three: where the offer has something to check, the person has said that they checked it. */
   useSpare: (row: ShoppingRow) => void;
   useFrozen: (row: ShoppingRow, offer: FrozenOffer) => void;
+  /** Somebody looked in the cupboard: it is there, or it has to be bought. */
+  useCupboard: (row: ShoppingRow, find: CupboardFind) => void;
+  notInCupboard: (row: ShoppingRow) => void;
   clearSpare: (line: string) => void;
   /** Says that all of it is in the house. */
   bring: (lines: { plan: string; line: string }[]) => void;
@@ -177,6 +181,8 @@ export function useBuying(which: WhichMeals, options: ListOptions = {}): Buying 
     },
     useSpare: ({ id, plans, spareChecks }) => say(() => useSpareFor(api, id, plans, spareChecks)),
     useFrozen: ({ id, plans }, offer) => say(() => useFrozenFor(api, id, plans, offer)),
+    useCupboard: ({ id, plans }, find) => say(() => useCupboardFor(api, id, plans, find)),
+    notInCupboard: ({ id, plans }) => say(() => markLine(api, id, plans, 'not-in-cupboard')),
     clearSpare: (line) => say(() => clearSpare(api, line)),
     bring: (lines) => say(() => recordBought(api, lines)),
   };
