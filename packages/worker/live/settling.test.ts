@@ -155,3 +155,12 @@ test('a part the plan never had a probe for does not keep food waiting', () => {
   cook.send({ 1: 71 });
   expect(cook.isReady('whole')).toBe(true);
 });
+
+test('a temperature typed in long after the probe last said anything does not vouch for it', () => {
+  const cook = cooking(food('bird', [0, 90], BIRD), food('beef', [0, 90], BEEF));
+  cook.move(1, inBeef);
+  cook.send({ 1: 30 });
+  cook.wait(20);
+  cook.type(1, 30);
+  expect(cook.says(1)?.settling).toBeDefined();
+});

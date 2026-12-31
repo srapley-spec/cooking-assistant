@@ -8,7 +8,6 @@ import {
   measuredFrom,
   neededBy,
   scheduleDrift,
-  takenAt,
   type LiveStep,
   type Marks,
   type ProbeCurve,
@@ -16,6 +15,7 @@ import {
   type StepProbe,
 } from '@cooking-assistant/core';
 import live from '../config/live.json';
+import { holderOf, usesByProbe, type Use } from './probe-uses.ts';
 import type { MeasuredPoint, Point, ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
@@ -106,36 +106,16 @@ function probeState(use: Use, cook: RunningCook, store: Said, now: string): Prob
   };
 }
 
-interface Use {
-  step: LiveStep;
-  probe: StepProbe;
-  /** When this step took the probe, and when what it reads began to count. */
-  taken: string;
-  from: string;
-}
-
-/** Every step each probe is used in, in time order. A skipped step never used its probe. */
-function usesByProbe(steps: LiveStep[], marks: Marks): Map<number, Use[]> {
-  const uses = steps
-    .filter(({ id }) => marks[id]?.mark !== 'skipped')
-    .flatMap((step) =>
-      (step.probes ?? []).map((probe) => ({
-        ...{ step, probe },
-        taken: takenAt(step, probe),
-        from: measuredFrom(step, probe),
-      })),
-    )
-    .sort((a, b) => Date.parse(a.taken) - Date.parse(b.taken));
-  return Map.groupBy(uses, ({ probe }) => probe.number);
-}
-
 /**
- * Each probe once. It belongs to the last step that has started, even when that step is done, so
- * a resting joint keeps its reading until another step takes the probe.
+ * Each probe once. It belongs to the step that has it now, even when that step is done, so a
+ * resting joint keeps its reading until another step takes the probe.
  */
 export function probeStates(cook: RunningCook, store: Said, now: string): ProbeState[] {
   return [...usesByProbe(cook.steps, cook.marks).values()]
-    .map((uses) => uses.findLast(({ step }) => !isAfter(step.start, now)) ?? uses[0])
+    .map((uses) => {
+      const begun = uses.filter(({ step }) => !isAfter(step.start, now));
+      return holderOf(begun, cook.marks) ?? uses[0];
+    })
     .filter((use) => use !== undefined)
     .map((use) => probeState(use, cook, store, now))
     .sort((a, b) => a.number - b.number);

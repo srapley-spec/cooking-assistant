@@ -1,9 +1,10 @@
 /** A cook of invented foods with no server around it, whose probes are read a minute at a time. */
 import { env } from 'cloudflare:workers';
-import type { LiveStep, StepProbe } from '@cooking-assistant/core';
+import { omit, type LiveStep, type StepProbe } from '@cooking-assistant/core';
 import wording from '../config/wording.json';
 import { assignProbe, type ProbeChoice } from '../live/assign-probes.ts';
 import { cookAlerts } from '../live/cook-alerts.ts';
+import { joinMeal } from '../live/prep.ts';
 import { probeStates, withTargets } from '../live/probes.ts';
 import { readOff, type Reading, type ReadingStore } from '../live/readings.ts';
 import { newRecord } from '../live/record.ts';
@@ -46,6 +47,23 @@ function memory() {
   } as unknown as ReadingStore;
 }
 
+/** Each probe two foods wait for at once, worked out apart from the code that prevents it. */
+function sharedIn(steps: LiveStep[], now: string): string[] {
+  const open = steps.filter(({ reachedAt }) => !reachedAt);
+  const areTogether = (one: LiveStep, other: LiveStep) =>
+    [one, other].every(({ start }) => start <= now) ||
+    (one.end > other.start && other.end > one.start);
+  return open.flatMap((one) =>
+    open
+      .filter((other) => one.id < other.id && areTogether(one, other))
+      .flatMap((other) =>
+        (one.probes ?? [])
+          .filter(({ number }) => other.probes?.some((two) => two.number === number))
+          .map(({ number }) => `${number} ${one.id} ${other.id}`),
+      ),
+  );
+}
+
 /** A cook of these foods, a minute at a time. */
 export function cooking(...steps: LiveStep[]) {
   const store = memory();
@@ -63,22 +81,7 @@ export function cooking(...steps: LiveStep[]) {
     probesIn: (id: string) => step(id)?.probes?.map(({ number }) => number),
     says: (number: number) =>
       probeStates(cook(), store, at(minute)).find((one) => one.number === number),
-    /** Each probe two foods wait for at once, worked out apart from the code that prevents it. */
-    shared: () => {
-      const now = at(minute);
-      const open = cook().steps.filter(({ reachedAt }) => !reachedAt);
-      return open.flatMap((one) =>
-        open.flatMap((other) =>
-          one.id < other.id &&
-          ([one, other].every(({ start }) => start <= now) ||
-            (one.end > other.start && other.end > one.start))
-            ? (one.probes ?? [])
-                .filter(({ number }) => other.probes?.some((two) => two.number === number))
-                .map(({ number }) => `${number} ${one.id} ${other.id}`)
-            : [],
-        ),
-      );
-    },
+    shared: () => sharedIn(cook().steps, at(minute)),
     checks: () =>
       cookAlerts(cook(), store).filter(({ text }) => text.startsWith(wording.checkTemperature)),
     /** One value a minute from each probe named. */
@@ -92,6 +95,18 @@ export function cooking(...steps: LiveStep[]) {
     },
     type: (number: number, value: number) => {
       keep([readOff(number, value, at(minute))]);
+    },
+    /** A meal with these foods is started while only prep was going on. */
+    join(...added: LiveStep[]) {
+      const meal = { ...seed, id: 'joined', courses: [], steps: added };
+      record = joinMeal({ ...record, prepOnly: true }, meal, at(minute));
+    },
+    mark(id: string, as: 'done' | 'skipped') {
+      const mark = { mark: as, at: at(minute), by: 'shared' };
+      record = { ...record, marks: { ...record.marks, [id]: mark } };
+    },
+    unmark(id: string) {
+      record = { ...record, marks: omit(record.marks, [id]) };
     },
     wait: (minutes: number) => (minute += minutes),
     move(number: number, place: ProbeChoice['place']) {
