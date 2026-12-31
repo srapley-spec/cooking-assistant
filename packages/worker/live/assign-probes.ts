@@ -1,6 +1,7 @@
 /** Putting a probe in some food, or taking it out, during a cook. Pure: record in, record out. */
 import {
   isStillMeasured,
+  takenAt,
   omit,
   placesOf,
   type FoodKind,
@@ -179,13 +180,18 @@ function putIn(running: RunningCook, number: number, chosen: ProbePut, when: Whe
   const place = placeFor(before, step, chosen);
   const earlier = step.probes?.find(({ label }) => label === place.label)?.number;
   if (earlier === number) return before;
-  const emptied = { ...step, probes: (step.probes ?? []).filter((one) => one.number !== earlier) };
-  // It is waited for again, so it lasts longer than what the wrong probe said.
-  const cook = running.asIf(withStep(before, omit(emptied, ['reachedAt', 'restReadyAt'])));
+  // It is waited for again, whatever the wrong probe said.
+  const again = {
+    ...omit(step, ['reachedAt', 'restReadyAt']),
+    probes: (step.probes ?? []).filter((one) => one.number !== earlier),
+  };
+  const cook = running.asIf(
+    withStep(before, measuredBy(withPlace(again, place), place, number, when)),
+  );
   // What else needs this probe now, looked at before anything moves.
   const losing = wantedWith({ cook, record: before, when }, { number, stepId });
   // Free first, so that the two can change places.
-  let record = withStep(before, withPlace(emptied, place));
+  let record = withStep(before, withPlace(again, place));
   for (const { id } of losing) {
     const from = findStep(record, id);
     record = withStep(
@@ -213,6 +219,64 @@ const withPlaces = (record: LiveRecord): LiveRecord => ({
   ),
 });
 
+/** Two steps still to be measured that need the same probe at the same time. */
+interface Shared {
+  number: number;
+  steps: [LiveStep, LiveStep];
+}
+
+function sharedIn({ record, steps }: RunningCook, now: string): Shared[] {
+  const waiting = steps.filter((step) => isStillMeasured(step, record.marks));
+  return waiting.flatMap((one, index) =>
+    waiting
+      .slice(index + 1)
+      .filter((other) => areTogether(one, other, now))
+      .flatMap((other) =>
+        (one.probes ?? [])
+          .filter(({ number }) => probeIn(other, number))
+          .map(({ number }): Shared => ({ number, steps: [one, other] })),
+      ),
+  );
+}
+
+const sharedName = ({ number, steps }: Shared) =>
+  [number, ...steps.map(({ id }) => id).sort()].join('\n');
+
+/** Whichever a person has just put it in keeps it, or else whichever it is really in. */
+function loserOf({ number, steps }: Shared, { number: moved, place }: ProbeChoice, now: string) {
+  const chosen = steps.find(({ id }) => number === moved && id === place?.stepId);
+  if (chosen) return steps.find((step) => step !== chosen);
+  const took = (step: LiveStep) => Date.parse(takenAt(step, probeIn(step, number) ?? {}));
+  const [first, last] = steps.toSorted((a, b) => took(a) - took(b));
+  return last && isAfter(last.start, now) ? last : first;
+}
+
+/**
+ * Food that is waited for again, or for longer, can now need a probe while something else does.
+ * One of the two gets another, or none. What the plan itself shared is left alone.
+ */
+function withNoneShared(cook: RunningCook, next: LiveRecord, choice: ProbeChoice, when: When) {
+  const known = new Set(sharedIn(cook, when.now).map(sharedName));
+  const seen = new Set<string>();
+  let record = next;
+  for (;;) {
+    const timed = cook.asIf(record);
+    const shared = sharedIn(timed, when.now).find((one) => !known.has(sharedName(one)));
+    const loser = shared && loserOf(shared, choice, when.now);
+    if (!loser) return record;
+    const step = findStep(record, loser.id);
+    const lost = shared.number;
+    // The second time round it goes without, so that this always ends.
+    record = withStep(
+      record,
+      seen.has(loser.id)
+        ? withoutProbe(step, lost)
+        : replaced({ cook: timed, record, when }, { step, lost, spare: undefined }),
+    );
+    seen.add(loser.id);
+  }
+}
+
 /** One probe is in one place at a time, and one place has one probe. */
 export function assignProbe(
   running: RunningCook,
@@ -224,5 +288,5 @@ export function assignProbe(
     throw new ApiError('not-found', 'There is no probe with that number.');
   }
   const next = place ? putIn(cook, number, place, when) : takeOut(cook, number);
-  return settled(cook.record, next);
+  return settled(cook.record, withNoneShared(cook, next, { number, place }, when));
 }

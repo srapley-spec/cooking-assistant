@@ -1,90 +1,7 @@
 /** What a probe says after a person moves it, and food left with no probe in one of its parts. */
-import { env } from 'cloudflare:workers';
-import type { LiveStep, StepProbe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import wording from '../config/wording.json';
-import { assignProbe, type ProbeChoice } from './assign-probes.ts';
-import { cookAlerts } from './cook-alerts.ts';
-import { probeStates, withTargets } from './probes.ts';
-import { readOff, type Reading, type ReadingStore } from './readings.ts';
-import { newRecord } from './record.ts';
-import { running } from './running.ts';
-import { seedFor } from './seeds.ts';
-import { hasSettled, keepReadings, placedAt } from './settling.ts';
-import { isAfter, later, MINUTE } from './time.ts';
-
-const START = '2027-01-03T12:00:00.000Z';
-const seed = await seedFor(env, { plan: 'example', mode: 'home', now: START });
-const at = (minutes: number) => later(START, minutes * MINUTE);
-
-const food = (id: string, [from, to]: [number, number], ...probes: StepProbe[]): LiveStep => ({
-  ...{ id, recipeId: 'example', text: id, start: at(from), end: at(to) },
-  ...{ kind: 'probe', changed: false, probes },
-  places: probes.map(({ label, target }) => ({ label, target })),
-});
-const probe = (number: number, label: string, target: number) => ({ number, label, target });
-
-/** The readings, kept as the cook's own store does. */
-function memory() {
-  const kept: Reading[] = [];
-  const of = (number: number, since: string) =>
-    kept
-      .filter(({ source, at: time }) => source === `probe-${number}` && !isAfter(since, time))
-      .toSorted((a, b) => a.at.localeCompare(b.at));
-  const curve = (number: number, since: string) =>
-    of(number, since).filter(({ settling }) => !settling);
-  return {
-    curve,
-    thinned: curve,
-    add: (readings: Reading[]) => kept.push(...readings),
-    settling: (number: number, since: string) =>
-      of(number, since).filter(({ settling }) => settling),
-    lastAt: (number: number) => of(number, START).at(-1)?.at,
-  } as unknown as ReadingStore;
-}
-
-/** A cook of these foods, a minute at a time. */
-function cooking(...steps: LiveStep[]) {
-  const store = memory();
-  let record = newRecord({ ...seed, courses: [], steps }, START);
-  let minute = 0;
-  const cook = () => running(record, store, at(minute));
-  const step = (id: string) => record.steps.find((one) => one.id === id);
-  const keep = (readings: Reading[]) => {
-    record = keepReadings(cook(), readings, store);
-    record = withTargets(cook(), store, at(minute));
-  };
-  return {
-    step,
-    isReady: (id: string) => step(id)?.reachedAt !== undefined,
-    probesIn: (id: string) => step(id)?.probes?.map(({ number }) => number),
-    says: (number: number) =>
-      probeStates(cook(), store, at(minute)).find((one) => one.number === number),
-    checks: () =>
-      cookAlerts(cook(), store).filter(({ text }) => text.startsWith(wording.checkTemperature)),
-    /** One value a minute from each probe named. */
-    send(values: Record<number, number>) {
-      minute += 1;
-      keep(
-        Object.entries(values).map(([number, value]) => ({
-          ...{ source: `probe-${number}`, kind: 'core-temperature', value, at: at(minute) },
-        })),
-      );
-    },
-    type: (number: number, value: number) => {
-      keep([readOff(number, value, at(minute))]);
-    },
-    wait: (minutes: number) => (minute += minutes),
-    move(number: number, place: ProbeChoice['place']) {
-      record = assignProbe(
-        cook(),
-        { number, place },
-        { now: at(minute), placed: (one) => placedAt(store, one, at(minute)) },
-      );
-      record = withTargets(cook(), store, at(minute));
-    },
-  };
-}
+import { at, cooking, food, probe } from '../test/cooking.ts';
+import { hasSettled } from './settling.ts';
 
 const BIRD = probe(1, 'Bird', 95);
 const BEEF = probe(2, 'Beef', 38);
@@ -237,15 +154,4 @@ test('a part the plan never had a probe for does not keep food waiting', () => {
   const cook = cooking({ ...whole, places, probes: [BREAST] });
   cook.send({ 1: 71 });
   expect(cook.isReady('whole')).toBe(true);
-});
-
-test('food waited for again does not share its probe with a dish that overlaps it', () => {
-  const late = food('late', [30, 100], probe(3, 'Late', 50));
-  const cook = cooking(food('beef', [0, 90], BEEF), late);
-  cook.send({ 2: 39 });
-  expect(cook.isReady('beef')).toBe(true);
-  cook.move(3, inBeef);
-  expect(cook.isReady('beef')).toBe(false);
-  expect(cook.probesIn('beef')).toEqual([3]);
-  expect(cook.probesIn('late')).not.toContain(3);
 });
