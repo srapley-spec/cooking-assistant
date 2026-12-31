@@ -179,7 +179,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /proposals/:id/accept` or `/reject` | | 204. Accepting checks the change again: `409` if what it would change has moved on, `422` if it is no longer safe |
 | `POST /proposals/accept` | `{ ids[] }` | 204. Saves several changes to recipes in one commit, all or none, each checked again after the ones before it: `409` if one has moved on or been answered, `422` if one is not safe or does not fit |
 | `POST /proposals/accept-as-new` | `{ ids[], recipe, name }`: the recipe that was open, and what the new one is called | 201 `{ id, commit }`. Makes the same checks, then saves the changed recipe as a new one and leaves every stored recipe as it is (D334). A part that changed is copied too, and one that did not is shared. `409` also if a recipe has that name already |
-| `GET /private/kitchen` | | `{ revision, kitchen }`; `kitchen` is `null` and `revision` 0 until one is saved |
+| `GET /private/kitchen` | | `{ revision, kitchen }`; until one is saved `revision` is 0 and `kitchen` is the list in `packages/worker/config/home-kitchen.json` (D506) |
 | `PUT /private/kitchen` | `{ revision, kitchen }` | the same, saved. See "Private documents" below |
 | `GET`, `PUT /private/people` | `{ revision, household }` | the same, for `schemas/household.schema.json`: people, groups, preferences, needs |
 | `GET /private/freezer` | | `{ things: [{ id, revision, name, amount, place, kind, frozen, bestBefore, unsure }] }`, in the order they were added. Anything not known is `null`. How good each still is comes from `useFirst`, on the device's own date. Once any meal still to come is keeping something here, each thing also has `keptFor: [{ plan, name, date, quantity, unit }]`, where a `quantity` of `null` is all of it |
@@ -255,7 +255,7 @@ The types are in `packages/core/src/assistant/types.ts`, and an example of every
 
 ### Private documents
 
-Plans, who is coming, the household and the kitchen list are held by the Worker's database and never committed (D40, D47). The response types are in `packages/core/src/api/private.ts`.
+Plans, who is coming, the household and any change to the kitchen list are held by the Worker's database and never committed (D40, D47). The list the kitchen starts from is in this repository (D506). The response types are in `packages/core/src/api/private.ts`.
 
 - **Revisions.** Each has a `revision` that goes up by one with each save. A save names the revision it started from; if someone saved first, the answer is `409 conflict` and nothing is overwritten.
 - **Every save is checked.** What is wrong comes back in `error.details`, as `[{ path, message }]`. A plan is worked through with its recipes first, so one that names a missing recipe, or lowers a safe temperature, is never stored. Without the recipes the answer is `503 unavailable`.
@@ -343,7 +343,8 @@ Called only from `packages/worker/assistant/`, through one adapter (`Model` in `
 - Every request is logged with job, token counts and cost, and never its text. The most a request could cost is counted against the monthly cap before it is sent, in one database statement, so requests sent together cannot pass the cap between them. The real cost replaces it afterwards.
 - The model never sees a secret, and is never given the household code or anyone's sign-in. The app adds no names: a plan is sent without its name, course names, own rows or reasons for changes; needs are sent without whose they are; earlier feedback is sent without who said it and with the names of listed people swapped for made-up ones, as they are in the person's words for `preference`, `ideas` and `invent`, and in the `notes` given to `capture`. In the other jobs the person's own words are sent as typed.
 - Text from a web page is sent as data, apart from the instructions. Only public addresses by name are fetched, on the usual ports, with a size and time limit. Photos lose their location and device data before they are sent.
-- `invent` is told what somebody eating cannot have and must have, how many are eating, the food-safety table and the names of generic equipment. It is not told whose need it is, or what is in this kitchen, because the recipe it writes is public.
+- `invent` is told what somebody eating cannot have and must have, how many are eating and the food-safety table. It is not told whose need it is.
+- `invent`, `capture`, `change-recipe` and `ideas` are given the kitchen list (`equipment`) without any `model`, because a recipe that names a make is refused, and the number of probes. `isOurKitchen` is false only when somebody has emptied the list, and `equipment` is then the generic kitchen. How to use it is in `prompts/equipment.json` (D500 to D506). `ask-step` and `adjust` are given the equipment of the kitchen the meal is cooked in.
 - `capture` and `invent` are given the names on the two category lists and may suggest where to file the recipe. A suggested name that is not on the lists is dropped before anyone sees it.
 - The reply is always a proposal. Arithmetic and food-safety limits are recomputed by the core library after any accepted change.
 

@@ -8,4 +8,4 @@ Start at [docs/README.md](docs/README.md), which lists every document. To build,
 
 It is a static site with all the screens, a Cloudflare Worker, and a thin Swift app for iPhone and iPad that frames the site.
 
-Not in this repo: the kitchen equipment list, plans, and people's preferences, which stay private.
+Not in this repo: plans and people's preferences, which stay private, and the makes and models of the kitchen equipment. What the kitchen has and how it cooks is in `packages/worker/config/home-kitchen.json`.

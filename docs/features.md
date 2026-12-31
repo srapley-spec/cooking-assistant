@@ -8,7 +8,7 @@ Each feature has a file in `../tests/features/`, whose README says how to write 
 
 - The app never controls an appliance.
 - Nothing from an AI is saved without a person confirming it.
-- The kitchen list, preferences, needs and a child's name never reach the public repo.
+- Makes and models of equipment, preferences, needs and a child's name never reach the public repo.
 - Master recipes are not changed by a single meal's adaptations.
 - A recorded gap is shown as a gap, never filled with a guess.
 - Adding a recipe from a photo or a link, filing it and finding it never require planning, timers, people or the kitchen list (spec section 4.0).
