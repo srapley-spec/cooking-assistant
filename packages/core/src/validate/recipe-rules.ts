@@ -154,6 +154,25 @@ const batchesAreClear: Rule = (recipe) => {
   });
 };
 
+/** `ahead` is a choice, so it cannot also have a time of its own, or be what cooks the food. */
+const aheadIsAChoice = eachStep(({ ahead, anchor, kind, sears }) => {
+  if (ahead === undefined) return [];
+  return [
+    ...(anchor
+      ? [{ path: 'ahead', message: 'a step with an anchor is not done ahead by choice' }]
+      : []),
+    ...(kind === 'probe' || sears
+      ? [{ path: 'ahead', message: 'a step that cooks or sears by temperature is not done ahead' }]
+      : []),
+  ];
+});
+
+const onlyIsForPrep = eachStep(({ anchor }) =>
+  anchor?.only && anchor.to === 'serve'
+    ? [{ path: 'anchor/only', message: 'is for the day before or the morning' }]
+    : [],
+);
+
 const RULES: readonly Rule[] = [
   uniqueIds,
   doesNotNameItself,
@@ -165,6 +184,8 @@ const RULES: readonly Rule[] = [
   targetsAreSafe,
   placesAreClear,
   batchesAreClear,
+  aheadIsAChoice,
+  onlyIsForPrep,
 ];
 
 export const recipeRules = (recipe: Recipe): Problem[] => RULES.flatMap((rule) => rule(recipe));

@@ -69,6 +69,17 @@ function groupIngredients(recipe: Recipe): IngredientGroup[] {
   }));
 }
 
+const WHEN: Record<NonNullable<Step['ahead']>, string> = {
+  'day-before': 'the day before',
+  morning: 'that morning',
+};
+
+/** When it is done, or could be, if that is not with the rest of the cooking. */
+function early({ anchor, ahead }: Step): string | undefined {
+  if (ahead) return `Can be done ${WHEN[ahead]}`;
+  return anchor?.only && anchor.to !== 'serve' ? `Do this ${WHEN[anchor.to]}` : undefined;
+}
+
 export function stepFacts(recipe: Recipe, step: Step): string[] {
   const length = step.minutes ?? step.activeMinutes;
   return [
@@ -79,6 +90,7 @@ export function stepFacts(recipe: Recipe, step: Step): string[] {
     ...(step.probes ?? []).map(({ place, target }) =>
       target === undefined ? place : `${formatTemperature(target)} in the ${place}`,
     ),
+    early(step),
     step.repeat && `${count(step.repeat.times, 'time')} in a row`,
   ].filter((fact): fact is string => Boolean(fact));
 }

@@ -1,4 +1,4 @@
-import type { Household, Mark, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
+import type { Household, Mark, Plan, PlanTimeline, SavedPlan } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import { getPlan, getTimeline, markEarlyStep, savePlan } from '../api/plans.ts';
@@ -14,6 +14,8 @@ import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import { needsInWords } from '../meal/needs-in-words.ts';
 import { useServices } from '../services.ts';
+import { dateOf } from '../format/time.ts';
+import { planAhead, type WhenToPrep } from './ahead-choice.ts';
 import { toPlanView, type PlanView } from './plan-view.ts';
 
 interface Fetched {
@@ -36,6 +38,8 @@ export interface PlanPage {
   /** How far this visit has moved the meal, in minutes. */
   moved: number;
   move: (minutes: number) => void;
+  /** Says when to do what can be done ahead. */
+  getAhead: (when: WhenToPrep) => void;
   start: () => void;
   /** Starts the timers of one block of what is done beforehand. */
   startPrep: (block: string) => void;
@@ -58,6 +62,7 @@ function toReady(
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
       statuses,
+      today: dateOf(Date.now()),
     }),
   };
 }
@@ -78,16 +83,22 @@ export function usePlanPage(id: string, stage: MealStage = 'plan'): PlanPage {
   const { saving, problem, run } = useSaving(reload);
   const [moved, setMoved] = useState(0);
 
-  const move = (minutes: number): void => {
+  const save = (change: (plan: Plan) => Plan, onSaved?: () => void): void => {
     if (state.kind !== 'ready') return;
     const { saved } = state.value;
     void run(async () => {
-      await savePlan(api, { revision: saved.revision, plan: movePlan(saved.plan, minutes) });
-      setMoved((before) => before + minutes);
-      // The meal has moved. If only its new times cannot be fetched, that is what to try again.
+      await savePlan(api, { revision: saved.revision, plan: change(saved.plan) });
+      onSaved?.();
+      // It is saved. If only its new times cannot be fetched, that is what to try again.
       await load().then(set, reload);
     });
   };
+  const move = (minutes: number): void =>
+    save(
+      (plan) => movePlan(plan, minutes),
+      () => setMoved((before) => before + minutes),
+    );
+  const getAhead = (when: WhenToPrep): void => save((plan) => planAhead(plan, when));
 
   const mark: PlanPage['mark'] = (step, as) =>
     void run(async () => {
@@ -113,5 +124,5 @@ export function usePlanPage(id: string, stage: MealStage = 'plan'): PlanPage {
       state.kind === 'ready' ? { kind: 'ready', value: toReady(state.value, statuses) } : state,
     [state, statuses],
   );
-  return { meal, state: ready, saving, problem, moved, move, start, startPrep, mark };
+  return { meal, state: ready, saving, problem, moved, move, getAhead, start, startPrep, mark };
 }

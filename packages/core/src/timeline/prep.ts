@@ -2,7 +2,7 @@ import type { Problem } from '../problem.ts';
 import { followersOf, type Node } from './node.ts';
 import type { PrepTime } from './types.ts';
 
-const EARLIEST: readonly PrepTime[] = ['day-before', 'morning'];
+export const EARLIEST: readonly PrepTime[] = ['day-before', 'morning'];
 
 const earlier = (one: PrepTime | undefined, other: PrepTime | undefined) =>
   EARLIEST.find((time) => time === one || time === other);

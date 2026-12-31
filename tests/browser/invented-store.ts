@@ -12,6 +12,7 @@ import {
   type MealCook,
   type Plan,
   type PlanTimeline,
+  type PrepTime,
   type StoredFrozenThing,
 } from '@cooking-assistant/core';
 import type { Page } from '@playwright/test';
@@ -57,6 +58,8 @@ export interface InventedStore {
   /** The cook made from the plan. */
   cook: MealCook | null;
   freezer: StoredFrozenThing[];
+  /** When some of the prep could be done instead. */
+  canGetAhead: PrepTime[];
 }
 
 export const CONFLICT: Answer = {
@@ -116,8 +119,9 @@ function saveKitchen(home: InventedStore, body: StoreAsked['body']): Answer {
   return { json: { v: 1, revision: 1, kitchen: home.kitchen } };
 }
 
-const timelineOf = ({ marks, started }: InventedStore) => ({
+const timelineOf = ({ marks, started, canGetAhead }: InventedStore) => ({
   ...timeline.responses.ok.body,
+  timeline: { ...timeline.responses.ok.body.timeline, canGetAhead },
   ...{ marks, started },
 });
 
@@ -194,6 +198,7 @@ export async function inventStore(page: Page): Promise<InventedStore> {
     refuseWith: null,
     refusing: /^\/(?!devices)/,
     cook: null,
+    canGetAhead: [],
     freezer: [],
   };
   await page.route('**/api/v1/**', async (route) => {

@@ -19,6 +19,9 @@ export interface RowContext extends Pick<PlanTimeline, 'equipmentLabels'> {
   recipes: RecipeMap;
 }
 
+/** Rows for something that belongs to no dish, such as laying the table. */
+export const NO_DISH = 'Also';
+
 /** "Example veg · Example carrots" for a part, or only the dish. */
 export function dishName({ dishId, recipeId }: PlannedStep, recipes: RecipeMap): string | null {
   const names = [dishId, recipeId].flatMap((id) => (id === null ? [] : (recipes[id]?.name ?? id)));

@@ -4,7 +4,8 @@ import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import { inJobs } from '../meal/in-jobs.ts';
-import { dishName, toRow, type PlanRow, type RowContext } from './plan-rows.ts';
+import { aheadChoice, type AheadChoice } from './ahead-choice.ts';
+import { dishName, NO_DISH, toRow, type PlanRow, type RowContext } from './plan-rows.ts';
 import { prepGroups, type PlanBlock } from './prep-view.ts';
 
 export interface PlanGroup {
@@ -24,6 +25,8 @@ export interface PlanView {
   /** Things worth knowing. */
   warnings: string[];
   groups: PlanGroup[];
+  /** Whether to do some of it beforehand. Null when nothing can be, or the day has gone. */
+  ahead: AheadChoice | null;
 }
 
 export interface PlanParts extends PlanTimeline {
@@ -34,6 +37,7 @@ export interface PlanParts extends PlanTimeline {
   needLines: string[];
   /** Whose needs were not counted, if anybody's. */
   leftOut: string | null;
+  today: string;
   /** How far its cook has got, by step id. Empty until there is one. */
   statuses: StepStatuses;
 }
@@ -47,9 +51,6 @@ const timedRow = (step: TimelineStep, context: TimedContext): PlanRow =>
     context,
     context.statuses[step.id],
   );
-
-/** Rows for something that belongs to no dish, such as laying the table. */
-const NO_DISH = 'Also';
 
 function timedRows(steps: TimelineStep[], context: TimedContext): PlanRow[] {
   const nameOf = (step: TimelineStep) => dishName(step, context.recipes) ?? NO_DISH;
@@ -92,8 +93,9 @@ export function toPlanView(parts: PlanParts): PlanView {
       ...timeline.notices.map(({ message }) => message),
     ],
     groups: [
-      ...prepGroups(timeline.prep, parts),
+      ...prepGroups(timeline, parts),
       { label: 'On the day', blocks: timedBlocks(timeline.steps, parts) },
     ].filter(({ blocks }) => blocks.length > 0),
+    ahead: aheadChoice(plan, timeline, parts.today),
   };
 }

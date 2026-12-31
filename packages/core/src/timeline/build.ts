@@ -3,6 +3,7 @@ import { prepareMeal, type MealOptions } from '../meal/meal.ts';
 import type { Problem } from '../problem.ts';
 import { offsetOf, toIso } from '../time.ts';
 import type { Kitchen, Plan, RecipeMap } from '../types.ts';
+import { aheadTimes, getAhead } from './ahead.ts';
 import type { Slot } from './bookings.ts';
 import { estimatedSteps } from './estimated.ts';
 import { expandDish, type ExpandContext } from './expand.ts';
@@ -71,19 +72,21 @@ export function buildTimeline(
   if (stuck.length > 0) {
     return failed(stuck.map(({ id }) => ({ path: id, message: 'waits for itself, in a circle' })));
   }
-  const { prep, timed, errors } = splitPrep(sorted);
+  const { prep, timed, errors } = splitPrep(getAhead(sorted, plan.ahead));
   if (errors.length > 0) return failed(errors);
 
   const slots = placeSteps(timed, kitchen);
   const steps = timelineSteps(timed, slots, offsetOf(plan.courses[0]?.serveAt ?? ''));
   const marked = usedAgain();
   // What is done beforehand is done first, so it is marked first.
+  const canGetAhead = aheadTimes(sorted);
   const early = prep.map(({ node, when }) => marked({ ...plannedStep(node), when }));
   return {
     ok: true,
     timeline: {
       steps: assignProbes(steps, kitchen).map(marked),
       prep: early,
+      ...(canGetAhead.length > 0 && { canGetAhead }),
       notices: meal.notices,
     },
   };

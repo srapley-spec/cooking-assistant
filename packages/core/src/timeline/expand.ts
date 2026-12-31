@@ -30,12 +30,13 @@ function optionalFields({ step, batch }: Doing, kitchen: Kitchen): Partial<Plann
   };
 }
 
-function timing({ step: { anchor }, prep }: Doing, serveMs: number) {
+function timing({ step: { anchor, ahead }, prep }: Doing, serveMs: number) {
   const isServed = anchor?.to === 'serve';
   return {
     serveMs,
     ...(isServed ? { dueMs: serveMs - minutesToMs(anchor.offsetMinutes ?? 0) } : {}),
     ...(prep ? { prep } : {}),
+    ...(ahead ? { ahead } : {}),
   };
 }
 

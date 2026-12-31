@@ -189,6 +189,22 @@ test('running late moves when the meal is eaten', async ({ page }) => {
   expect(home.plan.courses[0]?.serveAt).toBe('2031-01-05T12:45:00+00:00');
 });
 
+test('the prep of a whole meal can be moved to the day before, and back', async ({ page }) => {
+  const home = await inventStore(page);
+  home.canGetAhead = ['day-before', 'morning'];
+  await page.goto(`/plan/?id=${PLAN}`);
+  await signIn(page);
+  const when = page.getByRole('group', { name: 'When to do the prep' });
+  await expect(when.getByRole('button', { name: 'With the cooking', pressed: true })).toBeVisible();
+  await expectSoundScreen(page);
+  await when.getByRole('button', { name: 'The day before' }).click();
+  await expect(when.getByRole('button', { name: 'The day before', pressed: true })).toBeVisible();
+  expect(home.plan.ahead).toBe('day-before');
+  await when.getByRole('button', { name: 'With the cooking' }).click();
+  await expect(when.getByRole('button', { name: 'With the cooking', pressed: true })).toBeVisible();
+  expect(home.plan).not.toHaveProperty('ahead');
+});
+
 // Registered as proof of F13 under this name. Since D192 a tick means "in the house", so unticking
 // is how something that is not there after all goes back to what is to be bought.
 test('what is in the house is unticked, and the rest can be copied', async ({ page }) => {

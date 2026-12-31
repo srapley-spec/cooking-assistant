@@ -1,5 +1,10 @@
 /** Meals keeping what is in the freezer instead of buying it. */
-import { omit, type FreezerContents, type StoredFrozenThing } from '@cooking-assistant/core';
+import {
+  omit,
+  type FreezerContents,
+  type PlanTimeline,
+  type StoredFrozenThing,
+} from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { expectKept } from '../test/contracts.ts';
 import { NEXT_DAY, soupAlone, twoMeals, type TwoMeals } from '../test/meals.ts';
@@ -144,4 +149,24 @@ test('what is gone, or is something else, cannot be kept', async () => {
   await leave('used');
   expect((await keep()).status).toBe(409);
   expect(await offered()).toBeNull();
+});
+
+test('meat a meal is keeping is on its list for the day before, and vegetables are not', async () => {
+  const early = async () =>
+    (await meals.client.get<PlanTimeline>('GET', `/plans/${meals.soup}/timeline`)).timeline.prep;
+  await freeze(6, undefined, { kind: 'fruit-and-vegetables' });
+  await keep([meals.soup]);
+  expect(await early()).toEqual([]);
+  const now = await frozen();
+  if (!now) throw new Error('the leeks are in the freezer');
+  const thing = { ...omit(now, ['id', 'revision', 'keptFor']), kind: 'meat' };
+  await meals.client.get('PUT', `${FREEZER}/${BAG}`, { revision: now.revision, thing });
+  const id = `extra/defrost-${BAG}`;
+  expect(await early()).toMatchObject([{ id, when: 'day-before', recipeId: null }]);
+  const marked = await meals.client.ask(
+    'POST',
+    `/plans/${meals.soup}/steps/${encodeURIComponent(id)}`,
+    { mark: 'done' },
+  );
+  expect(marked.status).toBe(200);
 });
