@@ -310,11 +310,13 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 ```
 
 - Sources are generic names (`probe-1` to `probe-4`, `main-oven`, `small-oven`). The mapping from Home Assistant entity ids to these names lives in the Home Assistant automation, not here.
+- **As built** (31 Dec 2026, D491): with no nudge address set up yet, the automation asks `GET /ingest/status` once a minute while a probe is out of its charger, then sends every 15 seconds until it gets `409`. Ovens are not sent yet.
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
 - Send on change, at most one request every 10 seconds, batching readings (development rule 12.7: don't load the box).
 - **A steady probe is still sent once a minute.** The heartbeat carries the core temperature of every probe that is still reporting, even if it has not changed, with the time it was last reported and not when it last changed. Otherwise a probe that settles looks like one that has stopped, and food that has to stay hot for a while (`hold`) would never count as ready. A probe that has stopped reporting is left out.
 - More than 12 requests in a minute get `429`. A reading more than a minute in the future is dropped. A source or kind the Worker does not know is ignored.
+- With every probe charging, lost or failed there is nothing to send, and the automation sends nothing: the cook then turns `degraded`, which is what offers the boxes to type temperatures in (D491).
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
 The automation itself lives in the Home Assistant repositories and is built there under their rules.

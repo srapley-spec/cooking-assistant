@@ -22,7 +22,7 @@ import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
 import * as prep from './prep.ts';
 import { targetsReached, withTargets, probeCurves } from './probes.ts';
-import { ReadingStore, type Reading } from './readings.ts';
+import { ReadingStore, typedIn, type Reading } from './readings.ts';
 import {
   lastingPart,
   newRecord,
@@ -140,7 +140,7 @@ export class CookObject extends DurableObject<Env> {
     return this.#change((record) => {
       const source = probeSource(probe);
       if (!source) throw new ApiError('invalid', 'There is no probe with that number.');
-      return this.#withReadings(record, [{ source, kind: 'core-temperature', value, at: now() }]);
+      return this.#withReadings(record, [typedIn(source, value, now())]);
     });
   }
 
