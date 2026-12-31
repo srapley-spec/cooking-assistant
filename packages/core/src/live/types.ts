@@ -14,11 +14,19 @@ export type Actor = 'person' | 'assistant';
 export type StepStatus =
   'not-started' | 'due' | 'under-way' | 'done' | 'overdue-unconfirmed' | 'skipped';
 
+/** The time that matters for a step, and whether it had begun. */
+export interface StepPlace {
+  at: string;
+  begun: boolean;
+}
+
 export interface MarkRecord {
   mark: Mark;
   at: string;
   /** The person, or "shared" when a shared device did not say who. */
   by: string;
+  /** Its place just before it was marked, so that a list can keep it there. */
+  was?: StepPlace;
 }
 
 /** Keyed by step id. */
