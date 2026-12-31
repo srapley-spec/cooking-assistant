@@ -22,6 +22,8 @@ export interface RecipeChange extends ValueChange {
 export interface PreferenceChange {
   kind: 'preference';
   preference: Pick<Preference, 'who' | 'option'> & { kind: string };
+  /** A family or other group nobody has listed yet, by name. It is added when this is accepted. */
+  newGroup?: string | undefined;
 }
 
 export interface FeedbackChange extends Pick<Feedback, 'cook' | 'by' | 'text' | 'verdict'> {

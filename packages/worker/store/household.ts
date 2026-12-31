@@ -11,6 +11,15 @@ import type { Env } from '../env.ts';
 import { keepHeartsOf } from './hearts.ts';
 import { getDocument, saveDocument } from './private-documents.ts';
 
+/** Before anybody has been listed. */
+export const NOBODY_LISTED: Household = {
+  v: 1,
+  people: [],
+  groups: [],
+  preferences: [],
+  needs: [],
+};
+
 export async function getHousehold(env: Env): Promise<SavedHousehold> {
   const { revision, body } = await getDocument<Household>(env, 'household');
   return { revision, household: body };
@@ -31,14 +40,18 @@ export async function saveHousehold(
 type Unsaved<T> = T extends unknown ? Omit<T, 'id'> : never;
 export type NewPreference = Unsaved<Preference>;
 
-const isAboutTheSame = (one: NewPreference, other: NewPreference) =>
+export const isAboutTheSame = (one: NewPreference, other: NewPreference) =>
   one.who === other.who && one.kind === other.kind && one.recipe === other.recipe;
 
-/** Adds what a person has confirmed. It replaces what was said before about the same thing. */
+/** With what a person has confirmed. It replaces what was said before about the same thing. */
+export function withPreference(household: Household, added: NewPreference): Household {
+  const kept = household.preferences.filter((preference) => !isAboutTheSame(preference, added));
+  const preferences = [...kept, { ...added, id: `preference-${crypto.randomUUID()}` }];
+  return { ...household, preferences };
+}
+
 export async function addPreference(env: Env, added: NewPreference): Promise<SavedHousehold> {
   const { revision, household } = await getHousehold(env);
   if (!household) throw new ApiError('conflict', 'Add the people first.');
-  const kept = household.preferences.filter((preference) => !isAboutTheSame(preference, added));
-  const preferences = [...kept, { ...added, id: `preference-${crypto.randomUUID()}` }];
-  return saveHousehold(env, { ...household, preferences }, revision);
+  return saveHousehold(env, withPreference(household, added), revision);
 }

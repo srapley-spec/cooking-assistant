@@ -15,12 +15,12 @@ import { save } from '../data/save.ts';
 import { asUntested } from '../data/untested.ts';
 import type { Env } from '../env.ts';
 import { addFeedback } from '../store/feedback.ts';
-import { addPreference } from '../store/household.ts';
 import { savePlan } from '../meals/plans.ts';
 import { settleProposals, type StoredProposal } from '../store/proposals.ts';
 import { giveFaces } from './faces.ts';
 import { inTurn, judgeMealChange, withAdaptation, type Judgement } from './judge.ts';
 import { tableFor } from './table.ts';
+import { acceptTaste } from './tastes.ts';
 import type { MealChange, RecipeChange } from './types.ts';
 
 /** The judgement if the change may still be made; otherwise says why not. */
@@ -168,7 +168,7 @@ export async function acceptProposal(env: Env, proposal: StoredProposal): Promis
       await changeRecipes(env, [{ change, was: proposal.was }]);
       break;
     case 'preference':
-      await addPreference(env, change.preference);
+      await acceptTaste(env, change);
       break;
     case 'faces':
       await giveFaces(env, change);

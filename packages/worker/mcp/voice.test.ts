@@ -81,6 +81,7 @@ test('it offers only the tools it should', async () => {
     'shift_schedule',
     'start_timer',
     'suggest_faces',
+    'suggest_taste',
   ]);
 });
 
