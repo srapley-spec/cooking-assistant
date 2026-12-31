@@ -32,22 +32,38 @@ const together = [
   ['Sauce', 'fry'],
 ];
 
-test.each([
-  ['the first step was done late', 'rinse', 12],
-  ['the first step was done early', 'rinse', -10],
-  ['the second step was done early', 'simmer', -10],
-])('a job stays together when %s', (_name, stepId, minute) => {
-  const now = at(minute);
-  const marked = markStep(
+/** The jobs, with the ids of their steps, once each step was marked done at its minute. */
+function jobsAfter(marks: readonly (readonly [stepId: string, minute: number])[]) {
+  const last = at(marks.at(-1)?.[1] ?? 0);
+  const marked = marks.reduce(
+    (from, [stepId, minute]) =>
+      markStep(
+        from,
+        { stepId, mark: 'done', by: 'shared', actor: 'person' },
+        { now: at(minute), readings },
+      ),
     cook,
-    { stepId, mark: 'done', by: 'shared', actor: 'person' },
-    { now, readings },
   );
-  const { times, record } = running(marked, readings, now);
+  const { times, record } = running(marked, readings, last);
   const live = times.steps.map((one) => {
     const mark = record.marks[one.id];
     return { ...one, ...(mark && { marked: mark }) };
   });
   const jobs = jobsOf(live, { timeOf: ({ start, marked: mark }) => mark?.was?.at ?? start });
-  expect(jobs.map((job) => [job.topic, ...job.steps.map(({ id }) => id)])).toEqual(together);
+  return jobs.map((job) => [job.topic, ...job.steps.map(({ id }) => id)]);
+}
+
+test.each([
+  ['the first step was done late', [['rinse', 12]]],
+  ['the first step was done early', [['rinse', -10]]],
+  ['the second step was done early', [['simmer', -10]]],
+  [
+    'the first was done late, and then the second',
+    [
+      ['rinse', 12],
+      ['simmer', 13],
+    ],
+  ],
+] as const)('a job stays together when %s', (_name, marks) => {
+  expect(jobsAfter(marks)).toEqual(together);
 });

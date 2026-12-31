@@ -52,7 +52,7 @@ const byPlace = (a: Jobbed, b: Jobbed) =>
 function straightAfter(step: Jobbed, next: Jobbed): boolean {
   if (!isSameSubject(step, next)) return false;
   const wait = Math.abs(toMs(unmarked(next).start) - toMs(unmarked(step).end));
-  const hasMoved = !next.marked && toMs(next.start) === toMs(step.end);
+  const hasMoved = toMs(unmarked(next).start) === toMs(step.end);
   return hasMoved || wait <= minutesToMs(STRAIGHT_ON_MINUTES);
 }
 
