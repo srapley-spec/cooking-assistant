@@ -13,12 +13,12 @@ import {
   type StepProbe,
 } from '@cooking-assistant/core';
 import live from '../config/live.json';
-import type { Point } from './readings.ts';
+import type { MeasuredPoint, Point } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
 import { isAfter, later, secondsBetween } from './time.ts';
 
-export type Curves = (probe: number, since: string) => Point[];
+export type Curves = (probe: number, since: string) => MeasuredPoint[];
 
 /** Marks every probe step that has just reached its target. Its end stops being an estimate. */
 export function noticeTargets(
@@ -40,13 +40,14 @@ export function noticeTargets(
 /** Null is "check by hand": no climb to go by, or a probe that ought to be sending has stopped. */
 function forecastFor(
   { step, probe }: Use,
-  { record: { mode }, marks }: RunningCook,
-  { readings, stale, now }: { readings: Point[]; stale: boolean; now: string },
+  { marks }: RunningCook,
+  { readings, stale, now }: { readings: MeasuredPoint[]; stale: boolean; now: string },
 ): ProbeState['forecast'] {
   if (step.kind !== 'probe' || step.reachedAt || marks[step.id]) return null;
   const found = forecastArrival(readings, probe);
-  // Away from home a temperature is typed in now and then, so an old one is still worth using.
-  const isUsable = !stale || (mode === 'away' && found !== null && isAfter(found.eta, now));
+  // A temperature is typed in only now and then, so an old one is still worth using.
+  const isTyped = readings.at(-1)?.typed === true;
+  const isUsable = !stale || (isTyped && found !== null && isAfter(found.eta, now));
   return found && isUsable ? { ...found, eta: later(found.eta, 0) } : null;
 }
 
