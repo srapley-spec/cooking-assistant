@@ -20,6 +20,8 @@ export const DEFAULT_LIMITS: BridgeLimits = { infoMs: 2_000, callMs: 10_000 };
 
 const REASONS: Record<string, FailureReason> = { denied: 'denied', unavailable: 'unavailable' };
 
+const TOO_OLD = 'This version of the app cannot turn the voice off.';
+
 /**
  * The Swift frame. A method an older frame does not have falls back to the browser's own version;
  * any other error is reported, so a refusal is never hidden behind a fallback.
@@ -64,6 +66,10 @@ export function createNativePlatform(
       ask('notify.schedule', { cook, alerts }, () => fallback.scheduleAlerts(cook, alerts), callMs),
     registerForPush: () => ask('notify.register', {}, () => fallback.registerForPush(), callMs),
     speak: (id, text) => ask('speak', { id, text }, () => fallback.speak(id, text)),
+    // Not left to the browser when an old app lacks it: the app would go on speaking.
+    setAloud: (on) =>
+      ask('alerts.aloud', { on }, () => Promise.resolve(failed('unavailable', TOO_OLD)), callMs),
+    chime: fallback.chime,
     setCookActive: (active) =>
       ask('cook.active', { active }, () => fallback.setCookActive(active), callMs),
     addReminders: (list, items) =>

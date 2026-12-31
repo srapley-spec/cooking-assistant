@@ -18,6 +18,8 @@ export interface PlatformInfo {
   device: 'phone' | 'pad' | 'browser';
   notifications: Permission | 'unavailable';
   reminders: Permission | 'unavailable';
+  /** Whether alerts are said in words. Left out by an app too old to do anything else. */
+  aloud?: boolean;
 }
 
 /** The one alert format, shared with `GET /cooks/active/alerts`. `speak` is null for a silent one. */
@@ -69,6 +71,10 @@ export interface Platform {
   registerForPush(): Promise<Outcome<PushRegistration>>;
   /** Resolves when the sentence has been said, or with `spoke: false` if it was interrupted. */
   speak(id: string, text: string): Promise<Outcome<{ spoke: boolean }>>;
+  /** Whether this device says alerts in words, or only makes a sound. The device remembers it. */
+  setAloud(on: boolean): Promise<Outcome<void>>;
+  /** A short sound without words, for a page that announces alerts by itself. */
+  chime(): Promise<Outcome<void>>;
   setCookActive(active: boolean): Promise<Outcome<void>>;
   addReminders(list: string, items: string[]): Promise<Outcome<{ added: number }>>;
   /** `opened: false` means the app for that address is not installed. */

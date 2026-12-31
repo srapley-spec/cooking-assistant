@@ -84,7 +84,7 @@ export function DevicesScreen({ page }: { page: DevicesPage }) {
         {(view) => (
           <>
             <MeCard view={view} page={page} />
-            <OptionsCard tastes={view.tastes} recipes={page.recipes} />
+            <OptionsCard tastes={view.tastes} recipes={page.recipes} aloud={page.aloud} />
             <Show page={page} />
             <Passkeys view={view} page={page} />
             {page.inviting && (

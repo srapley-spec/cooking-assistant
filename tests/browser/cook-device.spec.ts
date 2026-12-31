@@ -16,6 +16,21 @@ function mealWithAlert(milliseconds: number) {
   return { ...meal, alerts: [{ id: 'a-1', text: PARSNIPS, due, stepIds, spokenBy: null }] };
 }
 
+/** Counts the notes the page plays, as nothing here can listen. A test machine may have no sound. */
+async function inventSound(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(
+    `window.notes = 0;
+     Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'running' });
+     AudioContext.prototype.resume = () => Promise.resolve();
+     const start = OscillatorNode.prototype.start;
+     OscillatorNode.prototype.start = function (at) { window.notes += 1; start.call(this, at); };`,
+  );
+  return () => page.evaluate<number>('window.notes');
+}
+
+const voiceSwitch = (page: Page) =>
+  page.getByRole('switch', { name: 'Read instructions out loud' });
+
 async function open(page: Page, cook = mealWithAlert(2 * MINUTE)) {
   const worker = await inventWorker(page);
   worker.cook = cook;
@@ -37,8 +52,24 @@ async function inventVoice(page: Page): Promise<string[]> {
   return said;
 }
 
-test('a plain browser says an alert once and reports it', async ({ page }) => {
+test('a plain browser makes a sound for an alert, and says nothing until asked to', async ({
+  page,
+}) => {
   const said = await inventVoice(page);
+  const notes = await inventSound(page);
+  const worker = await open(page, mealWithAlert(0));
+  await expect.poll(notes).toBe(3);
+  await expect(voiceSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  expect([said, worker.asked]).toEqual([[], []]);
+
+  await voiceSwitch(page).click();
+  await page.reload();
+  await expect(voiceSwitch(page)).toHaveAttribute('aria-checked', 'true');
+});
+
+test('a plain browser asked to read out says an alert once and reports it', async ({ page }) => {
+  const said = await inventVoice(page);
+  await page.addInitScript("localStorage.setItem('alerts-aloud', 'true')");
   const worker = await open(page, mealWithAlert(0));
   await expect
     .poll(() => worker.asked)
@@ -54,13 +85,31 @@ test('in the app the page leaves speaking to the app', async ({ page }) => {
   expect([asked('speak'), said, worker.asked]).toEqual([[], [], []]);
 });
 
+const APP = {
+  ...{ bridge: 1, app: '1', device: 'phone' },
+  ...{ notifications: 'allowed', reminders: 'allowed' },
+};
+
+test('in the app the voice is turned off and on by asking the app', async ({ page }) => {
+  const asked = await inventFrame(page, { info: { ...APP, aloud: true }, 'alerts.aloud': {} });
+  await open(page);
+  await expect(voiceSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await voiceSwitch(page).click();
+  await expect(voiceSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  expect(asked('alerts.aloud')).toEqual([{ on: false }]);
+});
+
+test('an app too old to be quiet says that it needs an update', async ({ page }) => {
+  await inventFrame(page, { info: APP });
+  await open(page);
+  await expect(page.getByText('Update it in TestFlight to choose')).toBeVisible();
+  await expect(voiceSwitch(page)).toHaveCount(0);
+});
+
 test('an app that may notify gives the Worker its address', async ({ page }) => {
   const address = { deviceToken: 'example-device', environment: 'sandbox' };
   await inventFrame(page, {
-    info: {
-      ...{ bridge: 1, app: '1', device: 'phone' },
-      ...{ notifications: 'allowed', reminders: 'allowed' },
-    },
+    info: APP,
     'notify.register': address,
   });
   const worker = await open(page);

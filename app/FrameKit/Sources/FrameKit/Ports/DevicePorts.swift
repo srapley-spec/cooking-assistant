@@ -62,10 +62,19 @@ public protocol SessionPort {
 public protocol SpeechPort {
     /// Says one sentence and answers true once it has been said to the end.
     func say(_ sentence: String) async -> Bool
+    /// Plays a short sound without words and answers true once it has been heard to the end.
+    func chime() async -> Bool
     /// The name of a sound file of the sentence that a notification can play, if one is ready.
     func soundFile(for sentence: String) -> String?
     /// Makes sound files for these sentences and forgets all others.
     func prepareSoundFiles(for sentences: [String]) async
+}
+
+/// Whether this device says alerts in words. When it does not, each one makes a short sound instead.
+@MainActor
+public protocol VoiceSettingPort {
+    func isAloud() -> Bool
+    func setAloud(_ aloud: Bool)
 }
 
 /// Keeps the app running and the screen awake while a cook is active.
@@ -92,6 +101,7 @@ public struct DevicePorts {
     public let links: any LinksPort
     public let session: any SessionPort
     public let speech: any SpeechPort
+    public let voice: any VoiceSettingPort
     public let presence: any CookPresencePort
     public let shares: any SharesPort
 
@@ -99,7 +109,7 @@ public struct DevicePorts {
         appVersion: String, kind: DeviceKind, notifications: any NotificationsPort,
         pushRegistration: any PushRegistrationPort, reminders: any RemindersPort,
         links: any LinksPort, session: any SessionPort, speech: any SpeechPort,
-        presence: any CookPresencePort, shares: any SharesPort
+        voice: any VoiceSettingPort, presence: any CookPresencePort, shares: any SharesPort
     ) {
         self.appVersion = appVersion
         self.kind = kind
@@ -109,6 +119,7 @@ public struct DevicePorts {
         self.links = links
         self.session = session
         self.speech = speech
+        self.voice = voice
         self.presence = presence
         self.shares = shares
     }

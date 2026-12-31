@@ -12,16 +12,22 @@ const alert = (over: object = {}) => ({
   ...over,
 });
 
-function invent(outcome: Outcome<{ spoke: boolean }> = succeeded({ spoke: true })) {
+function invent(outcome: Outcome<{ spoke: boolean }> = succeeded({ spoke: true }), aloud = true) {
   const speak = vi.fn(() => Promise.resolve(outcome));
   const reportSpoken = vi.fn(() => Promise.resolve());
-  const speaker = new AlertSpeaker({ speak }, { reportSpoken });
+  const chime = vi.fn(() => Promise.resolve(succeeded(undefined)));
+  const info = () =>
+    Promise.resolve({
+      ...{ bridge: null, app: null, device: 'browser' as const },
+      ...{ notifications: 'unavailable' as const, reminders: 'unavailable' as const, aloud },
+    });
+  const speaker = new AlertSpeaker({ info, speak, chime }, { reportSpoken });
   const hear = async (second: number, alerts = [alert()]) => {
     speaker.hear({ id: 'c', now: at(second), alerts });
-    await Promise.resolve();
-    await Promise.resolve();
+    // Lets what was started finish.
+    await new Promise((resolve) => setTimeout(resolve));
   };
-  return { speak, reportSpoken, hear };
+  return { speak, chime, reportSpoken, hear };
 }
 
 test('an alert is said once, when it is due, and reported', async () => {
@@ -32,6 +38,15 @@ test('an alert is said once, when it is due, and reported', async () => {
   await hear(11);
   expect(speak).toHaveBeenCalledExactlyOnceWith('a-1', 'Take it out.');
   expect(reportSpoken).toHaveBeenCalledExactlyOnceWith('c', 'a-1', 'browser');
+});
+
+test('with the voice off an alert makes one sound, says nothing and is not reported as said', async () => {
+  const { speak, chime, reportSpoken, hear } = invent(undefined, false);
+  await hear(10);
+  await hear(11);
+  expect(chime).toHaveBeenCalledOnce();
+  expect(speak).not.toHaveBeenCalled();
+  expect(reportSpoken).not.toHaveBeenCalled();
 });
 
 test.each([

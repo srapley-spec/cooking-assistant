@@ -29,10 +29,20 @@ const methodNamed = (name: string): MethodFixture => {
   return found;
 };
 
+function storage(): BrowserHost['localStorage'] {
+  const kept = new Map<string, string>();
+  return {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+  };
+}
+
 function browserHost(over: Partial<BrowserHost> = {}): BrowserHost {
   return {
     document: Object.assign(new EventTarget(), { visibilityState: 'visible' as const }),
     navigator: {},
+    localStorage: storage(),
     open: vi.fn(),
     ...over,
   };
@@ -68,6 +78,7 @@ const calls: Record<string, (platform: Platform) => Promise<unknown>> = {
   },
   'notify.register': (p) => p.registerForPush(),
   speak: (p) => p.speak(params('speak')['id'] as string, params('speak')['text'] as string),
+  'alerts.aloud': (p) => p.setAloud(params('alerts.aloud')['on'] as boolean),
   'cook.active': (p) => p.setCookActive(params('cook.active')['active'] as boolean),
   'reminders.add': (p) => {
     const { list, items } = params('reminders.add');
@@ -113,6 +124,12 @@ describe('inside the frame', () => {
     const { platform } = framed('unsupported', { open });
     expect(await callFor('openExternal')(platform)).toEqual({ ok: true, value: { opened: true } });
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  test('an app too old to turn its voice off says so, and is not thought to be quiet', async () => {
+    const { platform, host } = framed('unsupported');
+    expect(await callFor('alerts.aloud')(platform)).toMatchObject({ reason: 'unavailable' });
+    expect(host.localStorage.getItem('alerts-aloud')).toBeNull();
   });
 
   test('an interrupted sentence and a missing app are told apart from success', async () => {
@@ -165,6 +182,13 @@ describe('a frame that does not answer', () => {
 });
 
 describe('in a plain browser', () => {
+  test('alerts are read out only once somebody has asked for it', async () => {
+    const platform = createPlatform(browserHost());
+    expect(await platform.info()).toMatchObject({ aloud: false });
+    await platform.setAloud(true);
+    expect(await platform.info()).toMatchObject({ aloud: true });
+  });
+
   test('what only the app can do says so', async () => {
     const platform = createPlatform(browserHost());
     for (const name of ['notify.requestPermission', 'notify.schedule', 'reminders.add', 'speak']) {

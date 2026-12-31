@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { AloudSwitch } from '../../components/aloud-switch.tsx';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { NewTimer } from '../../components/new-timer.tsx';
@@ -64,6 +65,9 @@ export function Controls({ view, page }: Props) {
       <Card>
         <CardTitle>Add a timer</CardTitle>
         <NewTimer disabled={page.saving} onAdd={page.addTimer} />
+      </Card>
+      <Card>
+        <AloudSwitch {...page.aloud} />
       </Card>
       <Speaker view={view} page={page} />
       <LinkButton cook href={ROUTES.now}>
