@@ -162,6 +162,12 @@ describe('once a step is marked in a live cook', () => {
   });
 });
 
+test('jobs that start together are listed the same way, whatever order the steps come in', () => {
+  const dish = (id: string) => recipe(id, [byHand('cut', 5), timer('bake', 20)]);
+  const { steps } = served([dish('one'), dish('two')]);
+  expect(listed(steps.toReversed())).toEqual(listed(steps));
+});
+
 describe('listing some of them', () => {
   const { steps } = served([sauceAndRice()]);
 
