@@ -32,6 +32,13 @@ test('a probe with no forecast because it went quiet says to check by hand', () 
   expect(say(degraded).join()).toContain('This reading is old: check by hand.');
 });
 
+test('a meal that could be eaten sooner is told, and that nobody has to', () => {
+  expect(say(cooling, { soonerMinutes: 20 })).toContain(
+    'The meal could be eaten 20 minutes sooner, if they want to move it.',
+  );
+  expect(say(cooling).join()).not.toContain('sooner');
+});
+
 test('how hot an oven is inside is told, when it says', () => {
   const oven = { id: 'main-oven', expected: null, matches: null };
   const reported = { on: true, at: '2027-01-03T12:06:00.000Z', measured: 186 };
