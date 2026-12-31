@@ -99,12 +99,14 @@ export interface ProbeState {
   /** Food being kept hot. Null when it is not, or nobody has set the lowest temperature. */
   holdSafety: HoldSafety | null;
   stale: boolean;
+  /** Its last reading was typed in by a person. */
+  typed?: true;
 }
 
 export interface OvenState {
   id: string;
-  /** Null when nothing has been reported. */
-  reported: (Setting & { on: boolean; at: string }) | null;
+  /** Null when nothing has been reported lately. `temperature` is what it is set to. */
+  reported: (Setting & { on: boolean; at: string; /** Inside, now. */ measured?: number }) | null;
   /** Null when no step under way uses this oven. */
   expected: Setting | null;
   /** Null when there is nothing to compare. */

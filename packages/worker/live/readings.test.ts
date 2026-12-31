@@ -110,16 +110,31 @@ test('a probe that has gone quiet is shown as stale', async () => {
 });
 
 test.each([
-  ['matches', oven(160), true],
-  ['is at another temperature', oven(180), false],
-  ['is off', oven(160, 'off'), false],
-])('an oven that %s is compared with the step', async (_name, reading, matches) => {
-  await send(reading);
+  ['matches', 160, 'on', true],
+  ['is at another temperature', 180, 'on', false],
+  ['is off', 160, 'off', false],
+])('an oven that %s is compared with the step', async (_name, temperature, state, matches) => {
+  await send(oven(temperature, state));
   const { ovens } = await client.state();
   expect(ovens.find(({ id }) => id === 'main-oven')).toMatchObject({
     expected: { mode: 'fan', temperature: 160 },
     matches,
   });
+});
+
+test('an oven says how hot it is inside, until it has been quiet for a while', async () => {
+  await send({
+    source: 'main-oven',
+    kind: 'oven',
+    setting: 'fan',
+    measured: 152,
+    ...{ state: 'on', at: at() },
+  });
+  const main = async () => (await client.state()).ovens.find(({ id }) => id === 'main-oven');
+  expect(await main()).toMatchObject({ reported: { mode: 'fan', measured: 152 }, matches: null });
+  await passSeconds(client.cook, live.staleOvenAfterSeconds + 1);
+  await send(core(30));
+  expect(await main()).toMatchObject({ reported: null, matches: null });
 });
 
 test('sources, kinds and fields it does not know are ignored', async () => {

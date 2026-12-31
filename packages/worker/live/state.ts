@@ -21,7 +21,7 @@ import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
-import { isAfter, secondsBetween } from './time.ts';
+import { isAfter, later, SECOND, secondsBetween } from './time.ts';
 
 export interface Stores {
   readings: ReadingStore;
@@ -51,8 +51,8 @@ function cookSteps(cook: RunningCook, now: string): CookStep[] {
   );
 }
 
-function ovenState(id: string, steps: CookStep[], readings: ReadingStore): OvenState {
-  const reported = readings.oven(id);
+function ovenState(id: string, steps: CookStep[], readings: ReadingStore, now: string): OvenState {
+  const reported = readings.oven(id, later(now, -live.staleOvenAfterSeconds * SECOND));
   const expected = expectedSetting(steps, id);
   return { id, reported, expected, matches: settingMatches(reported, expected) };
 }
@@ -88,7 +88,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
     probes: probeStates(cook, (...args) => readings.curve(...args), now),
-    ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings)) : [],
+    ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings, now)) : [],
     alerts: alertStates(cook, stores, now),
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),

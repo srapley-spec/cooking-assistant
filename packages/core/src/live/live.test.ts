@@ -215,6 +215,8 @@ describe('ovens', () => {
     ['the same', { ...setting, on: true }, setting, true],
     ['off', { ...setting, on: false }, setting, false],
     ['another mode', { mode: 'grill', temperature: 160, on: true }, setting, false],
+    ['no set temperature given', { mode: 'fan', on: true }, setting, null],
+    ['another mode, no temperature given', { mode: 'grill', on: true }, setting, false],
     ['only a temperature asked for', { ...setting, on: true }, { temperature: 160 }, true],
   ])('%s', (_name, reported, expected, matches) => {
     expect(settingMatches(reported, expected)).toBe(matches);

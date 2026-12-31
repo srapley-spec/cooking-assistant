@@ -16,6 +16,7 @@ import { formatAway, formatClock } from '../format/time.ts';
 import { count, inWords, readable } from '../format/words.ts';
 import { inJobs, type InJob } from '../meal/in-jobs.ts';
 import { newNeeds, stepNeeds } from '../meal/step-needs.ts';
+import { readByHand } from './by-hand.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import { formatStepClock, isFinishedWith, stepTags, stepTime, whatToDo } from './step-view.ts';
 
@@ -64,7 +65,8 @@ export function toChoices(step: CookStep, now: number): StepChoices {
   };
 }
 
-function probeDetail(step: CookStep, probes: ProbeState[], byHand: boolean): string {
+function probeDetail(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {
+  const typesIn = step.probes?.some(({ number }) => byHand.has(number));
   const sentences = (step.probes ?? []).map(({ number, target, hold }) => {
     const live = probes.find((probe) => probe.number === number);
     const stay = hold
@@ -77,12 +79,12 @@ function probeDetail(step: CookStep, probes: ProbeState[], byHand: boolean): str
       : '';
     return `Probe ${number} is ${formatTemperature(live.value)}${pace}. ${aim}`;
   });
-  return [...sentences, ...(byHand ? ['Type in what you read, under Temperatures.'] : [])].join(
+  return [...sentences, ...(typesIn ? ['Type in what you read, under Temperatures.'] : [])].join(
     ' ',
   );
 }
 
-function detailOf(step: CookStep, probes: ProbeState[], byHand: boolean): string {
+function detailOf(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {
   if (step.status !== 'not-started' && isWaitingForProbe(step)) {
     return probeDetail(step, probes, byHand);
   }
@@ -127,7 +129,9 @@ function amountsOf(step: CookStep): string[] {
     : [`Started with ${needs.join(' · ')}`];
 }
 
-export function toTimerViews({ steps, probes, now, mode, degraded }: CookState): TimerView[] {
+export function toTimerViews(cook: CookState): TimerView[] {
+  const { steps, probes, now } = cook;
+  const byHand = new Set(readByHand(cook).map(({ number }) => number));
   const time = Date.parse(now);
   return stepsAhead(steps).map(({ step, heading }, index) => {
     const when = stepTime(step);
@@ -138,7 +142,7 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
         away: formatAway(when.at, time),
         text: whatToDo(step),
         needs: amountsOf(step),
-        detail: detailOf(step, probes, mode === 'away' || degraded),
+        detail: detailOf(step, probes, byHand),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),
         next: index === 0,

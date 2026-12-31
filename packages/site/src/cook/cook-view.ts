@@ -5,6 +5,7 @@ import type { ProbeTileProps } from '../components/probe-tile.tsx';
 import { formatClock } from '../format/time.ts';
 import type { LiveCook } from '../live/cook-connection.ts';
 import { toPlotView, type PlotView } from '../plot/plot-view.ts';
+import { readByHand } from './by-hand.ts';
 import { noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenLine } from './oven-view.ts';
@@ -74,7 +75,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     probes: cook.probes.map((probe) => toProbeTile(probe, { steps: cook.steps, curves })),
     plot: toPlotView({ curves, probes: cook.probes, now: Date.parse(cook.now) }),
     ovens: noReports ? [] : cook.ovens.map(toOvenLine),
-    byHand: noReports ? cook.probes.map(({ number, label }) => ({ number, label })) : [],
+    byHand: readByHand(cook).map(({ number, label }) => ({ number, label })),
     speakerOn: cook.mode === 'home' ? cook.speaker.on : null,
     shifted: cook.shiftMinutes,
     changes: cook.changes,
