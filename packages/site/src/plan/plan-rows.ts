@@ -4,9 +4,9 @@ import type { StepDetailsView } from '../components/step-details.tsx';
 import type { StepRowView } from '../components/step-row.tsx';
 import { STEP_FLAGS } from '../cook/step-flags.ts';
 import { certaintyFlag } from '../format/certainty.ts';
-import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
+import { formatHeat, formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { readable } from '../format/words.ts';
-import type { StepNeeds } from '../meal/step-needs.ts';
+import { newNeeds, stepNeeds } from '../meal/step-needs.ts';
 
 export interface PlanRow {
   row: StepRowView;
@@ -17,7 +17,6 @@ export interface PlanRow {
 
 export interface RowContext extends Pick<PlanTimeline, 'equipmentLabels'> {
   recipes: RecipeMap;
-  neededFor: StepNeeds;
 }
 
 /** "Example veg · Example carrots" for a part, or only the dish. */
@@ -39,9 +38,10 @@ function factsOf(step: PlannedStep): string[] {
 }
 
 function tagsOf(step: PlannedStep, { equipmentLabels }: RowContext): string[] {
-  const { equipment, options, batch } = step;
+  const { equipment, options, batch, setting } = step;
   return [
     equipment && (equipmentLabels[equipment] ?? readable(equipment)),
+    setting && formatHeat(setting),
     batch && `${batch.label} ${batch.number} of ${batch.of}`,
     ...options.map(({ label, headCount }) => `${label}, for ${headCount}`),
   ].filter((tag): tag is string => Boolean(tag));
@@ -59,6 +59,7 @@ export function toRow(
       id: step.id,
       clock,
       text: step.text,
+      needs: newNeeds(step),
       tags: tagsOf(step, context),
       flag: STEP_FLAGS[status],
       quiet: status === 'done' || status === 'skipped',
@@ -68,7 +69,7 @@ export function toRow(
     details: {
       dish: dishName(step, context.recipes),
       facts: factsOf(step),
-      needs: context.neededFor(step),
+      needs: stepNeeds(step),
       method: step.detail,
       ...(step.endText !== undefined && { then: step.endText }),
     },

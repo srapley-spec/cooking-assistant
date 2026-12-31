@@ -48,6 +48,14 @@ test('everything going on is on one screen', async ({ page }) => {
   await expectSoundScreen(page);
 });
 
+test('a step says how much of each thing goes in', async ({ page }) => {
+  await open(page);
+  if (!isPhone()) await openStep(page, 'Start the example stuffing');
+  await expect(page.getByText('175g example breadcrumbs')).toBeVisible();
+  await expect(page.getByText('1½ onions, finely chopped')).toBeVisible();
+  await expectSoundScreen(page);
+});
+
 test('a step opens its method and can be marked done, and undone', async ({ page }) => {
   const worker = await open(page);
   await openStep(page, isPhone() ? 'Take the rare joint out of the small oven' : 'until rare');

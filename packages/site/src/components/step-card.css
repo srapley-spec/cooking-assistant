@@ -4,6 +4,7 @@
   gap: var(--space-3);
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -45,14 +46,19 @@
   font: var(--type-readout);
 }
 
+/* Room for a line or two, however much stands above and below it. The card then scrolls. */
 .step-card__method {
-  flex: 1;
+  flex: 1 0 var(--touch-cook);
   min-height: 0;
   overflow-y: auto;
   padding-left: var(--space-5);
   font: var(--type-clock);
   font-weight: 400;
   list-style: decimal;
+}
+
+.step-card > * {
+  flex-shrink: 0;
 }
 
 .step-card__actions {

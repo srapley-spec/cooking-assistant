@@ -16,6 +16,7 @@ test('the current and next step are shown, and the whole screen fits', async ({ 
   await expect(current.getByRole('heading')).toHaveText(first);
   await expect(current).toContainText('14:47');
   await expect(current).toContainText('Due now');
+  await expect(current).toContainText('2 tbsp example oil');
   const next = page.getByRole('region', { name: 'Next step' });
   await expect(next).toContainText(second);
   await expect(next).toContainText('15:05');

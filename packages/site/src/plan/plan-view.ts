@@ -4,7 +4,6 @@ import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import { inJobs } from '../meal/in-jobs.ts';
-import type { StepNeeds } from '../meal/step-needs.ts';
 import { dishName, toRow, type PlanRow, type RowContext } from './plan-rows.ts';
 import { prepGroups, type PlanBlock } from './prep-view.ts';
 
@@ -31,7 +30,6 @@ export interface PlanParts extends PlanTimeline {
   plan: Plan;
   name: string;
   recipes: RecipeMap;
-  neededFor: StepNeeds;
   /** The needs this meal breaks or might, ready to read. */
   needLines: string[];
   /** How far its cook has got, by step id. Empty until there is one. */

@@ -176,3 +176,29 @@ describe('ovens', () => {
     expect(line.flag?.tone ?? null).toBe(tone);
   });
 });
+
+test('a timer says how much goes in until it starts, and its details always do', () => {
+  const steam = 'example-vegetables/steam';
+  const carrots = { id: 'carrots', item: 'carrots', quantity: 300, unit: 'g' };
+  const salt = { id: 'salt', item: 'salt', amount: 'to taste', again: true as const };
+  const steps = (running as CookState).steps.map((step) =>
+    step.id === steam ? { ...step, ingredients: [carrots, salt] } : step,
+  );
+  const ahead = row(look({ ...running, steps }), steam);
+  expect(ahead?.row.needs).toEqual(['300g carrots']);
+  expect(ahead?.details.needs).toEqual(['300g carrots', 'salt, to taste']);
+  const started = row(look({ ...running, steps }, { minutes: 12 }), steam);
+  expect(started?.row.needs).toEqual([]);
+  expect(started?.details.needs).toHaveLength(2);
+});
+
+test('the whole meal says how hot the oven is, and the open step says the rest', () => {
+  const setting = { mode: 'fan', temperature: 200, note: 'Unless the packet says otherwise.' };
+  const id = 'example-roast/roast';
+  const steps = (running as CookState).steps.map((step) =>
+    step.id === id ? { ...step, setting } : step,
+  );
+  const { meal } = look({ ...running, steps }, { wishes: { ...NONE, selected: id } });
+  expect(meal.rows.find((one) => one.id === id)?.tags).toContain('200°C fan');
+  expect(meal.selected?.step.tags).toContain('200°C fan Unless the packet says otherwise.');
+});

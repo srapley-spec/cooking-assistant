@@ -13,6 +13,7 @@ import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { count, inWords, readable } from '../format/words.ts';
 import { inJobs, type InJob } from '../meal/in-jobs.ts';
+import { newNeeds, stepNeeds } from '../meal/step-needs.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
 
@@ -40,7 +41,7 @@ export const dishOf = ({ recipeId }: CookStep): string =>
 
 export const toDetails = (step: CookStep): StepDetailsView => ({
   dish: dishOf(step),
-  needs: [],
+  needs: stepNeeds(step),
   method: step.method ?? [],
 });
 
@@ -120,6 +121,8 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
         clock: formatStepClock(when),
         away: formatAway(when.at, time),
         text: whatToDo(step),
+        // Once it says what to do at the end, what goes in is behind it.
+        needs: whatToDo(step) === step.text ? newNeeds(step) : [],
         detail: detailOf(step, probes, mode === 'away' || degraded),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),

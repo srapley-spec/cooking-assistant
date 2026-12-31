@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Amounts } from './amounts.tsx';
 import { Button } from './button.tsx';
 import { Card } from './card.tsx';
 import { classes } from './classes.ts';
@@ -16,6 +17,8 @@ export interface TimerRowView {
   away: string;
   /** What to do when the time comes. */
   text: string;
+  /** How much of each thing it takes, where that is not already said further up the list. */
+  needs?: string[];
   detail: string;
   /** What the time comes from, then the equipment. */
   tags: string[];
@@ -51,6 +54,7 @@ export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
           <span class="timer__clock">{row.clock}</span>
           <div class="timer__what">
             <p class="timer__text">{row.text}</p>
+            {!open && <Amounts lines={row.needs ?? []} />}
             <Caption>{row.detail}</Caption>
             {row.flags.length > 0 && (
               <div class="tag-row">

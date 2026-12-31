@@ -56,6 +56,7 @@ test('a plan answers as agreed', async () => {
   await expectKept(await send('plans-mark-step'), 'plans-mark-step', 'ok');
   await expectKept(await send('plans-start-prep'), 'plans-start-prep', 'ok');
   await expectKept(await send('plans-timeline'), 'plans-timeline', 'ok');
+  await expectKept(await send('plans-timeline-with-amounts'), 'plans-timeline-with-amounts', 'ok');
   await expectKept(await send('plans-shopping'), 'plans-shopping', 'ok');
   await expectKept(await send('plans-shopping-have'), 'plans-shopping-have', 'ok');
   await expectKept(await send('plans-remove'), 'plans-remove', 'ok');
