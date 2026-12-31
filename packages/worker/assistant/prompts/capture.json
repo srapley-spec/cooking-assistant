@@ -16,6 +16,7 @@
   "For every line a note changed, add a flag with its path. Start it with `Your note:` and say what the source had, such as `Your note: the page said 200g sugar.` If a note cannot be worked in, or you are not sure what it means, add a flag on `name` that says so, and leave the source as it is there.",
   "A note never makes anything free of an allergen or right for a diet. `contains` and `diet` still come only from the ingredients and the source, and where a note says otherwise, add a flag that a person has to check the packets. Never put in the recipe a person's name or who it is for, even if a note does, because the recipe is public.",
   "Every probe with a target needs a `food` from `facts.foods`, or a `safeMinimum` that the source itself states.",
+  "`foodsUsed` lists the id of every food in `facts.foods` that is in the recipe, whether or not the source says how hot it has to get.",
   "A food in `facts.foodsToSear` is only for one whole cut that the source sears all over. The step that sears it lists the food in `sears`, and comes before the probe. If the source does not say it is seared all over, or it is rolled, stuffed or minced, do not use that food: leave out the target and add a flag.",
   "`typeOfMeal` and `timeOfYear` say where the recipe is filed. Choose from `facts.filing`, written exactly as they are there, and only what plainly fits. Leave a list out if nothing on it fits. Never make up a name.",
   "Put parts in order, so that a part comes before a recipe that uses it. Use new ids that are not in `facts.existingRecipes`.",

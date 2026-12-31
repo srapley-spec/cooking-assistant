@@ -1,0 +1,60 @@
+{
+  "name": "kitchen-measured",
+  "request": {
+    "method": "GET",
+    "path": "/private/kitchen/measured",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "measured": [
+          {
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "date": "2031-01-05",
+            "recipe": "Example roast bird",
+            "step": "Roast until both probes reach target.",
+            "heaviest": {
+              "item": "bird",
+              "kilograms": 2.5
+            },
+            "plannedMinutes": 115,
+            "minutes": 80,
+            "endedBy": "probe",
+            "probes": [
+              {
+                "place": "thickest part of the thigh",
+                "target": 75,
+                "from": 5,
+                "to": 75.5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "nothing": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "measured": []
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

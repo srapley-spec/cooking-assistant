@@ -7,7 +7,7 @@ import type { ShoppingLine } from '../shopping/shopping-list.ts';
 import type { Clash } from '../timeline/clashes.ts';
 import type { Timeline } from '../timeline/types.ts';
 import type { Marks } from '../live/types.ts';
-import type { Coming, Household, Kitchen, Plan } from '../types.ts';
+import type { Coming, Household, Kitchen, Plan, Setting } from '../types.ts';
 
 /** Goes up by one with each save. A save has to name the one it started from. 0: never saved. */
 export type Revision = number;
@@ -32,6 +32,28 @@ export interface SavedHousehold {
 export interface SavedKitchen {
   revision: Revision;
   kitchen: Kitchen | null;
+}
+
+/** What one piece of equipment really did in one step of a meal cooked at home. */
+export interface Measured {
+  equipment: string;
+  setting: Setting;
+  /** The day it was cooked. */
+  date: string;
+  recipe: string;
+  step: string;
+  /** The heaviest thing in the recipe, if anything in it is weighed. */
+  heaviest?: { item: string; kilograms: number };
+  plannedMinutes: number;
+  minutes: number;
+  /** What said it was over. A person can be early or late to say so; a probe is not. */
+  endedBy: 'probe' | 'person';
+  /** What each probe read when it went in and when the step was over. */
+  probes: { place: string; target: number; from: number; to: number }[];
+}
+
+export interface MeasuredList {
+  measured: Measured[];
 }
 
 export interface PlanTimeline {

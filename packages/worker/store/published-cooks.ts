@@ -14,6 +14,17 @@ export async function isPublished(env: Env, cook: string): Promise<boolean> {
   return row !== null;
 }
 
+/** The last meals cooked at home, newest first. */
+export async function finishedAtHome(env: Env, most: number): Promise<string[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT id FROM cooks WHERE status = 'finished' AND mode = 'home' AND plan IS NOT NULL
+     ORDER BY finished_at DESC, rowid DESC LIMIT ?`,
+  )
+    .bind(most)
+    .all<{ id: string }>();
+  return results.map(({ id }) => id);
+}
+
 export interface FinishedCook {
   id: string;
   finishedAt: string;

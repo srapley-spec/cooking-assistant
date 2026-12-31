@@ -94,6 +94,14 @@ test('equipment can be described, and what recipes ask for is offered', async ({
   await expectSoundScreen(page);
 });
 
+test('an oven shows how long things really took in it', async ({ page }) => {
+  await inventStore(page);
+  await page.goto('/kitchen/?id=main-oven');
+  await signIn(page);
+  await expect(page.getByText(/Took 1 hr 20 min, planned 1 hr 55 min/)).toBeVisible();
+  await expectSoundScreen(page);
+});
+
 test('two quick taps both count', async ({ page }) => {
   const home = await inventStore(page);
   await page.goto('/kitchen/');
