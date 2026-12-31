@@ -116,6 +116,17 @@ export const everyStep = (steps: readonly CookStep[]): InJob<CookStep>[] => inJo
 export const stepsAhead = (steps: readonly CookStep[]): InJob<CookStep>[] =>
   inJobs(steps, { ...BY_NEED, isListed: (step) => !isFinishedWith(step) });
 
+/**
+ * A step begins by the clock, often before anybody has done it. Its row then says how it ends, so
+ * the amounts stay, and say that they are what it began with.
+ */
+function amountsOf(step: CookStep): string[] {
+  const needs = newNeeds(step);
+  return whatToDo(step) === step.text || needs.length === 0
+    ? needs
+    : [`Started with ${needs.join(' · ')}`];
+}
+
 export function toTimerViews({ steps, probes, now, mode, degraded }: CookState): TimerView[] {
   const time = Date.parse(now);
   return stepsAhead(steps).map(({ step, heading }, index) => {
@@ -126,8 +137,7 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
         clock: formatStepClock(when),
         away: formatAway(when.at, time),
         text: whatToDo(step),
-        // Once it says what to do at the end, what goes in is behind it.
-        needs: whatToDo(step) === step.text ? newNeeds(step) : [],
+        needs: amountsOf(step),
         detail: detailOf(step, probes, mode === 'away' || degraded),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),
