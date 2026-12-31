@@ -73,6 +73,11 @@ export interface Timeline {
   steps: TimelineStep[];
   /** In the order to do them, day before first. */
   prep: PrepStep[];
+  /**
+   * When some of what is timed could be done instead, the day before first. It stays the same once
+   * the plan does so. Missing from an answer saved before there was a choice.
+   */
+  canGetAhead?: PrepTime[];
   notices: Notice[];
 }
 

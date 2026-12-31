@@ -9,6 +9,8 @@ interface FreezerKind {
   months: number;
   /** Only needs heating, so no recipe is looked for. */
   isMeal?: boolean;
+  /** Does not have to be defrosted first. */
+  cooksFromFrozen?: boolean;
   source: string;
 }
 

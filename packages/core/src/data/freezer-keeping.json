@@ -1,5 +1,10 @@
 {
   "soonWithinDays": 31,
+  "defrosting": {
+    "hoursPerKg": 12,
+    "minutesToMove": 2,
+    "source": "Food Standards Agency, Christmas food hygiene (in a fridge, 10 to 12 hours per kg)"
+  },
   "kinds": {
     "meat": {
       "label": "Meat",
@@ -8,11 +13,13 @@
     },
     "bread-and-baking": {
       "label": "Bread and baking",
+      "cooksFromFrozen": true,
       "months": 4,
       "source": "Food Standards Agency, How to chill, freeze and defrost food safely (best within 3 to 4 months)"
     },
     "fruit-and-vegetables": {
       "label": "Fruit and vegetables",
+      "cooksFromFrozen": true,
       "months": 4,
       "source": "Food Standards Agency, How to chill, freeze and defrost food safely (best within 3 to 4 months)"
     },

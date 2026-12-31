@@ -641,6 +641,10 @@ export interface Plan {
     reason: string;
   }[];
   /**
+   * Do what the recipes say can be done ahead as early as this, and no earlier than each allows. Omit to do it with the rest of the cooking.
+   */
+  ahead?: "day-before" | "morning";
+  /**
    * Things on the day that belong to no recipe.
    */
   extraRows?: ((
@@ -944,7 +948,15 @@ export interface Recipe {
        * Minutes before serving that this step must END. Default 0.
        */
       offsetMinutes?: number;
+      /**
+       * day-before and morning only: just this step is done then. Without it, so is every step after it, up to the next one with an anchor.
+       */
+      only?: true;
     };
+    /**
+     * The earliest this step can be done, for somebody who wants it out of the way. It is timed with the rest unless the plan says to get ahead. For something that must be done early, use anchor.
+     */
+    ahead?: "day-before" | "morning";
     /**
      * Short generic name. The planner treats it as busy for the whole step.
      */

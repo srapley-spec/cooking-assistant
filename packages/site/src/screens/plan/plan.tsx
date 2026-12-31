@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
+import { Choices } from '../../components/choices.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -47,6 +48,28 @@ function Notes({ view }: { view: PlanView }) {
   );
 }
 
+/** For the whole meal at once. Once it is being cooked, the cook has its own steps. */
+function GetAhead({ ready, page }: PlanProps) {
+  const { ahead } = ready.view;
+  if (!ahead || isCooked(page)) return null;
+  return (
+    <Card>
+      <CardTitle>Get the prep done early?</CardTitle>
+      <Caption>
+        Moves chopping, mixing and anything else that keeps. The rest stays as it is.
+      </Caption>
+      <Choices
+        hideLabel
+        label="When to do the prep"
+        options={ahead.options}
+        selected={ahead.selected}
+        onSelect={page.getAhead}
+        disabled={page.saving}
+      />
+    </Card>
+  );
+}
+
 /** Only the steps before the day are marked here. The cook marks the rest. */
 const earlyMark = ({ row, marked }: PlanRow, page: PlanPage) =>
   marked && (
@@ -84,6 +107,7 @@ function OneColumn({ ready, page }: PlanProps) {
   return (
     <>
       <Notes view={ready.view} />
+      <GetAhead ready={ready} page={page} />
       <StepsInPlace
         view={ready.view}
         above={(block) => <Timers block={block} page={page} />}
@@ -131,6 +155,7 @@ function TwoColumns({ ready, page }: PlanProps) {
         <>
           {selected && <SelectedStep step={selected} page={page} />}
           <Notes view={ready.view} />
+          <GetAhead ready={ready} page={page} />
           <Actions ready={ready} page={page} />
         </>
       }

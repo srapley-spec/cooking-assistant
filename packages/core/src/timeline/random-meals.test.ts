@@ -1,7 +1,7 @@
 /** Hundreds of invented meals, the same ones every run, to try combinations nobody thought of. */
 import { expect, test } from 'vitest';
 import { kitchen } from '../../../../tests/fixtures/index.ts';
-import { recipe, served } from '../../../../tests/fixtures/invent.ts';
+import { recipe, served, serving } from '../../../../tests/fixtures/invent.ts';
 import type { Recipe, Step } from '../types.ts';
 import { findClashes, type ClashKind } from './clashes.ts';
 
@@ -62,6 +62,42 @@ test(
       const broken = findClashes(steps, kitchen).filter(({ kind }) => !EXPECTED.includes(kind));
       expect(broken, `meal ${meal}`).toEqual([]);
     }
+  },
+  TIME_LIMIT_MS,
+);
+
+const TIMES = ['day-before', 'morning'] as const;
+
+/** Some steps have to be early, and some can be. */
+function withPrep(random: Random, dish: Recipe): Recipe {
+  const steps = dish.steps.map((step): Step => {
+    const to = TIMES[random(8)];
+    const ahead = TIMES[random(4)];
+    if (to) return { ...step, anchor: { to, only: true } };
+    return ahead ? { ...step, ahead } : step;
+  });
+  return { ...dish, steps };
+}
+
+test(
+  'a meal that works still works, with every step, whenever its prep is done',
+  () => {
+    const random = randomFrom(20310106);
+    let moved = 0;
+    for (let meal = 0; meal < MEALS; meal += 1) {
+      const dish = withPrep(random, inventDish(random, 'a'));
+      const before = serving([dish]);
+      if (!before.ok) continue;
+      for (const ahead of TIMES) {
+        const { prep, steps } = served([dish], { ahead });
+        expect(prep.length + steps.length, `meal ${meal}`).toBe(dish.steps.length);
+        const isOffered = before.timeline.canGetAhead?.includes(ahead) === true;
+        const hasMoved = prep.length > before.timeline.prep.length;
+        if (isOffered) expect(hasMoved, `meal ${meal}`).toBe(true);
+        if (hasMoved) moved += 1;
+      }
+    }
+    expect(moved).toBeGreaterThan(MEALS / 10);
   },
   TIME_LIMIT_MS,
 );

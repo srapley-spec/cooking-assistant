@@ -300,6 +300,30 @@
       },
       "at": "steps/3/repeat",
       "says": "only one run"
+    },
+    {
+      "name": "a pinned step that can also be done ahead",
+      "recipe": "example-roast",
+      "set": "steps/5/ahead",
+      "to": "morning",
+      "at": "steps/5/ahead",
+      "says": "anchor"
+    },
+    {
+      "name": "a probe step done ahead",
+      "recipe": "example-roast",
+      "set": "steps/2/ahead",
+      "to": "morning",
+      "at": "steps/2/ahead",
+      "says": "temperature"
+    },
+    {
+      "name": "only this step, at serving",
+      "recipe": "example-roast",
+      "set": "steps/5/anchor/only",
+      "to": true,
+      "at": "steps/5/anchor/only",
+      "says": "the day before"
     }
   ]
 }

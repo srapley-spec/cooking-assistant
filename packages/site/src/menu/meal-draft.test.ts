@@ -47,8 +47,10 @@ test('a course with nothing left in it is dropped, with the rows tied to it', ()
 });
 
 test('opening a saved meal and saving it unchanged loses nothing', () => {
-  const made = asSaved(toPlan(menu, draftOf(saved, menu, NOW), recipes, { ...plan, cooks: 3 }));
+  const was: Plan = { ...plan, cooks: 3, ahead: 'morning' };
+  const made = asSaved(toPlan(menu, draftOf(saved, menu, NOW), recipes, was));
   expect(made.cooks).toBe(3);
+  expect(made.ahead).toBe('morning');
   expect(made.adaptations).toEqual(plan.adaptations);
   expect(made.extraRows).toEqual(plan.extraRows);
   expect(made.choices).toEqual(plan.choices);
