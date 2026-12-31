@@ -13,6 +13,7 @@ import {
 import { ApiError } from '../api/api-error.ts';
 import { findStep } from './changes.ts';
 import { probeSource } from './house.ts';
+import { isHeldBefore } from './probe-uses.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
 import { isAfter } from './time.ts';
@@ -179,7 +180,7 @@ function putIn(running: RunningCook, number: number, chosen: ProbePut, when: Whe
   if (before.marks[stepId]) throw new ApiError('conflict', 'That step is already finished.');
   const place = placeFor(before, step, chosen);
   const earlier = step.probes?.find(({ label }) => label === place.label)?.number;
-  if (earlier === number) return before;
+  if (earlier === number && !isHeldBefore(running, { number, stepId }, when.now)) return before;
   // It is waited for again, whatever the wrong probe said.
   const again = {
     ...omit(step, ['reachedAt', 'restReadyAt']),

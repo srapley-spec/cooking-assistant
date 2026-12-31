@@ -58,17 +58,13 @@ const numberOf = ({ kind, source }: Reading, uses: Map<number, Use[]>) =>
 function forNoOther(record: LiveRecord, uses: readonly Use[], reading: Reading): LiveRecord {
   const after = later(reading.at, 1);
   return uses
-    .filter(({ step, probe }) => isStillMeasured(step, record.marks) && isNew(probe))
+    .filter(({ step }) => isStillMeasured(step, record.marks))
     .filter(({ from, probe }) => !probe.settling || isAfter(after, from))
     .reduce(
       (held, { probe }) => withProbe(held, probe, { ...probe, settling: true, countsFrom: after }),
       record,
     );
 }
-
-/** What it sent has not begun to count yet. */
-const isNew = ({ settling, countsFrom }: StepProbe) =>
-  settling === true || countsFrom === undefined;
 
 /** Keeps one reading as counting or not for the food its probe is in. */
 function keepFor(record: LiveRecord, use: Use, reading: Reading, store: ReadingStore): LiveRecord {

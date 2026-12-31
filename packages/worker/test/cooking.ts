@@ -1,6 +1,6 @@
 /** A cook of invented foods with no server around it, whose probes are read a minute at a time. */
 import { env } from 'cloudflare:workers';
-import type { LiveStep, StepProbe } from '@cooking-assistant/core';
+import { omit, type LiveStep, type StepProbe } from '@cooking-assistant/core';
 import wording from '../config/wording.json';
 import { assignProbe, type ProbeChoice } from '../live/assign-probes.ts';
 import { cookAlerts } from '../live/cook-alerts.ts';
@@ -101,9 +101,12 @@ export function cooking(...steps: LiveStep[]) {
       const meal = { ...seed, id: 'joined', courses: [], steps: added };
       record = joinMeal({ ...record, prepOnly: true }, meal, at(minute));
     },
-    skip(id: string) {
-      const mark = { mark: 'skipped', at: at(minute), by: 'shared' } as const;
+    mark(id: string, as: 'done' | 'skipped') {
+      const mark = { mark: as, at: at(minute), by: 'shared' };
       record = { ...record, marks: { ...record.marks, [id]: mark } };
+    },
+    unmark(id: string) {
+      record = { ...record, marks: omit(record.marks, [id]) };
     },
     wait: (minutes: number) => (minute += minutes),
     move(number: number, place: ProbeChoice['place']) {

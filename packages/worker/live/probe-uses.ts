@@ -45,3 +45,15 @@ export function holderOf(begun: readonly Use[], marks: Marks): Use | undefined {
   if (!last || wasPutIn(last)) return last;
   return begun.find(({ step }) => isStillMeasured(step, marks)) ?? last;
 }
+
+/** Whether a step under way still waits for a probe that is taken to be in the food before it. */
+export function isHeldBefore(
+  { steps, marks }: { steps: readonly LiveStep[]; marks: Marks },
+  { number, stepId }: { number: number; stepId: string },
+  now: string,
+): boolean {
+  const uses = usesByProbe(steps, marks).get(number) ?? [];
+  const begun = uses.filter(({ step }) => !isAfter(step.start, now));
+  const hasBegun = begun.some(({ step }) => step.id === stepId);
+  return hasBegun && holderOf(begun, marks)?.step.id !== stepId;
+}
