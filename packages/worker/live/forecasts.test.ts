@@ -150,25 +150,28 @@ test('a probe that goes quiet gives no forecast, and its check comes when it was
   expect(alerts.find(({ text }) => text.startsWith('Check the temperature'))?.due).toBe(at(18));
 });
 
-test('away from home a typed temperature is forecast from until its time passes', async () => {
-  await client.post('/finish');
-  client = await startCook('away');
-  for (const [minutes, value] of [
-    [2, 20],
-    [7, 28],
-    [12, 36],
-  ] as const) {
-    await until(minutes);
-    expect((await client.post('/readings', { probe: 1, value })).status).toBe(200);
-  }
-  await until(20);
-  expect((await client.state()).probes[0]).toMatchObject({
-    stale: true,
-    forecast: { eta: at(27) },
-  });
-  await until(28);
-  expect((await client.state()).probes[0]?.forecast).toBeNull();
-});
+test.each(['home', 'away'] as const)(
+  'a temperature typed in at %s is forecast from until its time passes',
+  async (mode) => {
+    await client.post('/finish');
+    client = await startCook(mode);
+    for (const [minutes, value] of [
+      [2, 20],
+      [7, 28],
+      [12, 36],
+    ] as const) {
+      await until(minutes);
+      expect((await client.post('/readings', { probe: 1, value })).status).toBe(200);
+    }
+    await until(20);
+    expect((await client.state()).probes[0]).toMatchObject({
+      stale: true,
+      forecast: { eta: at(27) },
+    });
+    await until(28);
+    expect((await client.state()).probes[0]?.forecast).toBeNull();
+  },
+);
 
 test('a step confirmed late moves the rest, and taking it back puts everything back', async () => {
   const before = (await client.state()).steps.map(({ id, start, end }) => [id, start, end]);

@@ -10,12 +10,27 @@ export interface Reading {
   setting?: string | undefined;
   temperature?: number | undefined;
   state?: 'on' | 'off' | undefined;
+  /** Read off a thermometer and typed in by a person, not sent by the house. */
+  typed?: true;
 }
 
 export interface Point {
   at: string;
   value: number;
 }
+
+export interface MeasuredPoint extends Point {
+  typed?: true;
+}
+
+/** A temperature a person read off a thermometer. */
+export const typedIn = (source: string, value: number, at: string): Reading => ({
+  source,
+  kind: 'core-temperature',
+  value,
+  at,
+  typed: true,
+});
 
 interface Row extends Record<string, SqlStorageValue> {
   at: number;
@@ -44,24 +59,24 @@ export class ReadingStore {
   }
 
   /** Core temperatures of one probe since a time, oldest first. */
-  curve(probe: number, since: string): Point[] {
+  curve(probe: number, since: string): MeasuredPoint[] {
     const rows = this.#sql.exec<Row>(
       `SELECT at, body FROM readings
        WHERE source = ? AND kind = 'core-temperature' AND at >= ? ORDER BY at`,
       ...[probeSource(probe) ?? '', Date.parse(since)],
     );
     return rows.toArray().map(({ at, body }) => {
-      const { value } = JSON.parse(body) as Point;
-      return { at: isoTime(at), value };
+      const { value, typed } = JSON.parse(body) as MeasuredPoint;
+      return { at: isoTime(at), value, ...(typed && { typed }) };
     });
   }
 
   /** The last reading of each minute, between two times. Enough for a plot of a long roast. */
   thinned(probe: number, since: string, until: string): Point[] {
     const minutes = new Map<number, Point>();
-    for (const point of this.curve(probe, since)) {
-      if (isAfter(point.at, until)) break;
-      minutes.set(Math.floor(Date.parse(point.at) / MINUTE), point);
+    for (const { at, value } of this.curve(probe, since)) {
+      if (isAfter(at, until)) break;
+      minutes.set(Math.floor(Date.parse(at) / MINUTE), { at, value });
     }
     return [...minutes.values()];
   }

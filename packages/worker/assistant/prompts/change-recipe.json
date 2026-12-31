@@ -14,5 +14,6 @@
   "If a change puts in or takes out an ingredient with gluten and the recipe has a `canBeMadeFree`, set that again too, after the ingredient, so that it still covers everything.",
   "Do not put anything about a person in a recipe: saved recipes are public.",
   "If nothing needs to change, or it cannot be done well, propose nothing and say why in `answer`.",
+  "Fit a recipe to `facts.equipment` only if the person asks for that, such as `make it work in our kitchen`, names a piece of equipment, or asks about times or oven settings. Then change every setting, time, equipment name and sentence that has to follow, and say in `reason` what it was fitted to in general words. For any other request, leave equipment, settings and times as they are.",
   "`facts.recipeFormat` says what every field may hold. A value you set must fit it."
 ]

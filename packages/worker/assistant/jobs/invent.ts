@@ -1,6 +1,5 @@
 /** Makes up a recipe nobody has cooked, as a draft for a person to check. */
 import {
-  genericKitchen,
   MADE_UP,
   type DraftContent,
   type DraftFlag,
@@ -12,7 +11,7 @@ import * as z from 'zod';
 import { library } from '../../data/library.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel } from '../ask.ts';
-import { needsWithoutNames } from '../facts.ts';
+import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
 import { namesSomebody } from '../names-somebody.ts';
@@ -89,7 +88,7 @@ export const invent: Job<Discussed> = async (input) => {
       tastes,
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
-      equipment: genericKitchen.equipment.map(({ id }) => id),
+      ...(await equipmentAtHome(env)),
     },
     shape: answerShape,
     judge({ foodsUsed, ...answer }) {

@@ -95,8 +95,9 @@ function Writing({ name }: { name: string }) {
       <Label tone="ember">Writing the recipe</Label>
       <CardTitle>{name}</CardTitle>
       <p>
-        This can take a couple of minutes. Keep this screen open. The recipe opens for you to look
-        over, and nothing is saved until you save it.
+        This can take a couple of minutes. You do not have to wait here: the recipe will be in
+        Waiting for you on Home. If you stay, it opens for you to look over. Nothing is saved until
+        you save it.
       </p>
     </Card>
   );

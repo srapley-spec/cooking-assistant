@@ -17,7 +17,11 @@
   },
   {
     "schema": "schemas/kitchen.schema.json",
-    "valid": ["packages/core/src/data/generic-kitchen.json", "tests/fixtures/kitchens/*.json"],
+    "valid": [
+      "packages/core/src/data/generic-kitchen.json",
+      "packages/worker/config/home-kitchen.json",
+      "tests/fixtures/kitchens/*.json"
+    ],
     "invalid": ["tests/fixtures/invalid/kitchens/*.json"]
   },
   {

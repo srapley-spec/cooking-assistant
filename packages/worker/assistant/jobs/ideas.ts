@@ -12,7 +12,7 @@ import {
   type Discussed,
   type Eating,
 } from '../eating.ts';
-import { needsWithoutNames } from '../facts.ts';
+import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { recipeNames } from '../new-recipes.ts';
 import { pastMeals } from '../past-meals.ts';
@@ -104,6 +104,7 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
       tastes: tastesOf(eating, books.recipes, hide),
       ...(await pastMeals(env, books, hide)),
       existingRecipes: offered(books, eating),
+      ...(await equipmentAtHome(env)),
     },
     shape: answerShape,
     judge(given) {

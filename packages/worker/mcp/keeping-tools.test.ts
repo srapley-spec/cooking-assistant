@@ -4,6 +4,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { call, freshStore, startCook, type Client } from '../test/app.ts';
 import { fakeGitHub, type FakeGitHub } from '../test/github.ts';
+import homeKitchen from '../config/home-kitchen.json';
 import { kitchen } from '../test/private.ts';
 import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
 
@@ -158,8 +159,8 @@ test('a recipe read aloud says what was checked, and never what it only claims',
   expect(wordsOf(checked, 1)).not.toContain('checkedFree');
 });
 
-test('the kitchen list is the one the app shows, once there is one', async () => {
-  expect(wordsOf(await tell('get_kitchen'))).toBe('No kitchen list has been saved yet.');
+test('the kitchen list is the one the app shows, before and after somebody changes it', async () => {
+  expect(JSON.parse(wordsOf(await tell('get_kitchen'), 1))).toEqual(homeKitchen);
   await asDevice('PUT', '/private/kitchen', { revision: 0, kitchen });
   expect(JSON.parse(wordsOf(await tell('get_kitchen'), 1))).toEqual(kitchen);
 });
