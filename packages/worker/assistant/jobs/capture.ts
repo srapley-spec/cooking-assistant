@@ -15,6 +15,7 @@ import config from '../../config/assistant.json';
 import type { Env } from '../../env.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel, type Judged } from '../ask.ts';
+import { equipmentAtHome } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { namesSomebody } from '../names-somebody.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
@@ -90,6 +91,7 @@ const readRecipe: Job<Context> = async (input) => {
       page,
       notes: names.said,
       ...formatFacts(books),
+      ...(await equipmentAtHome(env)),
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },

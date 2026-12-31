@@ -1,0 +1,157 @@
+{
+  "v": 1,
+  "name": "Home",
+  "probes": 4,
+  "equipment": [
+    {
+      "id": "main-oven",
+      "label": "Main oven",
+      "modes": [
+        "fan",
+        "conventional",
+        "bottom heat",
+        "grill",
+        "fan grill",
+        "added steam",
+        "air fry",
+        "low temperature",
+        "pizza",
+        "bread",
+        "dough proving",
+        "keep warm"
+      ],
+      "notes": "A true fan oven, so give fan temperatures. Its fan setting is marked CircoTherm. It cooks meat considerably faster than recipes say. Measured: a 5.36kg cockerel from 9°C at 160°C fan took 1 hour 58 minutes to reach 74°C in the breast and 84°C in the thigh. The only oven with steam. Has an air fry tray, shelves and a roasting pan. Use a wireless probe: it has no probe of its own that is confirmed. Heating measured once: up to 220°C fan with a tray of dripping in it took no more than 16 minutes, from already warm.",
+      "capacity": 2
+    },
+    {
+      "id": "small-oven",
+      "label": "Small oven",
+      "modes": [
+        "fan",
+        "conventional",
+        "grill",
+        "fan grill",
+        "microwave",
+        "microwave with fan",
+        "air fry",
+        "low temperature",
+        "pizza",
+        "bread",
+        "dough proving",
+        "keep warm"
+      ],
+      "notes": "A true fan oven, so give fan temperatures. Its fan setting is marked CircoTherm. No steam. Has its own wired probe and predicts the finish from it. Measured: two 1.52kg beef joints from 12°C at 130°C fan reached 48°C in 1 hour 45 minutes and 62°C in 1 hour 56 minutes. Good for a second dish at another temperature."
+    },
+    {
+      "id": "air-fryer",
+      "label": "Air fryer",
+      "modes": ["air fry", "max crisp", "roast", "bake", "reheat", "dehydrate"],
+      "notes": "Two drawers, each with its own time and temperature, which can be set to finish together. 40 to 240°C. Has its own probe. Good for salmon, bacon, chicken breasts and chips.",
+      "capacity": 2
+    },
+    {
+      "id": "hob",
+      "label": "Hob",
+      "notes": "Gas. Used with a wok, a griddle plate, frying pans and steamers. How many burners is not recorded, so four is assumed.",
+      "capacity": 4
+    },
+    {
+      "id": "pressure-cooker",
+      "label": "Pressure cooker",
+      "modes": ["pressure cook", "slow cook", "steam", "sear", "sauté", "reduce", "keep warm"],
+      "notes": "6 litres. Releases the pressure by itself. Good for soups, stews, stock, casseroles, braises, pulses and gravy.",
+      "alsoFor": ["slow-cooker"]
+    },
+    {
+      "id": "soup-maker",
+      "label": "Soup maker",
+      "modes": ["smooth", "medium", "chunky", "sauté", "blend", "reheat", "keep warm"],
+      "notes": "1.6 litres. Cooks and blends in one jug."
+    },
+    {
+      "id": "large-steamer",
+      "label": "Large steamer",
+      "notes": "Three tiers, on the hob.",
+      "capacity": 3
+    },
+    {
+      "id": "small-steamer",
+      "label": "Small steamer",
+      "notes": "Two tiers, on the hob.",
+      "capacity": 2
+    },
+    {
+      "id": "stand-mixer",
+      "label": "Mixer",
+      "modes": ["beater", "balloon whisk", "dough hook"],
+      "notes": "Beater for cakes, whisk for cream, eggs, meringue and batter, hook for dough."
+    },
+    {
+      "id": "food-processor",
+      "label": "Processor",
+      "modes": ["chop", "slice", "grate", "purée", "blend", "knead", "whisk", "mill"],
+      "notes": "Also weighs and juices citrus, if it is the larger model."
+    },
+    {
+      "id": "frying-pan",
+      "label": "Frying pan",
+      "notes": "A large one, for searing. More than one size.",
+      "capacity": 2
+    },
+    {
+      "id": "saucepan",
+      "label": "Saucepans",
+      "notes": "Several sizes.",
+      "capacity": 4
+    },
+    {
+      "id": "wok",
+      "label": "Wok",
+      "notes": "For the hob."
+    },
+    {
+      "id": "griddle",
+      "label": "Griddle plate",
+      "notes": "For the hob.",
+      "capacity": 2
+    },
+    {
+      "id": "roasting-tin",
+      "label": "Roasting tins",
+      "notes": "A poultry tin with a raised rack, and a beef tin. Sizes are not recorded.",
+      "capacity": 2
+    },
+    {
+      "id": "roasting-tray",
+      "label": "Roasting trays",
+      "notes": "Two, used for potatoes and vegetables, as well as the trays that came with the ovens.",
+      "capacity": 2
+    },
+    {
+      "id": "air-fry-tray",
+      "label": "Oven air fry trays",
+      "notes": "One for each oven, for the air fry setting.",
+      "capacity": 2
+    },
+    {
+      "id": "yorkshire-tin",
+      "label": "Yorkshire pudding tin",
+      "notes": "Six deep holes. Non-stick carbon steel, up to 240°C."
+    },
+    {
+      "id": "cake-tin",
+      "label": "Round cake tin"
+    },
+    {
+      "id": "cooling-rack",
+      "label": "Wire cooling racks",
+      "capacity": 2
+    },
+    {
+      "id": "coffee-machine",
+      "label": "Coffee machine",
+      "modes": ["espresso", "milk froth", "hot water"],
+      "notes": "Bean to cup. Useful for espresso in puddings."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import type { SavedHousehold, SavedKitchen } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
+import homeKitchen from '../config/home-kitchen.json';
 import { addPreference, getHousehold } from '../store/household.ts';
 import { household, kitchen, privateClient, type PrivateClient } from '../test/private.ts';
 
@@ -10,18 +11,21 @@ beforeEach(async () => {
 });
 
 const DOCUMENTS = [
-  ['/private/people', 'household', household],
-  ['/private/kitchen', 'kitchen', kitchen],
+  ['/private/people', 'household', household, null],
+  ['/private/kitchen', 'kitchen', kitchen, homeKitchen],
 ] as const;
 
-test.each(DOCUMENTS)('%s is empty at first, then holds what was saved', async (path, key, body) => {
-  expect(await client.get('GET', path)).toEqual({ v: 1, revision: 0, [key]: null });
-  const saved = { v: 1, revision: 1, [key]: body };
-  expect(await client.get('PUT', path, { revision: 0, [key]: body })).toEqual(saved);
-  expect(await client.get('GET', path)).toEqual(saved);
-  const again = await client.get('PUT', path, { revision: 1, [key]: body });
-  expect(again).toMatchObject({ revision: 2 });
-});
+test.each(DOCUMENTS)(
+  '%s starts as it should, then holds what was saved',
+  async (path, key, body, first) => {
+    expect(await client.get('GET', path)).toEqual({ v: 1, revision: 0, [key]: first });
+    const saved = { v: 1, revision: 1, [key]: body };
+    expect(await client.get('PUT', path, { revision: 0, [key]: body })).toEqual(saved);
+    expect(await client.get('GET', path)).toEqual(saved);
+    const again = await client.get('PUT', path, { revision: 1, [key]: body });
+    expect(again).toMatchObject({ revision: 2 });
+  },
+);
 
 test.each(DOCUMENTS)('%s is never overwritten from an old copy', async (path, key, body) => {
   const save = (revision: number) => client.ask('PUT', path, { revision, [key]: body });

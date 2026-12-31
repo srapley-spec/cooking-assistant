@@ -1,0 +1,94 @@
+/** What the assistant is told about the kitchen at home when it writes, reads or changes a recipe. */
+import { env } from 'cloudflare:workers';
+import { validateKitchen, type Kitchen } from '@cooking-assistant/core';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
+import homeKitchen from '../config/home-kitchen.json';
+import { scriptedModel, toldTo } from '../test/model.ts';
+import { privateClient, type PrivateClient } from '../test/private.ts';
+import { PROMPTS } from './prompts/index.ts';
+import { runJob } from './run.ts';
+
+const MODEL = 'Invented 9000X';
+const NOTES = 'Invented: cooks meat faster than recipes say.';
+const kitchen: Kitchen = {
+  v: 1,
+  probes: 1,
+  equipment: [
+    { id: 'example-oven', label: 'Example oven', model: MODEL, modes: ['fan'], notes: NOTES },
+  ],
+};
+
+let client: PrivateClient;
+beforeEach(async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  client = await privateClient();
+});
+
+const written = { ...recipes[recipeIds.soup], id: 'new-soup', name: 'New soup' };
+const recipe = { ...written, contains: [], diet: ['vegetarian'] };
+const newRecipe = { recipe, parts: [], flags: [] };
+type Request = Parameters<typeof runJob>[2];
+const jobs: [[Request, object], ...[Request, object][]] = [
+  [
+    { job: 'invent', text: 'A soup.', context: {} },
+    { ...newRecipe, foodsUsed: [] },
+  ],
+  [{ job: 'capture', text: 'Leek soup.', context: {} }, newRecipe],
+  [
+    { job: 'change-recipe', text: 'For our kitchen.', context: { recipe: recipeIds.soup } },
+    { changes: [], answer: 'Nothing to change.' },
+  ],
+  [
+    { job: 'ideas', text: 'Soup?', context: {} },
+    { answer: 'Not today.', ideas: [] },
+  ],
+];
+async function told([request, answer]: (typeof jobs)[number]) {
+  const model = scriptedModel(answer);
+  await runJob(env, model, request, 'sam');
+  return { facts: toldTo(model).facts, input: model.asked[0]?.input ?? '' };
+}
+const saveList = (list: Kitchen) =>
+  client.get('PUT', '/private/kitchen', { revision: 0, kitchen: list });
+
+test.each(jobs)(
+  '$job knows the equipment at home and how it behaves, never its model',
+  async (...job) => {
+    await saveList(kitchen);
+    const { facts, input } = await told(job);
+    expect(facts).toMatchObject({
+      isOurKitchen: true,
+      probes: 1,
+      equipment: [{ id: 'example-oven', label: 'Example oven', modes: ['fan'], notes: NOTES }],
+    });
+    expect(input).not.toContain(MODEL);
+  },
+);
+
+test.each(jobs)(
+  '$job knows the list in the repository until somebody changes it',
+  async (...job) => {
+    const { facts } = await told(job);
+    expect(facts).toMatchObject({ isOurKitchen: true, equipment: homeKitchen.equipment });
+  },
+);
+
+test('a list somebody emptied is an ordinary kitchen, never no kitchen', async () => {
+  await saveList({ ...kitchen, equipment: [] });
+  const [job] = jobs;
+  const { facts } = await told(job);
+  expect(facts).toMatchObject({ isOurKitchen: false });
+  expect(JSON.stringify(facts['equipment'])).toContain('main-oven');
+});
+
+test('the list in the repository is a kitchen the app can use', () => {
+  expect(validateKitchen(homeKitchen).errors).toEqual([]);
+});
+
+test('every job that writes a recipe is told that a fast oven changes no safe temperature', () => {
+  for (const job of ['invent', 'capture', 'change-recipe'] as const) {
+    expect(PROMPTS[job]).toContain('A faster oven never changes a `target`');
+    expect(PROMPTS[job]).toContain('Never copy the rest of its `notes`');
+  }
+});

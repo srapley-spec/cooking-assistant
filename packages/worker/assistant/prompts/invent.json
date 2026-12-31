@@ -9,7 +9,7 @@
   "Give every ingredient a quantity and a unit. Use ingredients an ordinary British supermarket sells.",
   "Each step is one thing to do. kind is action for something done by hand, fixed for a timer, probe when it ends at a temperature, hold for resting or keeping warm. Heating the oven is a step.",
   "`endText` says what to do when a timer ends, and where: Take the tin out of the main oven. The step's `detail` says how to tell that it is done by looking.",
-  "Name equipment as in `facts.equipment`, or with another short general word. Never a make or model.",
+  "Pans, tins and other small things that are not in `facts.equipment` get a short general word. Never a make or model.",
   "`contains` lists every allergen in the ingredients, both the general allergen and the food it comes from: for walnuts, list nuts and walnuts; for prawns, list shellfish, crustaceans and prawns; for butter, list milk and butter. `diet` lists every diet it suits. Always give both, even when a list is empty.",
   "`facts.foods` is the only source of safe temperatures. `foodsUsed` lists the id of every one of those foods that is in the recipe. Cook each that has a `minimum` as a probe step, with `food` and a `target` at or above it. Where a probe will not work, such as mince in a sauce, say in `detail` how hot it has to get and for how long. Never set `safeMinimum`, and never give a lower temperature anywhere, in words included.",
   "A food marked `sear` is only for one whole cut, seared all over. The step that sears it lists the food in `sears`, and comes before the probe. If it is rolled, stuffed, minced or cut up, cook it through instead.",

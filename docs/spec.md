@@ -22,7 +22,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 
 ## 2. Rules that cannot be broken
 
-1. **The repo is public.** Never commit: the kitchen equipment list, any person's preferences or dietary needs, the name of any child, photos of people, a plan for a future meal, a cook in progress, or any secret (D26, D40, D47).
+1. **The repo is public.** Never commit: any make or model of kitchen equipment, any person's preferences or dietary needs, the name of any child, photos of people, a plan for a future meal, a cook in progress, or any secret (D26, D40, D47). The kitchen equipment list itself is in the repo (Sam, 31 Dec 2026, D506).
 2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
 3. **The app never controls an oven or any other appliance.** It reads; it does not act (D27).
 4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
@@ -148,7 +148,7 @@ Proposed: all of this is private, stored behind the Worker, never in the repo.
 
 ### 4.6 The kitchen (D21, D26)
 
-A list of equipment: each piece with its model, settings, the short name used on timelines, and notes on how it behaves. The planner uses it to spot two things needing one oven. The assistant reads it to adapt a recipe written for other equipment. Stored behind the Worker, never committed.
+A list of equipment: each piece with its model, settings, the short name used on timelines, and notes on how it behaves. The planner uses it to spot two things needing one oven. The assistant reads it to adapt a recipe written for other equipment, and to write every new recipe for this one: which piece to use, how to set it, and times that allow for how fast it cooks (Sam, 31 Dec 2026, D500). A recipe says what to do and never what the list says. The list is `packages/worker/config/home-kitchen.json`. Once somebody changes it on the Kitchen screen, the changed list is kept behind the Worker and used instead (D506).
 
 ### 4.7 Timers and alerts (D16, D17, D19, D28)
 
