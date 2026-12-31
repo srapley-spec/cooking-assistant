@@ -74,8 +74,12 @@ function invent(
   talk: Talk,
   text: string,
   name: string,
+  onKept: () => void,
 ): Promise<AssistantReply> {
-  const started = (work: string) => kept.write({ ...talk, writing: { work, name } });
+  const started = (work: string) => {
+    kept.write({ ...talk, writing: { work, name } });
+    onKept();
+  };
   const request = { job: 'invent', text, context: contextOf(talk) } as const;
   return askAssistant(api, request, started).finally(() => kept.write(talk));
 }
@@ -117,16 +121,17 @@ export function useTalk(): TalkPage {
       setDoing({ state: 'idle' });
     });
 
-  const write = (idea?: MealIdea) =>
-    run({ state: 'writing', asked: idea ? null : asked, idea: idea ?? null }, async () => {
+  const write = (idea?: MealIdea) => {
+    const writing = { state: 'writing', asked: idea ? null : asked, idea: idea ?? null } as const;
+    return run(writing, async () => {
       const wanted = idea ? askToWrite(idea) : asked;
-      const { draft } = await invent({ api, kept }, talk, wanted, idea?.name ?? YOUR_RECIPE);
-      if (!draft) {
-        fail(NO_DRAFT);
-        return;
-      }
-      address.go(withQuery(ROUTES.drafts, { id: draft.id }));
+      const { draft } = await invent({ api, kept }, talk, wanted, idea?.name ?? YOUR_RECIPE, () =>
+        setDoing({ ...writing, kept: true }),
+      );
+      if (draft) address.go(withQuery(ROUTES.drafts, { id: draft.id }));
+      else fail(NO_DRAFT);
     });
+  };
 
   return {
     ...{ talk, doing, isBusy, left: messagesLeft(talk), text, setText, offer },
