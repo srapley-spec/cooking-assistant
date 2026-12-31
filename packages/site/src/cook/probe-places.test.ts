@@ -10,6 +10,7 @@ import {
   toProbePlaces,
   type ProbePlacesView,
 } from './probe-places.ts';
+import { toTimerViews } from './timer-view.ts';
 
 const cook = agreed.responses.ok.body as unknown as CookState;
 const ROAST = 'example-roast/roast';
@@ -106,4 +107,10 @@ test('a Worker that cannot be told where a probe is offers nothing', () => {
   const older = { ...cook };
   delete older.spareProbes;
   expect(toProbePlaces(older)).toBeNull();
+});
+
+test('the row of a step with several probes says which part each is in', () => {
+  const roast = toTimerViews(cook).find(({ row }) => row.id === ROAST)?.row;
+  expect(roast?.detail).toContain('Example roast, centre: Probe 1 is 42.1°C');
+  expect(roast?.detail).toContain('Example roast, thigh: Target 65°C. Check by hand.');
 });

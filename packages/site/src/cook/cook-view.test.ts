@@ -22,18 +22,6 @@ function look(state: object, { minutes = 0, wishes = NONE, marks = [] as LocalMa
 const row = (view: ReturnType<typeof look>, id: string) =>
   view.timers.find((timer) => timer.row.id === id);
 
-test('with several probes in one thing, it says which part each is in', () => {
-  const steps = (running as CookState).steps.map((step) => ({
-    ...step,
-    ...(step.probes && {
-      probes: [...step.probes, { number: 2, label: 'Example thigh', target: 65 }],
-    }),
-  }));
-  const roast = row(look({ ...running, steps }), 'example-roast/roast')?.row;
-  expect(roast?.detail).toContain('Example roast, centre: Probe 1 is 42.1°C');
-  expect(roast?.detail).toContain('Example thigh: Target 65°C. Check by hand.');
-});
-
 describe('timers', () => {
   test('everything unfinished is there once, soonest first, and one is next', () => {
     const { timers } = look(running);

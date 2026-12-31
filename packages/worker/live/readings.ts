@@ -1,4 +1,5 @@
 import type { OvenState } from '@cooking-assistant/core';
+import { ApiError } from '../api/api-error.ts';
 import { probeSource } from './house.ts';
 import { isAfter, MINUTE } from './time.ts';
 
@@ -27,13 +28,11 @@ export interface MeasuredPoint extends Point {
 }
 
 /** A temperature a person read off a thermometer. */
-export const typedIn = (source: string, value: number, at: string): Reading => ({
-  source,
-  kind: 'core-temperature',
-  value,
-  at,
-  typed: true,
-});
+export function readOff(probe: number, value: number, at: string): Reading {
+  const source = probeSource(probe);
+  if (!source) throw new ApiError('invalid', 'There is no probe with that number.');
+  return { source, kind: 'core-temperature', value, at, typed: true };
+}
 
 interface Row extends Record<string, SqlStorageValue> {
   at: number;
