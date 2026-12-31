@@ -2,6 +2,7 @@ import type { CookState } from '@cooking-assistant/core';
 import { describe, expect, test } from 'vitest';
 import away from '../../../../tests/contracts/i2/states/away.json' with { type: 'json' };
 import degraded from '../../../../tests/contracts/i2/states/degraded.json' with { type: 'json' };
+import held from '../../../../tests/contracts/i2/states/food-cooling.json' with { type: 'json' };
 import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
 import { asOfNow } from './as-of-now.ts';
 import { toCookView } from './cook-view.ts';
@@ -116,6 +117,7 @@ describe('away from home, or with no readings from it', () => {
   test.each([
     ['has sent nothing', { value: null, at: null }],
     ['has gone quiet', { stale: true }],
+    ['was last typed in', { typed: true }],
   ])('a probe that %s is typed in, though the house still reports', (_name, over) => {
     const probes = running.probes.map((probe) => ({ ...probe, ...over })) as CookState['probes'];
     const view = look({ ...running, probes });
@@ -125,6 +127,16 @@ describe('away from home, or with no readings from it', () => {
     const marked = { mark: 'done', at: running.now, by: 'shared' };
     const steps = running.steps.map((step) => ({ ...step, status: 'done', marked }));
     expect(look({ ...running, probes, steps }).byHand).toEqual([]);
+  });
+
+  test('a probe that goes quiet while its food is kept hot is typed in until the hold is over', () => {
+    const cook = held as unknown as CookState;
+    const probes = cook.probes.map((probe) => ({ ...probe, stale: true }));
+    expect(look(cook).byHand).toEqual([]);
+    expect(look({ ...cook, probes }).byHand).toHaveLength(1);
+    const marked = { mark: 'done', at: cook.now, by: 'shared' } as const;
+    const steps = cook.steps.map((step) => (step.kind === 'hold' ? { ...step, marked } : step));
+    expect(look({ ...cook, probes, steps }).byHand).toEqual([]);
   });
 
   test('only a cook at home has a kitchen speaker to switch', () => {

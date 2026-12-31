@@ -94,6 +94,8 @@ export interface ProbeState {
   /** Food being kept hot. Null when it is not, or nobody has set the lowest temperature. */
   holdSafety: HoldSafety | null;
   stale: boolean;
+  /** Its last reading was typed in by a person. */
+  typed?: true;
 }
 
 export interface OvenState {

@@ -75,6 +75,7 @@ function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): P
     stepId: step.id,
     value: latest?.value ?? null,
     at: latest?.at ?? null,
+    ...(latest?.typed && { typed: latest.typed }),
     forecast: found,
     behindMinutes: drift(step, cook.record, found),
     holdSafety: isWatched ? holdSafety(readings, hotHolding) : null,
