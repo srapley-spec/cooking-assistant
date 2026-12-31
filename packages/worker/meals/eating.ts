@@ -1,17 +1,7 @@
 /** Who is eating at a meal, for whatever has to suit them. */
-import {
-  usualTable,
-  type Coming,
-  type Eating,
-  type Household,
-  type SavedPlan,
-} from '@cooking-assistant/core';
+import { whoCounts, type Eating, type SavedPlan } from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
-
-/** Whoever was picked. With nobody picked, whoever usually eats here, and no visitor. */
-export const whoCounts = (household: Household, picked: Coming | null | undefined): Coming =>
-  picked ?? usualTable(household);
 
 export async function whoEats(
   env: Env,

@@ -6,6 +6,7 @@ import {
   flatten,
   needsBrokenBy,
   resolveRecipe,
+  whoCounts,
   type Allergen,
   type AllergenFinding,
   type Coming,
@@ -17,7 +18,6 @@ import {
   type Said,
 } from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
-import { whoCounts } from '../meals/eating.ts';
 import { checkedComing } from '../meals/plans.ts';
 import { getHousehold } from '../store/household.ts';
 
@@ -34,9 +34,8 @@ export interface Eating {
 }
 
 export async function whoIsEating(env: Env, coming: Coming | undefined): Promise<Eating> {
-  if (coming) return checkedComing(env, coming);
-  const { household } = await getHousehold(env);
-  return { household, coming: household ? whoCounts(household, undefined) : undefined };
+  const { household } = coming ? await checkedComing(env, coming) : await getHousehold(env);
+  return { household, coming: household ? whoCounts(household, coming) : undefined };
 }
 
 /** Undefined when nobody is known to be eating. */

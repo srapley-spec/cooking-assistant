@@ -26,7 +26,7 @@ The Worker's part of build items 12, 15 and 17 of `slice-1.md`. Status: built, a
 - For what a recipe declares, the last word decides the kind: "tree nuts" and "walnuts" each flag the other. So each entry of a need must be one thing, and a list such as "nuts, celery" is refused.
 - Matching errs towards a false alarm: "nuts" also flags "doughnuts" and "coconut", and someone who avoids shellfish is warned about a recipe that only says "fish".
 - Somebody who lives here, does not sign in and has no heart is taken for a visitor until People says they usually eat here. Taking away somebody's heart does the same.
-- A dish put on a day from Week or from its recipe is saved with a number of people and nobody picked. Its needs are checked for whoever lives here.
+- A dish put on a day from Week or from its recipe is saved with a number of people and nobody picked. Its needs are checked for whoever lives here, and the plan names anybody whose need was not counted. A meal whose last name was unpicked is treated the same.
 - Changing the household does not change plans already counted. Say who is coming again to recount.
 
 ## Needs Sam

@@ -4,18 +4,17 @@ import { expect, test } from 'vitest';
 import householdJson from '../../../../tests/private-examples/household.json' with { type: 'json' };
 import { setEatsHere } from './edit-household.ts';
 import { toWhoView } from './people-view.ts';
-import { tableOf, whoCountsText } from './who-counts.ts';
+import { whoCountsText } from './who-counts.ts';
 
 const visitors = householdJson as Household;
 const household = setEatsHere(visitors, 'kit', true);
 const picked = (...ids: string[]) => ({ ids, others: 0 });
 
 test('with nobody picked it is for whoever usually eats here, and says who was left out', () => {
-  expect(tableOf(household, null).ids).toEqual(['kit']);
-  expect(tableOf(household, picked()).ids).toEqual(['kit']);
   expect(whoCountsText(household, null)).toBe(
     'With nobody picked, it is checked for Kit. Not counted: Robin (No celery). Pick them if they’re eating.',
   );
+  expect(whoCountsText(household, picked())).toBe(whoCountsText(household, null));
   expect(whoCountsText(visitors, null)).toContain('nobody’s needs count');
 });
 

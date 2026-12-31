@@ -16,6 +16,16 @@ export const usualTable = ({ people }: Household): Coming => ({
   others: 0,
 });
 
+/**
+ * Whoever was picked. With nobody picked, whoever usually eats here and no visitor, even when it was
+ * said how many are coming: that number still stands, unless more than that usually eat here.
+ */
+export function whoCounts(household: Household, picked: Coming | null | undefined): Coming {
+  if (picked && picked.ids.length > 0) return picked;
+  const { ids } = usualTable(household);
+  return { ids, others: Math.max(0, (picked?.others ?? 0) - ids.length) };
+}
+
 /** Whoever has a need that does not count at this table, and how each need is written. */
 export function notCounted(
   household: Household,

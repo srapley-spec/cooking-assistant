@@ -188,9 +188,14 @@ test('needs are on every timeline, for whoever usually eats here until somebody 
   await addPeople();
   const whose = async () => new Set((await timeline()).needs.map(({ who }) => who));
   expect(await whose()).toEqual(new Set(['robin', 'book-club']));
+  await invite({ ids: ['ash'], others: 0 });
+  expect(await whose()).toEqual(new Set());
+  // What the menu page sends once the last name is unpicked: only how many.
+  await invite({ ids: [], others: 4 }, 2);
+  expect(await whose()).toEqual(new Set(['robin', 'book-club']));
   await client.get('PUT', '/private/people', { revision: 1, household: withVisitors });
   expect(await whose()).toEqual(new Set());
-  await invite({ ids: ['robin'], others: 0 });
+  await invite({ ids: ['robin'], others: 0 }, 3);
   expect(await whose()).toEqual(new Set(['robin']));
 });
 

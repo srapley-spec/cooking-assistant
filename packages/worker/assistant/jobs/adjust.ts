@@ -1,7 +1,7 @@
 /** Changes one meal: "make it work with one oven". */
+import { whoCounts } from '@cooking-assistant/core';
 import * as z from 'zod';
 import { library } from '../../data/library.ts';
-import { whoCounts } from '../../meals/eating.ts';
 import { judgeMealChange } from '../../proposals/judge.ts';
 import { showProposals } from '../../proposals/show.ts';
 import { tableFor } from '../../proposals/table.ts';

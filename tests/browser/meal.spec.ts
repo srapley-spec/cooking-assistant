@@ -67,12 +67,14 @@ test('a new meal starts with whoever usually eats here, and says whose needs are
 });
 
 test('the plan shows every step, what to check, and a step’s details', async ({ page }) => {
-  await inventStore(page);
+  const home = await inventStore(page);
+  home.coming = { ids: ['robin'], others: 0 };
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
   await expect(page.getByText('Check before serving')).toBeVisible();
   await expect(page.getByText(/^Robin, no celery: check Example soup/)).toBeVisible();
+  await expect(page.getByText(/^Not counted: Book club \(Vegetarian\)/)).toBeVisible();
   await page.getByRole('button', { name: /Simmer the leeks/ }).click();
   await expect(page.getByText('Take the soup off the hob.')).toBeVisible();
   if (isPad()) await expect(page.getByRole('region', { name: 'Selected step' })).toBeVisible();

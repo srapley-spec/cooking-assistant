@@ -3,6 +3,7 @@ import {
   buildTimeline,
   findClashes,
   genericKitchen,
+  whoCounts,
   type CookMode,
   type HoldRule,
   type Kitchen,
@@ -18,7 +19,6 @@ import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
-import { whoCounts } from './eating.ts';
 import { requirePlan } from './plans.ts';
 import { cookUnderWay, startedBlocks } from './under-way.ts';
 

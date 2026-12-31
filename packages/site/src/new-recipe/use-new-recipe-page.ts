@@ -1,5 +1,6 @@
 import {
   needsBrokenByFrozen,
+  whoCounts,
   type Coming,
   type Household,
   type MealIdea,
@@ -9,7 +10,7 @@ import { useCallback } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import type { Option } from '../components/choices.tsx';
 import { useAskFor } from '../freezer/ideas-for.ts';
-import { tableOf, whoCountsText } from '../household/who-counts.ts';
+import { whoCountsText } from '../household/who-counts.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { allergenTags } from '../recipe/allergen-view.ts';
 import { invitable } from '../menu/who-is-coming.ts';
@@ -59,7 +60,7 @@ export function useNewRecipePage(frozen?: string): NewRecipePage {
   const recipes = books.kind === 'ready' ? books.value.recipes : {};
   const talk = useTalk();
   const household = state.kind === 'ready' ? state.value : null;
-  const eating = household ? tableOf(household, asComing(talk.talk.eating)).ids : [];
+  const eating = household ? whoCounts(household, asComing(talk.talk.eating)).ids : [];
   const thing = useAskFor(frozen, talk.offer);
   return {
     ...talk,

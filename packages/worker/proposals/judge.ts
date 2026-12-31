@@ -9,6 +9,7 @@ import {
   losesSafety,
   recipesIn,
   valueAt,
+  whoCounts,
   wayProblems,
   type BrokenNeed,
   type Household,
@@ -21,7 +22,6 @@ import {
 } from '@cooking-assistant/core';
 import { recipeProblems } from '../data/documents.ts';
 import type { Library } from '../data/library.ts';
-import { whoCounts } from '../meals/eating.ts';
 import { describeChange } from './describe.ts';
 import type { Shown, ValueChange } from './types.ts';
 
