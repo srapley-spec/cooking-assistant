@@ -24,6 +24,7 @@ import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
+import { soonerMinutes } from './sooner.ts';
 import { isAfter, later, SECOND, secondsBetween } from './time.ts';
 
 export interface Stores {
@@ -87,6 +88,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
   const probes = probeStates(cook, (...args) => readings.curve(...args), now);
+  const sooner = soonerMinutes(cook, { steps, probes, now });
   const checksOvens = record.mode === 'home' && !degraded;
   return {
     v: CONTRACT_VERSION,
@@ -99,6 +101,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     courses: record.courses,
     shiftMinutes: record.shiftMinutes,
     behindMinutes: times.behindMinutes,
+    ...(sooner > 0 && { soonerMinutes: sooner }),
     problems: times.problems,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,

@@ -201,6 +201,8 @@ export interface CookState {
   shiftMinutes: number;
   /** How late the meal will be if nobody moves it, in whole minutes. 0 when it is on time. */
   behindMinutes: number;
+  /** How much sooner the meal could be eaten, tried and found to work. Left out when it is not worth moving. */
+  soonerMinutes?: number;
   /** What no longer works because of how the cook has gone, ready to show. */
   problems: Clash[];
   /** Steps whose time has passed with nobody saying they were done, earliest first. */

@@ -12,6 +12,8 @@ export interface WarningsView {
   broken: string[];
   /** Null when the meal is on time. */
   behind: { minutes: number; text: string } | null;
+  /** Set when a probe says its food is ready well before the plan needs it. */
+  early: { minutes: number; text: string } | null;
 }
 
 const NO_LIMIT =
@@ -21,13 +23,19 @@ const NO_LIMIT =
 export function coolingText({ holdSafety }: ProbeState): string | null {
   if (holdSafety?.state !== 'dropped') return null;
   const since = holdSafety.since ? `, since ${formatClock(holdSafety.since)}` : '';
-  return `${holdSafety.message ?? 'Too cool for food kept hot'}${since}.`;
+  const note = holdSafety.note ? ` ${holdSafety.note}.` : '';
+  return `${holdSafety.message ?? 'Too cool for food kept hot'}${since}.${note}`;
 }
 
 const isHolding = ({ steps }: CookState): boolean =>
   steps.some(
     ({ kind, status }) => kind === 'hold' && status !== 'not-started' && status !== 'done',
   );
+
+function toEarly({ soonerMinutes: minutes }: CookState): WarningsView['early'] {
+  if (!minutes) return null;
+  return { minutes, text: `Running early. You could eat ${count(minutes, 'minute')} sooner.` };
+}
 
 export function toWarnings(cook: CookState): WarningsView {
   const { behindMinutes: minutes, problems, probes, rules } = cook;
@@ -41,5 +49,6 @@ export function toWarnings(cook: CookState): WarningsView {
     broken: problems.map(({ message }) => message),
     behind:
       minutes > 0 ? { minutes, text: `The meal is ${count(minutes, 'minute')} behind.` } : null,
+    early: toEarly(cook),
   };
 }

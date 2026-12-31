@@ -10,5 +10,6 @@
   "ticketSeconds": 30,
   "maxConnections": 20,
   "clockToleranceSeconds": 60,
+  "sooner": { "fewestMinutes": 10, "mostMinutes": 60, "stepMinutes": 5 },
   "ingest": { "maxRequests": 12, "windowSeconds": 60 }
 }

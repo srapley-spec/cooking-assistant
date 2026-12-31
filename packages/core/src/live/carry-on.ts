@@ -1,6 +1,7 @@
 /** Keeps a loaded cook going on a device that cannot hear from the Worker. */
 import genericKitchen from '../generic-kitchen.ts';
 import { omit } from '../lookup.ts';
+import { msToMinutes, toMs } from '../time.ts';
 import { endStepAt } from '../timeline/retime.ts';
 import { carryAlerts } from './carry-alerts.ts';
 import { placeAmong } from './place.ts';
@@ -38,6 +39,10 @@ function retimed(steps: CookStep[], marks: Marks, own: LocalMark[]): CookStep[] 
   }, steps);
 }
 
+/** Only the Worker can try a sooner meal, so what it last found holds for a moment. */
+const isSoonerStale = (state: CookState, now: string, own: LocalMark[]): boolean =>
+  own.length > 0 || msToMinutes(toMs(now) - toMs(state.now)) > state.rules.overdueAfterMinutes;
+
 /** Each step's place when it was marked, as it looked with the marks made before it. */
 function withPlaces(steps: CookStep[], own: LocalMark[], rule: OverdueRule): LocalMark[] {
   return own.map(({ stepId, mark }, index) => {
@@ -68,7 +73,7 @@ export function carryOn(state: CookState, now: string, made: LocalMark[] = []): 
     return { ...moved, status, estimated, ...(mark && { marked: mark }) };
   });
   return {
-    ...state,
+    ...(isSoonerStale(state, now, own) ? omit(state, ['soonerMinutes']) : state),
     now,
     steps,
     alerts: own.length > 0 ? carryAlerts(state, steps, marks) : state.alerts,

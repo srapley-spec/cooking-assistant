@@ -83,13 +83,20 @@ export function markStep(
  */
 function shiftSteps({ record, ...cook }: RunningCook, minutes: number, now: string): LiveStep[] {
   const started = cook.steps.filter(({ start }) => !isAfter(start, now)).map(({ id }) => id);
+  const real = new Map(cook.steps.map(({ id, start }) => [id, start]));
+  // One that began sooner than planned is moved from when it did, or it could not end any sooner.
+  const steps = record.steps.map((step) => {
+    const start = real.get(step.id) ?? step.start;
+    const beganSooner = step.kind === 'hold' && !isAfter(start, now) && isAfter(step.start, start);
+    return beganSooner && !record.marks[step.id] ? { ...step, start } : step;
+  });
   const set = record.steps.filter(({ timeSet }) => timeSet).map(({ id }) => [id, true] as const);
   const options = {
     marks: { ...Object.fromEntries(set), ...record.marks },
     underWay: new Set(started),
   };
   // Stored times are always written the same way, whatever offset a plan used.
-  return shift(record.steps, minutes, options).map((step) => ({
+  return shift(steps, minutes, options).map((step) => ({
     ...step,
     start: later(step.start, 0),
     end: later(step.end, 0),

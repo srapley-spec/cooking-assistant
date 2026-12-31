@@ -41,7 +41,8 @@ export function describeProbe(probe: ProbeState, now: string): string {
   const { number, label, value, target, holdSafety } = probe;
   if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
   const outlook = describeForecast(probe, now);
-  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.` : '';
+  const note = holdSafety?.note ? ` ${holdSafety.note}.` : '';
+  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.${note}` : '';
   return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${outlook}${danger}`;
 }
 
@@ -51,9 +52,15 @@ function describeOven({ id, reported }: OvenState): string[] {
   return [`The ${id.replaceAll('-', ' ')} is ${state} and ${reported.measured}°C inside.`];
 }
 
-function describeLateness({ behindMinutes, problems }: CookState): string[] {
+function describeLateness(state: CookState): string[] {
+  const { behindMinutes, soonerMinutes: early = 0, problems } = state;
   const late = `The meal is running ${spell(behindMinutes)} late.`;
-  return [...(behindMinutes > 0 ? [late] : []), ...problems.map(({ message }) => `${message}.`)];
+  const sooner = `The meal could be eaten ${spell(early)} sooner, if they want to move it.`;
+  return [
+    ...(behindMinutes > 0 ? [late] : []),
+    ...(early > 0 ? [sooner] : []),
+    ...problems.map(({ message }) => `${message}.`),
+  ];
 }
 
 export function describeCook(state: CookState): string {

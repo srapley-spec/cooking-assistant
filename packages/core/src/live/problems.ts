@@ -70,7 +70,8 @@ const clashesOf = (steps: readonly LiveStep[], kitchen: Kitchen) =>
     kitchen,
   );
 
-const nameOf = ({ kind, stepIds }: Clash) => [kind, ...stepIds].join('\n');
+/** The same problem has the same name, however far out it is. */
+export const problemName = ({ kind, stepIds }: Clash) => [kind, ...stepIds].join('\n');
 
 /**
  * What no longer works because of how the cook has gone. Left out: what the plan already had,
@@ -84,10 +85,10 @@ export function newProblems(
     const times = planned[step.id];
     return times ? [{ ...step, ...times }] : [];
   });
-  const known = new Set(clashesOf(before, kitchen).map(nameOf));
+  const known = new Set(clashesOf(before, kitchen).map(problemName));
   return clashesOf(steps, kitchen)
     .filter(({ severity, kind }) => severity === 'clash' && kind !== 'late')
     .filter(({ minutes }) => minutes === undefined || minutes >= 1)
     .filter(({ stepIds }) => !stepIds.some((id) => marks[id]))
-    .filter((clash) => !known.has(nameOf(clash)));
+    .filter((clash) => !known.has(problemName(clash)));
 }
