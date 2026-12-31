@@ -118,7 +118,7 @@ test('somebody else’s newer menu is shown, not written over', async ({ page })
   await nameBox(page).fill('My name for it');
   store(worker, { ...menu, name: 'Their name for it' });
   await save(page).click();
-  await expect(page.getByText('Someone else changed this first')).toBeVisible();
+  await expect(page.getByText('Somebody saved this menu after')).toBeVisible();
   await expect(nameBox(page)).toHaveValue('Their name for it');
   expect(worker.sentTo('PUT', `/menus/${menu.id}`)).toEqual([]);
 });
@@ -148,6 +148,45 @@ test('nothing can be typed while a menu is being saved, and it is forgotten here
   expect(worker.sentTo('POST', '/menus')).toMatchObject([{ name: 'First name' }]);
   await page.goto(NEW);
   await expect(nameBox(page)).toHaveValue('');
+});
+
+/** What a browser says when Back returns to a page it kept as it was left. Chromium here loads it. */
+const comeBack = (page: Page) =>
+  page.evaluate("dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+
+test('changes not saved are still there when Back returns to the page as it was left', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  store(worker, menu);
+  for (const address of [CHANGE, NEW]) {
+    await page.goto(address);
+    await nameBox(page).fill('My long work');
+    await comeBack(page);
+    await expect(nameBox(page)).toHaveValue('My long work');
+    await expect(nameBox(page)).toBeEditable();
+    await page.reload();
+    await expect(nameBox(page)).toHaveValue('My long work');
+  }
+});
+
+test('coming back after a save opens the page afresh, and not locked', async ({ page }) => {
+  const worker = await signedInWith(page);
+  store(worker, menu);
+  await page.goto(CHANGE);
+  await nameBox(page).fill('Sunday lunch');
+  // An answer with nothing in it opens no page, so this one stays as it was left.
+  await page.route('**/menu/?id=*', (route) => route.fulfill({ status: 204 }));
+  const left = page.waitForRequest('**/menu/?id=*');
+  await save(page).click();
+  await left;
+  await expect(page.getByText('Saving the menu')).toBeVisible();
+  store(worker, { ...menu, name: 'Sunday lunch' });
+  await comeBack(page);
+  await expect(save(page)).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Sunday lunch');
+  await expect(page.locator('[inert]')).toHaveCount(0);
+  await expect(page.getByText('your changes from before')).toHaveCount(0);
 });
 
 test('when what is stored cannot be reached it says so, and changes kept here are not lost', async ({

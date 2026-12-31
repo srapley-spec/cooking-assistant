@@ -35,7 +35,7 @@ export interface EditMenuPage {
   /** Goes back to the menu as it was saved, or to an empty one. */
   startAgain: () => void;
   save: () => void;
-  /** Being saved, or saved and on the way to the menu. Nothing can be changed meanwhile. */
+  /** Being saved, or another page is on its way. Nothing can be changed meanwhile. */
   saving: boolean;
   problem: string | null;
 }
@@ -77,7 +77,7 @@ export function useEditMenuPage(id: string | undefined): EditMenuPage {
     if (before.edit === null) keptMenus.forget(id);
     return { was, catalogue, before };
   }, [api, loadCatalogue, keptMenus, id]);
-  const { state, reload } = useLoaded(load);
+  const { state } = useLoaded(load);
   /** Undefined until something is changed on this visit, and null once it is all undone. */
   const [changed, setChanged] = useState<Changed>();
   const [leaving, setLeaving] = useState(false);
@@ -88,18 +88,21 @@ export function useEditMenuPage(id: string | undefined): EditMenuPage {
     [state, changed],
   );
 
-  const showStored = useCallback(() => {
-    keptMenus.forget(id);
-    setChanged(undefined);
-    setLeaving(false);
-    reload();
-  }, [keptMenus, id, reload]);
+  /** Loads the page anew. What is kept here is then compared with what is stored, and is not lost. */
+  const openAgain = useCallback(() => {
+    setLeaving(true);
+    address.replace(`${address.path}${address.search}`);
+  }, [address]);
+  /** Come back to after a save, the page is still locked. With changes not saved, it is as it was. */
+  const comeBack = useCallback(() => {
+    if (leaving) openAgain();
+  }, [leaving, openAgain]);
   const isNew = id === undefined;
   const { saving, problem, run } = useSaving(
-    isNew ? undefined : showStored,
+    isNew ? undefined : openAgain,
     isNew ? TAKEN : undefined,
   );
-  useBackAgain(showStored);
+  useBackAgain(comeBack);
 
   return {
     state: open,
