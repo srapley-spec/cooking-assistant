@@ -16,8 +16,20 @@ final class Speaker: SpeechPort {
 
     func say(_ sentence: String) async -> Bool {
         guard let recording = await recordings.recording(of: sentence),
-            let playback = try? Playback(of: recording), (try? audio.beginSpeaking()) != nil
+            let player = try? AVAudioPlayer(contentsOf: recording)
         else { return false }
+        return await play(player)
+    }
+
+    /// Played by the app and not left to the notification, so that a phone on silent is heard too.
+    func chime() async -> Bool {
+        guard let player = try? AVAudioPlayer(data: Chime.wav) else { return false }
+        return await play(player)
+    }
+
+    private func play(_ player: AVAudioPlayer) async -> Bool {
+        guard (try? audio.beginSpeaking()) != nil else { return false }
+        let playback = Playback(player)
         self.playback = playback
         let finished = await playback.play()
         self.playback = nil
@@ -43,8 +55,8 @@ private final class Playback: NSObject, AVAudioPlayerDelegate {
     private let player: AVAudioPlayer
     private var answer: CheckedContinuation<Bool, Never>?
 
-    init(of file: URL) throws {
-        player = try AVAudioPlayer(contentsOf: file)
+    init(_ player: AVAudioPlayer) {
+        self.player = player
         super.init()
         player.delegate = self
     }

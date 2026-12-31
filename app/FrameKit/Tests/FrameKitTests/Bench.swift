@@ -8,6 +8,7 @@ final class Bench {
     let time = FakeTime()
     let notifications = FakeNotifications()
     let speech = FakeSpeech()
+    let voice = FakeVoice()
     let presence = FakePresence()
     let session = FakeSession()
     let push = FakePushRegistration()
@@ -24,7 +25,7 @@ final class Bench {
         let device = DevicePorts(
             appVersion: "1.0 (12)", kind: .phone, notifications: notifications,
             pushRegistration: push, reminders: reminders, links: links, session: session,
-            speech: speech, presence: presence, shares: shares)
+            speech: speech, voice: voice, presence: presence, shares: shares)
         let service = AlertsService(
             site: URL(string: "https://site.example/")!, http: http, session: session, device: .phone)
         alerts = AlertCoordinator(device: device, service: service, time: time, rules: rules)

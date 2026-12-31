@@ -6,6 +6,7 @@ import { useServices } from '../services.ts';
 import { FINISHED, insteadOfSteps } from './cook-notice.ts';
 import { toCookView, type CookView } from './cook-view.ts';
 import type { StepChoices } from './timer-view.ts';
+import { useAloud, type Aloud } from './use-aloud.ts';
 import { useCookMeal, type CookMeal } from './use-cook-meal.ts';
 import { useCurves } from './use-curves.ts';
 import { useLiveCook, type LiveCookControl } from './use-live-cook.ts';
@@ -25,6 +26,7 @@ export interface CookPage extends CookMeal {
   problem: string | null;
   saving: boolean;
   notifications: Notifications;
+  aloud: Aloud;
   openTimer: string | null;
   toggleTimer: (id: string) => void;
   select: (id: string | null) => void;
@@ -94,6 +96,7 @@ export function useCookPage(asked?: string): CookPage {
     problem,
     saving,
     notifications: useNotifications(),
+    aloud: useAloud(),
     openTimer,
     toggleTimer: (id) => setOpenTimer((open) => (open === id ? null : id)),
     select: setSelected,

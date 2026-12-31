@@ -12,6 +12,7 @@ Items 5, 6 (app side) and 6a (app side) of `slice-1.md`. Status: merged on 28 De
 | Every bridge method and event matches the fixtures the site is tested against | `BridgeContractTests` |
 | At most 60 pending alerts, the soonest first, replaced as a whole | `AlertCoordinatorTests` |
 | With a cook active each alert is spoken once, at its time, and reported; if it cannot be spoken its notification sounds | `AlertCoordinatorTests` |
+| With the voice off, which is how it starts, each alert makes a sound once and nothing is said; turning it on or off counts for alerts already scheduled | `QuietAlertsTests`; that it is off at first, `AppSettingsTests` |
 | A push refetches the alerts with the device's own sign-in, without web code | `PushTests` |
 | An unreachable server leaves the schedule alone; no cook, or no sign-in, clears it | `PushTests` |
 | The sign-in token is kept in the Keychain, readable when locked, on this device only | `KeychainSessionTests` for keeping it; the locked case is T2 |
@@ -36,7 +37,7 @@ Three cartoon heads together above a pot with its lid on and a heart on it, Sam'
 
 ## What only a device can show
 
-T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network. For sharing: a page from Safari and a photo from Photos. An automatic test through the simulator's own Safari was tried and taken out, because the simulator could not open Safari's menu, and on the Intel machines could not always start.
+T2 (speech while locked, for hours), T3 (notifications arriving), T4 (Reminders, and their order). They go on `docs/physical-tests.md` when Sam has a build. With the voice off: whether the sound is loud enough, and is heard with the phone locked and on silent. Also to look at then: whether other audio returns to its volume after an alert, and whether the app opens without a network. For sharing: a page from Safari and a photo from Photos. An automatic test through the simulator's own Safari was tried and taken out, because the simulator could not open Safari's menu, and on the Intel machines could not always start.
 
 ## Not included
 

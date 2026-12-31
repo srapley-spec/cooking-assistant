@@ -26,7 +26,7 @@ final class Frame {
             appVersion: settings.appVersion, kind: kind, notifications: notifications,
             pushRegistration: pushRegistration, reminders: RemindersList(), links: links,
             session: session, speech: Speaker(audio: audio, recordings: SentenceRecordings()),
-            presence: CookPresence(audio: audio), shares: shares)
+            voice: VoiceSetting(), presence: CookPresence(audio: audio), shares: shares)
         let service = AlertsService(
             site: settings.site.site, http: SiteRequests(), session: session, device: kind)
         alerts = AlertCoordinator(device: device, service: service)

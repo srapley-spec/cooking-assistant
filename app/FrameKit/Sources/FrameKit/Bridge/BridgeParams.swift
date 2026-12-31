@@ -6,6 +6,7 @@ struct InfoResult: Encodable {
     let device: DeviceKind
     let notifications: Permission
     let reminders: Permission
+    let aloud: Bool
 }
 
 struct SpeakParams: Decodable {
@@ -20,6 +21,10 @@ struct SpeakParams: Decodable {
 
 struct CookActiveParams: Decodable {
     let active: Bool
+}
+
+struct AloudParams: Decodable {
+    let on: Bool
 }
 
 struct OpenParams: Decodable {

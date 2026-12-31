@@ -8,5 +8,6 @@
   "exampleCook": "example",
   "keepCookHours": 24,
   "device": "browser",
+  "aloudKey": "alerts-aloud",
   "wideFrom": 768
 }

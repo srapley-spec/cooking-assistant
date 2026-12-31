@@ -403,9 +403,10 @@ The frame writes to Reminders directly with Apple's EventKit (I13 `reminders.add
 
 ## 10. I10: speech and staying awake
 
+- Each device either says alerts in words or makes a short sound without them (D580). What follows about speaking is for a device with the voice on. With it off the frame plays the sound itself at the alert's time, so that it is heard with the phone on silent; the notification sounds if the app cannot. A sound is not posted to `/spoken`, because it has told nobody what to do. `speak` is for a sentence somebody has asked for, and is said either way.
 - The frame speaks an alert with the system voice, then posts `/spoken` itself (section 13). During an active cook the frame holds an audio session that mixes with and briefly lowers other audio, so speech works with the phone locked. Unverified until T2: that iOS keeps the app alive long enough in the background for a cook of several hours; the local notification is the backstop when it does not.
 - The frame keeps the screen awake during a cook (I13 `cook.active`).
-- In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis while on screen and a wake lock where one exists.
+- In a plain browser (the HomeView, a laptop) the page uses the browser's speech synthesis, or with the voice off a sound of its own, while on screen and a wake lock where one exists.
 
 ## 11. I11: recipe pages
 
@@ -427,11 +428,12 @@ The app is a Swift frame holding one web view that loads the site. The web scree
 
 | Method | Params | Result |
 |---|---|---|
-| `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same }` |
+| `info` | | `{ bridge: 1, app: "1.0 (12)", device: "phone" \| "pad", notifications: "allowed" \| "denied" \| "not-asked", reminders: same, aloud: bool }`. `aloud` says whether this device says alerts in words; a frame without it always does (`info-with-voice.json`) |
 | `notify.requestPermission` | | `{ state }` |
 | `notify.schedule` | `{ cook, alerts: [{ alertId, at, title, body, speak }] }`, the same shape as `GET /cooks/active/alerts` | `{ scheduled: n }`, at most 60. Replaces every pending alert; an empty list clears them. `speak` is the sentence to say, or `null` for a notification without a sound |
 | `notify.register` | | `{ deviceToken, environment: "sandbox" \| "production" }` for `POST /push/register` |
 | `speak` | `{ id, text }` | `{ spoke: true }` when finished, `{ spoke: false }` if it could not be said to the end |
+| `alerts.aloud` | `{ on: bool }` | `{}`. Whether alerts are said in words from now on, those already scheduled included. The frame remembers it, because it also announces what the server sends while no web code runs. Off until set. On a frame that lacks it the site says that the app needs an update, and does not fall back |
 | `cook.active` | `{ active: bool }` | `{}`. Starts or ends native alert speaking, the audio session and keep-awake. `false` also clears the pending alerts, so the site sends it only once the Worker has said that nothing is cooking. `failed` means the audio session did not start; alerts still sound as notifications |
 | `reminders.add` | `{ list, items: [text] }` | `{ added: n }` or error `denied`. All are added or none are |
 | `openExternal` | `{ url }` | `{ opened: bool }`; `false` when no app can open it. Web addresses and the app schemes listed in the frame's settings; anything else is `invalid` |
@@ -452,8 +454,8 @@ Rules:
 - **The frame loads only the site's own origin.** Any other address opens outside the app. The bridge answers only pages from that origin.
 - **The bridge is versioned.** The web screens are released many times between app builds, so they must work with every bridge version still installed. `info.bridge` says which. A method that an old frame lacks falls back to the browser implementation. Removing or changing a method is a breaking change under rule 11.6.
 - **What the frame holds.** The push token, and a copy of the device's sign-in token in the Keychain, handed over by the screens with `session.set` after sign-in. It needs this because a locked phone runs no web code: when a push arrives saying the schedule changed, native code fetches `GET /cooks/active/alerts` itself and replaces the local notifications. That fetch and the replace are the frame's only logic.
-- **Speech is native.** When a cook is active the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
-- **A notification can say its sentence itself** (D86). The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
+- **Speech is native.** When a cook is active and the voice is on, the frame, not the page, speaks each alert at its time from the same alert list and posts `/spoken` with `{ alertId, device: "phone" | "pad" }`. `speak` remains for one-off sentences while the app is open.
+- **A notification can say its sentence itself** (D86), with the voice on. The frame records each sentence with the system voice and gives the recording to the notification as its sound, so a locked phone speaks even if iOS has stopped the app. One second before an alert, a running app silences that notification and speaks instead, so it is heard once. An alert more than 10 seconds late is not spoken.
 - **Sharing into the app.** A share extension accepts one web link, some text or one photo, and leaves it in a folder it shares with the app (an App Group). It shows only whether that worked, holds no sign-in and calls no server. On `share.received` the site opens Add a recipe from Home or Recipes. From any other page it waits, because something there may be half done. Add fills itself in with `share.take`. Nothing is sent to the assistant until the person presses the button that makes the recipe. The extension does not open the app (D89).
 - **One alert, once.** Local and pushed alerts carry the same `alertId`; the frame drops one it has already shown or spoken. The server also sends `alertId` as the push's collapse id, so iOS replaces rather than repeats. An id is never reused: each chase of an unconfirmed step has its own.
 - **At most 60 pending local notifications** (iOS keeps 64): schedule the next 60 by time and top up whenever the list is replaced.

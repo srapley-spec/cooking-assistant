@@ -11,7 +11,7 @@ final class BridgeRouterTests: XCTestCase {
         let info = try await bench.result("info")
         XCTAssertEqual(
             info,
-            try json(#"{"bridge":1,"app":"1.0 (12)","device":"phone","notifications":"not-asked","reminders":"denied"}"#))
+            try json(#"{"bridge":1,"app":"1.0 (12)","device":"phone","notifications":"not-asked","reminders":"denied","aloud":true}"#))
     }
 
     func testRefusesWhatItDoesNotKnow() async throws {
@@ -34,7 +34,7 @@ final class BridgeRouterTests: XCTestCase {
             ("notify.schedule", #"{"cook":"c","alerts":[{"alertId":"a","at":"tomorrow","title":"T","body":"B"}]}"#),
             ("notify.schedule", #"{"cook":"c","alerts":[{"alertId":"a","at":"2027-01-03T14:00:00","title":"T","body":"B"}]}"#),
             ("speak", "{}"), ("speak", #"{"id":"1","text":" "}"#),
-            ("cook.active", "{}"), ("cook.active", #"{"active":"yes"}"#),
+            ("alerts.aloud", "{}"), ("alerts.aloud", #"{"on":"no"}"#), ("cook.active", "{}"), ("cook.active", #"{"active":"yes"}"#),
             ("reminders.add", #"{"items":["x"]}"#), ("reminders.add", #"{"list":"Shopping","items":["x",""]}"#),
             ("openExternal", "{}"), ("session.set", "{}"), ("session.set", #"{"token":""}"#)
         ]

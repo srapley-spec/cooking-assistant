@@ -65,6 +65,10 @@ public final class BridgeRouter {
             let sentence = try params.decode(SpeakParams.self).text
             return .object(["spoke": .bool(await router.alerts.say(sentence))])
         },
+        "alerts.aloud": { router, params in
+            router.alerts.setAloud(try params.decode(AloudParams.self).on)
+            return nothing
+        },
         "cook.active": { router, params in
             try router.alerts.setCookActive(try params.decode(CookActiveParams.self).active)
             return nothing
@@ -111,7 +115,7 @@ public final class BridgeRouter {
         InfoResult(
             bridge: bridgeVersion, app: device.appVersion, device: device.kind,
             notifications: await device.notifications.permission(),
-            reminders: device.reminders.permission()
+            reminders: device.reminders.permission(), aloud: device.voice.isAloud()
         )
     }
 

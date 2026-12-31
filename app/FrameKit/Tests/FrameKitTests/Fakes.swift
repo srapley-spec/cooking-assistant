@@ -90,11 +90,26 @@ final class FakeSpeech: SpeechPort {
         return works
     }
 
+    var chimes = 0
+
+    func chime() async -> Bool {
+        chimes += 1
+        return works
+    }
+
     func soundFile(for sentence: String) -> String? { files[sentence] }
 
     func prepareSoundFiles(for sentences: [String]) async {
         files = Dictionary(uniqueKeysWithValues: Set(sentences).map { ($0, "\($0).caf") })
     }
+}
+
+@MainActor
+final class FakeVoice: VoiceSettingPort {
+    var aloud = true
+
+    func isAloud() -> Bool { aloud }
+    func setAloud(_ aloud: Bool) { self.aloud = aloud }
 }
 
 @MainActor
