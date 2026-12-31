@@ -16,6 +16,7 @@ import { useKitchenPage } from './kitchen/use-kitchen-page.ts';
 import { usePeoplePage } from './household/use-people-page.ts';
 import { useFreezerPage } from './freezer/use-freezer-page.ts';
 import { useInventoryPage } from './freezer/use-inventory-page.ts';
+import { useEditMenuPage } from './menu/use-edit-menu-page.ts';
 import { useMenuPage } from './menu/use-menu-page.ts';
 import { usePlanPage } from './plan/use-plan-page.ts';
 import { useQuery } from './query.ts';
@@ -30,6 +31,7 @@ import { FreezerScreen } from './screens/freezer/freezer.tsx';
 import { InventoryScreen } from './screens/freezer/inventory.tsx';
 import { JoinScreen } from './screens/join/join.tsx';
 import { KitchenScreen } from './screens/kitchen/kitchen.tsx';
+import { EditMenuScreen } from './screens/menu/edit-menu.tsx';
 import { MenuScreen } from './screens/menu/menu.tsx';
 import { Now } from './screens/now/now.tsx';
 import { PeopleScreen } from './screens/people/people.tsx';
@@ -118,6 +120,7 @@ export const SCREENS: Record<RouteName, () => preact.JSX.Element> = {
   signIn: SignInRoute,
   join: JoinRoute,
   menu: MenuRoute,
+  editMenu: signedIn(() => <EditMenuScreen page={useEditMenuPage(useQuery('id'))} />),
   plan: signedIn(
     fromAddress(planId, ({ of }) => <PlanScreen page={usePlanPage(of)} />, stageAhead('plan')),
   ),

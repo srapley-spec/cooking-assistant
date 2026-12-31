@@ -20,8 +20,17 @@ type Tagged = Pick<Menu, 'typeOfMeal' | 'timeOfYear'>;
 
 export const menuPath = (id: string): string => withQuery(ROUTES.menu, { id });
 
+/** Where a menu is changed. Without one, where a new one is made. */
+export const editMenuPath = (id?: string): string => withQuery(ROUTES.editMenu, { id });
+
 export const tagsText = ({ typeOfMeal = [], timeOfYear = [] }: Tagged): string =>
   [typeOfMeal.join(', '), timeOfYear.join(', ')].filter(Boolean).join(' · ');
+
+/** Said under what a search found: that there is nothing, or more than is shown. */
+export function foundNote(found: number, shown: number): string | null {
+  if (found === 0) return 'Nothing matches.';
+  return found > shown ? `${found - shown} more. Type more of the name to find them.` : null;
+}
 
 export const dishes = (n: number): string => count(n, 'dish', 'dishes');
 
