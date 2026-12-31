@@ -4,6 +4,7 @@ import { peopleList } from '../api/private-lists.ts';
 import { getPlan, getTimeline, markEarlyStep, savePlan } from '../api/plans.ts';
 import { useStartCook, useStartPrep } from '../cook/use-start-cook.ts';
 import { useStepStatuses, type StepStatuses } from '../cook/use-step-statuses.ts';
+import { leftOutText } from '../household/who-counts.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { nameOf } from '../meal/name-of.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
@@ -53,6 +54,7 @@ function toReady(
       plan,
       name: nameOf(plan, catalogue),
       ...timeline,
+      leftOut: leftOutText(household, saved.coming),
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
       statuses,

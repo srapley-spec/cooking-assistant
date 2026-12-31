@@ -19,19 +19,13 @@ interface PageProps {
   page: NewRecipePage;
 }
 
-function WhoIsEating({ page: { people, talk, setEating } }: PageProps) {
+function WhoIsEating({ page: { people, eating, pick, counts } }: PageProps) {
   if (people.length === 0) return null;
   return (
     <>
-      <ManyChoices
-        label="Who is eating?"
-        options={people}
-        selected={talk.eating}
-        onToggle={setEating}
-      />
+      <ManyChoices label="Who is eating?" options={people} selected={eating} onToggle={pick} />
       <Caption>
-        It leaves out what they can’t have. With nobody chosen, that is everyone in{' '}
-        <a href={ROUTES.people}>People</a>.
+        {counts} <a href={ROUTES.people}>People</a>
       </Caption>
     </>
   );
@@ -128,7 +122,7 @@ const Newest = ({ view }: { view: TalkView }) => (
 
 const Top = ({ page, whom }: PageProps & { whom: string | null }) => (
   <Ways>
-    <Caption>{whom}</Caption>
+    <Caption>{[whom, page.counts].filter(Boolean).join(' ')}</Caption>
     <Button onPress={page.startAgain} disabled={page.isBusy}>
       Start again
     </Button>
@@ -195,7 +189,7 @@ function AnswerBox({ page: { text, setText, suggest, isBusy, left } }: PageProps
 
 /** Talks over what to cook, then has a recipe written. It makes a draft, and never saves one. */
 export function NewRecipe({ page }: PageProps) {
-  const view = talkView(page.talk, page.doing, page.people);
+  const view = talkView(page.talk, page.doing, page);
   return (
     <Page title="What do you fancy?" current="newRecipe" wide>
       <Talk
