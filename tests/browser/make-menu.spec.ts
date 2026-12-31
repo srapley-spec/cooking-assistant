@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Menu } from '@cooking-assistant/core';
 import { categories, menu, recipes } from '../fixtures/index.ts';
-import { signedInWith, type ContractWorker } from './contract-worker.ts';
+import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const SOUP = recipes['example-soup']?.name ?? '';
@@ -118,9 +118,81 @@ test('somebody else’s newer menu is shown, not written over', async ({ page })
   await nameBox(page).fill('My name for it');
   store(worker, { ...menu, name: 'Their name for it' });
   await save(page).click();
-  await expect(page.getByText('Somebody saved this menu after')).toBeVisible();
+  await expect(page.getByText('Someone else changed this first')).toBeVisible();
   await expect(nameBox(page)).toHaveValue('Their name for it');
   expect(worker.sentTo('PUT', `/menus/${menu.id}`)).toEqual([]);
+});
+
+test('nothing can be typed while a menu is being saved, and it is forgotten here once it is', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const answered = Promise.withResolvers<undefined>();
+  await page.route('**/api/v1/menus', async (route) => {
+    await answered.promise;
+    await route.fallback();
+  });
+  await page.goto(NEW);
+  await nameBox(page).fill('First name');
+  await addTo(page, 'Main', ROAST);
+  await save(page).click();
+  const saving = page.getByText('Saving the menu');
+  await expect(saving).toBeVisible();
+  await nameBox(page).evaluate((box) => {
+    (box as unknown as { focus: () => void }).focus();
+  });
+  await page.keyboard.type('Second name');
+  await expect(page.locator('input').first()).toHaveValue('First name');
+  answered.resolve(undefined);
+  await expect(page).toHaveURL('/menu/?id=first-name');
+  expect(worker.sentTo('POST', '/menus')).toMatchObject([{ name: 'First name' }]);
+  await page.goto(NEW);
+  await expect(nameBox(page)).toHaveValue('');
+});
+
+test('when what is stored cannot be reached it says so, and changes kept here are not lost', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  store(worker, { ...menu, name: 'Saved since the build' });
+  await page.goto(CHANGE);
+  await nameBox(page).fill('My long work');
+  worker.answer('library-read', { status: 503, body: agreed('drafts-confirm', 'unavailable') });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(nameBox(page)).toHaveCount(0);
+  await expect(page.getByText('Somebody saved this menu')).toHaveCount(0);
+  store(worker, { ...menu, name: 'Saved since the build' });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(nameBox(page)).toHaveValue('My long work');
+});
+
+test('a menu somebody saved while changes waited here is shown as theirs, and said once', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  store(worker, menu);
+  await page.goto(CHANGE);
+  await nameBox(page).fill('My name for it');
+  store(worker, { ...menu, name: 'Their name for it' });
+  await page.reload();
+  await expect(page.getByText('Somebody saved this menu after')).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Their name for it');
+  await page.reload();
+  await expect(nameBox(page)).toHaveValue('Their name for it');
+  await expect(page.getByText('Somebody saved this menu after')).toHaveCount(0);
+});
+
+test('a new menu whose id somebody has just taken asks for another name', async ({ page }) => {
+  const worker = await signedInWith(page);
+  await page.goto(NEW);
+  await nameBox(page).fill('Easter lunch');
+  await addTo(page, 'Main', ROAST);
+  store(worker, { ...menu, id: 'easter-lunch', name: 'Easter lunch' });
+  await save(page).click();
+  await expect(page.getByText('There is already a menu like this.')).toBeVisible();
+  await expect(nameBox(page)).toHaveValue('Easter lunch');
+  expect(worker.sentTo('POST', '/menus')).toEqual([]);
 });
 
 test('if it cannot be saved it says so, and nothing made is lost', async ({ page }) => {

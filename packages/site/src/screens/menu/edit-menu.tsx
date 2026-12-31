@@ -96,7 +96,7 @@ function Courses({ open, page }: EditProps) {
   return (
     <Section>
       <SectionTitle>Courses</SectionTitle>
-      <Caption>In the order you serve them. A new course with no dishes is left out.</Caption>
+      <Caption>In the order you serve them. A course left with no dishes is not saved.</Caption>
       {unsaid && <Caption>{unsaid}</Caption>}
       {edit.courses.map((course, at) => (
         <CourseCard key={course.id} course={course} isFirst={at === 0} open={open} page={page} />
@@ -134,8 +134,9 @@ function Save({ open: { missing, isChanged }, page }: EditProps) {
 
 function Ready({ open, page }: EditProps) {
   const { edit, catalogue } = open;
+  // While it is being saved nothing can be changed, because it would not be in what was sent.
   return (
-    <>
+    <div class="section" inert={page.saving}>
       <Notice>{page.notice}</Notice>
       <Field
         label="Name of the menu"
@@ -159,7 +160,7 @@ function Ready({ open, page }: EditProps) {
           </>
         }
       />
-    </>
+    </div>
   );
 }
 

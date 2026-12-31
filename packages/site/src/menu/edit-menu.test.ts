@@ -80,6 +80,11 @@ test('courses are added, moved, renamed and removed, and a renamed one keeps its
   expect(coursesOf(withoutCourse(lunch(), 'main'))).toEqual([['starter', ['example-soup']]]);
 });
 
+test('the name of a course is saved without the spaces round it', () => {
+  const { courses } = toMenu(withCourseName(lunch(), 'main', '  Roast '), menu, menus);
+  expect(courses[1]?.name).toBe('Roast');
+});
+
 test('it says what is missing, one thing at a time', () => {
   const named = { ...newMenuEdit(), name: 'Easter' };
   const filled = withDish(named, 'main', 'example-roast');

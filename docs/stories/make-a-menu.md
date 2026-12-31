@@ -13,7 +13,7 @@ Status: built. Tested with invented recipes in Chromium at phone and iPad size. 
 5. A dish is on a menu once. One that is on it already is not offered, and a search says so.
 6. It is filed by type of meal and time of year, as a recipe is.
 7. Saving opens the menu, ready to plan. Until then it says what is missing.
-8. Leaving the screen loses nothing, and all changes can be undone.
+8. Leaving the screen loses nothing, and all changes can be undone. Nothing can be typed while a menu is being saved. If what is stored cannot be reached, the screen says so and keeps the changes.
 9. "Change this menu" is on a saved menu's own screen. Somebody else's newer change is never written over.
 
 ## Not in this story

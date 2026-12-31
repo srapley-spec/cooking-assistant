@@ -6,6 +6,9 @@ import type { ApiClient } from './client.ts';
 
 type Asker = Pick<ApiClient, 'ask'>;
 
+/** What is stored at this moment, or a failure: never what the site was built with. */
+export const storedMenus = (api: Asker) => api.ask<StoredNow>('GET', '/library');
+
 /** The menu as it is stored at this moment. */
 export async function menuNow(api: Asker, id: string): Promise<Menu | undefined> {
   const { menus } = await api.ask<StoredNow>('GET', '/library', undefined, COMMIT_LIMIT_MS);

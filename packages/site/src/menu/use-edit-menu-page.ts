@@ -1,16 +1,19 @@
 import type { Menu } from '@cooking-assistant/core';
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import { ApiFailure } from '../api/client.ts';
+import { storedMenus } from '../api/menus.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
-import { editMenuPath, menuPath } from '../library/library-text.ts';
+import { withStoredNow } from '../catalogue/stored-now.ts';
+import { menuPath } from '../library/library-text.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { useServices } from '../services.ts';
-import { editOf, isSameMenu, missingFromMenu, newMenuEdit, toMenu } from './edit-menu.ts';
+import { editOf, missingFromMenu, newMenuEdit, toMenu } from './edit-menu.ts';
 import type { MenuEdit } from './edit-menu.ts';
-import type { KeptMenu } from './kept-menus.ts';
+import { resume, type Resumed } from './resume-menu.ts';
 import { saveMenu } from './save-menu.ts';
+import { useBackAgain } from './use-back-again.ts';
 
 export interface OpenMenuEdit {
   edit: MenuEdit;
@@ -32,13 +35,10 @@ export interface EditMenuPage {
   /** Goes back to the menu as it was saved, or to an empty one. */
   startAgain: () => void;
   save: () => void;
+  /** Being saved, or saved and on the way to the menu. Nothing can be changed meanwhile. */
   saving: boolean;
   problem: string | null;
 }
-
-const KEPT = 'These are your changes from before. They are not saved yet.';
-const OUT_OF_DATE =
-  'Somebody saved this menu after you made changes here, so it is shown as they saved it.';
 
 const TAKEN: ProblemWords = {
   conflict: 'There is already a menu like this. Change the name and save again.',
@@ -47,75 +47,86 @@ const TAKEN: ProblemWords = {
 interface Opened {
   was: Menu | null;
   catalogue: Catalogue;
+  /** What was changed here on an earlier visit. */
+  before: Resumed;
 }
 
-/** Changes made to the menu as it was before somebody else saved it cannot be put over theirs. */
-const isOutOfDate = (kept: KeptMenu, was: Menu | null): boolean => !isSameMenu(kept.was, was);
+type Changed = MenuEdit | null | undefined;
 
-const isSavedAlready = ({ edit, was }: KeptMenu, now: Menu | null, { menus }: Catalogue) =>
-  now !== null && isSameMenu(toMenu(edit, was, menus), now);
-
-function noticeFor(kept: KeptMenu | null, { was, catalogue }: Opened): string | null {
-  if (!kept || isSavedAlready(kept, was, catalogue)) return null;
-  return isOutOfDate(kept, was) ? OUT_OF_DATE : KEPT;
+/** The menu as it stands: what was changed now or on an earlier visit, or else as it is stored. */
+function openEdit({ was, catalogue, before }: Opened, changed: Changed): OpenMenuEdit {
+  const mine = changed === undefined ? before.edit : changed;
+  const edit = mine ?? (was ? editOf(was) : newMenuEdit());
+  const isChanged = mine !== null;
+  const missing = isChanged ? missingFromMenu(edit, was, catalogue.menus) : null;
+  return { edit, was, catalogue, isChanged, missing };
 }
 
 export function useEditMenuPage(id: string | undefined): EditMenuPage {
   const { address, api, loadCatalogue, menus: keptMenus } = useServices();
+  /**
+   * What is stored is asked for again. When it cannot be reached, the catalogue is the one the site
+   * was built with, and changes kept here must not be judged against an old menu.
+   */
   const load = useCallback(async (): Promise<Opened> => {
-    const catalogue = await loadCatalogue();
-    const was = id === undefined ? null : catalogue.menus[id];
+    const [built, now] = await Promise.all([loadCatalogue(), storedMenus(api)]);
+    const catalogue = withStoredNow(built, now);
+    const was = id === undefined ? null : now.menus[id];
     if (was === undefined) throw new ApiFailure('not-found', `There is no menu "${id ?? ''}"`);
-    return { was, catalogue };
-  }, [loadCatalogue, id]);
-  const { state } = useLoaded(load);
-  const [before, setBefore] = useState(() => keptMenus.read(id));
-  const [kept, setKept] = useState(before);
+    const before = resume(keptMenus.read(id), was, now.menus);
+    if (before.edit === null) keptMenus.forget(id);
+    return { was, catalogue, before };
+  }, [api, loadCatalogue, keptMenus, id]);
+  const { state, reload } = useLoaded(load);
+  /** Undefined until something is changed on this visit, and null once it is all undone. */
+  const [changed, setChanged] = useState<Changed>();
+  const [leaving, setLeaving] = useState(false);
 
-  const open = useMemo((): Loaded<OpenMenuEdit> => {
-    if (state.kind !== 'ready') return state;
-    const { was, catalogue } = state.value;
-    const mine = kept && !isOutOfDate(kept, was) ? kept.edit : null;
-    const edit = mine ?? (was ? editOf(was) : newMenuEdit());
-    const isChanged = mine !== null;
-    const missing = isChanged ? missingFromMenu(edit, was, catalogue.menus) : null;
-    return { kind: 'ready', value: { edit, was, catalogue, isChanged, missing } };
-  }, [state, kept]);
+  const open = useMemo(
+    (): Loaded<OpenMenuEdit> =>
+      state.kind === 'ready' ? { kind: 'ready', value: openEdit(state.value, changed) } : state,
+    [state, changed],
+  );
 
-  // The catalogue is read once for each page, so theirs is there only once the page is opened again.
-  const showTheirs = useCallback(() => {
-    if (id !== undefined) address.go(editMenuPath(id));
-  }, [address, id]);
-  const { saving, problem, run } = useSaving(showTheirs, id === undefined ? TAKEN : undefined);
-
-  const forget = () => {
+  const showStored = useCallback(() => {
     keptMenus.forget(id);
-    setBefore(null);
-    setKept(null);
-  };
+    setChanged(undefined);
+    setLeaving(false);
+    reload();
+  }, [keptMenus, id, reload]);
+  const isNew = id === undefined;
+  const { saving, problem, run } = useSaving(
+    isNew ? undefined : showStored,
+    isNew ? TAKEN : undefined,
+  );
+  useBackAgain(showStored);
+
   return {
     state: open,
-    isNew: id === undefined,
-    notice: state.kind === 'ready' ? noticeFor(before, state.value) : null,
+    isNew,
+    notice: state.kind === 'ready' && changed === undefined ? state.value.before.notice : null,
     change(edit) {
       if (open.kind !== 'ready') return;
-      const now = { edit, was: open.value.was };
-      setBefore(null);
-      setKept(now);
-      keptMenus.write(id, now);
+      setChanged(edit);
+      keptMenus.write(id, { edit, was: open.value.was });
     },
-    startAgain: forget,
+    startAgain() {
+      keptMenus.forget(id);
+      setChanged(null);
+    },
     save() {
       if (open.kind !== 'ready') return;
       const { edit, was, catalogue } = open.value;
       const menu = toMenu(edit, was, catalogue.menus);
       void run(async () => {
         await saveMenu(api, menu, was);
+        // Nothing may be typed between the save and the next page: it would be kept for no menu.
+        setLeaving(true);
         keptMenus.forget(id);
         address.go(menuPath(menu.id));
       });
     },
-    saving,
+    saving: saving || leaving,
     problem,
   };
 }
