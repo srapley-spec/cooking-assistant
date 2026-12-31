@@ -2,7 +2,6 @@ import type { Marks, PlanTimeline } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import contract from '../../../../tests/contracts/i2/plans-timeline.json';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
-import { stepNeeds } from '../meal/step-needs.ts';
 import { prepGroups } from './prep-view.ts';
 
 const { timeline, ...rest } = contract.responses.ok.body as unknown as PlanTimeline;
@@ -10,7 +9,7 @@ const { prep } = timeline;
 const blocks = (over: Partial<PlanTimeline>) =>
   prepGroups(prep, {
     ...{ ...rest, marks: {}, started: {}, ...over },
-    ...{ recipes, neededFor: stepNeeds(plan, recipes) },
+    recipes,
   }).flatMap((group) => group.blocks);
 const marksFor = (ids: string[]): Marks =>
   Object.fromEntries(ids.map((id) => [id, { mark: 'done', at: plan.date, by: 'one' }]));

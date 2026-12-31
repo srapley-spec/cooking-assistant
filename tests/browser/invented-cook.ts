@@ -38,6 +38,10 @@ export const inventCook = (): CookState => ({
       status: 'due',
       equipment: 'main-oven',
       setting: { mode: 'fan', temperature: 200 },
+      ingredients: [
+        { id: 'oil', item: 'example oil', quantity: 2, unit: 'tbsp' },
+        { id: 'salt', item: 'salt', amount: 'to taste' },
+      ],
       method: ['Take the tray out.', 'Turn each piece once.', 'Put the tray back.'],
     }),
     step('rest', {

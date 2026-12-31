@@ -72,7 +72,17 @@ const SHAPES: Shape[] = [
       method: ['Wait for steady steam.', 'Take the crunchy portion out first.'],
     },
   ],
-  ['Start the example stuffing', 117, 122],
+  [
+    'Start the example stuffing',
+    117,
+    122,
+    {
+      ingredients: [
+        { id: 'crumbs', item: 'example breadcrumbs', quantity: 175, unit: 'g' },
+        { id: 'onion', item: 'onions, finely chopped', quantity: 1.5 },
+      ],
+    },
+  ],
   ['Boil the example mash', 132, 150, { kind: 'fixed', equipment: 'hob' }],
   ['Carve and bring everything to the table', 160, 167],
 ];

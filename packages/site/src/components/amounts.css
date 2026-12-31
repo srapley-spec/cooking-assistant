@@ -1,0 +1,6 @@
+.amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: var(--type-body-strong);
+}

@@ -1,40 +1,29 @@
-import type { Recipe } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import { plan, recipes } from '../../../../tests/fixtures/index.ts';
-import { recipe, timer } from '../../../../tests/fixtures/invent.ts';
-import { stepNeeds } from './step-needs.ts';
+import { newNeeds, stepNeeds } from './step-needs.ts';
 
-const only = (dishes: Recipe[], parts: Recipe[] = []) => ({
-  meal: {
-    ...{ v: 1 as const, id: 'p', date: '2031-01-05', kitchen: 'home' as const, headCount: 6 },
-    courses: [
-      { id: 'c', name: 'C', serveAt: '2031-01-05T12:00:00Z', dishes: dishes.map(({ id }) => id) },
-    ],
-  },
-  all: Object.fromEntries([...dishes, ...parts].map((one) => [one.id, one])),
+const leaves = { id: 'leaves', item: 'dried leaves', quantity: 2 };
+const water = {
+  id: 'water',
+  item: 'boiling water',
+  quantity: 60,
+  unit: 'ml',
+  again: true as const,
+};
+const salt = { id: 'salt', item: 'salt', amount: 'to taste', batches: 3 };
+
+test('everything a step uses is said with how much', () => {
+  expect(stepNeeds({ ingredients: [leaves, water, salt] })).toEqual([
+    '2 dried leaves',
+    '60ml boiling water',
+    'salt, to taste, for all 3 batches',
+  ]);
 });
 
-test('a part in two dishes needs, for each, only what that dish uses', () => {
-  const sauce = recipe('sauce', [timer('stir', 5, { uses: ['stock'] })], {
-    ingredients: [{ id: 'stock', item: 'stock', quantity: 300, unit: 'ml' }],
-  });
-  const dish = (id: string) => recipe(id, [timer('warm', 5)], { parts: [{ recipe: 'sauce' }] });
-  const { meal, all } = only([dish('pie'), dish('stew')], [sauce]);
-  const needs = stepNeeds(meal, all);
-  const step = { recipeId: 'sauce', stepId: 'stir', options: [] };
-  expect(needs({ ...step, dishId: 'pie' })).toHaveLength(1);
-  expect(needs({ ...step, dishId: 'stew' })).toHaveLength(1);
+test('a list leaves out what an earlier step had out already', () => {
+  expect(newNeeds({ ingredients: [leaves, water] })).toEqual(['2 dried leaves']);
 });
 
-test('a step for some of the people needs only their share', () => {
-  const carrots = recipes['example-steamed-carrots'];
-  if (!carrots) throw new Error('the fixtures hold no carrots');
-  const steps = carrots.steps.map((one) =>
-    one.id === 'steam-soft' ? { ...one, uses: ['carrots'] } : one,
-  );
-  const needs = stepNeeds(plan, { ...recipes, [carrots.id]: { ...carrots, steps } });
-  const step = { recipeId: carrots.id, dishId: 'example-steamed-veg' };
-  const soft = { choiceId: 'doneness', optionId: 'soft', label: 'Soft', headCount: 2 };
-  expect(needs({ ...step, stepId: 'cut', options: [] })).toEqual(['600g carrots']);
-  expect(needs({ ...step, stepId: 'steam-soft', options: [soft] })).toEqual(['200g carrots']);
+test('a cook that began before steps carried amounts says none', () => {
+  expect(stepNeeds({})).toEqual([]);
+  expect(newNeeds({})).toEqual([]);
 });

@@ -35,7 +35,8 @@ function offerSeeing(server: McpServer, caller: Caller) {
     title: 'See the cook',
     description:
       'What is happening in the kitchen right now: steps nobody has confirmed, what to do now, ' +
-      'what is under way and when it ends, what is next, and the temperatures.',
+      'what is under way and when it ends, what is next, and the temperatures. The `ingredients` of ' +
+      'a step are how much of each thing it uses, already scaled for the people eating.',
     inputSchema: z.object({}),
     annotations: READS,
     run: withCook(async (cook) => {

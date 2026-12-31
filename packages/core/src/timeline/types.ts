@@ -1,4 +1,5 @@
 import type { ChosenOption } from '../meal/choose.ts';
+import type { StepIngredient } from '../meal/step-ingredients.ts';
 import type { Notice } from '../meal/notices.ts';
 import type { Duration } from '../minutes.ts';
 import type { Failed } from '../problem.ts';
@@ -26,6 +27,8 @@ export interface PlannedStep {
   stepId: string;
   text: string;
   detail: string[];
+  /** What it uses, scaled to the people eating. Left out when it uses nothing. */
+  ingredients?: StepIngredient[];
   endText?: string;
   kind: StepKind;
   minutes: Duration;
