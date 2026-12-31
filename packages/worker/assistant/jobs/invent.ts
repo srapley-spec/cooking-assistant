@@ -76,8 +76,8 @@ export const invent: Job<Discussed> = async (input) => {
   const eating = await whoIsEating(env, context.coming);
   const { household, coming } = eating;
   const needs = needsWithoutNames(household, coming);
-  const tastes = tastesOf(eating, books.recipes);
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
+  const tastes = tastesOf(eating, books.recipes, hide);
   const draft = await askModel(env, model, {
     job: 'invent',
     text: hide(text),
@@ -87,7 +87,7 @@ export const invent: Job<Discussed> = async (input) => {
       ...needs,
       eating: howMany(eating),
       tastes,
-      ...(await pastMeals(env, books.recipes, hide)),
+      ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
       equipment: genericKitchen.equipment.map(({ id }) => id),
     },

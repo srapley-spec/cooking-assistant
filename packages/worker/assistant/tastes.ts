@@ -34,7 +34,11 @@ function optionOf(liked: Preference, recipes: RecipeMap): Option {
 
 const topicOf = ({ kind, recipe }: Preference): string => `${recipe ?? ''}/${kind ?? ''}`;
 
-export function tastesOf({ household, coming }: Eating, recipes: RecipeMap): Taste[] {
+export function tastesOf(
+  { household, coming }: Eating,
+  recipes: RecipeMap,
+  hide: (text: string) => string,
+): Taste[] {
   if (!household) return [];
   const topics = Map.groupBy(preferencesThatCount(household, coming), topicOf);
   return [...topics.values()].flatMap((liked) => {
@@ -45,7 +49,7 @@ export function tastesOf({ household, coming }: Eating, recipes: RecipeMap): Tas
     return [
       {
         ...(kind !== undefined && { kind }),
-        ...(recipe !== undefined && { recipe: recipes[recipe]?.name ?? recipe }),
+        ...(recipe !== undefined && { recipe: hide(recipes[recipe]?.name ?? recipe) }),
         options: [...once.values()],
       },
     ];

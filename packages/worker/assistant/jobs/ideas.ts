@@ -101,8 +101,8 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
     facts: {
       ...needsWithoutNames(eating.household, eating.coming),
       eating: howMany(eating),
-      tastes: tastesOf(eating, books.recipes),
-      ...(await pastMeals(env, books.recipes, hide)),
+      tastes: tastesOf(eating, books.recipes, hide),
+      ...(await pastMeals(env, books, hide)),
       existingRecipes: offered(books, eating),
     },
     shape: answerShape,

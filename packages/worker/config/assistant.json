@@ -16,6 +16,7 @@
   "maxSaidLength": 4000,
   "maxIdeas": 3,
   "maxPastFeedback": 40,
+  "maxPastFeedbackLength": 8000,
   "maxReadingsPerProbe": 24,
   "maxBodyBytes": 1500000,
   "maxImageCharacters": 1400000,

@@ -19,7 +19,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 9. An idea that is a recipe there is already opens it, and the conversation is still there on the way back.
 10. A recipe there is already is offered only if it suits them. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
-12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D500, D501).
+12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D520, D521).
 
 ## Order of work
 

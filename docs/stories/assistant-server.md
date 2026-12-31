@@ -12,7 +12,7 @@ The Worker's part of build items 14 and 18 of `slice-1.md`. Status: built, await
 - Hearts are per person. Feedback is kept against a menu, course, recipe or step, and a part's shows on every dish that uses it (F17).
 - The public record of a cook has real times, temperatures, gaps and the version of every recipe used. Words and photos are in it only if ticked, and what is committed is exactly what was previewed: if anything changed in between, publishing is refused until somebody looks again (F18).
 - Every answer from the model ends in a draft, a proposal or words (N6). The monthly cap is checked before each request (N13).
-- Talking a meal over is told how the cook went: when each step was meant to end and when it was ticked, and what the probes read (F45, D502). It backs up what the person said, and suggests nothing by itself.
+- Talking a meal over is told how the cook went: when each step was meant to end and when it was ticked, and what the probes read (F45, D522). It backs up what the person said, and suggests nothing by itself.
 
 ## Not in this story
 

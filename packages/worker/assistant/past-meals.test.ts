@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import type { Coming, Household, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { recipes } from '../../../tests/fixtures/index.ts';
+import { menu, recipes } from '../../../tests/fixtures/index.ts';
 import config from '../config/assistant.json';
 import { addFeedback, type NewFeedback } from '../store/feedback.ts';
 import { setHeart } from '../store/hearts.ts';
@@ -56,6 +56,42 @@ test.each(JOBS)('%s is told what was said and loved, and never who by', async (j
     loved: [roast],
   });
   expect(input).not.toMatch(/\bAsh\b|"sam"|"laura"/);
+});
+
+test('a menu goes by its name, with any person in it hidden, and never by an id', async () => {
+  const [dish, path] = ['example-soup', 'recipes/example-soup.json'];
+  await addPeople();
+  await client.github.commitElsewhere({
+    [path]: JSON.stringify({ ...recipes[dish], name: "Robin's soup" }),
+    [`menus/${menu.id}.json`]: JSON.stringify({ ...menu, name: 'Lunch for Ash' }),
+  });
+  const unnamed = { level: 'menu', id: 'cook-of-robin' } as const;
+  await said({ target: { level: 'menu', id: menu.id } });
+  await said({ target: unnamed });
+  await said({ target: { level: 'course', id: 'robin-course' } });
+  await said({ target: { level: 'recipe', id: 'robin-pie' } });
+  await said({});
+  for (const target of [unnamed, { level: 'menu', id: menu.id } as const]) {
+    await setHeart(env, { by: 'sam', target }, true);
+  }
+  await setHeart(env, { by: 'sam', target: { level: 'recipe', id: 'robin-pie' } }, true);
+  const { facts } = await told('ideas');
+  const about = (facts['feedback'] as { about: string }[]).map((one) => one.about);
+  expect(about).toEqual([
+    "person-1's soup",
+    'a dish that is no longer saved',
+    'one course',
+    'the whole meal',
+    'Lunch for person-2',
+  ]);
+  expect(facts['loved']).toEqual(['Lunch for person-2']);
+});
+
+test('long feedback is cut off by its length, oldest first', async () => {
+  const each = 500;
+  for (let count = 0; count < 20; count += 1) await said({ text: 'x'.repeat(each) });
+  const feedback = (await told('ideas')).facts['feedback'] as object[];
+  expect(feedback).toHaveLength(config.maxPastFeedbackLength / each);
 });
 
 test('only the latest feedback is sent, so that a request does not grow for ever', async () => {
