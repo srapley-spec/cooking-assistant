@@ -299,6 +299,10 @@ export interface Household {
     id: string;
     name: string;
     /**
+     * Whether they are taken to be eating when nobody is picked. Left out, somebody with a heart is, and anyone else is not. Whoever signs in always is.
+     */
+    eatsHere?: boolean;
+    /**
      * Given to somebody who does not sign in but has a heart of their own on recipes and menus.
      */
     heart?: {

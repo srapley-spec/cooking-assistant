@@ -1,5 +1,5 @@
 /** What the people screen says about everyone, and what can be asked about their tastes. */
-import { isNeedKnown, type Household, type RecipeMap } from '@cooking-assistant/core';
+import { isNeedKnown, usuallyEats, type Household, type RecipeMap } from '@cooking-assistant/core';
 import type { Option } from '../components/choices.tsx';
 import type { OpenRow } from '../components/open-rows.tsx';
 import type { Said } from '../components/said-list.tsx';
@@ -82,6 +82,10 @@ export interface WhoView {
   tastes: AskedTaste[];
   /** Null for a group, and for anyone who signs in: they always have one, and choose their own picture. */
   heart: HeartAs | null;
+  /** Whether they count when nobody is picked. Null for whoever always does, and for a group. */
+  eatsHere: boolean | null;
+  /** Whoever signs in is always listed. */
+  canRemove: boolean;
   /** Null for a person. */
   group: { members: string[]; others: number; from: Option[] } | null;
   /** The groups a person is in, in words. */
@@ -102,6 +106,12 @@ function saidOf(likes: Likes, tastes: readonly Taste[], recipes: RecipeMap): Sai
 
 const UNKNOWN_NEED = 'No recipe names this yet. Check the spelling, or it will never warn.';
 
+/** What is asked only about a person who does not sign in. */
+const asPerson = (guest: Named | undefined): Pick<WhoView, 'heart' | 'eatsHere'> => ({
+  heart: guest ? heartAs(guest) : null,
+  eatsHere: guest ? usuallyEats(guest) : null,
+});
+
 export function toWhoView(
   household: Household,
   id: string,
@@ -116,6 +126,7 @@ export function toWhoView(
   const tastes = tastesIn(recipes);
   const likes = household.preferences.filter((one) => one.who === id);
   const isIn = groups.filter(({ members }) => members.includes(id)).map(({ name }) => name);
+  const isGuest = person !== undefined && !signIn.includes(id);
   return {
     id,
     name: who.name,
@@ -131,7 +142,8 @@ export function toWhoView(
       ...taste,
       liked: likes.find((like) => isSameAbout(taste.about, like))?.option ?? '',
     })),
-    heart: person && !signIn.includes(id) ? heartAs(person) : null,
+    ...asPerson(isGuest ? person : undefined),
+    canRemove: isGuest || group !== undefined,
     group: group
       ? {
           members: group.members,

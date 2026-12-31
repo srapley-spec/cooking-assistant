@@ -5,7 +5,7 @@ import { beforeEach, expect, test } from 'vitest';
 import type { FaceOf } from '../proposals/types.ts';
 import { addProposals } from '../store/proposals.ts';
 import { fakeGitHub } from '../test/github.ts';
-import { household, privateClient, type PrivateClient } from '../test/private.ts';
+import { household, privateClient, withVisitors, type PrivateClient } from '../test/private.ts';
 import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
 
 const ALL: FaceOf[] = [
@@ -73,7 +73,8 @@ test('a picture somebody chose is kept', async () => {
 });
 
 test('somebody listed already is not added again, and nothing said about them is lost', async () => {
-  const listed = { ...household, people: [...household.people, { id: 'sam', name: 'Sammy' }] };
+  const sammy = { id: 'sam', name: 'Sammy', eatsHere: true };
+  const listed = { ...withVisitors, people: [...withVisitors.people, sammy] };
   await client.get('PUT', '/private/people', { revision: 0, household: listed });
   await give([
     { name: 'kit', face: 'tousled' },
@@ -82,7 +83,10 @@ test('somebody listed already is not added again, and nothing said about them is
   const [robin, ash, kit, sam] = listed.people;
   expect(await list()).toEqual({
     ...listed,
-    people: [robin, ash, { ...kit, heart: { face: 'tousled' } }, sam],
+    people: [
+      { id: 'laura', name: 'Laura', eatsHere: true },
+      ...[robin, ash, { ...kit, heart: { face: 'tousled' } }, sam],
+    ],
   });
   expect((await people())[0]).toEqual({ id: 'sam', name: 'Sam', face: 'tousled' });
 });
@@ -116,7 +120,7 @@ test.each([
   ];
   await client.get('PUT', '/private/people', {
     revision: 0,
-    household: { ...household, people: [...household.people, ...more] },
+    household: { ...withVisitors, people: [...withVisitors.people, ...more] },
   });
   const answer = await give(names.map((name) => ({ name, face: 'hooded' })));
   expect(answer.result.isError).toBe(true);

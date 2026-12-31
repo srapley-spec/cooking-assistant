@@ -15,6 +15,7 @@ import {
   newPlan,
   privateClient,
   type PrivateClient,
+  withVisitors,
 } from '../test/private.ts';
 
 const CARROTS = 'example-steamed-carrots';
@@ -182,11 +183,13 @@ test('a meal still to come can be too late to start; one already eaten is not', 
   expect(await tooLate()).toBe(false);
 });
 
-test('needs are on every timeline, for everyone until it is known who is coming', async () => {
+test('needs are on every timeline, for whoever usually eats here until somebody is picked', async () => {
   expect((await timeline()).needs).toEqual([]);
   await addPeople();
   const whose = async () => new Set((await timeline()).needs.map(({ who }) => who));
   expect(await whose()).toEqual(new Set(['robin', 'book-club']));
+  await client.get('PUT', '/private/people', { revision: 1, household: withVisitors });
+  expect(await whose()).toEqual(new Set());
   await invite({ ids: ['robin'], others: 0 });
   expect(await whose()).toEqual(new Set(['robin']));
 });

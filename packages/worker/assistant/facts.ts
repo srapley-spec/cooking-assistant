@@ -28,7 +28,7 @@ export const mealFacts = ({ kitchen, headCount, courses, choices, adaptations }:
   changes: withoutReasons(adaptations),
 });
 
-/** What has to be true for everybody eating, or everybody listed, without saying who needs it. */
+/** What has to be true for everybody eating, without saying who needs it. */
 export function needsWithoutNames(household: Household | null, coming?: Coming) {
   const needs = household ? needsThatCount({ household, coming }) : [];
   const every = (lists: (string[] | undefined)[]) => [

@@ -24,6 +24,10 @@
             "type": "string",
             "minLength": 1
           },
+          "eatsHere": {
+            "type": "boolean",
+            "description": "Whether they are taken to be eating when nobody is picked. Left out, somebody with a heart is, and anyone else is not. Whoever signs in always is."
+          },
           "heart": {
             "type": "object",
             "additionalProperties": false,

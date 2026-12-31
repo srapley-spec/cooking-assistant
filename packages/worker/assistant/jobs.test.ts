@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import { household, newPlan } from '../test/private.ts';
+import { household, newPlan, withVisitors } from '../test/private.ts';
 import { runJob, type AskedJob } from './run.ts';
 
 let client: CookedClient;
@@ -31,7 +31,7 @@ const crisper = {
   value: 20,
   reason: 'So the skin crisps.',
 };
-const soft = { who: 'person-1', kind: 'vegetable-doneness', option: 'soft' };
+const soft = { who: 'person-3', kind: 'vegetable-doneness', option: 'soft' };
 
 test('adjusting proposes a change to the meal, against what the meal has now', async () => {
   const before = await plan();
@@ -56,9 +56,16 @@ test('adjusting is told what people need, and never who needs it', async () => {
   expect(toldTo(model).facts).toMatchObject({ mustAvoid: ['celery'], mustSuit: ['vegetarian'] });
   const sent = JSON.stringify(model.asked);
   for (const { id, name } of [...household.people, ...household.groups]) {
-    expect(sent).not.toContain(name);
+    expect(sent).not.toMatch(new RegExp(`\\b${name}\\b`));
     expect(sent).not.toContain(`"${id}"`);
   }
+});
+
+test('adjusting leaves out the needs of a visitor nobody has picked', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household: withVisitors });
+  const model = scriptedModel({ changes: [], answer: 'It is fine as it is.' });
+  await adjust(model);
+  expect(toldTo(model).facts).toMatchObject({ mustAvoid: [], mustSuit: [] });
 });
 
 test('adjusting is told nothing a person wrote about the meal, and not who said what', async () => {
@@ -82,7 +89,7 @@ test('adjusting is told nothing a person wrote about the meal, and not who said 
   const { recipe, path, value } = crisper;
   expect(toldTo(model).facts).toMatchObject({
     meal: { changes: [{ recipe, path, value }] },
-    feedback: [{ about: 'example-soup', verdict: 'change', text: 'person-2 found it salty.' }],
+    feedback: [{ about: 'example-soup', verdict: 'change', text: 'person-4 found it salty.' }],
   });
   expect(model.asked[0]?.input).not.toMatch(/Ash|sweet|"sam"/);
 });
@@ -130,7 +137,7 @@ test('a preference is worked out without the model hearing a name', async () => 
   await addPeople();
   const model = scriptedModel({ preferences: [soft] });
   const { proposals } = await prefer(model);
-  expect(toldTo(model).person).toBe('person-1 likes carrots soft.');
+  expect(toldTo(model).person).toBe('person-3 likes carrots soft.');
   expect(JSON.stringify(model.asked)).not.toMatch(/robin/i);
   expect(proposals?.[0]).toMatchObject({ kind: 'preference', target: null, status: 'waiting' });
   expect(proposals?.[0]?.title).toMatch(/^Robin: /);

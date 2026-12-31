@@ -18,6 +18,7 @@ import type { Env } from '../env.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
+import { whoCounts } from './eating.ts';
 import { requirePlan } from './plans.ts';
 import { cookUnderWay, startedBlocks } from './under-way.ts';
 
@@ -71,7 +72,9 @@ async function work(
       cooks: plan.cooks,
       now: lateFrom(plan, new Date()),
     }),
-    needs: household ? brokenNeeds({ plan, recipes, household, coming }) : [],
+    needs: household
+      ? brokenNeeds({ plan, recipes, household, coming: whoCounts(household, coming) })
+      : [],
     equipmentLabels: labelsFor(timeline, list),
     kitchen,
     marks: await prepMarks(env, plan.id, timeline),

@@ -2,7 +2,13 @@ import { env } from 'cloudflare:workers';
 import type { SavedHousehold, SavedKitchen } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { addPreference, getHousehold } from '../store/household.ts';
-import { household, kitchen, privateClient, type PrivateClient } from '../test/private.ts';
+import {
+  household,
+  kitchen,
+  privateClient,
+  withVisitors,
+  type PrivateClient,
+} from '../test/private.ts';
 
 let client: PrivateClient;
 beforeEach(async () => {
@@ -21,6 +27,20 @@ test.each(DOCUMENTS)('%s is empty at first, then holds what was saved', async (p
   expect(await client.get('GET', path)).toEqual(saved);
   const again = await client.get('PUT', path, { revision: 1, [key]: body });
   expect(again).toMatchObject({ revision: 2 });
+});
+
+test('whoever signs in is always listed and eats here, though nobody added them', async () => {
+  const listed = async () =>
+    (await client.get<SavedHousehold>('GET', '/private/people')).household?.people;
+  await client.get('PUT', '/private/people', { revision: 0, household: withVisitors });
+  const sam = { id: 'sam', name: 'Sam', eatsHere: true };
+  const laura = { id: 'laura', name: 'Laura', eatsHere: true };
+  expect(await listed()).toEqual([sam, laura, ...withVisitors.people]);
+  const people = [...withVisitors.people, { id: 'sam', name: 'Sammy', eatsHere: false }];
+  await client.get('PUT', '/private/people', {
+    ...{ revision: 1, household: { ...withVisitors, people } },
+  });
+  expect(await listed()).toEqual([laura, ...withVisitors.people, { ...sam, name: 'Sammy' }]);
 });
 
 test.each(DOCUMENTS)('%s is never overwritten from an old copy', async (path, key, body) => {

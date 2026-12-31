@@ -1,6 +1,7 @@
 /** Changes one meal: "make it work with one oven". */
 import * as z from 'zod';
 import { library } from '../../data/library.ts';
+import { whoCounts } from '../../meals/eating.ts';
 import { judgeMealChange } from '../../proposals/judge.ts';
 import { showProposals } from '../../proposals/show.ts';
 import { tableFor } from '../../proposals/table.ts';
@@ -22,7 +23,8 @@ const answerShape = z.object({ changes: valueChanges, answer: z.string().optiona
 export const adjust: Job<{ plan: string }> = async ({ env, model, text, context }) => {
   const books = await library(env);
   const table = await tableFor(env, context.plan);
-  const { plan } = table.saved;
+  const { household, saved } = table;
+  const { plan } = saved;
   const recipes = mealRecipes(plan, books.recipes);
   const { proposals, answer } = await askModel(env, model, {
     job: 'adjust',
@@ -32,8 +34,8 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
       recipes,
       recipeFormat: RECIPE_FORMAT,
       equipment: await equipmentFor(env, plan),
-      ...needsWithoutNames(table.household),
-      feedback: await feedbackAbout(env, recipes, table.household),
+      ...needsWithoutNames(household, household ? whoCounts(household, saved.coming) : undefined),
+      feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,
     judge(given) {

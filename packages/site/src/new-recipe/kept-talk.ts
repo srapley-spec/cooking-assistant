@@ -12,7 +12,7 @@ export interface Turn {
 }
 
 export interface Talk {
-  /** The ids of whoever is eating. With none, everybody listed counts. */
+  /** The ids of whoever is eating. With none, whoever usually eats here counts. */
   eating: string[];
   turns: Turn[];
 }

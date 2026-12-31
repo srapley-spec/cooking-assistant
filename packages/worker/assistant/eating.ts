@@ -17,6 +17,7 @@ import {
   type Said,
 } from '@cooking-assistant/core';
 import type { Env } from '../env.ts';
+import { whoCounts } from '../meals/eating.ts';
 import { checkedComing } from '../meals/plans.ts';
 import { getHousehold } from '../store/household.ts';
 
@@ -28,18 +29,21 @@ export interface Discussed {
 
 export interface Eating {
   household: Household | null;
-  /** Without it, everybody listed counts. */
+  /** Whoever was picked, or whoever usually eats here. Without it nobody is listed yet. */
   coming: Coming | undefined;
 }
 
 export async function whoIsEating(env: Env, coming: Coming | undefined): Promise<Eating> {
   if (coming) return checkedComing(env, coming);
   const { household } = await getHousehold(env);
-  return { household, coming: undefined };
+  return { household, coming: household ? whoCounts(household, undefined) : undefined };
 }
 
-export const howMany = ({ household, coming }: Eating): number | undefined =>
-  household && coming ? eatersOf(coming, household).length : undefined;
+/** Undefined when nobody is known to be eating. */
+export function howMany({ household, coming }: Eating): number | undefined {
+  const eaters = household && coming ? eatersOf(coming, household) : [];
+  return eaters.length > 0 ? eaters.length : undefined;
+}
 
 /** A recipe and every part in it, or null if one cannot be found, so that nobody calls it safe. */
 export function withParts(id: string, known: RecipeMap): Recipe[] | null {

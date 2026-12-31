@@ -1,3 +1,4 @@
+import type { Household } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
 import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
@@ -44,6 +45,24 @@ test('naming who is coming counts how everyone likes things', async ({ page }) =
   await expect(page).toHaveURL(`/adjust/?plan=${PLAN}`);
   expect(home.changes.slice(-2)).toEqual([`PUT /plans/${PLAN}`, `PUT /plans/${PLAN}/coming`]);
   expect(home.plan.headCount).toBe(6);
+});
+
+test('a new meal starts with whoever usually eats here, and says whose needs are left out', async ({
+  page,
+}) => {
+  const home = await inventStore(page);
+  const usual = (one: { id: string }) => (one.id === 'kit' ? { ...one, eatsHere: true } : one);
+  home.household = { ...home.household, people: home.household.people.map(usual) } as Household;
+  await page.goto(MENU);
+  await page.getByRole('button', { name: 'Skip adjusting: build the plan' }).click();
+  await signIn(page);
+  await expect(page.getByText('1 person eating.')).toBeVisible();
+  const left = page.getByText('Not counted: Robin (No celery). Pick them if they’re eating.');
+  await expect(left).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Robin', exact: true }).click();
+  await expect(page.getByText('2 people eating.')).toBeVisible();
+  await expect(left).toHaveCount(0);
 });
 
 test('the plan shows every step, what to check, and a step’s details', async ({ page }) => {
