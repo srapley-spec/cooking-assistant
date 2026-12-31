@@ -80,18 +80,32 @@ export function cookTimes(
   // That says when each thing that has ended began. What has not ended goes back to its plan and
   // waits only for what really happened, not for what was once expected of a step that is over.
   const happened = new Map(rows.map((row) => [row.id, row]));
-  rows = plan.map((step) => (settled[step.id] ? (happened.get(step.id) ?? step) : step));
-  for (const { id, at } of ended) end(id, at);
+  const settle = (expected: ReadonlyMap<string, LiveStep> = new Map()) => {
+    rows = plan.map((step) =>
+      settled[step.id] ? (happened.get(step.id) ?? step) : (expected.get(step.id) ?? step),
+    );
+    for (const { id, at } of ended) end(id, at);
+  };
+  settle();
 
   const time = toMs(now);
   const unprompted: Record<string, string> = {};
   const { sorted } = inOrder(plan);
-  for (const { id } of sorted.filter((one) => isWaitingForProbe(one) && !marks[one.id])) {
+  const waiting = sorted.filter((one) => isWaitingForProbe(one) && !marks[one.id]);
+  const underWay = new Map<string, LiveStep>();
+  for (const { id } of waiting) {
     const step = rows.find((row) => row.id === id);
     if (!step) continue;
     unprompted[id] = isoOf(step.end);
-    if (toMs(step.start) <= time) end(id, isoOf(outlook(step, readings, time)));
+    if (toMs(step.start) > time) continue;
+    const expected = isoOf(outlook(step, readings, time));
+    underWay.set(id, { ...step, end: expected });
+    end(id, expected);
   }
+  // Once more, now that it is known when these will end: otherwise what waits for one is held up
+  // to its planned end by anything else that has ended, and does not come back.
+  if (underWay.size > 0) settle(underWay);
+  for (const [id, step] of underWay) end(id, step.end);
 
   const isSettled = ({ id }: LiveStep) => settled[id] === true;
   const live = new Map(rows.map((row) => [row.id, row]));

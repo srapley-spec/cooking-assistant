@@ -2,7 +2,6 @@
 import {
   attentionAt,
   currentAndNext,
-  earlyMinutes,
   type forReadingOut,
   isWaitingForProbe,
   type AllergenAnswer,
@@ -53,8 +52,7 @@ function describeOven({ id, reported }: OvenState): string[] {
 }
 
 function describeLateness(state: CookState): string[] {
-  const { behindMinutes, problems } = state;
-  const early = earlyMinutes(state);
+  const { behindMinutes, soonerMinutes: early = 0, problems } = state;
   const late = `The meal is running ${spell(behindMinutes)} late.`;
   const sooner = `The meal could be eaten ${spell(early)} sooner, if they want to move it.`;
   return [

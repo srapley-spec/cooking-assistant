@@ -14,24 +14,9 @@ test('a late meal says by how much, and offers to move by that', () => {
   expect(warnings).toMatchObject({ cooling: [], broken: [], noLimit: null });
 });
 
-test('food ready well before the plan needs it offers to eat sooner, in whole taps', () => {
-  const gap = 23;
-  const later = (time: string) => new Date(Date.parse(time) + gap * 60_000).toISOString();
-  const marked = { mark: 'done', at: cool.now, by: 'shared' } as const;
-  const steps = cool.steps.map((step) => {
-    if (step.status === 'under-way') {
-      return { ...step, status: 'done' as const, marked, end: cool.now };
-    }
-    if (step.status !== 'not-started') return step;
-    return { ...step, start: later(cool.now), end: later(step.end) };
-  });
+test('a meal that could be eaten sooner says so, and offers to move by that', () => {
   const early = { minutes: 20, text: 'Running early. You could eat 20 minutes sooner.' };
-  expect(toWarnings({ ...cool, steps }).early).toEqual(early);
-  expect(toWarnings({ ...cool, steps, behindMinutes: 1 }).early).toBeNull();
-  const roasting = steps.map((step) =>
-    step.kind === 'probe' ? { ...step, status: 'under-way' as const, estimated: true } : step,
-  );
-  expect(toWarnings({ ...cool, steps: roasting }).early).toBeNull();
+  expect(toWarnings({ ...cool, soonerMinutes: 20 }).early).toEqual(early);
   expect(toWarnings(cool).early).toBeNull();
 });
 

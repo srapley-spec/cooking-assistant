@@ -33,14 +33,7 @@ test('a probe with no forecast because it went quiet says to check by hand', () 
 });
 
 test('a meal that could be eaten sooner is told, and that nobody has to', () => {
-  const { steps: before, now } = cooling as unknown as CookState;
-  const marked = { mark: 'done', at: now, by: 'shared' } as const;
-  const steps = before.map((step) =>
-    step.status === 'not-started'
-      ? { ...step, start: '2027-01-03T12:42:00.000Z' }
-      : { ...step, status: 'done' as const, end: now, marked },
-  );
-  expect(say(cooling, { steps })).toContain(
+  expect(say(cooling, { soonerMinutes: 20 })).toContain(
     'The meal could be eaten 20 minutes sooner, if they want to move it.',
   );
   expect(say(cooling).join()).not.toContain('sooner');

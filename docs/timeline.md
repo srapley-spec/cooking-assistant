@@ -45,7 +45,7 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 
 ## While cooking
 
-- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short.
+- Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short. A probe step under way counts as ending when its probe says, so marking something else done does not hold up what waits for it.
 - A probe step's end is replaced by the forecast in the same way, once there is one. The method, and how it did on the recorded curves, is in `docs/forecast.md`.
 - Nothing re-timed is stored. `cookTimes` works the times out from the plan, the marks in the order they happened, and the readings, so taking back a mark puts everything back.
 - A probe step under way has not ended, so once its expected end has passed it is always a minute away.
@@ -53,7 +53,7 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 - A timer someone gives a new time keeps it, and what waits for it moves.
 - **Running late** (`shift`) moves every step not yet started by the given minutes, and the serve time with them. Holds already under way stretch; if one would pass its maximum, say so.
 - Slack is always taken from holds first. If the forecast shows a probe step finishing late and no hold can absorb it, the app says how many minutes behind the meal is and offers to shift.
-- **Ready early** (`spareMinutes`, D494). Once a probe step has reached its target, or its forecast has high confidence, the app works out how much sooner everything still to start could start: nothing before now, nothing before what it waits for has ended, and each rest kept to its planned length. From 10 minutes it offers to move the meal by that much. It never moves it by itself.
+- **Ready early** (`spareMinutes`, D494). Once a probe step has reached its target, or its forecast has high confidence, the app works out how much sooner everything still to start could start: nothing before now, nothing before what it waits for has ended, and each rest kept to its planned length. That is only the most it could be, so the Worker then tries it on a copy of the cook (`soonerMinutes`), 5 minutes less each time, until nothing is late, newly broken, started in the past or rested for less than planned. From 10 minutes, and up to an hour, it offers to move the meal by that much. It never moves it by itself.
 
 ## Rules for the cases the method above leaves open
 

@@ -1,6 +1,5 @@
 /** What a person should act on now, before any timer: food that is cooling, a broken plan, lateness. */
-import { earlyMinutes, type CookState, type ProbeState } from '@cooking-assistant/core';
-import cookConfig from '../config/cook.json';
+import type { CookState, ProbeState } from '@cooking-assistant/core';
 import { formatClock } from '../format/time.ts';
 import { count } from '../format/words.ts';
 
@@ -32,11 +31,8 @@ const isHolding = ({ steps }: CookState): boolean =>
     ({ kind, status }) => kind === 'hold' && status !== 'not-started' && status !== 'done',
   );
 
-/** In whole taps of the button that moves the meal, so that nothing is left with no time to spare. */
-function toEarly(cook: CookState): WarningsView['early'] {
-  const { earlierMinutes } = cookConfig;
-  const minutes = Math.floor(earlyMinutes(cook) / earlierMinutes) * earlierMinutes;
-  if (minutes === 0) return null;
+function toEarly({ soonerMinutes: minutes }: CookState): WarningsView['early'] {
+  if (!minutes) return null;
   return { minutes, text: `Running early. You could eat ${count(minutes, 'minute')} sooner.` };
 }
 

@@ -1,9 +1,6 @@
 import { minutesToMs, msToMinutes, toMs } from '../time.ts';
 import type { CookState, CookStep } from './types.ts';
 
-/** Less than this is not worth moving a meal for. */
-const WORTH_MOVING = 10;
-
 /** A hold nobody gave a length keeps the one it has. */
 const plannedLength = ({ minutes, start, end }: CookStep): number =>
   minutes ? minutesToMs(minutes.planned) : toMs(end) - toMs(start);
@@ -29,9 +26,14 @@ const isKnown = (step: CookStep, probes: CookState['probes']): boolean =>
 /**
  * How many minutes sooner everything still to start could start, once a probe has said when its
  * food is ready. Zero when nothing could. What waits for a step still to start moves with it, so
- * only what waits for the clock, or for something begun, holds the meal back.
+ * only what waits for the clock, or for something begun, holds the meal back. This is the most it
+ * could be: whether the whole plan still works that much sooner has to be tried.
  */
-export function spareMinutes({ steps, probes, now }: CookState): number {
+export function spareMinutes({
+  steps,
+  probes,
+  now,
+}: Pick<CookState, 'steps' | 'probes' | 'now'>): number {
   if (!steps.some((step) => isKnown(step, probes))) return 0;
   const begun = new Map(
     steps
@@ -45,11 +47,4 @@ export function spareMinutes({ steps, probes, now }: CookState): number {
       return msToMinutes(latestStart(step) - Math.max(toMs(now), ...waitsFor));
     });
   return spare.length === 0 ? 0 : Math.max(0, Math.floor(Math.min(...spare)));
-}
-
-/** How much sooner a meal running early could be eaten. Zero when that is not worth saying. */
-export function earlyMinutes(cook: CookState): number {
-  if (cook.finished || cook.behindMinutes > 0) return 0;
-  const spare = spareMinutes(cook);
-  return spare < WORTH_MOVING ? 0 : spare;
 }
