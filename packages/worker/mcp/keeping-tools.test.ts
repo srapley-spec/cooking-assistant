@@ -160,7 +160,8 @@ test('a recipe read aloud says what was checked, and never what it only claims',
 });
 
 test('the kitchen list is the one the app shows, before and after somebody changes it', async () => {
-  expect(JSON.parse(wordsOf(await tell('get_kitchen'), 1))).toEqual(homeKitchen);
+  const known = async () => JSON.parse(wordsOf(await tell('get_kitchen'), 1)) as object;
+  expect(await known()).toEqual({ ...homeKitchen, measured: [] });
   await asDevice('PUT', '/private/kitchen', { revision: 0, kitchen });
-  expect(JSON.parse(wordsOf(await tell('get_kitchen'), 1))).toEqual(kitchen);
+  expect(await known()).toEqual({ ...kitchen, measured: [] });
 });

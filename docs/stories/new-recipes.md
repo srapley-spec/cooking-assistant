@@ -19,6 +19,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 9. An idea that is a recipe there is already opens it, and the conversation is still there on the way back.
 10. A recipe there is already is offered only if it suits them. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
+12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D520, D521).
 
 ## Order of work
 
@@ -29,6 +30,8 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 ## Known limits
 
+- How people like their food is kept only for choices that a saved recipe offers, such as crunchy or soft vegetables. A liking of another sort cannot be entered yet.
+- Names in past feedback are hidden only if the person or group is listed.
 - The sentence above the ideas is not checked against what somebody cannot have, because "I have left the celery out" is a fair thing to say. The ideas are, and so is any recipe written from them. An idea that says it is "without celery" is refused, which is the safe way round.
 - Names from People are hidden from the model however they are typed, capitals or not. If somebody's name is also a food, the model is not told that food. Hiding only names with a capital would send the others, so the food is what is lost.
 - Whether what it writes tastes good, or takes the time it says, is unknown until somebody cooks it. That is what the mark is for.

@@ -43,7 +43,8 @@ test('somebody who does not sign in is given a heart and a picture', async ({ pa
   await expectSoundScreen(page);
   await heart.getByRole('button', { name: 'No heart' }).click();
   await expect(heart.getByRole('button', { name: 'No heart', pressed: true })).toBeVisible();
-  expect(home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit' });
+  // The button shows as pressed before the save has arrived.
+  await expect.poll(() => home.household?.people[2]).toEqual({ id: 'kit', name: 'Kit' });
 });
 
 test('removing someone takes a second press, and takes what was said about them', async ({
@@ -91,6 +92,14 @@ test('equipment can be described, and what recipes ask for is offered', async ({
       capacity: 2,
       notes: 'Invented: hot at the back',
     });
+  await expectSoundScreen(page);
+});
+
+test('an oven shows how long things really took in it', async ({ page }) => {
+  await inventStore(page);
+  await page.goto('/kitchen/?id=main-oven');
+  await signIn(page);
+  await expect(page.getByText(/Took 1 hr 20 min, planned 1 hr 55 min/)).toBeVisible();
   await expectSoundScreen(page);
 });
 
