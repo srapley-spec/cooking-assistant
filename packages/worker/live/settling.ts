@@ -96,3 +96,22 @@ export function placedAt(store: ReadingStore, number: number, now: string): stri
   const last = store.lastAt(number);
   return last && !isAfter(now, last) ? new Date(Date.parse(last) + 1).toISOString() : now;
 }
+
+/**
+ * Where a plan puts one probe in several things in turn, it settles in each. Which comes first can
+ * change during the cook, so that is every one of them. It starts to settle when its step begins.
+ */
+export function settlingInTurn(steps: readonly LiveStep[]): LiveStep[] {
+  const uses = steps.flatMap(({ probes = [] }) => probes.map(({ number }) => number));
+  const isShared = (number: number) => uses.indexOf(number) !== uses.lastIndexOf(number);
+  return steps.map((step) =>
+    step.probes?.some(({ number }) => isShared(number))
+      ? {
+          ...step,
+          probes: step.probes.map((probe) =>
+            isShared(probe.number) ? { ...probe, settling: true } : probe,
+          ),
+        }
+      : step,
+  );
+}

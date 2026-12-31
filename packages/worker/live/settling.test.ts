@@ -155,3 +155,26 @@ test('a part the plan never had a probe for does not keep food waiting', () => {
   cook.send({ 1: 71 });
   expect(cook.isReady('whole')).toBe(true);
 });
+
+test('a probe the plan hands from hot food to cold settles in the second before it counts', () => {
+  const next = food('beef', [60, 120], probe(1, 'Beef', 38));
+  const cook = cooking(food('bird', [0, 60], probe(1, 'Bird', 70)), next);
+  for (const value of [9, 9, 30, 71]) cook.send({ 1: value });
+  expect(cook.isReady('bird')).toBe(true);
+  cook.wait(57);
+  // Still in the bird as the beef goes in, and then on its way down.
+  for (const value of [72, 71, 60, 45, 36, 25, 16, 11]) {
+    cook.send({ 1: value });
+    expect(cook.isReady('beef')).toBe(false);
+  }
+  cook.send({ 1: 10.5 });
+  expect(cook.says(1)).toMatchObject({ label: 'Beef', value: 10.5 });
+  cook.send({ 1: 38 });
+  expect(cook.isReady('beef')).toBe(true);
+});
+
+test('a probe the plan uses only once counts from the first thing it says', () => {
+  const cook = cooking(food('beef', [0, 60], BEEF));
+  cook.send({ 2: 38 });
+  expect(cook.isReady('beef')).toBe(true);
+});
