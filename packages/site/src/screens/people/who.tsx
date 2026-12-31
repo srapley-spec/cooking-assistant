@@ -15,6 +15,7 @@ import {
   removePreference,
   removeWho,
   rename,
+  setEatsHere,
   setMember,
   setOthers,
   setPreference,
@@ -39,7 +40,9 @@ function Needs({ who, page }: WhoProps) {
   return (
     <Card tone="safety" label="Needs">
       <CardTitle>Needs</CardTitle>
-      <Caption>Hard rules, such as an allergy. Every plan is checked against them.</Caption>
+      <Caption>
+        Hard rules, such as an allergy. Every meal they eat at is checked against them.
+      </Caption>
       <SaidList
         items={who.needs}
         disabled={page.saving}
@@ -89,6 +92,34 @@ const HEARTS: Option<HeartAs>[] = [
   { id: 'initial', label: 'Their initial' },
   ...FACE_OPTIONS,
 ];
+
+const EATS = [
+  { id: 'usually', label: 'Usually' },
+  { id: 'picked', label: 'Only when picked' },
+] as const;
+
+/** Whoever signs in always counts, so they are not asked about. */
+function EatsHere({ who, page }: WhoProps) {
+  if (who.eatsHere === null) return null;
+  return (
+    <Card label="Eats here">
+      <CardTitle>Eats here</CardTitle>
+      <Caption>
+        Whoever usually eats here counts when nobody is picked. Anyone else, and what they can’t
+        have, counts only when you pick them.
+      </Caption>
+      <Choices
+        label="How often"
+        options={EATS}
+        selected={who.eatsHere ? 'usually' : 'picked'}
+        onSelect={(often) =>
+          void page.save((household) => setEatsHere(household, who.id, often === 'usually'))
+        }
+        disabled={page.saving}
+      />
+    </Card>
+  );
+}
 
 /** For somebody with no phone of their own, whose heart is given by whoever is holding one. */
 function HeartOfTheirOwn({ who, page }: WhoProps) {
@@ -147,13 +178,15 @@ function Name({ who, page }: WhoProps) {
         disabled={page.saving}
         onAdd={(name) => page.save((household) => rename(household, who.id, name))}
       />
-      <ConfirmButton
-        sure={`Yes, remove ${who.name}`}
-        disabled={page.saving}
-        onConfirm={() => void page.save((household) => removeWho(household, who.id))}
-      >
-        {`Remove ${who.name}`}
-      </ConfirmButton>
+      {who.canRemove && (
+        <ConfirmButton
+          sure={`Yes, remove ${who.name}`}
+          disabled={page.saving}
+          onConfirm={() => void page.save((household) => removeWho(household, who.id))}
+        >
+          {`Remove ${who.name}`}
+        </ConfirmButton>
+      )}
     </Card>
   );
 }
@@ -165,6 +198,7 @@ export function Who(props: WhoProps) {
       <SectionTitle>{props.who.name}</SectionTitle>
       {props.who.memberOf && <Caption>{props.who.memberOf}</Caption>}
       <Members {...props} />
+      <EatsHere {...props} />
       <Needs {...props} />
       <Preferences {...props} />
       <HeartOfTheirOwn {...props} />

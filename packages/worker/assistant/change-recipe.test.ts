@@ -237,7 +237,7 @@ test('the model is told the recipe with its parts, and nobody by name', async ()
   await ask(model, ROAST);
   const { recipes, feedback } = toldTo(model).facts as { recipes: Recipe[]; feedback: object[] };
   expect(recipes.map(({ id }) => id)).toEqual([ROAST, BUTTER]);
-  expect(feedback).toMatchObject([{ text: 'person-2 found it salty.' }]);
+  expect(feedback).toMatchObject([{ text: 'person-4 found it salty.' }]);
   expect(model.asked[0]?.input).not.toMatch(/Ash|"sam"/);
 });
 

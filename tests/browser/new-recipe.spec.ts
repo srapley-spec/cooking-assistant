@@ -1,4 +1,4 @@
-import type { AssistantReply, AssistantRequest, Draft } from '@cooking-assistant/core';
+import type { AssistantReply, AssistantRequest, Draft, Household } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { agreed, signedInWith, type ContractWorker } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -79,7 +79,7 @@ test('somebody who knows what they want skips the ideas', async ({ page }) => {
   await page.goto('/add/');
   await page.getByRole('main').getByRole('link', { name: 'Get ideas for what to cook' }).click();
   await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeDisabled();
-  await expect(page.getByText('With nobody chosen, that is everyone in People.')).toBeVisible();
+  await expect(page.getByText('With nobody picked, nobody’s needs count.')).toBeVisible();
   await page.getByRole('button', { name: 'Robin' }).click();
   await expectSoundScreen(page);
   await say(page, 'A traybake for four.', 'Write the recipe');
@@ -91,6 +91,33 @@ test('somebody who knows what they want skips the ideas', async ({ page }) => {
       context: { coming: { ids: ['robin'], others: 0 } },
     },
   ]);
+});
+
+test('it starts as for whoever usually eats here, and a visitor counts once picked', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  const { household } = agreed<{ household: Household }>('people-read');
+  const kit = { id: 'kit', name: 'Kit', eatsHere: true };
+  const people = [...household.people.filter(({ id }) => id !== 'kit'), kit];
+  worker.answer('people-read', {
+    status: 200,
+    body: { v: 1, revision: 1, household: { ...household, people } },
+  });
+  await page.goto('/new-recipe/');
+  const chip = (name: string) => page.getByRole('button', { name });
+  await expect(chip('Kit')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip('Robin')).toHaveAttribute('aria-pressed', 'false');
+  const left = page.getByText('Not counted: Robin (No celery). Pick them if they’re eating.');
+  await expect(left).toBeVisible();
+  await expectSoundScreen(page);
+  await chip('Robin').click();
+  await expect(left).toHaveCount(0);
+  await say(page, 'A traybake.', 'Suggest ideas');
+  await expect(page.getByText('For Robin and Kit.')).toBeVisible();
+  expect(lastSent(worker).context).toMatchObject({
+    coming: { ids: ['kit', 'robin'], others: 0 },
+  });
 });
 
 test('looking at a recipe you have does not lose the conversation, and starting again does', async ({

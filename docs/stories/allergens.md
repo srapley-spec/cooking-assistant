@@ -17,7 +17,7 @@ Status: built, reviewed and on `main` since pull request 70. Tested with invente
 - An assistant that reads a recipe out, or answers a question about a step, is given what is known about each allergen in the whole dish, in place of the claim and the check.
 - A check is saved only if the recipe as stored says nothing that was not on the person's screen, and only if nothing in it has the allergen.
 - Recipes can be filtered to those that are gluten-free, or to those nobody has checked. The first also says how many are not checked.
-- A person in People who has to avoid gluten, or needs food to be gluten-free, is flagged on every meal that has a recipe nobody has checked.
+- A person in People who has to avoid gluten, or needs food to be gluten-free, is flagged on every meal they eat at that has a recipe nobody has checked. A visitor eats at a meal once they are picked (D530).
 - What an ingredient must be without is said in its name, because the shopping list, Reminders and the freezer leave notes out. A recipe with "gluten-free" or "without nuts" only in a note is not saved, and says which ingredient to change (D356).
 - A recipe that contains gluten can also say "Can be made gluten-free", highlighted, in the list, on its card and in its text copy (feature F41, D357 to D359). A footnote at the end says what to use instead of each ingredient, what else changes, and which packets to read.
 - That is shown only while the swaps cover every food with gluten, in the recipe and in every part. "Change this recipe" and the draft say what is left over when they do not. The recipe still counts as containing gluten in the filter, in a warning about a meal and when it is read out.
