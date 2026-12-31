@@ -23,7 +23,8 @@ const NO_LIMIT =
 export function coolingText({ holdSafety }: ProbeState): string | null {
   if (holdSafety?.state !== 'dropped') return null;
   const since = holdSafety.since ? `, since ${formatClock(holdSafety.since)}` : '';
-  return `${holdSafety.message ?? 'Too cool for food kept hot'}${since}.`;
+  const note = holdSafety.note ? ` ${holdSafety.note}.` : '';
+  return `${holdSafety.message ?? 'Too cool for food kept hot'}${since}.${note}`;
 }
 
 const isHolding = ({ steps }: CookState): boolean =>

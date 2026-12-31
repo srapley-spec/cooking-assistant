@@ -11,6 +11,8 @@ export interface HoldSafety {
   since?: string;
   /** Why, ready to show, for `dropped`. */
   message?: string;
+  /** What else may explain it, and what to do, for `dropped`. */
+  note?: string;
 }
 
 /** Whether food being kept hot has dropped below the hot-holding line. `null` with no readings. */
@@ -27,9 +29,8 @@ export function holdSafety(
   const lastHot = inTime.findLastIndex(({ value }) => value >= minimum);
   const since = inTime[lastHot + 1];
   if (lastHot < 0 || !since) return { state: 'never-hot' };
-  const tooCool = `${last.value}°C is below the ${minimum}°C that food kept hot must stay at`;
-  const message = mayBeOut(inTime.slice(lastHot))
-    ? `${tooCool}. It fell very fast, so the probe may be out: check the food by hand`
-    : tooCool;
-  return { state: 'dropped', since: since.at, message };
+  const message = `${last.value}°C is below the ${minimum}°C that food kept hot must stay at`;
+  const note = 'It fell very fast, so the probe may be out: check the food by hand';
+  const isOut = mayBeOut(inTime.slice(lastHot));
+  return { state: 'dropped', since: since.at, message, ...(isOut && { note }) };
 }

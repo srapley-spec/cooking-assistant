@@ -137,17 +137,17 @@ describe('food kept hot whose probe fell fast', () => {
         ...(typed && { typed }),
       })),
       rule,
-    )?.message;
+    );
   const minutely = (...values: number[]): Row[] =>
     values.map((value, minute) => [minute * 60, value]);
   const OUT = /may be out: check the food by hand$/;
   const pulled = [81.4, 64, 46.7, 36.8, 30.9];
 
   test('gives the danger first, then says that the probe may be out', () => {
-    expect(says(minutely(...pulled))).toMatch(/^30\.9°C is below the 60°C /);
-    expect(says(minutely(...pulled))).toMatch(OUT);
+    expect(says(minutely(...pulled))?.message).toMatch(/^30\.9°C is below the 60°C /);
+    expect(says(minutely(...pulled))?.note).toMatch(OUT);
     const lying = Array.from({ length: 30 }, () => 20);
-    expect(says(minutely(...pulled, 24, 21, ...lying))).toMatch(OUT);
+    expect(says(minutely(...pulled, 24, 21, ...lying))?.note).toMatch(OUT);
   });
 
   test.each<[string, Row[]]>([
@@ -176,7 +176,8 @@ describe('food kept hot whose probe fell fast', () => {
     ['a probe put back in warmer food', minutely(81.4, 64, 46.7, 45, 50, 50.2)],
     ['a probe put back that settles', minutely(81.4, 64, 52, 50.4, 50.1, 50, 50, 50, 50, 50)],
   ])('does not say so of %s', (_, rows) => {
-    expect(says(rows)).toMatch(/must stay at$/);
+    expect(says(rows)?.state).toBe('dropped');
+    expect(says(rows)?.note).toBeUndefined();
   });
 });
 

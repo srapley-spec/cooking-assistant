@@ -41,7 +41,8 @@ export function describeProbe(probe: ProbeState, now: string): string {
   const { number, label, value, target, holdSafety } = probe;
   if (value === null) return `Probe ${number}, ${label}: no reading yet, target ${target}°C.`;
   const outlook = describeForecast(probe, now);
-  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.` : '';
+  const note = holdSafety?.note ? ` ${holdSafety.note}.` : '';
+  const danger = holdSafety?.state === 'dropped' ? ` Warning: ${holdSafety.message}.${note}` : '';
   return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${outlook}${danger}`;
 }
 
