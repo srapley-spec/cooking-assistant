@@ -324,7 +324,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 ```
 
 - Sources are generic names (`probe-1` to `probe-4`, `main-oven`, `small-oven`). The mapping from Home Assistant entity ids to these names lives in the Home Assistant automation, not here.
-- **As built** (31 Dec 2026, D491): with no nudge address set up yet, the automation asks `GET /ingest/status` once a minute while a probe is out of its charger, then sends every 15 seconds until it gets `409`. Ovens are not sent yet.
+- **As built** (31 Dec 2026, D491): with no nudge address set up yet, the automation asks `GET /ingest/status` once a minute while a probe is out of its charger or an oven is running, then sends every 15 seconds until it gets `409`. It sends each oven's state and `measured`; what an oven is set to is not known there.
 - **An oven has two temperatures** (D492). `temperature` is what it is set to and is compared with the step. `measured` is how hot it is inside, and is only shown. Both are optional: an oven that does not say what it is set to is compared by its mode alone. The house stops sending an oven it has lost touch with, and after `staleOvenAfterSeconds` it shows as "Not reporting".
 - **Starting and stopping.** When a home cook starts or ends, the Worker sends the empty nudge (section 5). The automation then calls `GET /ingest/status`, which answers `{ "v": 1, "active": true }` or `false`, and starts or stops sending. Readings sent with no active cook get `409`, which also tells the automation to stop.
 - **Heartbeat.** While active, the automation sends at least one request a minute, even with an empty `readings` list.
