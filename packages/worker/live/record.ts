@@ -13,7 +13,6 @@ import type {
 } from '@cooking-assistant/core';
 import type { LoggedAnnouncement } from './alert-log.ts';
 import type { RunningCook } from './running.ts';
-import { settlingInTurn } from './settling.ts';
 
 /** A change the assistant made, with what is needed to put it back. */
 export interface Change extends PendingChange {
@@ -97,7 +96,6 @@ export interface LiveRecord extends CookSeed {
 export function newRecord(seed: CookSeed, now: string): LiveRecord {
   return {
     ...seed,
-    steps: settlingInTurn(seed.steps),
     startedAt: now,
     finishedAt: null,
     heardAt: now,

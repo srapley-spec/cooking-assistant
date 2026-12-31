@@ -1,4 +1,5 @@
 /** What a probe says after a person moves it, and food left with no probe in one of its parts. */
+import type { LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { at, cooking, food, probe } from '../test/cooking.ts';
 import { hasSettled } from './settling.ts';
@@ -196,4 +197,45 @@ test('a temperature typed in long after the probe last said anything does not vo
   cook.wait(20);
   cook.type(1, 30);
   expect(cook.says(1)?.settling).toBeDefined();
+});
+
+test('the first food to have a probe needs no settling, even when first heard of hot', () => {
+  const next = food('beef', [60, 120], probe(1, 'Beef', 38));
+  const cook = cooking(food('bird', [0, 60], probe(1, 'Bird', 70)), next);
+  cook.send({ 1: 73 });
+  expect(cook.isReady('bird')).toBe(true);
+});
+
+test('food that runs late keeps its probe when the next thing begins by the clock', () => {
+  const next = food('beef', [20, 120], probe(1, 'Beef', 38));
+  const cook = cooking(food('bird', [0, 20], probe(1, 'Bird', 70)), next);
+  cook.send({ 1: 30 });
+  cook.wait(20);
+  cook.send({ 1: 60 });
+  cook.send({ 1: 65 });
+  expect(cook.says(1)).toMatchObject({ label: 'Bird', value: 65 });
+  expect(cook.isReady('beef')).toBe(false);
+  cook.send({ 1: 70 });
+  expect(cook.isReady('bird')).toBe(true);
+  for (const value of [71, 40, 15, 9]) {
+    cook.send({ 1: value });
+    expect(cook.isReady('beef')).toBe(false);
+  }
+  cook.send({ 1: 9 });
+  expect(cook.says(1)).toMatchObject({ label: 'Beef', value: 9 });
+});
+
+test('a meal that joins prep already going on settles its probes as any other does', () => {
+  const chop: LiveStep = { ...food('chop', [0, 5]), kind: 'action' };
+  const cook = cooking(chop);
+  cook.join(
+    food('bird', [0, 50], probe(1, 'Bird', 70)),
+    food('beef', [60, 140], probe(1, 'Beef', 38)),
+  );
+  cook.send({ 1: 72 });
+  expect(cook.isReady('bird')).toBe(true);
+  cook.wait(60);
+  cook.send({ 1: 72 });
+  cook.send({ 1: 72 });
+  expect(cook.isReady('beef')).toBe(false);
 });

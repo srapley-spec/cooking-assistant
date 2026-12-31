@@ -2,13 +2,14 @@
  * A probe moved from one thing to another goes on saying how hot the first was. Until it has settled,
  * what it sends is kept but does not count. What a person types in always does.
  */
-import { omit, takenAt, type LiveStep, type StepProbe } from '@cooking-assistant/core';
+import { isStillMeasured, omit, type LiveStep, type StepProbe } from '@cooking-assistant/core';
 import live from '../config/live.json';
 import { probeSource } from './house.ts';
+import { holderOf, usesByProbe, type Use } from './probe-uses.ts';
 import type { Point, Reading, ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
 import type { RunningCook } from './running.ts';
-import { isAfter, secondsBetween } from './time.ts';
+import { isAfter, later, secondsBetween } from './time.ts';
 
 const rule = live.settling;
 
@@ -44,24 +45,42 @@ function withProbe(record: LiveRecord, from: StepProbe, to: StepProbe): LiveReco
   return { ...record, steps: record.steps.map(change) };
 }
 
-/** The probe a reading is from, in the food it is in at the time, if it is settling there. */
-function settlingIn({ steps, marks }: LiveRecord, starts: Map<string, string>, reading: Reading) {
-  if (reading.kind !== 'core-temperature') return undefined;
-  const uses = steps
-    .filter(({ id }) => marks[id]?.mark !== 'skipped')
-    .flatMap(({ id, start, probes = [] }) =>
-      probes.map((probe) => ({
-        probe,
-        taken: takenAt({ start: starts.get(id) ?? start }, probe),
-      })),
-    )
-    .filter(
-      ({ probe, taken }) =>
-        probeSource(probe.number) === reading.source && !isAfter(taken, reading.at),
-    )
-    .sort((a, b) => Date.parse(a.taken) - Date.parse(b.taken));
-  const last = uses.at(-1);
-  return last?.probe.settling ? last : undefined;
+/** The number of the probe a reading is of the food from. */
+const numberOf = ({ kind, source }: Reading, uses: Map<number, Use[]>) =>
+  kind === 'core-temperature'
+    ? [...uses.keys()].find((number) => probeSource(number) === source)
+    : undefined;
+
+/**
+ * What a probe says while it is in one food is never about another it is meant for, whenever that
+ * begins. It will have to settle there.
+ */
+function forNoOther(record: LiveRecord, uses: readonly Use[], reading: Reading): LiveRecord {
+  const after = later(reading.at, 1);
+  return uses
+    .filter(({ step, probe }) => isStillMeasured(step, record.marks) && isNew(probe))
+    .filter(({ from, probe }) => !probe.settling || isAfter(after, from))
+    .reduce(
+      (held, { probe }) => withProbe(held, probe, { ...probe, settling: true, countsFrom: after }),
+      record,
+    );
+}
+
+/** What it sent has not begun to count yet. */
+const isNew = ({ settling, countsFrom }: StepProbe) =>
+  settling === true || countsFrom === undefined;
+
+/** Keeps one reading as counting or not for the food its probe is in. */
+function keepFor(record: LiveRecord, use: Use, reading: Reading, store: ReadingStore): LiveRecord {
+  const { probe, from } = use;
+  const sent = store.settling(probe.number, from);
+  const point = { at: reading.at, value: reading.value ?? NaN };
+  const isOver = reading.typed ? agrees(reading, sent) : hasSettled([...sent, point], probe.target);
+  store.add([isOver || reading.typed ? reading : { ...reading, settling: true }]);
+  if (isOver) {
+    return withProbe(record, probe, { ...omit(probe, ['settling']), countsFrom: reading.at });
+  }
+  return probe.settling ? record : withProbe(record, probe, { ...probe, settling: true });
 }
 
 /** Keeps new readings, each as counting or not, and notes which probes have settled. */
@@ -70,48 +89,35 @@ export function keepReadings(
   readings: Reading[],
   store: ReadingStore,
 ): LiveRecord {
-  const starts = new Map(steps.map(({ id, start }) => [id, start]));
+  const times = new Map(steps.map(({ id, start }) => [id, start]));
   const inOrder = readings.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at));
   return inOrder.reduce((held, reading) => {
-    const use = settlingIn(held, starts, reading);
-    if (!use) {
+    const timed = held.steps.map((step) => ({ ...step, start: times.get(step.id) ?? step.start }));
+    const all = usesByProbe(timed, held.marks);
+    const uses = all.get(numberOf(reading, all) ?? NaN) ?? [];
+    const begun = uses.filter(({ taken }) => !isAfter(taken, reading.at));
+    const holder = holderOf(begun, held.marks);
+    if (!holder) {
       store.add([reading]);
       return held;
     }
-    const { probe, taken } = use;
-    const sent = store.settling(probe.number, taken);
-    const point = { at: reading.at, value: reading.value ?? NaN };
-    const isOver = reading.typed
-      ? agrees(reading, sent)
-      : hasSettled([...sent, point], probe.target);
-    store.add([isOver || reading.typed ? reading : { ...reading, settling: true }]);
-    return isOver
-      ? withProbe(held, probe, { ...omit(probe, ['settling']), countsFrom: reading.at })
-      : held;
+    const rest = forNoOther(
+      held,
+      uses.filter((use) => use !== holder),
+      reading,
+    );
+    // The first food has nothing before it for the probe to be hot from.
+    const { settling, countsFrom } = holder.probe;
+    if (settling || (countsFrom === undefined && begun[0] !== holder)) {
+      return keepFor(rest, holder, reading, store);
+    }
+    store.add([reading]);
+    return rest;
   }, record);
 }
 
 /** When a probe can first say something about a new place: after all it has said so far. */
 export function placedAt(store: ReadingStore, number: number, now: string): string {
   const last = store.lastAt(number);
-  return last && !isAfter(now, last) ? new Date(Date.parse(last) + 1).toISOString() : now;
-}
-
-/**
- * Where a plan puts one probe in several things in turn, it settles in each. Which comes first can
- * change during the cook, so that is every one of them. It starts to settle when its step begins.
- */
-export function settlingInTurn(steps: readonly LiveStep[]): LiveStep[] {
-  const uses = steps.flatMap(({ probes = [] }) => probes.map(({ number }) => number));
-  const isShared = (number: number) => uses.indexOf(number) !== uses.lastIndexOf(number);
-  return steps.map((step) =>
-    step.probes?.some(({ number }) => isShared(number))
-      ? {
-          ...step,
-          probes: step.probes.map((probe) =>
-            isShared(probe.number) ? { ...probe, settling: true } : probe,
-          ),
-        }
-      : step,
-  );
+  return last && !isAfter(now, last) ? later(last, 1) : now;
 }
