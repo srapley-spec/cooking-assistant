@@ -53,6 +53,7 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 - A timer someone gives a new time keeps it, and what waits for it moves.
 - **Running late** (`shift`) moves every step not yet started by the given minutes, and the serve time with them. Holds already under way stretch; if one would pass its maximum, say so.
 - Slack is always taken from holds first. If the forecast shows a probe step finishing late and no hold can absorb it, the app says how many minutes behind the meal is and offers to shift.
+- **Ready early** (`spareMinutes`, D494). Once a probe step has reached its target, or its forecast has high confidence, the app works out how much sooner everything still to start could start: nothing before now, nothing before what it waits for has ended, and each rest kept to its planned length. From 10 minutes it offers to move the meal by that much. It never moves it by itself.
 
 ## Rules for the cases the method above leaves open
 

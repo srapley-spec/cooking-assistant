@@ -1,5 +1,6 @@
 /** What a person should act on now, before any timer: food that is cooling, a broken plan, lateness. */
-import type { CookState, ProbeState } from '@cooking-assistant/core';
+import { earlyMinutes, type CookState, type ProbeState } from '@cooking-assistant/core';
+import cookConfig from '../config/cook.json';
 import { formatClock } from '../format/time.ts';
 import { count } from '../format/words.ts';
 
@@ -12,6 +13,8 @@ export interface WarningsView {
   broken: string[];
   /** Null when the meal is on time. */
   behind: { minutes: number; text: string } | null;
+  /** Set when a probe says its food is ready well before the plan needs it. */
+  early: { minutes: number; text: string } | null;
 }
 
 const NO_LIMIT =
@@ -29,6 +32,14 @@ const isHolding = ({ steps }: CookState): boolean =>
     ({ kind, status }) => kind === 'hold' && status !== 'not-started' && status !== 'done',
   );
 
+/** In whole taps of the button that moves the meal, so that nothing is left with no time to spare. */
+function toEarly(cook: CookState): WarningsView['early'] {
+  const { earlierMinutes } = cookConfig;
+  const minutes = Math.floor(earlyMinutes(cook) / earlierMinutes) * earlierMinutes;
+  if (minutes === 0) return null;
+  return { minutes, text: `Running early. You could eat ${count(minutes, 'minute')} sooner.` };
+}
+
 export function toWarnings(cook: CookState): WarningsView {
   const { behindMinutes: minutes, problems, probes, rules } = cook;
   const isUnguarded = rules.hotHolding === null && probes.length > 0 && isHolding(cook);
@@ -41,5 +52,6 @@ export function toWarnings(cook: CookState): WarningsView {
     broken: problems.map(({ message }) => message),
     behind:
       minutes > 0 ? { minutes, text: `The meal is ${count(minutes, 'minute')} behind.` } : null,
+    early: toEarly(cook),
   };
 }

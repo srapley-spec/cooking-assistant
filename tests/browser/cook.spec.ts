@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { inventWorker, signIn } from './invented-cook.ts';
+import { inventCook, inventWorker, signIn } from './invented-cook.ts';
 import { inventCurves, inventLargeMeal, inventMeal } from './invented-meal.ts';
 import { isPhone, openStep } from './open-step.ts';
 import { expectSoundScreen } from './screen.ts';
@@ -242,4 +242,24 @@ test('the cook says which meal it is and leads to every stage of it', async ({ p
     'href',
     '/plan/?id=example-plan',
   );
+});
+
+test('food ready well before the plan needs it offers to move the meal', async ({ page }) => {
+  const worker = await open(page);
+  const meal = inventCook();
+  const [first] = meal.steps;
+  if (!first) throw new Error('no step');
+  const roast = {
+    ...first,
+    id: 'roast',
+    kind: 'probe' as const,
+    end: meal.now,
+    reachedAt: meal.now,
+  };
+  worker.cook = { ...meal, steps: [roast, ...meal.steps.slice(1)] };
+  worker.tell();
+  await expect(page.getByText(/^Running early\. You could eat 15 minutes sooner\.$/)).toBeVisible();
+  await expectSoundScreen(page);
+  await page.getByRole('button', { name: 'Eat 15 min earlier' }).click();
+  await expect.poll(() => worker.asked).toContainEqual({ action: 'shift', body: { minutes: -15 } });
 });

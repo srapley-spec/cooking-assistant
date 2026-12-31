@@ -2,6 +2,7 @@
 import {
   attentionAt,
   currentAndNext,
+  earlyMinutes,
   type forReadingOut,
   isWaitingForProbe,
   type AllergenAnswer,
@@ -51,9 +52,16 @@ function describeOven({ id, reported }: OvenState): string[] {
   return [`The ${id.replaceAll('-', ' ')} is ${state} and ${reported.measured}°C inside.`];
 }
 
-function describeLateness({ behindMinutes, problems }: CookState): string[] {
+function describeLateness(state: CookState): string[] {
+  const { behindMinutes, problems } = state;
+  const early = earlyMinutes(state);
   const late = `The meal is running ${spell(behindMinutes)} late.`;
-  return [...(behindMinutes > 0 ? [late] : []), ...problems.map(({ message }) => `${message}.`)];
+  const sooner = `The meal could be eaten ${spell(early)} sooner, if they want to move it.`;
+  return [
+    ...(behindMinutes > 0 ? [late] : []),
+    ...(early > 0 ? [sooner] : []),
+    ...problems.map(({ message }) => `${message}.`),
+  ];
 }
 
 export function describeCook(state: CookState): string {

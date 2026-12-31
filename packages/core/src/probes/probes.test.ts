@@ -126,3 +126,17 @@ describe('food kept hot', () => {
     expect(holdSafety(readings, { ...rule, minimum: 63 })?.since).toBe(at('15:21'));
   });
 });
+
+test('a real probe’s climb, one reading a minute, is forecast half an hour ahead and never far out', () => {
+  const { readings, target } = curves.frequent;
+  const finish = crossed(readings, target);
+  const before = readings.filter(({ value }) => value < target);
+  const made = before.flatMap(({ at: when }, index) => {
+    const found = forecast(before.slice(0, index + 1), target);
+    return found ? [{ left: finish - minuteOf(when), out: minuteOf(found.eta) - finish }] : [];
+  });
+  expect(made[0]?.left).toBeGreaterThan(30);
+  expect(Math.max(...made.map(({ out }) => Math.abs(out)))).toBeLessThan(7);
+  const last10 = made.filter(({ left }) => left <= 10);
+  expect(Math.max(...last10.map(({ out }) => Math.abs(out)))).toBeLessThan(3.5);
+});

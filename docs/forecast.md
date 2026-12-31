@@ -34,9 +34,10 @@ The server gives it one reading a minute, the last of each. A probe the house re
 
 ## Limits
 
-- Four curves from one day, written down by hand 7 to 41 minutes apart. Real probes report every few seconds, and no such curve has been recorded yet.
+- Four curves from one day, written down by hand 7 to 41 minutes apart. One real probe's curve, for a crown and with a reading a minute, is in the same file under `frequent`.
 - Expect frequent readings to do worse than the table. The reviewer filled in the curves to one reading every 10 seconds, with straight lines between the recorded points. High confidence was then up to 7 minutes too early for the bird and within 1 for the joints, and low confidence was out by up to 18. The points between are made up, so this is an indication only.
 - Meat that climbs slower than 3°C an hour gets no forecast.
+- On that curve a forecast first came 31 minutes before the end. It was 5.5 minutes late at first, then up to 5.6 early, and within 3.5 for the last ten minutes.
 - It tends to be too early for a bird, whose climb slows near the end.
 - A change of oven temperature is noticed only as the readings change.
 - It forecasts the climb to target only. The rise after taking food out (10.8°C for the rare joint) is plotted, not forecast.
