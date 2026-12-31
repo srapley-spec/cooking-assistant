@@ -152,8 +152,8 @@ test('what is gone, or is something else, cannot be kept', async () => {
 });
 
 test('meat a meal is keeping is on its list for the day before, and vegetables are not', async () => {
-  const early = async () =>
-    (await meals.client.get<PlanTimeline>('GET', `/plans/${meals.soup}/timeline`)).timeline.prep;
+  const early = async (plan = meals.soup) =>
+    (await meals.client.get<PlanTimeline>('GET', `/plans/${plan}/timeline`)).timeline.prep;
   await freeze(6, undefined, { kind: 'fruit-and-vegetables' });
   await keep([meals.soup]);
   expect(await early()).toEqual([]);
@@ -163,6 +163,8 @@ test('meat a meal is keeping is on its list for the day before, and vegetables a
   await meals.client.get('PUT', `${FREEZER}/${BAG}`, { revision: now.revision, thing });
   const id = `extra/defrost-${BAG}`;
   expect(await early()).toMatchObject([{ id, when: 'day-before', recipeId: null }]);
+  const others = (await early(meals.lunch)).map((step) => step.id);
+  expect(others).not.toContain(id);
   const marked = await meals.client.ask(
     'POST',
     `/plans/${meals.soup}/steps/${encodeURIComponent(id)}`,

@@ -1,6 +1,6 @@
 /** Prep that can be done ahead: chopping the day before, or mixing a marinade in the morning. */
 import type { Node } from './node.ts';
-import { EARLIEST } from './prep.ts';
+import { EARLIEST, prepTimes } from './prep.ts';
 import type { PrepTime } from './types.ts';
 
 const later = (one: PrepTime, other: PrepTime): PrepTime =>
@@ -24,13 +24,15 @@ function earliestFor(
 
 /**
  * Puts what can be done ahead as early as the plan wants, and no earlier than each step allows. A
- * step that waits for something staying with the cooking stays with it. The steps must be in order.
+ * step that waits for something staying with the cooking stays with it, and one that has to be early
+ * anyway, for a step that cannot wait, keeps the time that gives it. The steps must be in order.
  */
 export function getAhead(sorted: readonly Node[], wanted: PrepTime | undefined): Node[] {
   if (wanted === undefined) return [...sorted];
-  const times = new Map<string, PrepTime | undefined>();
+  const times = new Map(prepTimes(sorted));
   return sorted.map((node) => {
-    const prep = node.prep ?? earliestFor(node, wanted, times);
+    if (times.get(node.id) !== undefined) return node;
+    const prep = earliestFor(node, wanted, times);
     times.set(node.id, prep);
     return prep ? { ...node, prep } : node;
   });
@@ -38,7 +40,7 @@ export function getAhead(sorted: readonly Node[], wanted: PrepTime | undefined):
 
 /** When any of it could be done ahead, the day before first. Empty when none of it can. */
 export function aheadTimes(sorted: readonly Node[]): PrepTime[] {
-  const early = getAhead(sorted, 'day-before').filter(({ prep }, at) => prep && !sorted[at]?.prep);
+  const early = getAhead(sorted, 'day-before').filter(({ prep }, at) => prep !== sorted[at]?.prep);
   if (early.length === 0) return [];
   return early.some(({ prep }) => prep === 'day-before') ? [...EARLIEST] : ['morning'];
 }

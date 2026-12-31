@@ -42,6 +42,24 @@ describe('getting ahead', () => {
     expect(morning.canGetAhead).toEqual(['day-before', 'morning']);
   });
 
+  test('what an early step waits for keeps the time that gives it, whatever is chosen', () => {
+    const marinate = timer('marinate', 600, {
+      ...{ after: ['chop'], anchor: { to: 'day-before', only: true } },
+    });
+    for (const ahead of ['day-before', 'morning'] as const) {
+      const lamb = recipe('lamb', [chop({ ahead }), marinate, timer('roast', 60)]);
+      const asWritten = early([lamb]);
+      expect(asWritten.prep).toEqual([
+        ['lamb/chop', 'day-before'],
+        ['lamb/marinate', 'day-before'],
+      ]);
+      // Nothing would move, so there is nothing to choose.
+      expect(asWritten.canGetAhead).toBeUndefined();
+      expect(early([lamb], 'morning')).toEqual(asWritten);
+      expect(early([lamb], 'day-before')).toEqual(asWritten);
+    }
+  });
+
   test('a step goes no earlier than what it waits for, and stays if that stays', () => {
     const mix = chop({ id: 'mix', after: ['grate'] });
     const later = recipe('later', [chop({ id: 'grate', ahead: 'morning' }), mix, timer('cook', 5)]);

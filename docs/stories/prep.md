@@ -1,6 +1,6 @@
 # Story: prep in every recipe
 
-Sam, 31 Dec 2026: "the prep needs to be in there, but you need to have prep, but you also need to have groupings of activities, whether they're in prep or cooking mode, for example, the rice". Feature F52, decisions D580 to D584. How it is worked out is in `../timeline.md`.
+Sam, 31 Dec 2026: "the prep needs to be in there, but you need to have prep, but you also need to have groupings of activities, whether they're in prep or cooking mode, for example, the rice". Feature F53, decisions D590 to D594. How it is worked out is in `../timeline.md`.
 
 Status: built, and tested with invented recipes. The saved recipes are changed in the data repository.
 

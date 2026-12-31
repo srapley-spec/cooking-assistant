@@ -231,7 +231,7 @@ export function toPlan(
     .filter(({ dishes }) => dishes.length > 0);
   const isServed = (course: string | undefined) =>
     course === undefined || courses.some(({ id }) => id === course);
-  const { adaptations, cooks, extraRows, pins } = saved ?? {};
+  const { adaptations, ahead, cooks, extraRows, pins } = saved ?? {};
   return {
     v: 1,
     name: saved?.name ?? menu.name,
@@ -242,6 +242,7 @@ export function toPlan(
     courses,
     choices: choicesToSave(menu, draft, recipes),
     ...(adaptations && { adaptations }),
+    ...(ahead && { ahead }),
     ...(cooks !== undefined && { cooks }),
     ...(extraRows && { extraRows: extraRows.filter(({ anchor }) => isServed(anchor?.course)) }),
     ...(pins && { pins }),
