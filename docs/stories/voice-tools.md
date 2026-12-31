@@ -4,9 +4,9 @@ Build item 19 of `slice-1.md`. Status: built, reviewed and merged. Contract: `in
 
 ## Acceptance criteria
 
-- The connector offers exactly the eleven tools in the contract, and none confirms, deletes, reads a secret or reaches the house.
+- The connector offers exactly the tools in the contract, and none confirms, deletes, reads a secret or reaches the house.
 - A step marked, a timer changed or a schedule moved by voice applies at once, is marked as the assistant's, and can be undone without disturbing anything a person did since.
-- Notes, feedback and recipe changes by voice change nothing until a person accepts them in the app (N6).
+- Notes, feedback, tastes and recipe changes by voice change nothing until a person accepts them in the app (N6).
 - A recipe change that lowers a safe temperature is refused, and the assistant is told why.
 - Notes and feedback are about the cook in progress, or else the last meal cooked. Prep done since for another meal is not taken for it.
 - The kitchen list is given only to a signed-in person's assistant.

@@ -12,6 +12,7 @@ import type { FeedbackChange } from '../../proposals/types.ts';
 import { addProposals, type NewProposal } from '../../store/proposals.ts';
 import { askModel, type Judged } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
+import { howItWent } from '../how-it-went.ts';
 import type { Job } from '../job.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
 
@@ -58,6 +59,7 @@ export const debrief: Job<{ cook: string }> = async ({ env, model, by, text, con
       recipeFormat: RECIPE_FORMAT,
       changesForThisMeal: withoutReasons(meal.adaptations),
       canBeAbout: targetsOf(meal),
+      howItWent: howItWent(meal.happened),
     },
     shape: answerShape,
     judge({ feedback, changes }) {

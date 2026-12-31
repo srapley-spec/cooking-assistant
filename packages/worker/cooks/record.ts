@@ -87,9 +87,18 @@ const gapsIn = (steps: RecordedStep[], probes: RecordedProbe[]): CookRecord['gap
     })),
 ];
 
-export function gapsOf(history: CookHistory): CookRecord['gaps'] {
-  return gapsIn(recordSteps(history), recordProbes(history));
+/** When each step was meant to end and did, and what the probes read. Only what was recorded. */
+export interface Happened {
+  steps: RecordedStep[];
+  probes: RecordedProbe[];
 }
+
+export const whatHappened = (history: CookHistory): Happened => ({
+  steps: recordSteps(history),
+  probes: recordProbes(history),
+});
+
+export const gapsOf = ({ steps, probes }: Happened): CookRecord['gaps'] => gapsIn(steps, probes);
 
 export const photoFile = (id: string): string => `${id}.jpg`;
 
@@ -129,8 +138,7 @@ function planned({ plan, history }: RecordParts): Partial<CookRecord> {
 
 export function cookRecord(parts: RecordParts, choice: PublishChoice): CookRecord {
   const { history, plan, name } = parts;
-  const steps = recordSteps(history);
-  const probes = recordProbes(history);
+  const { steps, probes } = whatHappened(history);
   return {
     ...{ v: 1, id: history.id },
     ...(name && { name }),

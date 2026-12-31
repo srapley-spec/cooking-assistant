@@ -6,7 +6,7 @@ import { isSame } from '../data/documents.ts';
 import type { Env } from '../env.ts';
 import { fillFaces } from '../store/faces.ts';
 import { heartPeople } from '../store/heart-people.ts';
-import { getHousehold, saveHousehold } from '../store/household.ts';
+import { getHousehold, NOBODY_LISTED, saveHousehold } from '../store/household.ts';
 import { listProposals, settleProposals } from '../store/proposals.ts';
 import type { FaceOf, FacesChange } from './types.ts';
 
@@ -47,8 +47,6 @@ async function without(env: Env, faces: FaceOf[], household: Household | null) {
 export const inWords = (faces: FaceOf[]): string =>
   faces.map(({ name, face }) => `${name}: ${FACE_NAMES[face].toLowerCase()}`).join(', ');
 
-const NOBODY: Household = { v: 1, people: [], groups: [], preferences: [], needs: [] };
-
 /** A picture comes with a heart. Somebody not listed yet is added. */
 function withFace(household: Household, { name, face }: FaceOf): Household {
   const { people, groups } = household;
@@ -68,7 +66,7 @@ export async function giveFaces(env: Env, { faces }: Pick<FacesChange, 'faces'>)
   const wanted = await without(env, faces, household);
   const others = wanted.filter(({ name }) => signInOf(household, name) === undefined);
   if (others.length > 0) {
-    await saveHousehold(env, others.reduce(withFace, household ?? NOBODY), revision);
+    await saveHousehold(env, others.reduce(withFace, household ?? NOBODY_LISTED), revision);
   }
   const signingIn = wanted.flatMap(({ name, face }) => {
     const id = signInOf(household, name);

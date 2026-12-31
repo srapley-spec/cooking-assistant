@@ -1,5 +1,12 @@
 /** The two private lists: the people, and what the kitchen has. */
-import type { Household, Kitchen, SavedHousehold, SavedKitchen } from '@cooking-assistant/core';
+import type {
+  Household,
+  Kitchen,
+  Measured,
+  MeasuredList,
+  SavedHousehold,
+  SavedKitchen,
+} from '@cooking-assistant/core';
 import type { Revised } from '../loading/edit-queue.ts';
 import type { ApiClient } from './client.ts';
 
@@ -30,6 +37,12 @@ export const peopleList: PrivateList<Household> = {
   write: async (api, { revision, value }) =>
     household(await api.ask('PUT', PEOPLE, { revision, household: value })),
 };
+
+/** What the equipment did at earlier meals. Worked out by the Worker, so there is nothing to save. */
+export async function getMeasured(api: Asker): Promise<Measured[]> {
+  const { measured } = await api.ask<MeasuredList>('GET', `${KITCHEN}/measured`);
+  return measured;
+}
 
 export const kitchenList: PrivateList<Kitchen> = {
   read: async (api) => kitchen(await api.ask('GET', KITCHEN)),

@@ -23,7 +23,9 @@ import {
   withPaths,
   type ReadRecipes,
 } from '../new-recipes.ts';
+import { pastMeals } from '../past-meals.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
+import { tastesOf, uncountedChoices } from '../tastes.ts';
 import { onlyTheseChecked, uncheckedFoods, writtenTemperatureFlags } from '../temperatures.ts';
 
 const answerShape = newRecipes.extend({ foodsUsed: z.array(z.string()) });
@@ -74,6 +76,7 @@ export const invent: Job<Discussed> = async (input) => {
   const { household, coming } = eating;
   const needs = needsWithoutNames(household, coming);
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
+  const tastes = tastesOf(eating, books.recipes, hide);
   const draft = await askModel(env, model, {
     job: 'invent',
     text: hide(text),
@@ -82,6 +85,8 @@ export const invent: Job<Discussed> = async (input) => {
       ...formatFacts(books),
       ...needs,
       eating: howMany(eating),
+      tastes,
+      ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
       ...(await equipmentAtHome(env)),
     },
@@ -91,7 +96,12 @@ export const invent: Job<Discussed> = async (input) => {
       if (!judged.ok) return judged;
       const read: ReadRecipes = judged.value;
       const recipes = everythingIn(read, books.recipes);
-      const errors = [...ownLimits(read), ...repeatedIn(read), ...brokenNeeds(recipes, eating)];
+      const errors = [
+        ...ownLimits(read),
+        ...uncountedChoices(read, tastes),
+        ...repeatedIn(read),
+        ...brokenNeeds(recipes, eating),
+      ];
       if (errors.length > 0) return { ok: false, errors };
       const flags = [
         ...leftOut(needs),

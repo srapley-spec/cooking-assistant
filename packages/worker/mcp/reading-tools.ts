@@ -4,6 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import { library } from '../data/library.ts';
+import { measuredAtHome } from '../cooks/measured.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { offer, READS, say, type Caller } from './answer.ts';
 import { describeKitchen, describeRecipe } from './describe.ts';
@@ -29,14 +30,14 @@ export function offerReadingTools(server: McpServer, { env }: Caller) {
   offer(server, 'get_kitchen', {
     title: 'See what the kitchen has',
     description:
-      'The equipment in the home kitchen, its settings and how it behaves. Use it before ' +
+      'The equipment in the home kitchen, its settings and how it behaves. `measured` is what it really did at earlier meals. Use it before ' +
       'suggesting what to cook something in. The list is private: do not repeat it elsewhere.',
     inputSchema: z.object({}),
     annotations: READS,
     async run() {
       const { kitchen } = await getKitchen(env);
       return kitchen
-        ? say(describeKitchen(kitchen), kitchen)
+        ? say(describeKitchen(kitchen), { ...kitchen, measured: await measuredAtHome(env) })
         : say('No kitchen list has been saved yet.');
     },
   });
