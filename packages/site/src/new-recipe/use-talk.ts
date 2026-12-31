@@ -13,13 +13,9 @@ import { problemText } from '../loading/problem-text.ts';
 import { ROUTES, withQuery } from '../routes.ts';
 import { useServices, type Services } from '../services.ts';
 import { messagesLeft, NEW_TALK, type Talk, type Turn } from './kept-talk.ts';
+import { useResumed, withoutWriting, YOUR_RECIPE, type Doing } from './use-resumed.ts';
 
-/** One request at a time. `writing` has no idea when the first message asked for the recipe. */
-export type Doing =
-  | { state: 'idle' }
-  | { state: 'thinking'; asked: string }
-  | { state: 'writing'; asked: string | null; idea: MealIdea | null }
-  | { state: 'failed'; problem: string };
+export type { Doing };
 
 export interface TalkPage {
   talk: Talk;
@@ -69,12 +65,27 @@ function useBox(kept: Services['talk']) {
   return { text, setText, offer };
 }
 
+/**
+ * Has the recipe written. What to ask about is kept meanwhile, so that coming back to the page
+ * waits for this recipe and does not ask for it again.
+ */
+function invent(
+  { api, kept }: { api: Services['api']; kept: Services['talk'] },
+  talk: Talk,
+  text: string,
+  name: string,
+): Promise<AssistantReply> {
+  const started = (work: string) => kept.write({ ...talk, writing: { work, name } });
+  const request = { job: 'invent', text, context: contextOf(talk) } as const;
+  return askAssistant(api, request, started).finally(() => kept.write(talk));
+}
+
 /** Talks over what to cook. It ends by opening a draft, and only the draft's screen can save one. */
 export function useTalk(): TalkPage {
   const { api, address, talk: kept } = useServices();
-  const [talk, setTalk] = useState(() => kept.read() ?? NEW_TALK);
+  const [talk, setTalk] = useState(() => withoutWriting(kept.read() ?? NEW_TALK));
   const { text, setText, offer } = useBox(kept);
-  const [doing, setDoing] = useState<Doing>({ state: 'idle' });
+  const [doing, setDoing] = useResumed(talk);
   const isBusy = doing.state === 'thinking' || doing.state === 'writing';
   const asked = text.trim();
 
@@ -109,8 +120,7 @@ export function useTalk(): TalkPage {
   const write = (idea?: MealIdea) =>
     run({ state: 'writing', asked: idea ? null : asked, idea: idea ?? null }, async () => {
       const wanted = idea ? askToWrite(idea) : asked;
-      const context = contextOf(talk);
-      const { draft } = await askAssistant(api, { job: 'invent', text: wanted, context });
+      const { draft } = await invent({ api, kept }, talk, wanted, idea?.name ?? YOUR_RECIPE);
       if (!draft) {
         fail(NO_DRAFT);
         return;

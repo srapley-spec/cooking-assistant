@@ -1,7 +1,7 @@
 /** What the in-app assistant, drafts, proposals and the debrief send (docs/interfaces.md section 2). */
 import type { Heart } from '../library/up-next.ts';
 import type { ReadFrozenThing } from '../freezer/types.ts';
-import type { CONTRACT_VERSION } from '../api-error.ts';
+import type { ApiErrorBody, CONTRACT_VERSION } from '../api-error.ts';
 import type { MealIdea, Said } from './conversation.ts';
 import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
 
@@ -88,6 +88,27 @@ export interface AssistantReply extends Versioned {
   usage: { spent: number; cap: number; currency: string };
   example?: boolean;
 }
+
+/** What a request answers with when the job is done in the background. */
+export interface WorkStarted extends Versioned {
+  work: { id: string };
+}
+
+interface WorkAsked {
+  id: string;
+  job: AssistantJob;
+  /** What was asked, in a few words, for a list. */
+  asked: string;
+  at: string;
+}
+
+/** Something asked of the assistant in the background, and what came of it. */
+export type Work = WorkAsked &
+  (
+    | { state: 'working' }
+    | { state: 'done'; reply: Omit<AssistantReply, 'v' | 'usage'> }
+    | { state: 'failed'; problem: ApiErrorBody['error'] }
+  );
 
 /** Something in a draft to check against the source. */
 export interface DraftFlag {

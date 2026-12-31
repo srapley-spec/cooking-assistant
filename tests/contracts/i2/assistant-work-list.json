@@ -1,0 +1,53 @@
+{
+  "name": "assistant-work-list",
+  "request": {
+    "method": "GET",
+    "path": "/assistant/work",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "work": []
+      }
+    },
+    "some": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "work": [
+          {
+            "id": "work-1",
+            "job": "invent",
+            "asked": "A vegetable traybake for four, in under an hour.",
+            "at": "2027-01-03T12:00:00.000Z",
+            "state": "working"
+          },
+          {
+            "id": "work-2",
+            "job": "capture",
+            "asked": "https://recipes.example.test/soup",
+            "at": "2027-01-03T12:00:00.000Z",
+            "state": "failed",
+            "problem": {
+              "code": "unavailable",
+              "message": "The assistant could not be reached. Try again in a minute."
+            }
+          }
+        ]
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

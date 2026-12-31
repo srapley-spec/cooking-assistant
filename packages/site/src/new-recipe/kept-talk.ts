@@ -15,6 +15,8 @@ export interface Talk {
   /** The ids of whoever is eating. With none, whoever usually eats here counts. */
   eating: string[];
   turns: Turn[];
+  /** A recipe being written in the background when the page was last open: what to ask about. */
+  writing?: { work: string; name: string };
 }
 
 export const NEW_TALK: Talk = { eating: [], turns: [] };
