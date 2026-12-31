@@ -291,3 +291,10 @@ test('a mark keeps the place the step had when it was made, however late it is m
   const changed = mark(late, { stepId: 'steam', mark: 'skipped', actor: 'person' }, at(30));
   expect(changed.marks['steam']).toMatchObject({ mark: 'skipped', was: { at: at(5) } });
 });
+
+test('a probe step marked without signal keeps the place it had then, not when it was heard of', () => {
+  const made = mark(waiting, { mark: 'done', actor: 'person' }, NOW);
+  const request = { stepId: 'roast', mark: 'done', by: 'sam', actor: 'person', at: NOW } as const;
+  const sent = markStep(waiting, request, { now: at(20), readings: noReadings });
+  expect(sent.marks['roast']?.was).toEqual(made.marks['roast']?.was);
+});

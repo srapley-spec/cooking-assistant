@@ -47,7 +47,7 @@ function withPlaces(steps: CookStep[], own: LocalMark[], rule: OverdueRule): Loc
     const marks = marksWith(steps, earlier);
     const times = retimed(steps, marks, earlier);
     const before = times.find(({ id }) => id === stepId) ?? step;
-    const was = step.marked?.was ?? placeAmong(before, { steps: times, marks }, mark.at, rule);
+    const was = placeAmong(before, { steps: times, marks }, mark.at, rule);
     return { stepId, mark: { ...mark, was } };
   });
 }
