@@ -6,6 +6,7 @@ import { formatClock } from '../format/time.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import {
   formatStepClock,
+  inTimeOrder,
   isFinishedWith,
   stepTags,
   stepTime,
@@ -27,32 +28,30 @@ export interface MealView {
 export interface MealWishes {
   selected: string | null;
   showEarlier: boolean;
+  /** Finished steps stay in the list, small, instead of being folded away. */
+  finishedInPlace: boolean;
 }
 
-function toRow(step: CookStep, current: CookStep | null): StepRowView {
+function toRow(step: CookStep, current: CookStep | null, inPlace: boolean): StepRowView {
   const finished = isFinishedWith(step);
   return {
     id: step.id,
-    clock: finished ? formatClock(step.start) : formatStepClock(stepTime(step)),
+    clock: finished && !inPlace ? formatClock(step.start) : formatStepClock(stepTime(step)),
     text: step.text,
-    tags: stepTags(step).slice(0, 1),
+    tags: finished && inPlace ? [] : stepTags(step).slice(0, 1),
     flag: STEP_FLAGS[step.status],
     changed: step.changed || step.changedBy !== undefined,
     now: step.id === current?.id,
     quiet: finished,
+    small: finished && inPlace,
   };
 }
 
-/** Finished steps as they were planned, then the rest by the time each row shows. */
-function inOrder({ steps }: CookState): { finished: CookStep[]; ahead: CookStep[] } {
-  const timeOf = (step: CookStep) => Date.parse(stepTime(step).at);
-  return {
-    finished: steps.filter(isFinishedWith),
-    ahead: steps
-      .filter((step) => !isFinishedWith(step))
-      .sort((one, other) => timeOf(one) - timeOf(other)),
-  };
-}
+/** Finished steps as they were planned, without the earlier ones, then the rest by time. */
+const folded = (steps: CookStep[], earlier: number): CookStep[] => [
+  ...steps.filter(isFinishedWith).slice(earlier),
+  ...inTimeOrder(steps.filter((step) => !isFinishedWith(step))),
+];
 
 function selectedStep(cook: CookState, wanted: string | null) {
   const { current, next } = currentAndNext(cook.steps);
@@ -67,17 +66,18 @@ function selectedStep(cook: CookState, wanted: string | null) {
   };
 }
 
-export function toMealView(cook: CookState, { selected, showEarlier }: MealWishes): MealView {
+export function toMealView(cook: CookState, wishes: MealWishes): MealView {
   const { steps } = cook;
+  const { selected, showEarlier, finishedInPlace } = wishes;
   const { current } = currentAndNext(steps);
-  const { finished, ahead } = inOrder(cook);
-  const earlier = Math.max(0, finished.length - cookConfig.finishedStepsShown);
-  const shown = [...(showEarlier ? finished : finished.slice(earlier)), ...ahead];
+  const finished = steps.filter(isFinishedWith).length;
+  const earlier = finishedInPlace ? 0 : Math.max(0, finished - cookConfig.finishedStepsShown);
+  const shown = finishedInPlace ? inTimeOrder(steps) : folded(steps, showEarlier ? 0 : earlier);
   return {
-    rows: shown.map((step) => toRow(step, current)),
+    rows: shown.map((step) => toRow(step, current, finishedInPlace)),
     earlier,
-    finished: finished.length,
-    progress: `${finished.length} of ${steps.length} done`,
+    finished,
+    progress: `${finished} of ${steps.length} done`,
     selected: selectedStep(cook, selected),
   };
 }

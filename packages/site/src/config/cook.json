@@ -3,6 +3,7 @@
   "earlierMinutes": 5,
   "moreMinutes": 5,
   "finishedStepsShown": 2,
+  "finishedInPlaceKey": "cook-finished-in-place",
   "speakWithinSeconds": 45,
   "exampleCook": "example",
   "keepCookHours": 24,
