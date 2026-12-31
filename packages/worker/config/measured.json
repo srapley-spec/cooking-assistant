@@ -1,1 +1,1 @@
-{ "meals": 20, "each": 12, "gramsIn": { "g": 1, "kg": 1000 } }
+{ "meals": 20, "each": 12, "coldBelow": 30, "gramsIn": { "g": 1, "kg": 1000 } }

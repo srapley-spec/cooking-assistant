@@ -67,6 +67,16 @@ const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measu
     ? 'person'
     : 'plan';
 
+/**
+ * Nobody marked the start, and the food was already hot when a probe first read it. It may have
+ * gone in long before, and then counting from the plan makes the oven look much faster than it is.
+ */
+const mayHaveBegunEarlier = ({
+  startedBy,
+  probes,
+}: Pick<Measured, 'startedBy' | 'probes'>): boolean =>
+  startedBy === 'plan' && probes.some(({ from }) => from >= config.coldBelow);
+
 /** Cooking or heating in something set to a temperature. Keeping warm says nothing about speed. */
 const isInHeat = ({ kind, setting }: LiveStep): boolean =>
   kind !== 'hold' && setting?.temperature !== undefined;
@@ -79,14 +89,16 @@ export const measuredIn = (history: CookHistory, about: About): Measured[] =>
     const until = endOf(step, history);
     if (!recipeId || !equipment || !planned || !until) return [];
     const minutes = minutesBetween(start, until);
-    if (minutes <= 0) return [];
+    const startedBy = startOf(step, history);
+    const probes = probesIn(step, history, until);
+    if (minutes <= 0 || mayHaveBegunEarlier({ startedBy, probes })) return [];
     return [
       {
         ...{ equipment, setting, step: text, minutes },
         plannedMinutes: minutesBetween(planned.start, planned.end),
-        startedBy: startOf(step, history),
+        startedBy,
         endedBy: reachedAt ? ('probe' as const) : ('person' as const),
-        probes: probesIn(step, history, until),
+        probes,
         ...about(recipeId),
       },
     ];

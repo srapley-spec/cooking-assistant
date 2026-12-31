@@ -162,3 +162,19 @@ test('a cook that cannot be read does not hide the others', async () => {
     .run();
   expect(await theRoast()).toMatchObject({ minutes: 80 });
 });
+
+test('food already hot at a start nobody marked is left out, not called fast', async () => {
+  const { start } = await roastStep();
+  await bothRead(start, 1, 73);
+  await bothRead(start, 49, 76);
+  await finish();
+  expect(await theRoast()).toBeUndefined();
+});
+
+test('a probe put in late still counts when somebody marked the start', async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 60, 60);
+  await bothRead(start, 80, 76);
+  await finish();
+  expect(await theRoast()).toMatchObject({ minutes: 80, startedBy: 'person' });
+});
