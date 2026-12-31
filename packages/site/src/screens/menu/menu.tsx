@@ -1,7 +1,7 @@
 import { type CookRecord, type Recipe, type Target } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import type { Catalogue } from '../../catalogue/catalogue.ts';
-import { Button } from '../../components/button.tsx';
+import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { CookedMark } from '../../components/cooked-mark.tsx';
@@ -16,6 +16,7 @@ import { RecipeDetails } from '../../components/recipe-details.tsx';
 import { Switch } from '../../components/switch.tsx';
 import { Caption, CardTitle, Label, SectionTitle } from '../../components/text.tsx';
 import { cookedHere } from '../../library/cooked-here.ts';
+import { editMenuPath } from '../../library/library-text.ts';
 import { lastTime } from '../../menu/last-time.ts';
 import { withDish, withServeAt } from '../../menu/meal-draft.ts';
 import { onlyDish, type MealSource } from '../../menu/meal-source.ts';
@@ -187,15 +188,27 @@ function whatToHeart(menu: MealSource): Target | null {
   return dish === undefined ? null : { level: 'recipe', id: dish };
 }
 
+/** What a household can do to the menu itself, whatever is chosen for one meal. */
+function Kept({ menu }: { menu: MealSource }) {
+  const target = whatToHeart(menu);
+  return (
+    <>
+      {target && <HeartsFor target={target} name={menu.name} />}
+      {menu.id !== undefined && (
+        <LinkButton href={editMenuPath(menu.id)}>Change this menu</LinkButton>
+      )}
+    </>
+  );
+}
+
 function Ready({ open, page }: { open: OpenMenu; page: MenuPage }) {
   const { menu, draft, catalogue } = open;
   const view = toMenuView(menu, draft, catalogue.recipes);
-  const target = whatToHeart(menu);
   return (
     <Page title={view.title} label={view.label} current="recipes" wide meal={page.meal}>
       <Notice>{page.notice}</Notice>
       {view.summary && <p>{view.summary}</p>}
-      {page.signedIn && target && <HeartsFor target={target} name={menu.name} />}
+      {page.signedIn && <Kept menu={menu} />}
       <SideBySide
         first={
           <>
