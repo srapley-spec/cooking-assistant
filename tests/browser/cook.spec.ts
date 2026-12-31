@@ -32,6 +32,8 @@ async function open(page: Page) {
   return worker;
 }
 const isIpad = () => test.info().project.name.endsWith('ipad');
+const finishedSwitch = (page: Page) =>
+  page.getByRole('switch', { name: 'Keep finished steps in the list' });
 const plot = (page: Page) => page.getByRole('img', { name: /Core temperatures/ });
 
 test('everything going on is on one screen', async ({ page }) => {
@@ -137,7 +139,7 @@ test('away from home, temperatures are typed in and nothing in the house is show
   await expect
     .poll(() => worker.asked)
     .toContainEqual({ action: 'readings', body: { probe: 4, value: 45.5 } });
-  await expect(page.getByRole('switch')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Kitchen speaker alerts' })).toHaveCount(0);
   await expect(page.getByText('Ovens', { exact: true })).toHaveCount(0);
   await expectSoundScreen(page);
 });
@@ -225,9 +227,54 @@ test('it stays quick with 40 steps, 4 probes and 3 hours of readings', async ({ 
   expect(waited).toBeLessThan(QUICK_MS);
 });
 
-test('on a phone, a finished step can be found again, read and taken back', async ({ page }) => {
+test('a finished step stays where it was in the list, marked done, and can be taken back', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  const list = page.getByRole('list', { name: isPhone() ? 'Timers' : 'Steps' });
+  const items = list.getByRole('listitem').filter({ has: page.getByRole('button') });
+  await expect(finishedSwitch(page)).toHaveAttribute('aria-checked', 'true');
+  await expect(items).toHaveCount(worker.cook?.steps.length ?? 0);
+  await expect(items.first()).toContainText('Rest the example batter');
+  await expect(items.first()).toContainText('Done');
+
+  const step = items.filter({ hasText: PARSNIPS });
+  const placeOf = async () =>
+    (await items.allTextContents()).findIndex((text) => text.includes(PARSNIPS));
+  const place = await placeOf();
+  const tall = (await step.boundingBox())?.height ?? 0;
+  await openStep(page, PARSNIPS);
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(step).toContainText('Done');
+  expect(await placeOf()).toBe(place);
+  expect((await step.boundingBox())?.height).toBeLessThan(tall);
+  await expectSoundScreen(page);
+
+  await step.getByRole('button').click();
+  await page.getByRole('button', { name: 'Not done after all' }).click();
+  await expect.poll(() => worker.marks.map(({ mark }) => mark)).toEqual(['done', 'undo']);
+  await expect(step).not.toContainText('Done');
+});
+
+test('finished steps can be folded away instead, and this device remembers', async ({ page }) => {
+  await open(page);
+  await expect(page.getByText('Rest the example batter')).toBeVisible();
+  await finishedSwitch(page).click();
+  await expect(page.getByText('Rest the example batter')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(PARSNIPS).first()).toBeVisible();
+  await expect(finishedSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Rest the example batter')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Show \d+ (finished steps|earlier)$/ }).click();
+  await expect(page.getByText('Rest the example batter')).toBeVisible();
+});
+
+test('on a phone, a folded finished step can be found again, read and taken back', async ({
+  page,
+}) => {
   test.skip(!isPhone(), 'An iPad lists every step already.');
   const worker = await open(page);
+  await finishedSwitch(page).click();
   await openStep(page, 'Take the rare joint out of the small oven');
   await page.getByRole('button', { name: 'Mark as done' }).click();
   await page.getByRole('button', { name: /^Show \d+ finished steps?$/ }).click();

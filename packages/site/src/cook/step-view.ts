@@ -12,9 +12,16 @@ export type StepView = Omit<StepCardProps, 'heading' | 'children' | 'now'> & { i
 export const isFinishedWith = ({ status }: CookStep): boolean =>
   status === 'done' || status === 'skipped';
 
-/** The time that matters: when to begin a step, or once it has begun, when it needs someone. */
+/** A step can be finished with before its time came: skipped, or done early. */
+const hasBegun = ({ status, marked, start }: CookStep): boolean =>
+  marked ? Date.parse(marked.at) >= Date.parse(start) : status !== 'not-started';
+
+/**
+ * The time that matters: when to begin a step, or once it has begun, when it needs someone. It is
+ * the same after the step is marked, so the step keeps its place in a list.
+ */
 export const stepTime = (step: CookStep): { at: string; isGuess: boolean } => ({
-  at: step.status === 'not-started' ? step.start : attentionAt(step),
+  at: hasBegun(step) ? attentionAt(step) : step.start,
   // The start of a probe step may be sure and only its end a guess. The state does not say which,
   // so both are shown as guesses: a start may itself wait for an earlier probe.
   isGuess: step.estimated,
@@ -25,6 +32,10 @@ export const instruction = (step: CookStep): string =>
   step.kind !== 'action' && (step.status === 'due' || step.status === 'overdue-unconfirmed')
     ? (step.endText ?? step.text)
     : step.text;
+
+/** While a timer runs, its row says what to do when it ends, and still does once that is done. */
+export const whatToDo = (step: CookStep): string =>
+  step.kind !== 'action' && hasBegun(step) ? (step.endText ?? step.text) : step.text;
 
 /** `inWords` puts the setting into words: all of it, unless there is only room for how hot. */
 export const stepTags = ({ equipment, setting }: CookStep, inWords = formatSetting): string[] =>

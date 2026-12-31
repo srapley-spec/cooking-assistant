@@ -6,6 +6,7 @@ import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 import { Controls } from './controls.tsx';
+import { FinishedSwitch } from './finished-switch.tsx';
 import { LiveData } from './live-data.tsx';
 import { Messages } from './messages.tsx';
 import { StepActions } from './step-actions.tsx';
@@ -24,6 +25,7 @@ function WholeMeal({ view, page }: Props) {
         <SectionTitle>The whole meal</SectionTitle>
         <Caption>{meal.progress}</Caption>
       </div>
+      <FinishedSwitch page={page} />
       {meal.earlier > 0 && (
         <Button expanded={page.showEarlier} onPress={page.toggleEarlier}>
           {page.showEarlier ? 'Hide earlier steps' : `Show ${meal.earlier} earlier`}

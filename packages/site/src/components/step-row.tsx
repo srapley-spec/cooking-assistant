@@ -26,6 +26,8 @@ export interface StepRowView {
   now?: boolean;
   /** Finished with, one way or the other. */
   quiet?: boolean;
+  /** On one short line, so that it takes little room among the rest. */
+  small?: boolean;
 }
 
 interface StepRowProps {
@@ -76,6 +78,7 @@ export function StepRow({ row, onPress, selected, open, children }: StepRowProps
     'step-row',
     row.now && 'step-row--now',
     row.quiet && 'step-row--quiet',
+    row.small && 'step-row--small',
     (selected ?? open) && 'step-row--chosen',
   );
   return (

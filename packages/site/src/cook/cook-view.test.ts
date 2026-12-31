@@ -1,4 +1,4 @@
-import type { CookState } from '@cooking-assistant/core';
+import type { CookState, CookStep } from '@cooking-assistant/core';
 import { describe, expect, test } from 'vitest';
 import away from '../../../../tests/contracts/i2/states/away.json' with { type: 'json' };
 import degraded from '../../../../tests/contracts/i2/states/degraded.json' with { type: 'json' };
@@ -10,7 +10,7 @@ import { toOvenLine } from './oven-view.ts';
 import { toProbeTile } from './probe-view.ts';
 
 const MINUTE = 60_000;
-const NONE: MealWishes = { selected: null, showEarlier: false };
+const NONE: MealWishes = { selected: null, showEarlier: false, finishedInPlace: false };
 
 function look(state: object, { minutes = 0, wishes = NONE } = {}) {
   const heard = { link: 'live', heardAt: 0, cook: state as CookState } as const;
@@ -112,6 +112,84 @@ describe('the whole meal', () => {
     expect(folded.rows).toHaveLength(5);
     const wishes = { ...NONE, showEarlier: true };
     expect(look({ ...running, steps }, { wishes }).meal.rows).toHaveLength(8);
+  });
+});
+
+const IN_PLACE: MealWishes = { ...NONE, finishedInPlace: true };
+const START = Date.parse(running.now);
+const at = (minute: number) => new Date(START + minute * MINUTE).toISOString();
+const step = (id: string, over: Partial<CookStep>): CookStep => ({
+  ...{ id, text: id, recipeId: null, kind: 'action', estimated: false, changed: false },
+  ...{ start: at(-60), end: at(-55), status: 'done' },
+  ...over,
+});
+const mark = (minute: number, as: 'done' | 'skipped' = 'done') => ({
+  status: as,
+  marked: { mark: as, at: at(minute), by: 'shared' },
+});
+const cookWith = (...steps: CookStep[]) => ({ ...running, steps });
+
+describe('finished steps kept in the list', () => {
+  const roast = { start: at(-50), end: at(10), kind: 'fixed', endText: 'take it out' } as const;
+  const chop = step('chop', { start: at(-5), end: at(0), status: 'due' });
+  const serve = step('serve', { start: at(30), end: at(35), status: 'not-started' });
+
+  const listed = (steps: CookStep[]) =>
+    look(cookWith(...steps), { wishes: IN_PLACE }).listed.map((one) =>
+      'finishedRow' in one ? `${one.finishedRow.text} ✓` : one.row.text,
+    );
+  const rows = (steps: CookStep[]) =>
+    look(cookWith(...steps), { wishes: IN_PLACE }).meal.rows.map(({ id }) => id);
+
+  test.each([
+    ['under way', { status: 'under-way' }, { ...mark(10), end: at(10) }],
+    ['not begun', { ...{ start: at(15), end: at(60) }, status: 'not-started' }, mark(0, 'skipped')],
+  ] as const)('a timer that is %s keeps its place and its words once marked', (_name, was, is) => {
+    const before = [chop, step('roast', { ...roast, ...was }), serve];
+    const after = [chop, step('roast', { ...roast, ...was, ...is }), serve];
+    expect(rows(after)).toEqual(['chop', 'roast', 'serve']);
+    expect(rows(after)).toEqual(rows(before));
+    expect(listed(after).map((text) => text.replace(' ✓', ''))).toEqual(listed(before));
+    expect(listed(after)[1]).toContain('✓');
+  });
+
+  test('a finished step is small and marked done, and nothing is folded away', () => {
+    const steps = running.steps.map((one, index) =>
+      index < 5 ? { ...one, marked: { mark: 'done', at: running.now, by: 'shared' } } : one,
+    );
+    const { meal, finished } = look({ ...running, steps }, { wishes: IN_PLACE });
+    expect(meal).toMatchObject({ earlier: 0, finished: 5 });
+    expect(meal.rows).toHaveLength(8);
+    expect(meal.rows.filter(({ small }) => small).map(({ flag }) => flag.text)).toEqual(
+      Array.from({ length: 5 }, () => 'Done'),
+    );
+    expect(finished).toEqual([]);
+  });
+
+  test('a finished step keeps its job together, and its heading', () => {
+    const rice = { recipeId: 'a', topic: 'Rice' };
+    const rinse = step('rinse', { ...rice, start: at(-5), end: at(0) });
+    const cover = step('cover', {
+      ...{ ...rice, kind: 'fixed', status: 'not-started', after: ['rinse'] },
+      ...{ start: at(0), end: at(10) },
+    });
+    const fry = step('fry', { ...{ recipeId: 'a', topic: 'Curry' }, start: at(0), end: at(2) });
+    const steps = [{ ...fry, status: 'due' as const }, cover, { ...rinse, ...mark(0) }];
+    const view = look(cookWith(...steps), { wishes: IN_PLACE });
+    const headed = [
+      ['rinse', 'Rice'],
+      ['cover', undefined],
+      ['fry', 'Curry'],
+    ];
+    expect(view.meal.rows.map(({ id, heading }) => [id, heading])).toEqual(headed);
+    const both = view.listed.map((one) => ('row' in one ? one.row : one.finishedRow));
+    expect(both.map(({ id, heading }) => [id, heading])).toEqual(headed);
+  });
+
+  test('what is next is never a finished step', () => {
+    const view = look(cookWith(step('peel', mark(-55)), chop, serve), { wishes: IN_PLACE });
+    expect(view.nextAloud).toMatch(/: chop\.$/);
+    expect(view.listed.filter((one) => 'row' in one && one.row.next)).toHaveLength(1);
   });
 });
 
