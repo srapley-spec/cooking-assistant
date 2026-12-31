@@ -104,6 +104,27 @@ describe('what a job leaves out, and in what order', () => {
     ]);
   });
 
+  test('nothing is listed before a step it waits for', () => {
+    const steps = [
+      timer('heat', 5, { after: [] }),
+      byHand('season', 5, { after: [] }),
+      byHand('fill', 5, { after: ['season'] }),
+      timer('roast', 30, { after: ['fill', 'heat'] }),
+    ];
+    expect(listed(served([recipe('d', steps)]).steps)).toEqual([
+      ['d', 'season', 'fill', 'heat', 'roast'],
+    ]);
+  });
+
+  test('every step is in one job, at the time it had', () => {
+    const { steps } = served([sauceAndRice()]);
+    const found = jobsOf(steps).flatMap((job) => job.steps);
+    expect(found).toHaveLength(steps.length);
+    expect(new Set(found)).toEqual(new Set(steps));
+  });
+});
+
+describe('once a step is marked in a live cook', () => {
   test('a job done ahead of time stays together, however early each step was marked', () => {
     const { steps } = served([sauceAndRice()]);
     const early = '2030-12-31T12:00:00Z';
@@ -138,25 +159,6 @@ describe('what a job leaves out, and in what order', () => {
     );
     const timeOf = ({ start, marked: mark }: Jobbed) => mark?.was?.from ?? start;
     expect(listed(marked, { timeOf })).toEqual(listed(steps));
-  });
-
-  test('nothing is listed before a step it waits for', () => {
-    const steps = [
-      timer('heat', 5, { after: [] }),
-      byHand('season', 5, { after: [] }),
-      byHand('fill', 5, { after: ['season'] }),
-      timer('roast', 30, { after: ['fill', 'heat'] }),
-    ];
-    expect(listed(served([recipe('d', steps)]).steps)).toEqual([
-      ['d', 'season', 'fill', 'heat', 'roast'],
-    ]);
-  });
-
-  test('every step is in one job, at the time it had', () => {
-    const { steps } = served([sauceAndRice()]);
-    const found = jobsOf(steps).flatMap((job) => job.steps);
-    expect(found).toHaveLength(steps.length);
-    expect(new Set(found)).toEqual(new Set(steps));
   });
 });
 
