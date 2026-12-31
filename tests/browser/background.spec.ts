@@ -9,6 +9,22 @@ const LATER = { status: 202, body: agreed('assistant-later') };
 const posts = (worker: ContractWorker) => worker.sentTo('POST', '/assistant').length;
 const looks = (worker: ContractWorker) => worker.sentTo('GET', WORK).length;
 
+/**
+ * Holds a long job's request until the page has been seen to say stay, and not yet that the
+ * person can leave. Set after the stand-in Worker's route, because the newest route is tried first.
+ */
+async function staysUntilKept(page: Page, job: string, leave: string): Promise<{ seen: number }> {
+  const count = { seen: 0 };
+  await page.route('**/api/v1/assistant', async (route) => {
+    if ((route.request().postDataJSON() as { job: string }).job !== job) return route.fallback();
+    await expect(page.getByText('Stay on this screen for a moment')).toBeVisible();
+    await expect(page.getByText(leave)).toBeHidden();
+    count.seen += 1;
+    return route.fallback();
+  });
+  return count;
+}
+
 /** Ideas on the screen, and a Worker that will write the recipe in the background. */
 async function ideasWith(page: Page): Promise<ContractWorker> {
   const worker = await signedInWith(page);
@@ -17,25 +33,19 @@ async function ideasWith(page: Page): Promise<ContractWorker> {
   worker.answer('assistant-ideas', { status: 200, body });
   worker.answer('assistant-invent', LATER);
   worker.answer('assistant-work-read', 'working');
+  const stayed = await staysUntilKept(page, 'invent', 'You do not have to wait here');
   await page.goto('/new-recipe/');
   await page.getByRole('textbox').fill('Leeks to use up.');
   await page.getByRole('button', { name: 'Suggest ideas', exact: true }).click();
   await page.getByRole('button', { name: 'Write this recipe: Leek pie' }).click();
   await expect(page.getByText('You do not have to wait here')).toBeVisible();
+  expect(stayed.seen).toBe(1);
   return worker;
 }
 
 test('a recipe being written says you can leave, and opens when it is done if you stay', async ({
   page,
 }) => {
-  // Until the Worker has the request, the page does not say you can leave.
-  await page.route('**/api/v1/assistant', async (route) => {
-    if ((route.request().postDataJSON() as { job: string }).job !== 'invent')
-      return route.fallback();
-    await expect(page.getByText('Stay on this screen for a moment')).toBeVisible();
-    await expect(page.getByText('You do not have to wait here')).toBeHidden();
-    return route.fallback();
-  });
   const worker = await ideasWith(page);
   await expect(page.getByText('Keep this screen open')).toBeHidden();
   await expect.poll(() => looks(worker)).toBeGreaterThan(0);
@@ -79,11 +89,13 @@ test('a photo or link read in the background opens its draft when it is done', a
   const worker = await signedInWith(page);
   worker.answer('assistant-capture', LATER);
   worker.answer('assistant-work-read', 'working');
+  const stayed = await staysUntilKept(page, 'capture', 'You can leave this screen');
   await page.goto('/add/');
   await page.getByRole('button', { name: 'Type it in' }).click();
   await page.getByRole('textbox').fill('Leek soup');
   await page.getByRole('button', { name: 'Make the recipe' }).click();
   await expect(page.getByText('You can leave this screen')).toBeVisible();
+  expect(stayed.seen).toBe(1);
   await expect.poll(() => looks(worker)).toBeGreaterThan(0);
   worker.answer('assistant-work-read', 'ok');
   await expect(page).toHaveURL(/\/drafts\/\?id=draft-1/);
