@@ -7,12 +7,14 @@ import type { Env } from '../env.ts';
 import { allFeedback, type StoredFeedback } from '../store/feedback.ts';
 import { listHearts } from '../store/hearts.ts';
 
+export const NOT_SAVED = 'a dish that is no longer saved';
+
 /** For something with no name. Its id is never sent: it can hold a name that nothing would hide. */
 const UNNAMED: Readonly<Record<Target['level'], string>> = {
   menu: 'the whole meal',
   course: 'one course',
-  recipe: 'a dish that is no longer saved',
-  step: 'a dish that is no longer saved',
+  recipe: NOT_SAVED,
+  step: NOT_SAVED,
 };
 
 function nameOf({ level, id }: Target, { recipes, menus }: Library): string | undefined {

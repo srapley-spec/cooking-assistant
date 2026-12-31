@@ -33,6 +33,8 @@ export interface PlanParts extends PlanTimeline {
   neededFor: StepNeeds;
   /** The needs this meal breaks or might, ready to read. */
   needLines: string[];
+  /** Whose needs were not counted, if anybody's. */
+  leftOut: string | null;
   /** How far its cook has got, by step id. Empty until there is one. */
   statuses: StepStatuses;
 }
@@ -76,7 +78,11 @@ export function toPlanView(parts: PlanParts): PlanView {
     changed: changesIn(plan),
     needs: parts.needLines,
     clashes: messages('clash'),
-    warnings: [...messages('warning'), ...timeline.notices.map(({ message }) => message)],
+    warnings: [
+      ...(parts.leftOut ? [parts.leftOut] : []),
+      ...messages('warning'),
+      ...timeline.notices.map(({ message }) => message),
+    ],
     groups: [
       ...prepGroups(timeline.prep, parts),
       { label: 'On the day', blocks: timedBlocks(timeline.steps, parts) },

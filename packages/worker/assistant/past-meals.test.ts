@@ -136,6 +136,24 @@ test('only the tastes of whoever is eating count', async () => {
   expect(await tastes('robin', 'book-club')).toEqual([{ kind: KIND, options: [crunchy] }]);
 });
 
+test('a taste for one dish hides a name in it, and never sends the id of one that is gone', async () => {
+  await client.github.commitElsewhere({
+    'recipes/example-soup.json': JSON.stringify({
+      ...recipes['example-soup'],
+      name: "Robin's soup",
+    }),
+  });
+  await addPeople({
+    preferences: ['example-soup', 'robin-pie'].map((recipe) => ({
+      ...{ id: `likes-${recipe}`, who: 'robin', recipe, option: 'plain' },
+    })),
+  });
+  expect((await told('ideas', everybody)).facts['tastes']).toMatchObject([
+    { recipe: expect.stringMatching(/^person-\d's soup$/) as string },
+    { recipe: 'a dish that is no longer saved' },
+  ]);
+});
+
 test('with nobody listed and nothing said, there is nothing to go on', async () => {
   expect((await told('ideas')).facts).toMatchObject({ feedback: [], loved: [], tastes: [] });
 });

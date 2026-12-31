@@ -6,23 +6,37 @@ import {
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { refuseProblems } from '../api/refuse.ts';
-import { PEOPLE } from '../api/shapes.ts';
+import { PEOPLE, SHARED } from '../api/shapes.ts';
 import type { Env } from '../env.ts';
 import { keepHeartsOf } from './hearts.ts';
 import { getDocument, saveDocument } from './private-documents.ts';
 
-/** Before anybody has been listed. */
-export const NOBODY_LISTED: Household = {
-  v: 1,
-  people: [],
-  groups: [],
-  preferences: [],
-  needs: [],
-};
+const inCapitals = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);
+
+/** Whoever signs in eats here too, so they are always listed, with nobody having to add them. */
+function withWhoSignsIn(household: Household): Household {
+  const { people, groups } = household;
+  const signsIn = PEOPLE.filter((id) => id !== SHARED);
+  const taken = [...people, ...groups].map(({ id }) => id);
+  return {
+    ...household,
+    people: [
+      ...signsIn
+        .filter((id) => !taken.includes(id))
+        .map((id) => ({ id, name: inCapitals(id), eatsHere: true })),
+      ...people.map((one) => (signsIn.includes(one.id) ? { ...one, eatsHere: true } : one)),
+    ],
+  };
+}
+
+/** Before anybody has been added. */
+export const NOBODY_LISTED = withWhoSignsIn({
+  ...{ v: 1, people: [], groups: [], preferences: [], needs: [] },
+});
 
 export async function getHousehold(env: Env): Promise<SavedHousehold> {
   const { revision, body } = await getDocument<Household>(env, 'household');
-  return { revision, household: body };
+  return { revision, household: body && withWhoSignsIn(body) };
 }
 
 export async function saveHousehold(
@@ -34,7 +48,7 @@ export async function saveHousehold(
   const body = household as Household;
   const saved = await saveDocument(env, 'household', { revision, body });
   await keepHeartsOf(env, [...PEOPLE, ...body.people.map(({ id }) => id)]);
-  return { revision: saved, household: body };
+  return { revision: saved, household: withWhoSignsIn(body) };
 }
 
 type Unsaved<T> = T extends unknown ? Omit<T, 'id'> : never;

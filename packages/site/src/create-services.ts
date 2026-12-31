@@ -7,6 +7,7 @@ import { Kept, type KeyValueStorage } from './live/kept.ts';
 import type { LiveSocket } from './live/live-socket.ts';
 import { LocalCook } from './live/local-cook.ts';
 import { KeptDrafts } from './menu/kept-drafts.ts';
+import { KeptMenus } from './menu/kept-menus.ts';
 import { keptTalk } from './new-recipe/kept-talk.ts';
 import { createOffline } from './offline/offline.ts';
 import type { Platform } from './platform/index.ts';
@@ -34,11 +35,13 @@ export function createServices(around: Surroundings): Services {
   const api = new ApiClient(fetch, session);
   const local = new LocalCook(storage, api);
   const drafts = new KeptDrafts(storage);
+  const menus = new KeptMenus(storage);
   const talk = keptTalk(tabStorage);
   session.token.subscribe((token) => {
     if (token !== null) return;
     local.clear();
     drafts.clear();
+    menus.clear();
     talk.clear();
   });
   const loadCatalogue = withSavedSince(outside.loadCatalogue, () => api.storedNow());
@@ -49,6 +52,7 @@ export function createServices(around: Surroundings): Services {
     session,
     local,
     drafts,
+    menus,
     talk,
     offline: createOffline(caches),
     keep: (key) => new Kept(storage, key),

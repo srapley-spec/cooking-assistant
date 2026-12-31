@@ -49,6 +49,23 @@ test('who is in a new family is said, so that its taste counts when they eat', a
   expect((await list())?.groups.at(-1)?.members).toEqual(['ash', 'kit']);
 });
 
+test('whoever signs in can be in a family before anybody has been listed', async () => {
+  await suggest({ members: ['Sam'] });
+  await accept((await waiting())[0]?.id);
+  expect((await list())?.groups).toMatchObject([{ members: ['sam'] }]);
+});
+
+test('a second suggestion can say who is in a family the first one added empty', async () => {
+  await addPeople();
+  await suggest();
+  await suggest({ option: 'crunchy', members: ['Kit'] });
+  for (const { id } of await waiting()) await accept(id);
+  const saved = await list();
+  expect(saved?.groups.filter(({ name }) => name === soft.who)).toMatchObject([
+    { members: ['kit'] },
+  ]);
+});
+
 test('somebody taken off the list meanwhile is left out of it', async () => {
   await addPeople();
   await suggest({ members: ['Robin', 'Kit'] });

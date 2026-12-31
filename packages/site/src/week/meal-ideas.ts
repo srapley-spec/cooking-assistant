@@ -1,6 +1,7 @@
 /** What could be cooked on a day: what was searched for, or else favourites and ideas for now. */
 import { browse, upNext, type Heart, type Menu, type Recipe } from '@cooking-assistant/core';
 import type { Catalogue } from '../catalogue/catalogue.ts';
+import { foundNote } from '../library/library-text.ts';
 import settings from '../config/week.json';
 import { dishAlone, type MealSource } from '../menu/meal-source.ts';
 
@@ -79,15 +80,9 @@ export function mealIdeas(kind: IdeaKind, text: string, from: IdeasFrom): MealId
   }
   const found = matching(kind, wanted, from.catalogue);
   const ideas = found.slice(0, settings.foundShown);
-  const more = found.length - ideas.length;
   return {
     title: wanted === '' ? 'Everything' : 'Found',
     ideas,
-    note:
-      found.length === 0
-        ? 'Nothing matches.'
-        : more > 0
-          ? `${more} more. Type more of the name to find them.`
-          : null,
+    note: foundNote(found.length, ideas.length),
   };
 }

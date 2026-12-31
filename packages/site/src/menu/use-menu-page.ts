@@ -13,7 +13,7 @@ import { draftOf, missingFrom, newDraft, type MealDraft } from './meal-draft.ts'
 import { sourceOf, type MealSource } from './meal-source.ts';
 import { saveMeal } from './save-meal.ts';
 import { useEntered } from './use-entered.ts';
-import { countNamed, onlyListed, type Counted } from './who-is-coming.ts';
+import { countNamed, onlyListed, withUsual, type Counted } from './who-is-coming.ts';
 
 export interface MenuData {
   menu: MealSource;
@@ -86,7 +86,8 @@ function useOpened(
 function openMenu({ saved, ...data }: Opened, edited: MealDraft | null): OpenMenu {
   const { menu, catalogue, household } = data;
   const now = Date.now();
-  const made = edited ?? (saved ? draftOf(saved, menu, now) : newDraft(menu, now));
+  const made =
+    edited ?? (saved ? draftOf(saved, menu, now) : withUsual(newDraft(menu, now), household));
   const draft = household ? onlyListed(made, household) : made;
   const counted = household && countNamed({ menu, draft, recipes: catalogue.recipes, household });
   return { ...data, draft, counted, missing: missingFrom(menu, draft) };

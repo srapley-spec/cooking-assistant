@@ -8,6 +8,7 @@ import {
   type RecipeMap,
 } from '@cooking-assistant/core';
 import type { Eating } from './eating.ts';
+import { NOT_SAVED } from './past-meals.ts';
 import { withPaths } from './new-recipes.ts';
 
 type Option = Pick<Choice['options'][number], 'id' | 'label'>;
@@ -49,7 +50,7 @@ export function tastesOf(
     return [
       {
         ...(kind !== undefined && { kind }),
-        ...(recipe !== undefined && { recipe: hide(recipes[recipe]?.name ?? recipe) }),
+        ...(recipe !== undefined && { recipe: hide(recipes[recipe]?.name ?? NOT_SAVED) }),
         options: [...once.values()],
       },
     ];

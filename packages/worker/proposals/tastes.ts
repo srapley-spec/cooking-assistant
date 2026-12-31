@@ -111,13 +111,18 @@ export async function proposeTaste(
 
 /** The group may have been added since, by hand or with another of its tastes. */
 function withGroup(household: Household, { name, members }: NewGroup) {
-  const [listed] = named(household.groups, name);
-  if (listed) return { household, who: listed.id };
-  const who = idForNew(household, name);
   // Somebody may have been taken off the list while this waited.
   const listedStill = members.filter((id) => household.people.some((one) => one.id === id));
-  const groups = [...household.groups, { id: who, name, members: listedStill }];
-  return { household: { ...household, groups }, who };
+  const [listed] = named(household.groups, name);
+  if (!listed) {
+    const added = { id: idForNew(household, name), name, members: listedStill };
+    return { household: { ...household, groups: [...household.groups, added] }, who: added.id };
+  }
+  // Another suggestion for it may have been accepted that did not say who is in it.
+  const groups = household.groups.map((one) =>
+    one.id === listed.id && one.members.length === 0 ? { ...one, members: listedStill } : one,
+  );
+  return { household: { ...household, groups }, who: listed.id };
 }
 
 export async function acceptTaste(

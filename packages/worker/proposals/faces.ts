@@ -53,7 +53,7 @@ function withFace(household: Household, { name, face }: FaceOf): Household {
   const listed = listedAs(household, name);
   const taken = [...PEOPLE, ...[...people, ...groups].map((one) => one.id)];
   const id = listed?.id ?? newId(name, taken);
-  const pictured = { id, name: listed?.name ?? name, heart: { face } };
+  const pictured = { name, ...listed, id, heart: { face } };
   return {
     ...household,
     people: listed ? people.map((one) => (one.id === id ? pictured : one)) : [...people, pictured],
