@@ -30,7 +30,7 @@ At each recorded reading, each method forecast the finish from only the readings
 
 ## In a live cook
 
-The server gives it one reading a minute, the last of each. At home a probe that has been quiet for `staleProbeAfterSeconds` has no forecast. How a forecast moves the meal is in `docs/timeline.md`, "While cooking".
+The server gives it one reading a minute, the last of each. A probe the house reports on that has been quiet for `staleProbeAfterSeconds` has no forecast. A temperature somebody typed in, at home or away, is forecast from until the time it gives has passed (D490). How a forecast moves the meal is in `docs/timeline.md`, "While cooking".
 
 ## Limits
 
