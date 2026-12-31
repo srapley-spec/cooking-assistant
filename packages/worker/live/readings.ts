@@ -8,7 +8,10 @@ export interface Reading {
   at: string;
   value?: number | undefined;
   setting?: string | undefined;
+  /** What an oven is set to. */
   temperature?: number | undefined;
+  /** How hot an oven is inside. */
+  measured?: number | undefined;
   state?: 'on' | 'off' | undefined;
   /** Read off a thermometer and typed in by a person, not sent by the house. */
   typed?: true;
@@ -81,18 +84,21 @@ export class ReadingStore {
     return [...minutes.values()];
   }
 
-  oven(id: string): OvenState['reported'] {
+  /** What an oven last said, unless that was before `since`: an old reading says nothing now. */
+  oven(id: string, since: string): OvenState['reported'] {
     const [row] = this.#sql
       .exec<Row>(
-        "SELECT at, body FROM readings WHERE source = ? AND kind = 'oven' ORDER BY at DESC LIMIT 1",
-        id,
+        `SELECT at, body FROM readings
+         WHERE source = ? AND kind = 'oven' AND at >= ? ORDER BY at DESC LIMIT 1`,
+        ...[id, Date.parse(since)],
       )
       .toArray();
     if (!row) return null;
-    const { setting, temperature, state } = JSON.parse(row.body) as Reading;
+    const { setting, temperature, measured, state } = JSON.parse(row.body) as Reading;
     return {
       ...(setting !== undefined && { mode: setting }),
       ...(temperature !== undefined && { temperature }),
+      ...(measured !== undefined && { measured }),
       on: state !== 'off',
       at: isoTime(row.at),
     };

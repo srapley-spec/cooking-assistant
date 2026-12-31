@@ -2,6 +2,7 @@ import type { CookState } from '@cooking-assistant/core';
 import { describe, expect, test } from 'vitest';
 import away from '../../../../tests/contracts/i2/states/away.json' with { type: 'json' };
 import degraded from '../../../../tests/contracts/i2/states/degraded.json' with { type: 'json' };
+import held from '../../../../tests/contracts/i2/states/food-cooling.json' with { type: 'json' };
 import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
 import { asOfNow } from './as-of-now.ts';
 import { toCookView } from './cook-view.ts';
@@ -41,7 +42,9 @@ describe('timers', () => {
   test('an old reading is never given as what the probe reads now', () => {
     const probes = (running as CookState).probes.map((probe) => ({ ...probe, stale: true }));
     const roast = row(look({ ...running, probes }), 'example-roast/roast')?.row;
-    expect(roast?.detail).toBe('Target 60°C. Check by hand.');
+    expect(roast?.detail).toBe(
+      'Target 60°C. Check by hand. Type in what you read, under Temperatures.',
+    );
   });
 
   test('a probe’s target says how long the food then has to stay hot', () => {
@@ -111,6 +114,31 @@ describe('away from home, or with no readings from it', () => {
     expect(row(view, 'example-roast/roast')?.row.detail).toContain('Type in what you read');
   });
 
+  test.each([
+    ['has sent nothing', { value: null, at: null }],
+    ['has gone quiet', { stale: true }],
+    ['was last typed in', { typed: true }],
+  ])('a probe that %s is typed in, though the house still reports', (_name, over) => {
+    const probes = running.probes.map((probe) => ({ ...probe, ...over })) as CookState['probes'];
+    const view = look({ ...running, probes });
+    expect(view.byHand).toEqual([{ number: 1, label: 'Example roast, centre' }]);
+    expect(view.ovens).toHaveLength(running.ovens.length);
+    expect(row(view, 'example-roast/roast')?.row.detail).toContain('Type in what you read');
+    const marked = { mark: 'done', at: running.now, by: 'shared' };
+    const steps = running.steps.map((step) => ({ ...step, status: 'done', marked }));
+    expect(look({ ...running, probes, steps }).byHand).toEqual([]);
+  });
+
+  test('a probe that goes quiet while its food is kept hot is typed in until the hold is over', () => {
+    const cook = held as unknown as CookState;
+    const probes = cook.probes.map((probe) => ({ ...probe, stale: true }));
+    expect(look(cook).byHand).toEqual([]);
+    expect(look({ ...cook, probes }).byHand).toHaveLength(1);
+    const marked = { mark: 'done', at: cook.now, by: 'shared' } as const;
+    const steps = cook.steps.map((step) => (step.kind === 'hold' ? { ...step, marked } : step));
+    expect(look({ ...cook, probes, steps }).byHand).toEqual([]);
+  });
+
   test('only a cook at home has a kitchen speaker to switch', () => {
     expect(look(away).speakerOn).toBeNull();
     expect(look(running).speakerOn).toBe(true);
@@ -153,6 +181,17 @@ describe('ovens', () => {
       'Off',
       'The step needs 160°C fan',
       'unconfirmed',
+    ],
+    [
+      'says only how hot it is inside',
+      {
+        reported: { mode: 'fan', on: true, measured: 186, at: running.now },
+        expected: setting,
+        matches: null,
+      },
+      'Fan, 186°C inside now',
+      'The step needs 160°C fan',
+      null,
     ],
     ['is silent', { reported: null, expected: null, matches: null }, 'Not reporting', null, null],
   ])('an oven that %s', (_name, state, said, wanted, tone) => {
