@@ -157,8 +157,8 @@ test('a choice the plan leaves open later is counted from who is coming', async 
   expect(still).toEqual(coming);
 });
 
-test('the timeline uses the home kitchen once there is one, and only at home', async () => {
-  expect((await timeline()).kitchen).toBe('generic');
+test('the timeline uses the home kitchen, as somebody changed it, and only at home', async () => {
+  expect((await timeline()).kitchen).toBe('home');
   const named: Kitchen = {
     ...kitchen,
     equipment: kitchen.equipment.map((piece) => ({ ...piece, notes: 'Private' })),
