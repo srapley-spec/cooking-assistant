@@ -1,4 +1,4 @@
-import type { LiveStep, StepProbe, TimelineStep } from '@cooking-assistant/core';
+import type { LiveStep, ProbePlace, StepProbe, TimelineStep } from '@cooking-assistant/core';
 import { later } from './time.ts';
 
 /** A probe with no target only records, and one with no number was never handed out. */
@@ -8,6 +8,17 @@ const liveProbes = ({ probes }: TimelineStep): StepProbe[] =>
       ? []
       : [{ number, label: place, target, ...(hold && { hold }) }],
   );
+
+/** Everywhere with a target, also where no probe was free. */
+const livePlaces = ({ probes }: TimelineStep): ProbePlace[] =>
+  probes.flatMap(({ place, target, hold }) =>
+    target === undefined ? [] : [{ label: place, target, ...(hold && { hold }) }],
+  );
+
+function measuring(step: TimelineStep): Pick<LiveStep, 'probes' | 'places'> {
+  const [probes, places] = [liveProbes(step), livePlaces(step)];
+  return { ...(probes.length > 0 && { probes }), ...(places.length > 0 && { places }) };
+}
 
 /** The foods it sears, and those it measures, also with a probe that was never handed out. */
 function foodsIn({ sears = [], probes }: TimelineStep): Pick<LiveStep, 'sears' | 'foods'> {
@@ -26,7 +37,6 @@ const forWhom = ({ options }: TimelineStep): string[] =>
 export function liveStep(step: TimelineStep): LiveStep {
   const { id, recipeId, topic, kind, after, allProbes, changed } = step;
   const { endText, equipment, setting, ingredients, minutes, maxMinutes, dueBy } = step;
-  const probes = liveProbes(step);
   const method = [...forWhom(step), ...step.detail];
   return {
     ...{ id, recipeId, kind, after, allProbes, changed },
@@ -40,7 +50,7 @@ export function liveStep(step: TimelineStep): LiveStep {
     ...(endText !== undefined && { endText: inBatch(step, endText) }),
     ...(equipment !== undefined && { equipment }),
     ...(setting && { setting }),
-    ...(probes.length > 0 && { probes }),
+    ...measuring(step),
     ...foodsIn(step),
     ...(method.length > 0 && { method }),
     ...(ingredients && { ingredients }),

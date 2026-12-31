@@ -1,10 +1,10 @@
 /** The public record of a cook: what was planned, what happened and what nobody recorded. */
+import { measuredFrom, takenAt } from '@cooking-assistant/core';
 import type {
   CookRecord,
   FoodPhoto,
   MarkRecord,
   Plan,
-  ProbeCurve,
   PublishChoice,
 } from '@cooking-assistant/core';
 import { withoutReasons } from '../meals/reasons.ts';
@@ -51,28 +51,38 @@ const recordSteps = (history: CookHistory): RecordedStep[] => [
 /** A probe can move from one thing to the next, so each step has the readings of its own time. */
 function recordProbes(history: CookHistory): RecordedProbe[] {
   const uses = plannedSteps(history).flatMap((step) =>
-    (step.probes ?? []).map((probe) => ({ step, probe })),
+    (step.probes ?? []).map((probe) => ({
+      ...{ step, probe },
+      taken: takenAt(step, probe),
+      from: measuredFrom(step, probe),
+    })),
   );
-  const curves = new Map(
-    history.probes.map((curve): [number, ProbeCurve] => [curve.number, curve]),
-  );
-  return uses.map(({ step, probe }) => {
-    const next = uses
-      .filter((other) => other.probe.number === probe.number && other.step.start > step.start)
-      .map((other) => other.step.start)
+  // One probe has a curve for each thing it was in.
+  const curves = Map.groupBy(history.probes, ({ number }) => number);
+  return uses.map(({ step, probe, taken, from }) => {
+    const others = uses.filter((other) => other.probe.number === probe.number);
+    const next = others
+      .map((other) => other.taken)
+      .filter((other) => other > taken)
       .sort()[0];
-    const isFirst = !uses.some(
-      (other) => other.probe.number === probe.number && other.step.start < step.start,
-    );
-    const readings = (curves.get(probe.number)?.readings ?? []).filter(
-      ({ at }) => (isFirst || at >= step.start) && (next === undefined || at < next),
-    );
+    const isFirst = !others.some((other) => other.taken < taken);
+    const readings = (curves.get(probe.number) ?? [])
+      .flatMap((curve) => curve.readings)
+      .filter(({ at }) => (isFirst || at >= from) && (next === undefined || at < next));
     return {
       ...{ number: probe.number, step: step.id, place: probe.label, target: probe.target },
       readings,
     };
   });
 }
+
+/** Words somebody typed can name a person, so a part of the food they added is not called by them. */
+const withoutTyped = (probes: RecordedProbe[], { steps }: CookHistory): RecordedProbe[] =>
+  probes.map((probe) => {
+    const places = steps.find(({ id }) => id === probe.step)?.places ?? [];
+    const isTyped = places.some(({ label, added }) => added && label === probe.place);
+    return isTyped ? { ...probe, place: `Another part, probe ${probe.number}` } : probe;
+  });
 
 /** Shown as gaps, never filled in. */
 const gapsIn = (steps: RecordedStep[], probes: RecordedProbe[]): CookRecord['gaps'] => [
@@ -138,7 +148,8 @@ function planned({ plan, history }: RecordParts): Partial<CookRecord> {
 
 export function cookRecord(parts: RecordParts, choice: PublishChoice): CookRecord {
   const { history, plan, name } = parts;
-  const { steps, probes } = whatHappened(history);
+  const { steps, ...happened } = whatHappened(history);
+  const probes = withoutTyped(happened.probes, history);
   return {
     ...{ v: 1, id: history.id },
     ...(name && { name }),

@@ -6,6 +6,7 @@ import {
   genericKitchen,
   whoCounts,
   type CookMode,
+  type FoodKind,
   type HoldRule,
   type Kitchen,
   type Marks,
@@ -22,6 +23,7 @@ import { listFrozen } from '../store/freezer.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
+import { foodKindsIn } from './food-kinds.ts';
 import { requirePlan } from './plans.ts';
 import { cookUnderWay, startedBlocks } from './under-way.ts';
 
@@ -109,6 +111,8 @@ export interface PlannedMeal extends WorkedPlan {
   kitchenList: Kitchen;
   /** The lowest temperature for food kept hot. Null when nobody has set one. */
   hotHolding: HoldRule | null;
+  /** What a probe can be said to be in. */
+  foodKinds: FoodKind[];
   /** The commit of every recipe the timeline was made from. */
   pins: Record<string, string>;
 }
@@ -126,5 +130,12 @@ export async function plannedTimeline(
   const used = new Set([...steps, ...prep].map(({ recipeId }) => recipeId));
   const pins = Object.fromEntries(Object.entries(data.commits).filter(([id]) => used.has(id)));
   const hotHolding = data.foodSafety?.hotHolding ?? null;
-  return { ...answer, plan: saved.plan, pins, kitchenList: list, hotHolding };
+  return {
+    ...answer,
+    plan: saved.plan,
+    pins,
+    kitchenList: list,
+    hotHolding,
+    foodKinds: foodKindsIn(data.foodSafety),
+  };
 }

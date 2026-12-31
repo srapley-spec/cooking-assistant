@@ -1,4 +1,4 @@
-import type { CookMode, Mark } from '@cooking-assistant/core';
+import type { CookMode, Mark, ProbePut } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import cookConfig from '../config/cook.json';
 import { useKept } from '../live/use-kept.ts';
@@ -41,6 +41,7 @@ export interface CookPage extends CookMeal {
   /** These two answer whether it was saved, so that a form can keep what was typed. */
   addTimer: (text: string, minutes: number) => Promise<boolean>;
   read: (probe: number, value: number) => Promise<boolean>;
+  putProbe: (probe: number, place: ProbePut | null) => Promise<boolean>;
   shift: (minutes: number) => void;
   setSpeaker: (on: boolean) => void;
   settle: (change: string, as: 'confirm' | 'undo') => void;
@@ -59,6 +60,8 @@ function useChanges({ change }: LiveCookControl) {
       change((cook) => api.addTimer(cook, text, minutes)),
     shift: (minutes: number) => change((cook) => api.shift(cook, minutes)),
     read: (probe: number, value: number) => change((cook) => api.addReading(cook, probe, value)),
+    putProbe: (probe: number, place: ProbePut | null) =>
+      change((cook) => api.putProbe(cook, probe, place)),
     setSpeaker: (on: boolean) => change((cook) => api.setSpeaker(cook, on)),
     settle: (id: string, as: 'confirm' | 'undo') =>
       change((cook) => api.settleChange(cook, id, as)),

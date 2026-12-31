@@ -40,6 +40,7 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
     })),
     kitchen: genericKitchen,
     hotHolding: example.hotHolding,
+    foodKinds: example.foodKinds,
   };
 }
 
@@ -48,7 +49,7 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
  * have no time, so they are marked on the plan and only recorded in the cook.
  */
 export function plannedSeed(meal: PlannedMeal, mode: CookMode): CookSeed {
-  const { plan, timeline, pins, marks, kitchenList, hotHolding } = meal;
+  const { plan, timeline, pins, marks, kitchenList, hotHolding, foodKinds } = meal;
   return {
     // Not made from the plan's id, because a cook's record is public and a plan is private.
     id: newMealId(plan),
@@ -61,6 +62,7 @@ export function plannedSeed(meal: PlannedMeal, mode: CookMode): CookSeed {
     steps: timeline.steps.map(liveStep),
     kitchen: kitchenList,
     hotHolding,
+    foodKinds,
   };
 }
 

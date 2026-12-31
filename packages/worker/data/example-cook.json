@@ -127,6 +127,14 @@
       "dueBy": 30
     }
   ],
+  "foodKinds": [
+    {
+      "id": "example-bird",
+      "label": "Example bird",
+      "minimum": 58,
+      "hold": { "minimum": 58, "minutes": 2 }
+    }
+  ],
   "hotHolding": {
     "minimum": 50,
     "source": "Invented, for trying the app"

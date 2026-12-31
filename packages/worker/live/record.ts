@@ -1,6 +1,7 @@
 import type {
   CookMode,
   CookState,
+  FoodKind,
   HoldRule,
   Kitchen,
   LiveStep,
@@ -74,6 +75,8 @@ export interface CookSeed {
   kitchen: Kitchen;
   /** The lowest temperature for food kept hot. Null when nobody has set one. */
   hotHolding: HoldRule | null;
+  /** What a probe can be said to be in. Kept with the cook, so that it needs nothing fetched. */
+  foodKinds?: FoodKind[];
 }
 
 /** Everything stored about a running cook, except its readings and its alert log. */
