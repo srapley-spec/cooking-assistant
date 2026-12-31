@@ -1,6 +1,6 @@
 /** What the assistant is told about the kitchen at home when it writes, reads or changes a recipe. */
 import { env } from 'cloudflare:workers';
-import { validateKitchen, type Kitchen } from '@cooking-assistant/core';
+import { validateKitchen, type Draft, type Kitchen } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import homeKitchen from '../config/home-kitchen.json';
@@ -80,6 +80,13 @@ test('a list somebody emptied is an ordinary kitchen, never no kitchen', async (
   const { facts } = await told(job);
   expect(facts).toMatchObject({ isOurKitchen: false });
   expect(JSON.stringify(facts['equipment'])).toContain('main-oven');
+});
+
+test('a recipe read from a source points out meat that nothing checks', async () => {
+  const model = scriptedModel({ ...newRecipe, foodsUsed: ['example-bird'] });
+  const { draft } = await runJob(env, model, { job: 'capture', text: 'Pie.', context: {} }, 'sam');
+  const { flags } = await client.get<Draft>('GET', `/drafts/${draft?.id}`);
+  expect(flags.map(({ text }) => text).join()).toContain('no step checks the temperature');
 });
 
 test('the list in the repository is a kitchen the app can use', () => {

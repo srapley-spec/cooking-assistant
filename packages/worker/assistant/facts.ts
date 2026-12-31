@@ -7,10 +7,12 @@ import {
   type Coming,
   type Household,
   type Kitchen,
+  type Measured,
   type Plan,
   type Recipe,
   type RecipeMap,
 } from '@cooking-assistant/core';
+import { measuredAtHome } from '../cooks/measured.ts';
 import type { Env } from '../env.ts';
 import { withoutReasons } from '../meals/reasons.ts';
 import { recipesForMeal } from '../proposals/judge.ts';
@@ -29,7 +31,7 @@ export const mealFacts = ({ kitchen, headCount, courses, choices, adaptations }:
   changes: withoutReasons(adaptations),
 });
 
-/** What has to be true for everybody eating, or everybody listed, without saying who needs it. */
+/** What has to be true for everybody eating, without saying who needs it. */
 export function needsWithoutNames(household: Household | null, coming?: Coming) {
   const needs = household ? needsThatCount({ household, coming }) : [];
   const every = (lists: (string[] | undefined)[]) => [
@@ -53,6 +55,8 @@ interface AtHome {
   probes: number;
   /** False while it is only an ordinary kitchen. */
   isOurKitchen: boolean;
+  /** What the equipment really did at earlier meals, newest first. */
+  measured: Measured[];
 }
 
 /**
@@ -67,6 +71,7 @@ export async function equipmentAtHome(env: Env): Promise<AtHome> {
     equipment: equipment.map((one) => omit(one, ['model'])),
     probes,
     isOurKitchen: listed,
+    measured: listed ? await measuredAtHome(env) : [],
   };
 }
 

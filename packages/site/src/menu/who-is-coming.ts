@@ -1,6 +1,7 @@
 /** Who is coming, and what that does to the numbers, worked out as the names are picked. */
 import {
   countComing,
+  usualTable,
   type Coming,
   type Household,
   type RecipeMap,
@@ -25,6 +26,12 @@ export function onlyListed(draft: MealDraft, household: Household): MealDraft {
   if (!coming) return draft;
   const listed = invitable(household).map(({ id }) => id);
   return { ...draft, coming: { ...coming, ids: coming.ids.filter((id) => listed.includes(id)) } };
+}
+
+/** A new meal starts with whoever usually eats here, for a person to change. */
+export function withUsual(draft: MealDraft, household: Household | null): MealDraft {
+  const coming = household && usualTable(household);
+  return coming && coming.ids.length > 0 ? { ...draft, coming } : draft;
 }
 
 export const withOthers = (draft: MealDraft, others: number): MealDraft => ({

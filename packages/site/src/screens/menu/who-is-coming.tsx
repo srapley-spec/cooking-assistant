@@ -4,6 +4,7 @@ import { Stepper } from '../../components/stepper.tsx';
 import { Caption, CardTitle } from '../../components/text.tsx';
 import meal from '../../config/meal.json';
 import { count } from '../../format/words.ts';
+import { whoCountsText } from '../../household/who-counts.ts';
 import type { MenuPage, OpenMenu } from '../../menu/use-menu-page.ts';
 import { invitable, withComing, withOthers } from '../../menu/who-is-coming.ts';
 import { ROUTES } from '../../routes.ts';
@@ -57,10 +58,12 @@ function Numbers({ open, change }: WhoProps) {
 }
 
 export function WhoIsComing(props: WhoProps) {
+  const { household, draft } = props.open;
   return (
     <Card label="Who is coming">
       <CardTitle>Who is coming</CardTitle>
       <Names {...props} />
+      {household && <Caption>{whoCountsText(household, draft.coming)}</Caption>}
       <Numbers {...props} />
       <Caption>
         Names and preferences stay private to your household. <a href={ROUTES.people}>People</a>

@@ -16,6 +16,7 @@ import {
 } from '@cooking-assistant/core';
 import type { Page } from '@playwright/test';
 import people from '../contracts/i2/people-read.json' with { type: 'json' };
+import measured from '../contracts/i2/kitchen-measured.json' with { type: 'json' };
 import kitchenRead from '../contracts/i2/kitchen-read.json' with { type: 'json' };
 import shopping from '../contracts/i2/plans-shopping.json' with { type: 'json' };
 import timeline from '../contracts/i2/plans-timeline.json' with { type: 'json' };
@@ -154,6 +155,7 @@ const ANSWERS: [string, RegExp, Answerer][] = [
   ['GET', /\/people$/, ({ household }) => ({ json: { v: 1, revision: 1, household } })],
   ['PUT', /\/people$/, (home, { body }) => saveHousehold(home, body)],
   ['GET', /\/kitchen$/, ({ kitchen }) => ({ json: { v: 1, revision: 1, kitchen } })],
+  ['GET', /\/kitchen\/measured$/, () => ({ json: measured.responses.ok.body })],
   ['PUT', /\/kitchen$/, (home, { body }) => saveKitchen(home, body)],
   ['GET', /\/freezer$/, ({ freezer }) => ({ json: { v: 1, things: freezer } })],
   ['GET', /\/timeline$/, (home) => ({ json: timelineOf(home) })],

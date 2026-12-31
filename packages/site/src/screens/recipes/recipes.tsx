@@ -13,7 +13,6 @@ import { Field } from '../../components/field.tsx';
 import { LayoutChoices } from '../../components/layout-choices.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
-import { MenuCard } from '../../components/menu-card.tsx';
 import { Page } from '../../components/page.tsx';
 import { RecipeActions } from '../../components/recipe-actions.tsx';
 import { RecipeDetails } from '../../components/recipe-details.tsx';
@@ -27,6 +26,7 @@ import type { RecipesView } from '../../library/recipes-view.ts';
 import type { RecipesPage } from '../../library/use-recipes-page.ts';
 import { readAllergenFilter, writeAllergenFilter } from '../../recipe/allergen-view.ts';
 import { ROUTES } from '../../routes.ts';
+import { Menus } from './menus.tsx';
 
 const COOKED = { all: undefined, cooked: true, notYet: false } as const;
 type Kind = keyof typeof COOKED;
@@ -160,9 +160,7 @@ function List({ page, view }: PageAndView) {
     <>
       <FilterChoices page={page} view={view} />
       {view.leftOut && <Caption>{view.leftOut}</Caption>}
-      {view.menus.map((menu) => (
-        <MenuCard key={menu.href} {...menu} />
-      ))}
+      <Menus view={page.filters.view} menus={view.menus} />
       {view.lists.map((list) => (
         <RowsCard key={list.title} {...list} />
       ))}

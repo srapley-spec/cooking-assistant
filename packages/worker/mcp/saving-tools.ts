@@ -8,11 +8,13 @@ import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import * as said from '../api/assistant-shapes.ts';
 import { PEOPLE, text } from '../api/shapes.ts';
+import limits from '../config/limits.json';
 import wording from '../config/wording.json';
 import { cookedMeal } from '../cooks/meal.ts';
 import { giveFacesNow, inWords } from '../proposals/faces.ts';
 import { propose } from '../proposals/propose.ts';
 import { showProposals } from '../proposals/show.ts';
+import { proposeTaste } from '../proposals/tastes.ts';
 import type { FeedbackChange, RecipeChange } from '../proposals/types.ts';
 import { latestCook } from '../store/cooks.ts';
 import { CHANGES, offer, say, type Caller } from './answer.ts';
@@ -46,6 +48,20 @@ const whoIsWho = z.object({
     .max(FACES.length),
 });
 
+const taste = z.object({
+  who: text.describe('What the person or the family is called.'),
+  isGroup: z
+    .boolean()
+    .describe('True for a family or other group. One that is not listed is added on acceptance.'),
+  members: z
+    .array(text)
+    .max(limits.maxGroupMembers)
+    .optional()
+    .describe('Who is in a group that is not listed yet, by name, if somebody has said.'),
+  kind: id.describe('The kind of choice, as recipes name it, for example vegetable-doneness.'),
+  option: id.describe('The id of the option they like, for example soft.'),
+});
+
 async function wait(env: Caller['env'], change: RecipeChange | FeedbackChange, reason: string) {
   const proposals = await showProposals(env, await propose(env, change, { reason, from }));
   return say(proposals.map(describeProposal).join('\n'), { proposals });
@@ -63,6 +79,25 @@ async function cookOf({ env }: Caller, recipe: string): Promise<string | undefin
   const cook = await latestCook(env);
   if (!cook) return undefined;
   return (await cookedMeal(env, cook.id)).recipeIds.includes(recipe) ? cook.id : undefined;
+}
+
+function offerTaste(server: McpServer, { env }: Caller) {
+  offer(server, 'suggest_taste', {
+    title: 'Suggest how someone likes their food',
+    description:
+      'Suggests how a person or a family likes one kind of thing, such as vegetables soft. Only ' +
+      "what somebody has said: never guess. It waits in the app for a person's yes. If it is there " +
+      'already it says so. An allergy or a diet is not a taste.',
+    inputSchema: taste,
+    annotations: CHANGES,
+    async run(asked) {
+      const proposals = await showProposals(
+        env,
+        await proposeTaste(env, asked, { reason: wording.tasteSaid, from }),
+      );
+      return say(proposals.map(describeProposal).join('\n'), { proposals });
+    },
+  });
 }
 
 export function offerSavingTools(server: McpServer, caller: Caller) {
@@ -105,6 +140,7 @@ export function offerSavingTools(server: McpServer, caller: Caller) {
       return wait(env, { kind: 'feedback', ...note }, wording.saidByVoice);
     },
   });
+  offerTaste(server, caller);
   offer(server, 'suggest_faces', {
     title: 'Say whose picture is whose',
     description:

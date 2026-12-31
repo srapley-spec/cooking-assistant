@@ -5,6 +5,7 @@
   "probeWanted": "{label}: it should reach {target} degrees.",
   "probeHeld": "{label}: it has to stay at {minimum} degrees or above for {time}.",
   "speakerName": "kitchen speaker",
+  "tasteSaid": "Said to Claude.",
   "saidByVoice": "Said aloud to a voice assistant.",
   "movedLater": "Everything not started moved {minutes} minutes later",
   "movedEarlier": "Everything not started moved {minutes} minutes earlier"

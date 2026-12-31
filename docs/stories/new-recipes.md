@@ -12,13 +12,14 @@ Status: the server side is built and tested against a scripted stand-in for the 
 2. The recipe says it was made up by Claude, whatever the model writes about where it is from.
 3. It is marked as not cooked yet, on its card and in lists, until a cook that used it has ended or somebody says they have cooked it. Neither a screen nor an assistant can first save it without the mark. Every recipe has this mark now, not only made-up ones: `cooked-or-not.md`.
 4. A probe target is never below the food-safety table, and the model cannot set a limit of its own. A listed food that no step checks is pointed out on the draft.
-5. It suits what the people eating cannot have. The recipe never says who it is for or what was left out for them.
+5. It suits what the people eating cannot have. With nobody picked, that is whoever lives here (D530). The recipe never says who it is for or what was left out for them.
 6. Adding a recipe you already have stays the obvious thing on the Add screen: photo and link first and unchanged. "Get ideas for what to cook" is a smaller button below, with its own screen.
 7. Saying what you have or fancy brings up to three ideas. You can answer back, and each reply keeps to everything said before.
 8. Picking an idea has the recipe written, and opens the draft. Somebody who knows what they want can skip the ideas.
 9. An idea that is a recipe there is already opens it, and the conversation is still there on the way back.
 10. A recipe there is already is offered only if it suits them. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
+12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D520, D521).
 
 ## Order of work
 
@@ -29,6 +30,8 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 ## Known limits
 
+- How people like their food is kept only for choices that a saved recipe offers, such as crunchy or soft vegetables. A liking of another sort cannot be entered yet.
+- Names in past feedback are hidden only if the person or group is listed.
 - The sentence above the ideas is not checked against what somebody cannot have, because "I have left the celery out" is a fair thing to say. The ideas are, and so is any recipe written from them. An idea that says it is "without celery" is refused, which is the safe way round.
 - Names from People are hidden from the model however they are typed, capitals or not. If somebody's name is also a food, the model is not told that food. Hiding only names with a capital would send the others, so the food is what is lost.
 - Whether what it writes tastes good, or takes the time it says, is unknown until somebody cooks it. That is what the mark is for.

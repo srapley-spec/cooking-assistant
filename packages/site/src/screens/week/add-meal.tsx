@@ -3,6 +3,7 @@ import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { Field } from '../../components/field.tsx';
 import { Lovers } from '../../components/hearts.tsx';
+import { MakeMenuLink } from '../../components/make-menu-link.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
@@ -20,6 +21,16 @@ interface AddMealProps {
   day: WeekDay;
   week: OpenWeek;
   page: WeekPage;
+}
+
+/** What else there is: how many more were found, and a menu nobody has made yet. */
+function More({ kind, note }: { kind: IdeaKind; note: string | null }) {
+  return (
+    <>
+      {note && <Caption>{note}</Caption>}
+      {kind === 'menu' && <MakeMenuLink />}
+    </>
+  );
 }
 
 /** Puts something on a day, and nothing more: who is coming and when are set in Choose. */
@@ -61,7 +72,7 @@ export function AddMeal({ day, week, page }: AddMealProps) {
           </OfferRow>
         ))}
       </Rows>
-      {note && <Caption>{note}</Caption>}
+      <More kind={kind} note={note} />
       <Caption>
         Adding puts it on the day and nothing more. Who is coming and when you eat are set in
         Choose.

@@ -3,15 +3,15 @@ import type { FreezerContents, Household } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { expectKept } from '../test/contracts.ts';
 import { NEXT_DAY, soupAlone, twoMeals, type TwoMeals } from '../test/meals.ts';
-import { household } from '../test/private.ts';
+import { household, withVisitors } from '../test/private.ts';
 
 const LEEKS = 'leeks-count';
 const BAG = '6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1a11';
 const FREEZER = '/private/freezer';
 let meals: TwoMeals;
 
-async function live(needs: Household['needs']): Promise<void> {
-  const body = { revision: 0, household: { ...household, needs } };
+async function live(needs: Household['needs'], who: Household = household): Promise<void> {
+  const body = { revision: 0, household: { ...who, needs } };
   await meals.client.get('PUT', '/private/people', body);
 }
 beforeEach(async () => {
@@ -69,6 +69,20 @@ test('only whoever is coming to the meal counts', async () => {
   expect((await use([id])).status).toBe(204);
   expect((await use([meals.soup])).status).toBe(409);
   expect((await meals.line(LEEKS, `from=${NEXT_DAY}`)).frozen).toHaveProperty('checks');
+});
+
+test('with nobody picked, or only how many, whoever usually eats here counts', async () => {
+  await live([need('gluten')]);
+  const coming = { ids: [], others: 4 };
+  await meals.client.get('PUT', `/plans/${meals.soup}/coming`, { revision: 1, coming });
+  expect((await meals.line(LEEKS, `plan=${meals.soup}`)).frozen).toHaveProperty('checks');
+  expect((await use([meals.soup])).status).toBe(409);
+});
+
+test('a visitor nobody picked is not checked for', async () => {
+  await live([need('gluten')], withVisitors);
+  expect((await meals.line(LEEKS)).frozen).not.toHaveProperty('checks');
+  expect((await use(both())).status).toBe(204);
 });
 
 test('a meal that gets none of it does not have to be checked for', async () => {

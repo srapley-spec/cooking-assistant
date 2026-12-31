@@ -68,6 +68,8 @@ A menu has ordered courses. A course has ordered dishes. A dish can be made of p
 
 The interface always shows a menu as the parent of its courses and dishes, never as a peer in a flat list.
 
+**Making and changing a menu** (F46). Sam asked on 28 Dec 2026 for menus made of courses and dishes, and until 31 Dec no screen could make one. A menu is made from Home, Recipes ("By menu") or Week, and changed from its own screen. Each course is filled from the recipes there are. Proposed: how the screen works (D510 to D513, `docs/stories/make-a-menu.md`).
+
 ### 4.2 The flow for a meal (D37, D42)
 
 Choose, adjust, plan, shop, cook, debrief (shown as "After"). These show as a row on every screen of a meal, the live cook and the debrief included. It says which stage is being looked at and how far the meal has got, and any stage can be tapped in any order. Above the row is the meal's day and name, and below it a sentence says the same in words. One not reached yet shows what will be there and starts nothing. Adjust and shop are optional and can be skipped. Returning to adjust rebuilds the plan and the shopping list.
@@ -138,7 +140,7 @@ It can also start as a conversation (D346 to D349). The person says what they ha
 
 ### 4.5 People and how they like things (D40)
 
-People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan.
+People and groups hold **preferences** per kind of food or per recipe ("vegetables: soft"). A recipe holds choices, each with options; a choice such as doneness can be split across people, and each option has its own steps and timers ("crunchy 10 min", "soft 17 min"). When nobody is picked, only the people who live here are taken to be eating (Sam, D530): whoever signs in, and whoever has a heart unless People says otherwise. A visitor, and what they cannot have, counts once picked, and the screen names whoever is left out. A plan lists who is coming; the app counts each option, splits quantities and puts a timer per option on the plan. Ideas and new recipes are told how the people eating like their food, what was said about past meals and what has a heart, and never whose any of it is (F45).
 
 **Needs** (allergies, diets) are hard rules: flagged on every plan, and the assistant cannot trade them away.
 

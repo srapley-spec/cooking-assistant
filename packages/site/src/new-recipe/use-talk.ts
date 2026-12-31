@@ -27,7 +27,7 @@ export interface TalkPage {
   setText: (text: string) => void;
   /** Puts words in an empty box, unless this conversation has asked that already. */
   offer: (words: string) => void;
-  setEating: (id: string, on: boolean) => void;
+  setEating: (ids: string[]) => void;
   suggest: () => void;
   /** Has a recipe written for an idea, or without one for what is in the box. */
   write: (idea?: MealIdea) => void;
@@ -51,11 +51,6 @@ function contextOf({ eating, turns }: Talk): AssistantJobs['ideas'] {
 const asTurn = (asked: string, { answer = '', ideas = [], example = false }: AssistantReply) => ({
   ...{ asked, answer, ideas, example },
 });
-
-const withEater = (talk: Talk, id: string, on: boolean): Talk => {
-  const others = talk.eating.filter((one) => one !== id);
-  return { ...talk, eating: on ? [...others, id] : others };
-};
 
 /** What is being typed. */
 function useBox(kept: Services['talk']) {
@@ -135,7 +130,7 @@ export function useTalk(): TalkPage {
 
   return {
     ...{ talk, doing, isBusy, left: messagesLeft(talk), text, setText, offer },
-    setEating: (id, on) => setTalk(withEater(talk, id, on)),
+    setEating: (eating) => setTalk({ ...talk, eating }),
     suggest: () => {
       if (asked !== '') void suggest();
     },

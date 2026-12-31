@@ -1,4 +1,5 @@
 import { getHousehold, saveHousehold } from '../store/household.ts';
+import { measuredAtHome } from '../cooks/measured.ts';
 import { getKitchen, saveKitchen } from '../store/kitchen.ts';
 import * as shapes from './private-shapes.ts';
 import { json } from './respond.ts';
@@ -23,6 +24,12 @@ export const householdRoutes = [
     path: '/private/kitchen',
     access: 'device',
     handle: async ({ env }) => json(await getKitchen(env)),
+  }),
+  route({
+    method: 'GET',
+    path: '/private/kitchen/measured',
+    access: 'device',
+    handle: async ({ env }) => json({ measured: await measuredAtHome(env) }),
   }),
   route({
     method: 'PUT',

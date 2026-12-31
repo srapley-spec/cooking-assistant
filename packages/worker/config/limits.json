@@ -12,6 +12,7 @@
   "minimumCodeLength": 20,
   "maxBodyBytes": 65536,
   "maxReadings": 50,
+  "maxGroupMembers": 30,
   "maxTextLength": 500,
   "maxTimerMinutes": 1440,
   "maxAddedTimers": 20,

@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { MealDraft } from './menu/meal-draft.ts';
+import { newMenuEdit } from './menu/edit-menu.ts';
 import { NEW_TALK } from './new-recipe/kept-talk.ts';
 import { createServices, type Surroundings } from './create-services.ts';
 
@@ -21,8 +22,9 @@ test('signing out forgets what was chosen here, which can name who is coming', (
   const draft = { coming: { ids: ['robin'], others: 0 } } as unknown as MealDraft;
   services.session.start('example-token');
   services.drafts.write(meal, { draft, revision: 1 });
+  services.menus.write(undefined, { edit: { ...newMenuEdit(), name: 'robin' }, was: null });
   services.talk.write({ ...NEW_TALK, eating: ['robin'] });
-  expect([...held.values()].join().match(/robin/g)).toHaveLength(2);
+  expect([...held.values()].join().match(/robin/g)).toHaveLength(3);
   services.session.end();
   expect(services.drafts.read(meal)).toBeNull();
   expect([...held.values()].join()).not.toContain('robin');

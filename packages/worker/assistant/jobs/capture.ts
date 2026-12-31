@@ -1,5 +1,6 @@
 /** Reads a recipe from a page, a photo or a description into a draft for a person to check. */
 import type { Problem, Recipe } from '@cooking-assistant/core';
+import * as z from 'zod';
 import { readPage, type Page } from '../../adapters/web-page.ts';
 import { ApiError } from '../../api/api-error.ts';
 import { library } from '../../data/library.ts';
@@ -19,6 +20,7 @@ import { equipmentAtHome } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { namesSomebody } from '../names-somebody.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
+import { uncheckedFoods } from '../temperatures.ts';
 import {
   formatFacts,
   judgeNewRecipes,
@@ -26,6 +28,9 @@ import {
   today,
   type ReadRecipes,
 } from '../new-recipes.ts';
+
+/** Meat in it that no step checks is pointed out, because most sources give only a time. */
+const answerShape = newRecipes.extend({ foodsUsed: z.array(z.string()).default([]) });
 
 /** Where the recipe is from is known here, so the model's word for it is not used. */
 function withSource(
@@ -95,12 +100,17 @@ const readRecipe: Job<Context> = async (input) => {
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
-    shape: newRecipes,
-    judge: (answer) =>
-      judged(
+    shape: answerShape,
+    judge({ foodsUsed, ...answer }) {
+      const checked = judged(
         judgeNewRecipes(answer, books, (said) => withSource(said, link, page)),
         names.wrongIn,
-      ),
+      );
+      if (!checked.ok) return checked;
+      const { recipe, parts, flags } = checked.value;
+      const unchecked = uncheckedFoods(foodsUsed, [recipe, ...parts], books.foodSafety);
+      return { ok: true, value: { ...checked.value, flags: [...flags, ...unchecked] } };
+    },
   });
   const draft = { ...read, flags: [...read.flags, ...names.flagsOn(read)] };
   const source = { link, text: text || undefined, notes, images };
