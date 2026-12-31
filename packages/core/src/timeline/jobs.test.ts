@@ -106,7 +106,7 @@ describe('what a job leaves out, and in what order', () => {
 
   test('nothing is listed before a step it waits for', () => {
     const steps = [
-      byHand('heat', 5, { after: [] }),
+      timer('heat', 5, { after: [] }),
       byHand('season', 5, { after: [] }),
       byHand('fill', 5, { after: ['season'] }),
       timer('roast', 30, { after: ['fill', 'heat'] }),

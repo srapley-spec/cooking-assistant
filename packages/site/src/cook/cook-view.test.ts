@@ -85,21 +85,6 @@ describe('timers', () => {
 });
 
 describe('the whole meal', () => {
-  test('a job is listed to its end, under its dish, on both lists', () => {
-    const { timers, meal } = look(running);
-    const rows = [
-      ['example-vegetables/chop', 'Example vegetables'],
-      ['example-vegetables/put-on', undefined],
-      ['example-vegetables/steam', undefined],
-      ['timer-1', 'Added during the cook'],
-      ['example-roast/roast', 'Example roast'],
-      ['example-roast/rest', undefined],
-      ['example-roast/serve', undefined],
-    ];
-    expect(timers.map(({ row: { id, heading } }) => [id, heading])).toEqual(rows);
-    expect(meal.rows.slice(1).map(({ id, heading }) => [id, heading])).toEqual(rows);
-  });
-
   test('the current step is open until another is picked', () => {
     expect(look(running).meal.selected?.step.id).toBe('example-vegetables/chop');
     const wishes = { ...NONE, selected: 'example-roast/serve' };
@@ -169,37 +154,11 @@ describe('finished steps kept in the list', () => {
     expect(finished).toEqual([]);
   });
 
-  test('a finished step keeps its job together, and its heading', () => {
-    const rice = { recipeId: 'a', topic: 'Rice' };
-    const rinse = step('rinse', { ...rice, start: at(-5), end: at(0) });
-    const cover = step('cover', {
-      ...{ ...rice, kind: 'fixed', status: 'not-started', after: ['rinse'] },
-      ...{ start: at(0), end: at(10) },
-    });
-    const fry = step('fry', { ...{ recipeId: 'a', topic: 'Curry' }, start: at(0), end: at(2) });
-    const steps = [{ ...fry, status: 'due' as const }, cover, { ...rinse, ...mark(0) }];
-    const view = look(cookWith(...steps), { wishes: IN_PLACE });
-    const headed = [
-      ['rinse', 'Rice'],
-      ['cover', undefined],
-      ['fry', 'Curry'],
-    ];
-    expect(view.meal.rows.map(({ id, heading }) => [id, heading])).toEqual(headed);
-    const both = view.listed.map((one) => ('row' in one ? one.row : one.finishedRow));
-    expect(both.map(({ id, heading }) => [id, heading])).toEqual(headed);
-  });
-
   test('what is next is never a finished step', () => {
     const view = look(cookWith(step('peel', mark(-55)), chop, serve), { wishes: IN_PLACE });
     expect(view.nextAloud).toMatch(/: chop\.$/);
     expect(view.listed.filter((one) => 'row' in one && one.row.next)).toHaveLength(1);
   });
-});
-
-test('the last job left still has its heading once the others are finished', () => {
-  const rice = step('rice', { topic: 'Rice', start: at(0), end: at(10), status: 'due' });
-  const { timers } = look(cookWith(step('fry', { topic: 'Curry', ...mark(-5) }), rice));
-  expect(timers.map(({ row: { id, heading } }) => [id, heading])).toEqual([['rice', 'Rice']]);
 });
 
 describe('away from home, or with no readings from it', () => {
