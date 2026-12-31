@@ -2,12 +2,15 @@ import type { ComponentChildren } from 'preact';
 import { Button } from './button.tsx';
 import { Card } from './card.tsx';
 import { classes } from './classes.ts';
+import { JobHeading } from './job-heading.tsx';
 import { StatusFlag, TagRow, type Flag } from './status-flag.tsx';
 import { Caption } from './text.tsx';
 import './timer-row.css';
 
 export interface TimerRowView {
   id: string;
+  /** What this step and the ones after it are for, where that changes. */
+  heading?: string;
   /** With a tilde when it is a forecast. */
   clock: string;
   away: string;
@@ -38,6 +41,7 @@ export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
   const toggle = open ? 'Hide the steps' : 'Show the steps';
   return (
     <li>
+      <JobHeading text={row.heading} />
       <Card
         tone={row.next ? 'now' : 'plain'}
         tabTone={row.next ? 'accent' : 'sage'}

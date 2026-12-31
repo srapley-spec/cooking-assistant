@@ -1,5 +1,6 @@
 import { attentionAt, isWaitingForProbe } from './step-status.ts';
 import { startsAlone } from '../timeline/hand-over.ts';
+import { inTimeOrder } from '../timeline/jobs.ts';
 import type { AlertTimings } from '../types.ts';
 import type { LiveStep, Marks } from './types.ts';
 import { isHeldUp } from './waiting.ts';
@@ -87,10 +88,14 @@ export function pendingAlerts(
     if (group && Date.parse(moment.at) - Date.parse(group.at) <= window) group.moments.push(moment);
     else groups.push({ at: moment.at, moments: [moment] });
   }
+  // Said in the order to do them: what falls at the same moment, job by job.
+  const place = new Map(inTimeOrder(steps).map((step, index) => [step, index]));
+  const byJob = (a: Moment, b: Moment) =>
+    Date.parse(a.at) - Date.parse(b.at) || (place.get(a.step) ?? 0) - (place.get(b.step) ?? 0);
   // Marked steps still count towards the group and its id, so confirming one of two merged
   // steps does not turn the other into a new alert that is announced again.
   return groups.flatMap((group) => {
-    const waiting = group.moments.filter(({ step }) => !marks[step.id]);
+    const waiting = group.moments.filter(({ step }) => !marks[step.id]).sort(byJob);
     if (waiting.length === 0) return [];
     const toConfirm = waiting.filter(({ confirmable }) => confirmable);
     return {

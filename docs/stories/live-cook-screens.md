@@ -4,7 +4,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 
 ## Done when
 
-- One screen shows every timer that still matters, in order of time, each saying what to do when it ends and where its time comes from: the clock or a probe (F7).
+- One screen shows every timer that still matters, job by job, the soonest first (D560), each saying what to do when it ends and where its time comes from: the clock or a probe (F7).
 - A timer opens its steps where it is. On an iPad the step opens beside the whole meal, and its buttons stay in reach while the lists scroll.
 - Any step can be marked done, skipped, undone or, for a running timer, given more time (F6).
 - The meal can be moved later or earlier, and a timer added (F5).

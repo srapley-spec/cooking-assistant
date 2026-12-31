@@ -10,6 +10,7 @@ import type { Kitchen, Step } from '../types.ts';
 import { doingsOf, type Doing } from './doings.ts';
 import { findEquipment } from './kitchen.ts';
 import type { Node } from './node.ts';
+import { topicsOf } from './topics.ts';
 import type { PlannedStep } from './types.ts';
 
 /** The fields a row has only when its step does. */
@@ -82,6 +83,11 @@ export function expandDish(dish: Dish, meal: Meal, kitchen: Kitchen): Node[] {
     const selection = lookup(meal.selections, recipe.id) ?? {};
     const doings = doingsOf(resolved, selection, parts);
     for (const { step, id } of doings) lastDone.set(`${prefix}${step.id}`, id);
-    return doings.map((doing) => toNode(doing, resolved, { dish, meal, kitchen, selection }));
+    const topics = topicsOf(recipe, doings);
+    return doings.map((doing) => {
+      const topic = topics.get(doing.id);
+      const node = toNode(doing, resolved, { dish, meal, kitchen, selection });
+      return topic === undefined ? node : { ...node, topic };
+    });
   });
 }

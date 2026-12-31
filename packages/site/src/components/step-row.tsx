@@ -1,11 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { Card } from './card.tsx';
 import { classes } from './classes.ts';
+import { JobHeading } from './job-heading.tsx';
 import { StatusFlag, Tag, type Flag } from './status-flag.tsx';
 import './step-row.css';
 
 export interface StepRowView {
   id: string;
+  /** What this step and the ones after it are for, where that changes. */
+  heading?: string;
   /** Ready to show, with a tilde when it is an estimate. A row with no time says when in words. */
   clock: string;
   text: string;
@@ -73,6 +76,7 @@ export function StepRow({ row, onPress, selected, open, children }: StepRowProps
   );
   return (
     <li class={look}>
+      <JobHeading text={row.heading} />
       <button
         type="button"
         class="step-row__button"

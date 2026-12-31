@@ -30,6 +30,21 @@ describe('timers', () => {
     expect(timers[0]?.row.text).toBe('Chop the example vegetables');
   });
 
+  test('a job is listed to its end, under its dish, on both lists', () => {
+    const { timers, meal } = look(running);
+    const rows = [
+      ['example-vegetables/chop', 'Example vegetables'],
+      ['example-vegetables/put-on', undefined],
+      ['example-vegetables/steam', undefined],
+      ['timer-1', 'Added during the cook'],
+      ['example-roast/roast', 'Example roast'],
+      ['example-roast/rest', undefined],
+      ['example-roast/serve', undefined],
+    ];
+    expect(timers.map(({ row: { id, heading } }) => [id, heading])).toEqual(rows);
+    expect(meal.rows.slice(1).map(({ id, heading }) => [id, heading])).toEqual(rows);
+  });
+
   test('a probe’s time is a forecast, says so, and says what the probe reads', () => {
     const roast = row(look(running), 'example-roast/roast')?.row;
     expect(roast?.clock).toMatch(/^~\d\d:19$/);

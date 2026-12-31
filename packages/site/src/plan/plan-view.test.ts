@@ -103,3 +103,11 @@ test('while the meal is cooked, its plan shows how far each step has got', () =>
   });
   expect(rows.filter(({ row }) => row.flag.text === 'Done')).toHaveLength(1);
 });
+
+test('the steps of the day are under the dish that they are for', () => {
+  const rows = rowsOf('On the day');
+  expect(rows[0]?.row.heading).toBe('Example roast bird');
+  const layTable = rows.find(({ row }) => row.id === 'extra/lay-table');
+  expect(layTable?.row.heading).toBe('Also');
+  expect(rows.filter(({ row }) => row.heading === undefined).length).toBeGreaterThan(0);
+});

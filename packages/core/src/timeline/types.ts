@@ -24,6 +24,8 @@ export interface PlannedStep {
   courseId: string | null;
   /** The step in its recipe, or the row in the plan. */
   stepId: string;
+  /** The part of its dish it is about, where the dish has several, such as "Rice". */
+  topic?: string;
   text: string;
   detail: string[];
   endText?: string;

@@ -59,6 +59,7 @@ export {
   type PrepStart,
 } from './timeline/start-prep.ts';
 export { startsAlone } from './timeline/hand-over.ts';
+export { inTimeOrder, jobsOf, type Job, type Jobbed, type JobOptions } from './timeline/jobs.ts';
 export { shift, type Movable, type ShiftOptions } from './timeline/shift.ts';
 export type * from './timeline/types.ts';
 export * from './types.ts';

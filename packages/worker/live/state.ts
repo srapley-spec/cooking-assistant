@@ -2,6 +2,7 @@
 import {
   CONTRACT_VERSION,
   expectedSetting,
+  inTimeOrder,
   settingMatches,
   statusAmong,
   type AlertState,
@@ -35,8 +36,8 @@ export function isDegraded({ mode, heardAt }: LiveRecord, now: string): boolean 
 function cookSteps(cook: RunningCook, now: string): CookStep[] {
   const { record, times, steps } = cook;
   const changes = new Map(record.changes.map((change) => [change.stepId, change.id]));
-  return steps
-    .map((step) => {
+  return inTimeOrder(
+    steps.map((step) => {
       const marked = record.marks[step.id];
       const changeId = changes.get(step.id);
       return {
@@ -46,8 +47,8 @@ function cookSteps(cook: RunningCook, now: string): CookStep[] {
         ...(marked && { marked }),
         ...(changeId && { changedBy: 'assistant' as const, changeId }),
       };
-    })
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id));
+    }),
+  );
 }
 
 function ovenState(id: string, steps: CookStep[], readings: ReadingStore): OvenState {

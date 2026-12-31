@@ -43,6 +43,16 @@ See `schemas/recipe.schema.json`. The parts that matter here:
 
 `findClashes` returns what steps 6 to 8 could not resolve. The planner never drops a step and never shortens a duration to make things fit.
 
+## Jobs
+
+The screens list steps job by job (`jobsOf`, D560 to D563, Proposed), so that rinsing the rice and covering it are not split by something else that starts in the same minute.
+
+- A job is a run of `action` steps where each waits for the one before and starts within five minutes of its end, up to the timer, probe or hold that the last one sets going. That timer leaves the cook free, so it ends the job.
+- All of a job is about one thing: one recipe and, where the recipe has several, one `topic`. A topic is an ingredient `group` that some timer, probe or hold uses by itself, and a recipe with fewer than two has none. A step that names no ingredients takes the topic of what waits for it, if that is all one.
+- Jobs are listed by their soonest step. Jobs next to each other about the same thing are shown as one.
+- Nothing is listed before a step it waits for.
+- No step changes its time. `inTimeOrder` lists by the clock and uses jobs only to settle steps that start together.
+
 ## While cooking
 
 - Marking a step done records the real time, and `endStepAt` re-times the rest. Late, the steps waiting for it start later, and holds give up their spare time first. Early, they start sooner only as far as a hold further on can stretch. A marked step never moves. In a live cook, a step that has not ended waits only for when the steps before it really ended, so time lost to one late step is won back if the next is cut short.

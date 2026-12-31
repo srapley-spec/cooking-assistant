@@ -72,6 +72,16 @@ describe('pendingAlerts', () => {
     expect(alerts[0]?.text).toBe('Do a. Do b.');
   });
 
+  test('at the same moment, what is under way is said before something else to start', () => {
+    const steps = [
+      step('a', { kind: 'action', start: at(20), end: at(22) }),
+      step('c', { recipeId: 'other', kind: 'action', start: at(20), end: at(25), after: ['b'] }),
+      step('b', { recipeId: 'other', kind: 'action', start: at(15), end: at(20) }),
+    ];
+    const [, both] = pendingAlerts(steps, {}, TIMINGS);
+    expect(both).toMatchObject({ text: 'Do c. Do a.', stepIds: ['c', 'a'] });
+  });
+
   test('confirming one of two merged steps keeps the alert and drops its sentence', () => {
     const steps = [step('a'), step('b')];
     const [both] = pendingAlerts(steps, {}, TIMINGS);

@@ -12,7 +12,7 @@ import {
   toStepView,
   type StepView,
 } from './step-view.ts';
-import { dishOf, toChoices, type StepChoices } from './timer-view.ts';
+import { dishOf, stepsAhead, toChoices, type StepChoices } from './timer-view.ts';
 
 export interface MealView {
   rows: StepRowView[];
@@ -43,17 +43,6 @@ function toRow(step: CookStep, current: CookStep | null): StepRowView {
   };
 }
 
-/** Finished steps as they were planned, then the rest by the time each row shows. */
-function inOrder({ steps }: CookState): { finished: CookStep[]; ahead: CookStep[] } {
-  const timeOf = (step: CookStep) => Date.parse(stepTime(step).at);
-  return {
-    finished: steps.filter(isFinishedWith),
-    ahead: steps
-      .filter((step) => !isFinishedWith(step))
-      .sort((one, other) => timeOf(one) - timeOf(other)),
-  };
-}
-
 function selectedStep(cook: CookState, wanted: string | null) {
   const { current, next } = currentAndNext(cook.steps);
   const chosen = cook.steps.find(({ id }) => id === wanted);
@@ -70,11 +59,15 @@ function selectedStep(cook: CookState, wanted: string | null) {
 export function toMealView(cook: CookState, { selected, showEarlier }: MealWishes): MealView {
   const { steps } = cook;
   const { current } = currentAndNext(steps);
-  const { finished, ahead } = inOrder(cook);
+  // Finished steps as they were planned, then the rest job by job.
+  const finished = steps.filter(isFinishedWith);
   const earlier = Math.max(0, finished.length - cookConfig.finishedStepsShown);
-  const shown = [...(showEarlier ? finished : finished.slice(earlier)), ...ahead];
+  const shown = showEarlier ? finished : finished.slice(earlier);
   return {
-    rows: shown.map((step) => toRow(step, current)),
+    rows: [
+      ...shown.map((step) => toRow(step, current)),
+      ...stepsAhead(steps).map(({ step, heading }) => ({ ...toRow(step, current), ...heading })),
+    ],
     earlier,
     finished: finished.length,
     progress: `${finished.length} of ${steps.length} done`,

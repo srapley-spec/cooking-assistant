@@ -3,8 +3,9 @@ import type { Clash, Plan, PlanTimeline, RecipeMap, TimelineStep } from '@cookin
 import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
+import { inJobs } from '../meal/in-jobs.ts';
 import type { StepNeeds } from '../meal/step-needs.ts';
-import { toRow, type PlanRow, type RowContext } from './plan-rows.ts';
+import { dishName, toRow, type PlanRow, type RowContext } from './plan-rows.ts';
 import { prepGroups, type PlanBlock } from './prep-view.ts';
 
 export interface PlanGroup {
@@ -47,11 +48,20 @@ const timedRow = (step: TimelineStep, context: TimedContext): PlanRow =>
     context.statuses[step.id],
   );
 
+/** Rows for something that belongs to no dish, such as laying the table. */
+const NO_DISH = 'Also';
+
+function timedRows(steps: TimelineStep[], context: TimedContext): PlanRow[] {
+  const nameOf = (step: TimelineStep) => dishName(step, context.recipes) ?? NO_DISH;
+  return inJobs(steps, { nameOf }).map(({ step, heading }) => {
+    const { row, ...rest } = timedRow(step, context);
+    return { ...rest, row: { ...row, ...heading } };
+  });
+}
+
 /** Timed steps start by the clock, so there is nothing to start by hand. */
 const timedBlocks = (steps: TimelineStep[], context: TimedContext): PlanBlock[] =>
-  steps.length === 0
-    ? []
-    : [{ id: 'timed', rows: steps.map((step) => timedRow(step, context)), timers: null }];
+  steps.length === 0 ? [] : [{ id: 'timed', rows: timedRows(steps, context), timers: null }];
 
 function changesIn({ adaptations = [] }: Plan): string | null {
   return adaptations.length === 0

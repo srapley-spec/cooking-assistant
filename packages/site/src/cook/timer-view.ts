@@ -12,6 +12,7 @@ import cookConfig from '../config/cook.json';
 import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { inJobs, type InJob } from '../meal/in-jobs.ts';
 import { STEP_FLAGS } from './step-flags.ts';
 import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
 
@@ -101,13 +102,19 @@ export function stepMarks(step: CookStep): Flag[] {
 const whatToDo = (step: CookStep): string =>
   step.status === 'under-way' ? (step.endText ?? step.text) : instruction(step);
 
+/** What is not finished with, job by job, by the time each step needs somebody. */
+export const stepsAhead = (steps: readonly CookStep[]): InJob<CookStep>[] =>
+  inJobs(steps, {
+    nameOf: dishOf,
+    timeOf: (step) => stepTime(step).at,
+    isListed: (step) => !isFinishedWith(step),
+  });
+
 export function toTimerViews({ steps, probes, now, mode, degraded }: CookState): TimerView[] {
   const time = Date.parse(now);
-  return steps
-    .filter((step) => !isFinishedWith(step))
-    .map((step) => ({ step, when: stepTime(step) }))
-    .sort((a, b) => Date.parse(a.when.at) - Date.parse(b.when.at))
-    .map(({ step, when }, index) => ({
+  return stepsAhead(steps).map(({ step, heading }, index) => {
+    const when = stepTime(step);
+    return {
       row: {
         id: step.id,
         clock: formatStepClock(when),
@@ -117,10 +124,12 @@ export function toTimerViews({ steps, probes, now, mode, degraded }: CookState):
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),
         next: index === 0,
+        ...heading,
       },
       details: toDetails(step),
       choices: toChoices(step, time),
-    }));
+    };
+  });
 }
 
 /** What has been dealt with, as it was planned, so that it can be read again or taken back. */

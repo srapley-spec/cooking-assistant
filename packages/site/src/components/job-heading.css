@@ -1,0 +1,17 @@
+.job-heading {
+  font: var(--type-body-strong);
+}
+
+/* In a list with no gaps, the heading makes its own. */
+.step-row > .job-heading {
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+/* Between cards it stands off from the job above, and clear of the tab on the card below. */
+.timers .job-heading {
+  padding-bottom: var(--space-2);
+}
+
+.timers > li + li > .job-heading {
+  padding-top: var(--space-3);
+}

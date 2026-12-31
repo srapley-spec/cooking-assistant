@@ -40,3 +40,8 @@ test('a step keeps the foods it sears, and says nothing of foods when there are 
   expect(liveStep(step)).not.toHaveProperty('sears');
   expect(liveStep(step)).not.toHaveProperty('foods');
 });
+
+test('a step keeps which part of its dish it is about', () => {
+  expect(liveStep({ ...step, topic: 'Rice' }).topic).toBe('Rice');
+  expect(liveStep(step)).not.toHaveProperty('topic');
+});

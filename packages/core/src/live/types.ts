@@ -35,6 +35,8 @@ export interface LiveStep {
   id: string;
   /** Null for a timer someone added during the cook. */
   recipeId: string | null;
+  /** The part of its dish it is about, where the dish has several, such as "Rice". */
+  topic?: string;
   text: string;
   /** What to do when it ends, said aloud and shown in the notification. */
   endText?: string;
