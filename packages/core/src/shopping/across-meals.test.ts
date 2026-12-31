@@ -251,3 +251,23 @@ test('what was kept in the freezer is never left as spare food', () => {
   expect(left(line(100, { frozen: some(60), held: some(40) }))).toEqual([40]);
   expect(left(line(undefined, { frozen: some(null), have: true }))).toEqual([]);
 });
+
+test('the cupboard is asked only about what is still to buy and nobody has looked for', () => {
+  const find = { seenOn: '2031-01-02', things: [{ text: 'Butter', isDatePast: false }] };
+  const asked: (readonly string[])[] = [];
+  const found = (...meals: Parameters<typeof shoppingAcross>[0]) =>
+    shoppingAcross(meals, {
+      inCupboard: (_, plans) => {
+        asked.push(plans);
+        return find;
+      },
+    })[0]?.cupboard;
+  expect(found(saturday(line(100, { have: true })), sunday(line(50)))).toEqual(find);
+  expect(asked).toEqual([['sunday']]);
+  expect(found(saturday(line(100, { have: true })))).toBeUndefined();
+  expect(found(saturday(line(100, { sent: { quantity: 100 } })))).toBeUndefined();
+  // Some is on the list that was sent, so the rest is a top-up and not a new question.
+  expect(found(saturday(line(100, { sent: { quantity: 40 } })))).toBeUndefined();
+  expect(found(saturday(line(100, { notInCupboard: true })), sunday(line(50)))).toBeUndefined();
+  expect(asked).toHaveLength(1);
+});

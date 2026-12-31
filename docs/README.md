@@ -28,6 +28,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
 | Allergen tags: free of it, has it, or not checked | `stories/allergens.md` |
 | Changing a saved recipe with the assistant | `stories/change-recipe.md` |
+| What is probably in the cupboard, in the shopping list | `stories/cupboard-in-shopping.md` |
 | What is in the freezer, and using it up | `stories/freezer.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |

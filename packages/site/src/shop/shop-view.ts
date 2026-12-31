@@ -1,5 +1,6 @@
 /** A shopping list in words: what to buy, what is on the list that was sent, what is in the house. */
 import {
+  type CupboardFind,
   type FrozenCheck,
   writeQuantity,
   type FrozenOffer,
@@ -31,6 +32,8 @@ export interface ShoppingRow {
   frozen: FrozenOffer | null;
   /** What meals are keeping in the freezer. */
   fromFreezer: LinkRowProps | null;
+  /** What to look for in the cupboard before buying it. */
+  cupboard: CupboardFind | null;
   /** No recipe says how much. */
   noAmount: boolean;
   /** The meals that need it. */
@@ -38,7 +41,7 @@ export interface ShoppingRow {
 }
 
 export interface ShoppingGroup {
-  id: 'to-buy' | 'on-list' | 'in-house';
+  id: 'to-check' | 'to-buy' | 'on-list' | 'in-house';
   title: string;
   hint: string;
   rows: ShoppingRow[];
@@ -50,6 +53,8 @@ export interface ToSend {
   /** What to say was sent, once it has been. */
   lines: SentLine[];
   label: string;
+  /** What is left out until somebody has looked for it, in words. */
+  notYet: string | null;
 }
 
 export interface ShoppingView {
@@ -126,13 +131,15 @@ function toRow(line: LineForMeals, sayFor: SayFor): ShoppingRow {
     ),
     frozen: line.frozen ?? null,
     fromFreezer: toFreezer(meals),
+    cupboard: line.cupboard ?? null,
     noAmount: quantity === undefined && amounts.length === 0,
     plans: meals.map(({ plan }) => plan),
   };
 }
 
-function groupOf({ state, onList }: LineForMeals): ShoppingGroup['id'] {
+function groupOf({ state, onList, cupboard }: LineForMeals): ShoppingGroup['id'] {
   if (state === 'have') return 'in-house';
+  if (cupboard) return 'to-check';
   return onList === null ? 'to-buy' : 'on-list';
 }
 
@@ -143,8 +150,13 @@ function byItem(lines: readonly LineForMeals[]): LineForMeals[] {
   return [...lines].sort((a, b) => (first.get(a.item) ?? 0) - (first.get(b.item) ?? 0));
 }
 
+/** What may be in the cupboard waits until somebody has looked. */
+const isToSend = (line: LineForMeals): boolean =>
+  line.toSend !== null && groupOf(line) !== 'to-check';
+
 function whatToSend(lines: readonly LineForMeals[]): ToSend {
-  const missing = lines.filter(({ toSend }) => toSend !== null);
+  const missing = lines.filter(isToSend);
+  const waiting = lines.filter((line) => groupOf(line) === 'to-check').length;
   const topUps = missing.filter(isGrown).length;
   const fresh = missing.length - topUps;
   const what = [fresh > 0 && `${fresh} new`, topUps > 0 && count(topUps, 'top-up')]
@@ -157,6 +169,10 @@ function whatToSend(lines: readonly LineForMeals[]): ToSend {
         .filter(({ state }) => state === 'to-buy')
         .map(({ plan, needed }) => ({ plan, line: id, quantity: needed })),
     ),
+    notYet:
+      waiting > 0
+        ? `${count(waiting, 'thing')} to look for in the cupboard first, not added yet.`
+        : null,
     label: what ? `Add ${what} to Reminders` : 'Nothing new to add to Reminders',
   };
 }
@@ -179,6 +195,17 @@ export function toShoppingView({ lines, spare }: MealsShopping, sayFor: SayFor):
   const grown = lines.filter(isGrown).length;
   return {
     groups: [
+      // Only where something was seen in the cupboard, so the list is as short as it can be.
+      ...(rowsIn('to-check').length > 0
+        ? [
+            {
+              id: 'to-check' as const,
+              title: 'Check the cupboard',
+              hint: 'Probably at home. Look before you shop',
+              rows: rowsIn('to-check'),
+            },
+          ]
+        : []),
       {
         id: 'to-buy',
         title: 'To buy',
@@ -206,6 +233,10 @@ export function toShoppingView({ lines, spare }: MealsShopping, sayFor: SayFor):
   };
 }
 
-/** How many things still have to go on the list, for a button or a tab. */
-export const toBuyCount = ({ lines }: Pick<MealsShopping, 'lines'>): number =>
-  lines.filter(({ toSend }) => toSend !== null).length;
+/** What still has to be done about the shopping, for a tab. Null when nothing has. */
+export function shoppingLeft({ lines }: Pick<MealsShopping, 'lines'>): string | null {
+  const toBuy = lines.filter(isToSend).length;
+  if (toBuy > 0) return `${toBuy} to buy`;
+  const toCheck = lines.filter((line) => groupOf(line) === 'to-check').length;
+  return toCheck > 0 ? `${toCheck} to check` : null;
+}

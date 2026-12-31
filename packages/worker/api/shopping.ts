@@ -1,9 +1,16 @@
 /** One shopping list for several meals. One meal's own list is with its plan. */
 import type { z } from 'zod';
+import { useCupboard } from '../meals/cupboard.ts';
 import { useFrozen } from '../meals/use-frozen.ts';
 import { shoppingForMeals } from '../meals/shopping.ts';
 import { useSpare } from '../meals/spare.ts';
-import { forgetSent, recordSent, setInHouse, undoInHouse } from '../store/shopping.ts';
+import {
+  forgetSent,
+  recordSent,
+  setInHouse,
+  setNotInCupboard,
+  undoInHouse,
+} from '../store/shopping.ts';
 import { clearSpare } from '../store/spare-food.ts';
 import type { Env } from '../env.ts';
 import { ApiError } from './api-error.ts';
@@ -18,15 +25,15 @@ type Mark = (
   checked?: readonly string[],
 ) => Promise<void>;
 
+const onEach = (plans: readonly string[], line: string) => plans.map((plan) => ({ plan, line }));
+
 const MARKS: Record<z.infer<typeof shapes.markShopping>['mark'], Mark> = {
-  have: (env, plans, line) =>
-    setInHouse(
-      env,
-      plans.map((plan) => ({ plan, line })),
-    ),
+  have: (env, plans, line) => setInHouse(env, onEach(plans, line)),
   'undo-have': undoInHouse,
   'undo-sent': forgetSent,
   'use-spare': useSpare,
+  'use-cupboard': useCupboard,
+  'not-in-cupboard': (env, plans, line) => setNotInCupboard(env, onEach(plans, line)),
 };
 
 export const shoppingRoutes = [

@@ -19,6 +19,7 @@ import { plansBetween, type DayRange } from '../store/plans.ts';
 import { saidOfShopping } from '../store/shopping.ts';
 import { listKept } from '../store/freezer-kept.ts';
 import { listSpare } from '../store/spare-food.ts';
+import { findsInCupboard } from './cupboard.ts';
 import { whoEats } from './eating.ts';
 import { offersFromFreezer } from './frozen.ts';
 import { requirePlan } from './plans.ts';
@@ -48,6 +49,7 @@ export async function listsFor(env: Env, plans: readonly Plan[]): Promise<Worked
       have: about?.have.has(line.id) ?? false,
       sent: about?.sent.get(line.id) ?? null,
       held: about?.held.get(line.id) ?? null,
+      notInCupboard: about?.notInCupboard.has(line.id) ?? false,
       frozen: keptFor(
         line,
         own.filter((one) => one.line === line.id),
@@ -101,9 +103,11 @@ export async function shoppingForMeals(env: Env, which: WhichMeals): Promise<Mea
     offersFromFreezer(env, saved),
     whoEats(env, saved),
   ]);
+  // After the lists, which bring the copy of the data repository up to date.
+  const inCupboard = await findsInCupboard(env, eating);
   return {
     meals: lists.map(({ plan, problems, lines }) => ({ plan, problems, ...buyingProgress(lines) })),
-    lines: shoppingAcross(lists, { spare, eating, frozenFor: frozenOffer }),
+    lines: shoppingAcross(lists, { spare, eating, frozenFor: frozenOffer, inCupboard }),
     spare,
   };
 }

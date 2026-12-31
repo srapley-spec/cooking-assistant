@@ -1,5 +1,5 @@
 /** Names for the shapes in `schemas/`. The shapes themselves are generated, never written here. */
-import type { Household, Kitchen, Menu, Plan, Recipe } from './generated/schemas.ts';
+import type { Cupboard, Household, Kitchen, Menu, Plan, Recipe } from './generated/schemas.ts';
 
 export type {
   AlertTimings,
@@ -7,6 +7,7 @@ export type {
   Choices,
   Coming,
   CookRecord,
+  Cupboard,
   FoodSafety,
   Household,
   Kitchen,
@@ -30,6 +31,7 @@ export type Course = Menu['courses'][number];
 export type PlannedCourse = Plan['courses'][number];
 export type Adaptation = NonNullable<Plan['adaptations']>[number];
 export type ExtraRow = NonNullable<Plan['extraRows']>[number];
+export type CupboardItem = Cupboard['items'][number];
 export type Equipment = Kitchen['equipment'][number];
 export type Preference = Household['preferences'][number];
 export type Need = Household['needs'][number];

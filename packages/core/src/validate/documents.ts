@@ -3,6 +3,7 @@ import alerts from '../../../../schemas/alerts.schema.json' with { type: 'json' 
 import categories from '../../../../schemas/categories.schema.json' with { type: 'json' };
 import coming from '../../../../schemas/coming.schema.json' with { type: 'json' };
 import cook from '../../../../schemas/cook.schema.json' with { type: 'json' };
+import cupboard from '../../../../schemas/cupboard.schema.json' with { type: 'json' };
 import foodSafety from '../../../../schemas/food-safety.schema.json' with { type: 'json' };
 import household from '../../../../schemas/household.schema.json' with { type: 'json' };
 import kitchen from '../../../../schemas/kitchen.schema.json' with { type: 'json' };
@@ -68,6 +69,7 @@ export const validateHousehold = validator<Household>(household, householdIsClea
 export const validateComing = validator(coming);
 export const validateCook = validator<CookRecord>(cook, stepsAreClear);
 export const validateCategories = validator(categories);
+export const validateCupboard = validator(cupboard);
 export const validatePictures = validator<Pictures>(pictures, oneEach);
 export const validateAlerts = validator(alerts);
 export const validateFoodSafety = validator(foodSafety);

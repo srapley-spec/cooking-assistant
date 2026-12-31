@@ -3,6 +3,7 @@ import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CheckedOfferRow } from '../../components/checked-offer.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
+import { CupboardRow } from '../../components/cupboard-row.tsx';
 import { FrozenOfferRow } from '../../components/frozen-offer.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { OfferRow } from '../../components/offer-row.tsx';
@@ -47,18 +48,32 @@ function Offers({ row, buying }: LineProps) {
   );
 }
 
+/** What is needed, to tick once it is in the house, or to look for in the cupboard first. */
+function Needed({ row, buying }: LineProps) {
+  const { text, cupboard } = row;
+  const detail = [row.detail, row.fromSpare].filter(Boolean).join(' · ');
+  if (cupboard) {
+    const onFound = () => buying.useCupboard(row, cupboard);
+    const onBuy = () => buying.notInCupboard(row);
+    return <CupboardRow {...{ text, detail, onFound, onBuy }} find={cupboard} />;
+  }
+  return (
+    <CheckRow
+      text={text}
+      detail={detail}
+      note={row.grown}
+      checked={buying.isTicked(row)}
+      onChange={(inHouse) => buying.tick(row, inHouse)}
+    >
+      {row.noAmount && <StatusFlag text="Amount not recorded" tone="neutral" />}
+    </CheckRow>
+  );
+}
+
 function Line({ row, buying }: LineProps) {
   return (
     <>
-      <CheckRow
-        text={row.text}
-        detail={[row.detail, row.fromSpare].filter(Boolean).join(' · ')}
-        note={row.grown}
-        checked={buying.isTicked(row)}
-        onChange={(inHouse) => buying.tick(row, inHouse)}
-      >
-        {row.noAmount && <StatusFlag text="Amount not recorded" tone="neutral" />}
-      </CheckRow>
+      <Needed row={row} buying={buying} />
       {row.fromFreezer && <LinkRow {...row.fromFreezer} />}
       <Offers row={row} buying={buying} />
     </>
@@ -147,6 +162,7 @@ export function SendCard({ view, buying }: ListProps) {
       >
         {toSend.label}
       </Button>
+      {toSend.notYet && <Caption>{toSend.notYet}</Caption>}
       <Notice>{said}</Notice>
       <ToCopy buying={buying} />
       <Caption>

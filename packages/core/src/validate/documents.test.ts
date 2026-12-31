@@ -3,6 +3,7 @@ import {
   alerts,
   categories,
   cook,
+  cupboard,
   foodSafety,
   kitchen,
   menu,
@@ -14,6 +15,7 @@ import type { Menu, Plan } from '../types.ts';
 import {
   validateAlerts,
   validateCategories,
+  validateCupboard,
   validateCook,
   validateFoodSafety,
   validateKitchen,
@@ -28,6 +30,7 @@ test.each([
   ['generic kitchen', validateKitchen, genericKitchen],
   ['cook record', validateCook, cook],
   ['categories', validateCategories, categories],
+  ['cupboard', validateCupboard, cupboard],
   ['alert timings', validateAlerts, alerts],
   ['food-safety table', validateFoodSafety, foodSafety],
 ])('the invented %s is valid, and an unknown field or version is not', (_, validate, json) => {

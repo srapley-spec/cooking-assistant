@@ -126,12 +126,12 @@ function Days(props: DaysProps) {
 }
 
 const viewsOf = ({ state }: WeekPage) => {
-  const toBuy = state.kind === 'ready' ? state.value.toBuy : 0;
+  const left = state.kind === 'ready' ? state.value.left : null;
   return [
     { id: 'days', label: 'Days', href: ROUTES.week },
     {
       id: 'shopping',
-      label: toBuy === 0 ? 'Shopping' : `Shopping · ${toBuy} to buy`,
+      label: left === null ? 'Shopping' : `Shopping · ${left}`,
       href: withQuery(ROUTES.week, { view: 'shopping' }),
     },
   ];

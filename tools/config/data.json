@@ -35,6 +35,11 @@
     "invalid": ["tests/fixtures/invalid/categories/*.json"]
   },
   {
+    "schema": "schemas/cupboard.schema.json",
+    "valid": ["config/cupboard.json", "tests/fixtures/cupboard/*.json"],
+    "invalid": ["tests/fixtures/invalid/cupboard/*.json"]
+  },
+  {
     "schema": "schemas/pictures.schema.json",
     "valid": ["pictures/pictures.json", "tests/fixtures/pictures/*.json"],
     "invalid": ["tests/fixtures/invalid/pictures/*.json"]
