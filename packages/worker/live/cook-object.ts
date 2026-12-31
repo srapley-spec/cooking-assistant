@@ -1,6 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  CONTRACT_VERSION,
   type CookState,
   type DeviceAlerts,
   type LiveStep,
@@ -14,26 +13,23 @@ import { tellPlan } from '../meals/prep.ts';
 import { endCook, moveCook } from '../store/cooks.ts';
 import { AlertLog } from './alert-log.ts';
 import { Announcer, deviceAlerts } from './announcer.ts';
+import { assignProbe, type ProbeChoice } from './assign-probes.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
-import { probeSource, usableReadings } from './house.ts';
+import { usableReadings } from './house.ts';
+import { cookHistory, curvesOf } from './history.ts';
 import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
 import * as prep from './prep.ts';
-import { targetsReached, withTargets, probeCurves } from './probes.ts';
-import { ReadingStore, typedIn, type Reading } from './readings.ts';
-import {
-  lastingPart,
-  newRecord,
-  type CookHistory,
-  type CookSeed,
-  type LiveRecord,
-} from './record.ts';
+import { targetsReached, withTargets } from './probes.ts';
+import { readOff, ReadingStore, type Reading } from './readings.ts';
+import { newRecord, type CookHistory, type CookSeed, type LiveRecord } from './record.ts';
 import { RecordStore } from './record-store.ts';
 import { running, type RunningCook } from './running.ts';
 import { RequestLimit } from './request-limit.ts';
 import { buildState, type Stores } from './state.ts';
+import { keepReadings, placedAt } from './settling.ts';
 import { now } from './time.ts';
 
 /**
@@ -138,11 +134,22 @@ export class CookObject extends DurableObject<Env> {
 
   /** A temperature somebody read and typed in. */
   typedReading(probe: number, value: number): Promise<Outcome<CookState>> {
-    return this.#change((record) => {
-      const source = probeSource(probe);
-      if (!source) throw new ApiError('invalid', 'There is no probe with that number.');
-      return this.#withReadings(record, [typedIn(source, value, now())]);
-    });
+    // After anything the house has sent, even from a clock a little ahead.
+    const at = placedAt(this.#stores.readings, probe, now());
+    return this.#change((record) => this.#withReadings(record, [readOff(probe, value, at)]));
+  }
+
+  /** Says what a probe is in. What it reads from now on may already be enough. */
+  setProbe(choice: ProbeChoice): Promise<Outcome<CookState>> {
+    return this.#change((record) =>
+      this.#withReadings(
+        assignProbe(this.#at(record), choice, {
+          now: now(),
+          placed: (number) => placedAt(this.#stores.readings, number, now()),
+        }),
+        [],
+      ),
+    );
   }
 
   /** Readings from the house, or an empty list to say it is still there. */
@@ -162,19 +169,12 @@ export class CookObject extends DurableObject<Env> {
   }
 
   curves(): Promise<Outcome<ProbeCurves>> {
-    return outcome(() => ({
-      v: CONTRACT_VERSION,
-      curves: probeCurves(this.#at(this.#records.read()), this.#stores.readings, now()),
-    }));
+    return outcome(() => curvesOf(this.#at(this.#records.read()), this.#stores, now()));
   }
 
   /** What happened, for the lasting record. Can be asked for before or after the end. */
   history(): Promise<Outcome<CookHistory>> {
-    return outcome(() => {
-      const cook = this.#at(this.#records.read());
-      const probes = probeCurves(cook, this.#stores.readings, now());
-      return { ...lastingPart(cook), probes, announcements: this.#stores.log.all() };
-    });
+    return outcome(() => cookHistory(this.#at(this.#records.read()), this.#stores, now()));
   }
 
   alerts(): Promise<Outcome<DeviceAlerts>> {
@@ -253,8 +253,8 @@ export class CookObject extends DurableObject<Env> {
   }
 
   #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
-    this.#stores.readings.add(readings);
-    return withTargets(this.#at(record), this.#stores.readings, now());
+    const kept = keepReadings(this.#at(record), readings, this.#stores.readings);
+    return withTargets(this.#at(kept), this.#stores.readings, now());
   }
 
   /** Saves what may have changed a mark. The plan hears of it, and prep that is all done ends. */

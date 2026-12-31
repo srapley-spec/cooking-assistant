@@ -9,6 +9,7 @@ import { readByHand } from './by-hand.ts';
 import { noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenLine } from './oven-view.ts';
+import { toProbePlaces, type ProbePlacesView } from './probe-places.ts';
 import { toProbeTile } from './probe-view.ts';
 import {
   toFinishedViews,
@@ -36,6 +37,8 @@ export interface CookView {
   /** Whether anything at all is being measured. */
   measured: boolean;
   probes: ProbeTileProps[];
+  /** What each probe is in, and what it could be in. Null when the Worker cannot be told. */
+  probePlaces: ProbePlacesView | null;
   plot: PlotView | null;
   ovens: OvenLineView[];
   /** Probes whose temperature a person has to type in, because nothing reports it. */
@@ -52,6 +55,10 @@ interface CookParts {
   curves: ProbeCurve[];
   wishes: MealWishes;
 }
+
+/** Without those of a probe that turned out to be in nothing. */
+const curvesInUse = (curves: ProbeCurve[], { spareProbes = [] }: CookState): ProbeCurve[] =>
+  curves.filter((curve) => !spareProbes.some(({ number }) => number === curve.number));
 
 function toNextAloud(timers: TimerView[]): string | null {
   const [first] = timers;
@@ -71,9 +78,14 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     finished: wishes.showEarlier && !wishes.finishedInPlace ? toFinishedViews(cook) : [],
     nextAloud: toNextAloud(timers),
     meal: toMealView(cook, wishes),
-    measured: cook.probes.length + cook.ovens.length > 0,
+    measured: cook.probes.length + (cook.spareProbes?.length ?? 0) + cook.ovens.length > 0,
     probes: cook.probes.map((probe) => toProbeTile(probe, { steps: cook.steps, curves })),
-    plot: toPlotView({ curves, probes: cook.probes, now: Date.parse(cook.now) }),
+    probePlaces: toProbePlaces(cook),
+    plot: toPlotView({
+      curves: curvesInUse(curves, cook),
+      probes: cook.probes,
+      now: Date.parse(cook.now),
+    }),
     ovens: noReports ? [] : cook.ovens.map(toOvenLine),
     byHand: readByHand(cook).map(({ number, label }) => ({ number, label })),
     speakerOn: cook.mode === 'home' ? cook.speaker.on : null,

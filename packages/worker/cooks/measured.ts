@@ -1,5 +1,12 @@
 /** What the equipment at home really did, learned from every meal cooked in the app. */
-import { planIngredients, type LiveStep, type Measured, type Plan } from '@cooking-assistant/core';
+import {
+  measuredFrom,
+  planIngredients,
+  type LiveStep,
+  type Measured,
+  type Plan,
+  type StepProbe,
+} from '@cooking-assistant/core';
 import config from '../config/measured.json';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
@@ -30,19 +37,20 @@ function heaviestIn(plan: Plan, { recipes }: Library): Map<string, Heaviest> {
   return heaviest;
 }
 
-const readingsOf = (probe: number, curves: CookHistory['probes']) =>
-  curves.filter(({ number }) => number === probe).flatMap(({ readings }) => readings);
+/** What a probe read in the food of a step, leaving out what it read in anything before that. */
+const readingsIn = (step: Pick<LiveStep, 'start'>, probe: StepProbe, { probes }: CookHistory) =>
+  probes
+    .filter(({ number }) => number === probe.number)
+    .flatMap(({ readings }) => readings)
+    .filter(({ at }) => at >= measuredFrom(step, probe));
 
-function probesIn(
-  { id, probes = [] }: LiveStep,
-  { steps, probes: curves }: CookHistory,
-  until: string,
-) {
-  const start = steps.find((step) => step.id === id)?.start ?? until;
-  return probes.flatMap(({ number, label, target }) => {
-    const read = readingsOf(number, curves).filter(({ at }) => at >= start && at <= until);
+function probesIn(step: LiveStep, history: CookHistory, until: string): Measured['probes'] {
+  return (step.probes ?? []).flatMap((probe) => {
+    const read = readingsIn(step, probe, history).filter(({ at }) => at <= until);
     const [first, last] = [read[0], read.at(-1)];
-    return first && last ? [{ place: label, target, from: first.value, to: last.value }] : [];
+    return first && last
+      ? [{ place: probe.label, target: probe.target, from: first.value, to: last.value }]
+      : [];
   });
 }
 
@@ -69,25 +77,23 @@ const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measu
 
 /**
  * Food that was hot as it went in had gone in before, so counting from then makes the oven look
- * much faster than it is. That happens when nobody marked the start, and also when somebody marks
- * it late. Without a mark, any first reading that is hot is enough to doubt the start.
+ * much faster than it is. That happens when somebody marks the start late, and also when nobody
+ * marks it: then a first reading that is hot is enough to doubt the start, however late it came.
  */
 function mayHaveBegunEarlier(
-  { start, probes = [] }: LiveStep,
-  { probes: curves }: CookHistory,
+  step: LiveStep,
+  history: CookHistory,
   startedBy: Measured['startedBy'],
 ): boolean {
-  const isHot = ({ value }: { value: number }) => value >= config.coldBelow;
-  const isNear = ({ at }: { at: string }) =>
-    Math.abs(Date.parse(at) - Date.parse(start)) <= config.nearMinutes * MINUTE;
-  return probes.some(({ number }) => {
-    const read = readingsOf(number, curves);
-    const first = read.find(({ at }) => at >= start);
-    return (
-      read.some((one) => isNear(one) && isHot(one)) ||
-      (startedBy === 'plan' && first !== undefined && isHot(first))
-    );
-  });
+  const near = Date.parse(step.start) + config.nearMinutes * MINUTE;
+  const read = (step.probes ?? [])
+    .flatMap((probe) => readingsIn(step, probe, history))
+    .sort((one, other) => Date.parse(one.at) - Date.parse(other.at));
+  return read.some(
+    ({ at, value }, index) =>
+      value >= config.coldBelow &&
+      (Date.parse(at) <= near || (startedBy === 'plan' && index === 0)),
+  );
 }
 
 /** Cooking or heating in something set to a temperature. Keeping warm says nothing about speed. */

@@ -7,6 +7,7 @@ import {
   type Mark,
   type ProbeCurve,
   type ProbeCurves,
+  type ProbePut,
   type Problem,
 } from '@cooking-assistant/core';
 import type { StoredNow } from '../catalogue/catalogue.ts';
@@ -100,6 +101,11 @@ export class ApiClient {
   /** A temperature read by hand, for a kitchen whose probes do not report. */
   addReading(cook: string, probe: number, value: number): Promise<CookState> {
     return this.ask('POST', `${cookPath(cook)}/readings`, { probe, value });
+  }
+
+  /** Says what a probe is in, or with null that it is in nothing. */
+  putProbe(cook: string, probe: number, place: ProbePut | null): Promise<CookState> {
+    return this.ask('PUT', `${cookPath(cook)}/probes/${probe}`, { place });
   }
 
   setSpeaker(cook: string, on: boolean): Promise<CookState> {

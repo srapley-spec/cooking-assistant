@@ -7,6 +7,7 @@ export * from './curves.ts';
 export * from './carry-on.ts';
 export * from './waiting.ts';
 export * from './place.ts';
+export * from './probe-places.ts';
 export * from './cook-times.ts';
 export * from './spare-time.ts';
 export type { ProbeReadings } from './probe-step.ts';

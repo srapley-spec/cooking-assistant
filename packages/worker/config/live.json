@@ -1,6 +1,7 @@
 {
   "overdueAfterMinutes": 2,
   "staleProbeAfterSeconds": 120,
+  "settling": { "overSeconds": 60, "mostFall": 1, "leastFallWhenHot": 2, "agreesWithin": 2 },
   "staleOvenAfterSeconds": 120,
   "announcementLifeSeconds": 60,
   "heartbeatSeconds": 15,

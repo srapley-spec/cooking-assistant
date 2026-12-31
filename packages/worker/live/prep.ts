@@ -67,8 +67,8 @@ export function requirePrepOnly(record: LiveRecord): LiveRecord {
 /** Turns a cook that held only prep into the cook of the whole meal. The prep carries on. */
 export function joinMeal(record: LiveRecord, seed: CookSeed, now: string): LiveRecord {
   requirePrepOnly(record);
-  const { pins, mode, prep, courses, kitchen, hotHolding } = seed;
-  const meal = { pins, mode, prep, courses, kitchen, hotHolding };
+  const { pins, mode, prep, courses, kitchen, hotHolding, foodKinds = [] } = seed;
+  const meal = { pins, mode, prep, courses, kitchen, hotHolding, foodKinds };
   // Moving the prep did not move the meal, and nor does undoing that later.
   const changes = record.changes.map(({ before, ...change }) => ({
     ...change,

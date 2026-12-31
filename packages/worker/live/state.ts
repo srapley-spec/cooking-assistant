@@ -9,11 +9,14 @@ import {
   type CookState,
   type CookStep,
   type OvenState,
+  type ProbeState,
+  type SpareProbe,
 } from '@cooking-assistant/core';
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
 import type { AlertLog } from './alert-log.ts';
+import { probeNumbers } from './assign-probes.ts';
 import { cookAlerts, isForeseen } from './cook-alerts.ts';
 import { isOpen } from './announcements.ts';
 import { OVENS } from './house.ts';
@@ -58,6 +61,17 @@ function ovenState(id: string, steps: CookStep[], readings: ReadingStore, now: s
   return { id, reported, expected, matches: settingMatches(reported, expected) };
 }
 
+/** Every probe the cook has no use for yet, with what it reads if it has just said so. */
+function spareProbes(
+  record: LiveRecord,
+  { used, readings, now }: { used: ProbeState[]; readings: ReadingStore; now: string },
+): SpareProbe[] {
+  const since = later(now, -live.staleProbeAfterSeconds * SECOND);
+  return probeNumbers(record)
+    .filter((number) => !used.some((probe) => probe.number === number))
+    .map((number) => ({ number, value: readings.curve(number, since).at(-1)?.value ?? null }));
+}
+
 function alertStates(cook: RunningCook, { readings, log }: Stores, now: string): AlertState[] {
   return cookAlerts(cook, readings)
     .filter((alert) => isForeseen(alert, now))
@@ -73,7 +87,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const { record, times } = cook;
   const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
-  const probes = probeStates(cook, (...args) => readings.curve(...args), now);
+  const probes = probeStates(cook, readings, now);
   const sooner = soonerMinutes(cook, { steps, probes, now });
   const checksOvens = record.mode === 'home' && !degraded;
   return {
@@ -92,6 +106,8 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
     probes,
+    spareProbes: spareProbes(record, { used: probes, readings, now }),
+    foodKinds: record.foodKinds ?? [],
     ovens: checksOvens ? OVENS.map((id) => ovenState(id, steps, readings, now)) : [],
     alerts: alertStates(cook, stores, now),
     speaker: { on: record.speakerOn },

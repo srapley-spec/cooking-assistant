@@ -56,6 +56,7 @@ test.each([
   ['cooks-add-timer', {}],
   ['cooks-change-timer', { ':timerId': 'example-roast/heat' }],
   ['cooks-readings', {}],
+  ['cooks-put-probe', { ':number': '2' }],
   ['cooks-speaker', {}],
   ['cooks-spoken', {}],
   ['cooks-finish', {}],
@@ -99,6 +100,12 @@ test('cooks-start answers as agreed', async () => {
   await expectKept(await send('cooks-start'), 'cooks-start', 'conflict');
   await client.post('/finish');
   await expectKept(await send('cooks-start'), 'cooks-start', 'ok');
+});
+
+test('cooks-put-probe is refused as agreed once the step is finished', async () => {
+  await client.post(`/steps/${encodeURIComponent('example-roast/roast')}`, { mark: 'done' });
+  const answer = await send('cooks-put-probe', { ':number': '2' });
+  await expectKept(answer, 'cooks-put-probe', 'conflict');
 });
 
 test('speak-next answers as agreed', async () => {

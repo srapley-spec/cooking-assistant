@@ -22,6 +22,11 @@
   opacity: 1;
 }
 
+/* Safari lets a long choice widen the page. It ignores `overflow` here, so this is what cuts it off. */
+select.field__input {
+  contain: paint;
+}
+
 /* A pill cannot hold several lines. */
 .field__input--tall {
   border-radius: var(--radius-md);
