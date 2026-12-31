@@ -9,8 +9,6 @@ export const WILL_COME_BACK = { Prefer: 'respond-async' };
 
 /** How often a page that is waiting asks whether it is done. */
 export const ASK_EVERY_MS = 2_000;
-/** How long a page goes on asking with no answer at all. The work goes on regardless. */
-const SILENCE_LIMIT_MS = 120_000;
 
 const at = (id: string): string => `/assistant/work/${encodeURIComponent(id)}`;
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -25,32 +23,37 @@ export async function getUnfinished(api: Asker): Promise<Work[]> {
 
 export const dismissWork = (api: Asker, id: string): Promise<void> => api.ask('DELETE', at(id));
 
-type Seen = { reply: AssistantReply } | 'working' | 'silent';
+type Problem = Extract<Work, { state: 'failed' }>['problem'];
+type Seen = { reply: AssistantReply } | { problem: Problem } | 'working';
 
-/** One look. A problem kept with the work is thrown, as the request would have thrown it. */
+/** The only refusals that say something final: the work has gone, or the device is signed out. */
+const FINAL: readonly string[] = ['not-found', 'unauthorised'];
+
+/**
+ * One look. Anything else that goes wrong with the look itself (no connection, the Worker
+ * restarting) says nothing about the work, so it counts as still being done.
+ */
 async function look(api: Asker, id: string): Promise<Seen> {
   const work = await getWork(api, id).catch((error: unknown) => {
-    if (error instanceof ApiFailure && error.code === 'offline') return null;
-    throw error;
+    if (error instanceof ApiFailure && FINAL.includes(error.code)) throw error;
+    return null;
   });
-  if (work === null) return 'silent';
-  if (work.state === 'working') return 'working';
-  if (work.state === 'done') return { reply: work.reply as AssistantReply };
-  const { code, message, details } = work.problem;
-  throw new ApiFailure(code, message, details);
+  if (work === null || work.state === 'working') return 'working';
+  return work.state === 'done' ? { reply: work.reply as AssistantReply } : work;
 }
 
 /**
- * Waits for work to be done, and fails as the request would have. A lost connection is waited
- * out for a while, because the work does not need this page.
+ * Waits for work to be done, and fails as the request would have. It never gives up because
+ * looks fail: a phone that was locked, or has no signal, has lost touch with work that goes on,
+ * and saying it failed would invite the person to ask for it a second time.
  */
 export async function whenDone(api: Asker, id: string): Promise<AssistantReply> {
-  let heard = Date.now();
   for (;;) {
     await pause(ASK_EVERY_MS);
     const seen = await look(api, id);
-    if (typeof seen === 'object') return seen.reply;
-    if (seen === 'working') heard = Date.now();
-    else if (Date.now() - heard > SILENCE_LIMIT_MS) throw new ApiFailure('offline', 'No answer.');
+    if (seen === 'working') continue;
+    if ('reply' in seen) return seen.reply;
+    const { code, message, details } = seen.problem;
+    throw new ApiFailure(code, message, details);
   }
 }

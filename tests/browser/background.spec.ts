@@ -106,9 +106,32 @@ test('Waiting for you shows what is being made, shows it once made, and lets a f
   expect(worker.sentTo('DELETE', '/assistant/work/work-2')).toHaveLength(1);
 });
 
-test('Home says when something is being made', async ({ page }) => {
+test('Home says when something is being made, and when something could not be', async ({
+  page,
+}) => {
   const worker = await signedInWith(page);
   worker.answer('assistant-work-list', 'some');
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Being made now\s*1/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Could not be made\s*1/ })).toBeVisible();
+});
+
+test('losing touch while a recipe is written is not a failure, and it is not asked for again', async ({
+  page,
+}) => {
+  const worker = await ideasWith(page);
+  // No answer at all, then the Worker restarting, as after a locked phone or a deploy.
+  await page.route(`**/api/v1${WORK}`, (route) => route.abort());
+  await page.waitForTimeout(5_000);
+  await page.unroute(`**/api/v1${WORK}`);
+  worker.answer('assistant-work-read', {
+    status: 503,
+    body: agreed('assistant-adjust', 'cap-reached'),
+  });
+  await page.waitForTimeout(5_000);
+  await expect(page.getByText('Writing the recipe')).toBeVisible();
+  await expect(page.getByText('No answer came back')).toBeHidden();
+  worker.answer('assistant-work-read', 'ok');
+  await expect(page).toHaveURL(/\/drafts\/\?id=draft-1/);
+  expect(posts(worker)).toBe(2);
 });

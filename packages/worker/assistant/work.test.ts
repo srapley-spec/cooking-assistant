@@ -2,17 +2,25 @@
 import { env } from 'cloudflare:workers';
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import type { Work } from '@cooking-assistant/core';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import config from '../config/assistant.json';
 import { call, freshStore, signIn } from '../test/app.ts';
 import { expectKept } from '../test/contracts.ts';
 import { fakeGitHub } from '../test/github.ts';
 
 let token: string;
+const { startAfterSeconds } = config.work;
 beforeEach(async () => {
+  // Held back, so that each test says when the work is done and the alarm never races it.
+  config.work.startAfterSeconds = 3600;
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   await fakeGitHub();
   await freshStore();
   ({ token } = await signIn());
+});
+
+afterEach(() => {
+  config.work.startAfterSeconds = startAfterSeconds;
 });
 
 const LATER = { Prefer: 'respond-async' };
@@ -162,5 +170,19 @@ test('work cut short more often than it may be tried is given up, and nothing as
   await doNow(id);
   expect(await read(id)).toMatchObject({ state: 'failed', problem: { code: 'unavailable' } });
   expect(await draftCount()).toBe(0);
+  expect(await doNow(id)).toBe(false);
+});
+
+test('when what was made cannot be written down, it is written later and not made twice', async () => {
+  const id = await start({ job: 'invent', text: 'A leek soup for two.' });
+  await env.DB.exec('ALTER TABLE work RENAME TO work_away');
+  await doNow(id);
+  expect(await draftCount()).toBe(1);
+  await env.DB.exec('ALTER TABLE work_away RENAME TO work');
+  expect(await read(id)).toMatchObject({ state: 'working' });
+
+  await doNow(id);
+  expect(await read(id)).toMatchObject({ state: 'done', reply: { draft: {} } });
+  expect(await draftCount()).toBe(1);
   expect(await doNow(id)).toBe(false);
 });

@@ -62,9 +62,19 @@ test('work that failed fails as the request would have', async () => {
   expect(await reply).toMatchObject({ code: 'cap-reached', message: 'The month is spent.' });
 });
 
-test('with no connection for minutes the page gives up asking, and says so as a lost answer', async () => {
-  const api = workerThat(offline);
-  const reply = askAssistant(api, request).catch((error: unknown) => error);
-  await vi.advanceTimersByTimeAsync(180_000);
-  expect(await reply).toMatchObject({ code: 'offline' });
+test('looks that fail say nothing about the work, so the page goes on asking however long', async () => {
+  const down = () => Promise.reject(new ApiFailure('unavailable', 'Restarting'));
+  const api = workerThat(...Array<typeof offline>(200).fill(offline), down, () =>
+    Promise.resolve(done),
+  );
+  const reply = askAssistant(api, request);
+  await vi.advanceTimersByTimeAsync(ASK_EVERY_MS * 202);
+  expect(await reply).toEqual({ draft: { id: 'd1' } });
+});
+
+test('work that has gone, or a device signed out, ends the wait', async () => {
+  const gone = () => Promise.reject(new ApiFailure('not-found', 'No such work'));
+  const reply = askAssistant(workerThat(gone), request).catch((error: unknown) => error);
+  await vi.advanceTimersByTimeAsync(ASK_EVERY_MS);
+  expect(await reply).toMatchObject({ code: 'not-found' });
 });

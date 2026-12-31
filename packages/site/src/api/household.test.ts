@@ -23,6 +23,7 @@ test('only a proposal still waiting for an answer is counted as waiting', async 
     person: 'laura',
     draftsToCheck: 2,
     beingMade: 1,
+    notMade: 1,
     proposedChanges: 1,
     incomplete: false,
   });

@@ -21,6 +21,7 @@ const household: Household = {
   plans: [],
   draftsToCheck: 0,
   beingMade: 0,
+  notMade: 0,
   proposedChanges: 0,
   hearts: NO_HEARTS,
   unpublished: [],
@@ -138,4 +139,9 @@ test('a recipe still being made is the first thing waiting, and is not listed wh
     home({ beingMade }, 1).private.waiting.map(({ title, end }) => `${title}: ${end}`);
   expect(titles(2)[0]).toBe('Being made now: 2');
   expect(titles(0)).not.toContainEqual(expect.stringContaining('Being made'));
+  const failed = home({ notMade: 1 }, 1).private.waiting.map(
+    ({ title, end }) => `${title}: ${end}`,
+  );
+  expect(failed[0]).toBe('Could not be made: 1');
+  expect(titles(0)).not.toContainEqual(expect.stringContaining('Could not'));
 });

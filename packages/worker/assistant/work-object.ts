@@ -17,6 +17,8 @@ type Kept = Pick<NewWork, 'id' | 'by'> & { asked: string; photos: number };
 const WORK = 'work';
 const TRIES = 'tries';
 const WAITS = 'waits';
+const ENDED = 'ended';
+const WRITE_AGAIN_SECONDS = 60;
 const WAIT_MARGIN_SECONDS = 5;
 const photoKey = (position: number): string => `photo:${position}`;
 
@@ -55,19 +57,33 @@ export class WorkObject extends DurableObject<Env> {
     const photos = image ? [image] : images;
     photos.forEach((photo, position) => kv.put(photoKey(position), photo));
     kv.put<Kept>(WORK, { id, by, asked: JSON.stringify(rest), photos: photos.length });
-    await this.ctx.storage.setAlarm(Date.now());
+    await this.ctx.storage.setAlarm(Date.now() + config.work.startAfterSeconds * 1000);
   }
 
   override async alarm(): Promise<void> {
     const { kv } = this.ctx.storage;
     const kept = kv.get<Kept>(WORK);
     if (!kept) return;
+    const ended = kv.get<Ended>(ENDED) ?? (await this.#doOnce(kept));
+    if (ended === null) return;
+    // Kept before it is written down, so that a failure to write it never does the job again.
+    kv.put(ENDED, ended);
+    try {
+      await endWork(this.env, kept.id, ended);
+      await this.ctx.storage.deleteAll();
+    } catch (thrown) {
+      console.warn('What came of some work could not be written down yet', thrown);
+      await this.ctx.storage.setAlarm(Date.now() + WRITE_AGAIN_SECONDS * 1000);
+    }
+  }
+
+  /** Null when it has to wait and try again. */
+  async #doOnce(kept: Kept): Promise<Ended | null> {
+    const { kv } = this.ctx.storage;
     const tries = (kv.get<number>(TRIES) ?? 0) + 1;
     kv.put(TRIES, tries);
     const ended = await this.#do(kept, tries);
-    if (tries > 1 && isHeld(ended) && this.#mayWait()) return;
-    await endWork(this.env, kept.id, ended);
-    await this.ctx.storage.deleteAll();
+    return tries > 1 && isHeld(ended) && this.#mayWait() ? null : ended;
   }
 
   /**

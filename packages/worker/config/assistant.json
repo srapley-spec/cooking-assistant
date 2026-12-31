@@ -12,6 +12,7 @@
   "tokensPerImage": 4784,
   "maxAttempts": 2,
   "work": {
+    "startAfterSeconds": 0,
     "giveUpAfterSeconds": 1200,
     "forgetAfterSeconds": 259200,
     "maxTries": 2,
