@@ -19,7 +19,7 @@ import people from '../contracts/i2/people-read.json' with { type: 'json' };
 import measured from '../contracts/i2/kitchen-measured.json' with { type: 'json' };
 import kitchenRead from '../contracts/i2/kitchen-read.json' with { type: 'json' };
 import shopping from '../contracts/i2/plans-shopping.json' with { type: 'json' };
-import timeline from '../contracts/i2/plans-timeline.json' with { type: 'json' };
+import timeline from '../contracts/i2/plans-timeline-with-amounts.json' with { type: 'json' };
 import proposals from '../contracts/i2/proposals-list.json' with { type: 'json' };
 import hearts from '../contracts/i2/hearts-list-with-people.json' with { type: 'json' };
 import running from '../contracts/i2/states/running.json' with { type: 'json' };

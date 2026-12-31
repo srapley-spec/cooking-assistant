@@ -52,7 +52,19 @@ const mark = (
   from: LiveRecord,
   request: { stepId?: string; mark: 'done' | 'skipped' | 'undo'; actor?: 'person' },
   now = NOW,
-) => markStep(from, { stepId: 'roast', by: 'sam', actor: 'assistant', ...request }, now);
+) =>
+  markStep(
+    from,
+    { stepId: 'roast', by: 'sam', actor: 'assistant', ...request },
+    { now, readings: noReadings },
+  );
+/** A mark keeps the time its row showed then, which undoing something else does not rewrite. */
+const apartFromPlaces = (from: LiveRecord) => ({
+  ...from,
+  marks: Object.fromEntries(
+    Object.entries(from.marks).map(([id, { mark, at, by }]) => [id, { mark, at, by }]),
+  ),
+});
 const live = (from: LiveRecord, now = NOW) => running(from, noReadings, now);
 const undo = (from: LiveRecord, now = NOW, index = 0) =>
   settleChange(live(from, now), from.changes[index]?.id ?? '', 'undo', now);
@@ -164,7 +176,7 @@ test('a confirmed mark still holds back what it did once the move after it is un
 
 test('undoing a move leaves alone what a person has marked since', () => {
   const act = (from: LiveRecord) => mark(from, { stepId: 'soon', mark: 'done', actor: 'person' });
-  expect(undo(act(move(meal, 10)))).toEqual(act(meal));
+  expect(apartFromPlaces(undo(act(move(meal, 10))))).toEqual(apartFromPlaces(act(meal)));
 });
 
 const dinner = {
@@ -227,7 +239,8 @@ test.each<[string, (from: LiveRecord) => LiveRecord]>([
   ],
 ])('undoing a mark after the schedule has moved, and a person %s, leaves both', (_name, act) => {
   const marked = mark(three, { stepId: 'soon', mark: 'skipped' });
-  expect(undo(act(moveBy(marked, 20)))).toEqual(act(moveBy(three, 20)));
+  const undone = undo(act(moveBy(marked, 20)));
+  expect(apartFromPlaces(undone)).toEqual(apartFromPlaces(act(moveBy(three, 20))));
 });
 
 test('moving by nothing leaves nothing to confirm', () => {
@@ -260,4 +273,28 @@ test.each([
   const cookOf = (step: LiveStep) =>
     running(newRecord({ ...seed, steps: [steam, step] }, at(-5)), noReadings, NOW);
   expect(stepsMoved(cookOf(boil), cookOf({ ...boil, ...change }))).toEqual(['boil']);
+});
+
+test('a mark keeps the place the step had when it was made, however late it is made or sent', () => {
+  const late = mark(record, { stepId: 'steam', mark: 'done', actor: 'person' }, at(20));
+  expect(late.marks['steam']).toMatchObject({ at: at(20), was: { at: at(5), begun: true } });
+  expect(live(late, at(20)).steps.find(({ id }) => id === 'steam')?.end).toBe(at(20));
+
+  const early = mark(record, { stepId: 'boil', mark: 'done', actor: 'person' }, at(1));
+  expect(early.marks['boil']?.was).toMatchObject({ at: at(5), begun: false });
+
+  // Done before it began, with no signal, and heard of once it would have been under way.
+  const request = { stepId: 'boil', mark: 'done', by: 'sam', actor: 'person', at: at(1) } as const;
+  const sent = markStep(record, request, { now: at(7), readings: noReadings });
+  expect(sent.marks['boil']?.was).toMatchObject({ at: at(5), begun: false });
+
+  const changed = mark(late, { stepId: 'steam', mark: 'skipped', actor: 'person' }, at(30));
+  expect(changed.marks['steam']).toMatchObject({ mark: 'skipped', was: { at: at(5) } });
+});
+
+test('a probe step marked without signal keeps the place it had then, not when it was heard of', () => {
+  const made = mark(waiting, { mark: 'done', actor: 'person' }, NOW);
+  const request = { stepId: 'roast', mark: 'done', by: 'sam', actor: 'person', at: NOW } as const;
+  const sent = markStep(waiting, request, { now: at(20), readings: noReadings });
+  expect(sent.marks['roast']?.was).toEqual(made.marks['roast']?.was);
 });

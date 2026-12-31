@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Amounts } from './amounts.tsx';
 import { classes } from './classes.ts';
 import { StatusFlag, TagRow, type Flag } from './status-flag.tsx';
 import './step-card.css';
@@ -11,6 +12,8 @@ export interface StepCardProps {
   clock: string;
   away: string;
   text: string;
+  /** What to have ready, and how much. */
+  needs: string[];
   method: string[];
   tags: string[];
   flag: Flag;
@@ -19,7 +22,7 @@ export interface StepCardProps {
 
 /** One step, large enough to read across a kitchen. */
 export function StepCard(props: StepCardProps) {
-  const { heading, now, clock, away, text, method, tags, flag, children } = props;
+  const { heading, now, clock, away, text, needs, method, tags, flag, children } = props;
   return (
     <section class={classes('step-card', now && 'step-card--now')} aria-label={heading}>
       <div class="step-card__head">
@@ -31,6 +34,7 @@ export function StepCard(props: StepCardProps) {
       </p>
       <h2 class="step-card__text">{text}</h2>
       <TagRow tags={tags} />
+      <Amounts lines={needs} />
       {method.length > 0 && (
         // Focusable, because a long method scrolls inside the card.
         <ol class="step-card__method" tabIndex={0} aria-label="Method">

@@ -1,10 +1,9 @@
 import type { BrokenNeed, Household, PlanTimeline } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import contract from '../../../../tests/contracts/i2/plans-timeline.json';
+import contract from '../../../../tests/contracts/i2/plans-timeline-with-amounts.json';
 import { plan, recipes } from '../../../../tests/fixtures/index.ts';
 import people from '../../../../tests/private-examples/household.json';
 import { needsInWords } from '../meal/needs-in-words.ts';
-import { stepNeeds } from '../meal/step-needs.ts';
 import { toPlanView, type PlanView } from './plan-view.ts';
 
 const timeline = contract.responses.ok.body as unknown as PlanTimeline;
@@ -16,7 +15,6 @@ const view = (over: Partial<PlanTimeline> = {}, eaten = plan, statuses = {}) =>
     plan: eaten,
     name: 'Example lunch',
     recipes,
-    neededFor: stepNeeds(plan, recipes),
     needLines: [],
     leftOut: null,
     statuses,
@@ -41,7 +39,25 @@ test('a step says what it needs, what it uses, and what to do when it ends', () 
     facts: ['20 min'],
     then: 'Take the soup off the hob.',
   });
-  expect(simmer?.details.needs.join()).toContain('leeks');
+  expect(simmer?.details.needs).toEqual(['4½ leeks, in all', '1200ml stock']);
+});
+
+test('a row says how much goes in without being opened, once for each ingredient', () => {
+  const needs = (id: string) => rowsIn(view()).find(({ row }) => row.id === id)?.row.needs;
+  expect(needs('example-soup/chop')).toEqual(['4½ leeks, in all']);
+  expect(needs('example-soup/simmer')).toEqual(['1200ml stock']);
+});
+
+test('a row says how hot the oven is, and leaves the notes about it for the details', () => {
+  const setting = { mode: 'fan', temperature: 160, note: 'Unless the packet says otherwise.' };
+  const steps = timeline.timeline.steps.map((step) =>
+    step.id === 'example-roast/heat' ? { ...step, setting } : step,
+  );
+  const heat = rowsIn(view({ timeline: { ...timeline.timeline, steps } })).find(
+    ({ row }) => row.id === 'example-roast/heat',
+  );
+  expect(heat?.row.tags).toContain('160°C fan');
+  expect(heat?.details.facts).toContain('160°C fan Unless the packet says otherwise.');
 });
 
 test('only steps before the day can be marked here, and a mark shows on its row', () => {
@@ -103,4 +119,12 @@ test('while the meal is cooked, its plan shows how far each step has got', () =>
     quiet: true,
   });
   expect(rows.filter(({ row }) => row.flag.text === 'Done')).toHaveLength(1);
+});
+
+test('the steps of the day are under the dish that they are for', () => {
+  const rows = rowsOf('On the day');
+  expect(rows[0]?.row.heading).toBe('Example roast bird');
+  const layTable = rows.find(({ row }) => row.id === 'extra/lay-table');
+  expect(layTable?.row.heading).toBe('Also');
+  expect(rows.filter(({ row }) => row.heading === undefined).length).toBeGreaterThan(0);
 });

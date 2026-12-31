@@ -13,7 +13,6 @@ import type { MealStage } from '../meal/meal-steps.ts';
 import { useMeal, type Meal } from '../meal/use-meal.ts';
 import { movePlan } from '../meal/move-plan.ts';
 import { needsInWords } from '../meal/needs-in-words.ts';
-import { stepNeeds } from '../meal/step-needs.ts';
 import { useServices } from '../services.ts';
 import { toPlanView, type PlanView } from './plan-view.ts';
 
@@ -58,7 +57,6 @@ function toReady(
       leftOut: leftOutText(household, saved.coming),
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
-      neededFor: stepNeeds(plan, catalogue.recipes),
       statuses,
     }),
   };

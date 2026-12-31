@@ -51,6 +51,7 @@ test.each([
   ['cooks-curves', {}],
   ['cooks-ticket', {}],
   ['cooks-mark-step', step],
+  ['cooks-mark-step-in-place', step],
   ['cooks-shift', {}],
   ['cooks-add-timer', {}],
   ['cooks-change-timer', { ':timerId': 'example-roast/heat' }],

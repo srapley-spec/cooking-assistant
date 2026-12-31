@@ -1,0 +1,127 @@
+/** What each step says it uses, at the amounts for this meal. */
+import { expect, test } from 'vitest';
+import { plan, recipes } from '../../../../tests/fixtures/index.ts';
+import { recipe, served, timelineOf, timer } from '../../../../tests/fixtures/invent.ts';
+import type { Ingredient, Recipe } from '../types.ts';
+import type { Timeline } from './types.ts';
+
+const used = ({ prep, steps }: Timeline, end: string) =>
+  [...prep, ...steps].find(({ id }) => id.endsWith(end))?.ingredients;
+const milk: Ingredient = { id: 'milk', item: 'milk', quantity: 600, unit: 'ml' };
+const chain = (...ids: string[]) =>
+  ids.map((id, at) => timer(id, 5, { uses: ['milk'], after: ids.slice(Math.max(0, at - 1), at) }));
+
+test('a step says how much of each thing it uses, for the number eating', () => {
+  const salt = { id: 'salt', item: 'salt', amount: 'to taste' };
+  const dish = recipe('d', [timer('mix', 5, { uses: ['milk', 'salt'] }), timer('bake', 5)], {
+    ingredients: [milk, salt, { id: 'flour', item: 'flour', quantity: 1 }],
+  });
+  const timeline = served([dish], { headCount: 3 });
+  expect(used(timeline, '/mix')).toEqual([{ ...milk, quantity: 300 }, salt]);
+  expect(used(timeline, '/bake')).toBeUndefined();
+});
+
+test('an amount changed for this meal is the one the step says', () => {
+  const dish = recipe('d', chain('mix'), { ingredients: [milk] });
+  const adaptations = [
+    { recipe: 'd', path: 'ingredients/milk/quantity', value: 500, reason: 'Invented' },
+  ];
+  expect(used(served([dish], { adaptations }), '/mix')).toEqual([{ ...milk, quantity: 500 }]);
+});
+
+test('an amount is marked as used again after the first step that takes it', () => {
+  const dish = recipe('d', chain('warm', 'mix', 'pour'), { ingredients: [milk] });
+  const timeline = served([dish]);
+  const shared = { ...milk, shared: true };
+  expect(used(timeline, '/warm')).toEqual([shared]);
+  expect(used(timeline, '/mix')).toEqual([{ ...shared, again: true }]);
+  expect(used(timeline, '/pour')).toEqual([{ ...shared, again: true }]);
+});
+
+test('what is used beforehand counts as used first', () => {
+  const [early, late] = chain('early', 'late');
+  if (!early || !late) throw new Error('no steps');
+  const dish = recipe(
+    'd',
+    [
+      { ...early, anchor: { to: 'day-before' } },
+      { ...late, anchor: { to: 'serve' } },
+    ],
+    {
+      ingredients: [milk],
+    },
+  );
+  const timeline = served([dish]);
+  expect(timeline.prep).toHaveLength(1);
+  expect(used(timeline, '/early')).toEqual([{ ...milk, shared: true }]);
+  expect(used(timeline, '/late')).toEqual([{ ...milk, shared: true, again: true }]);
+});
+
+test('a part in two dishes gives each its own amounts, first time in both', () => {
+  const sauce = recipe('sauce', chain('stir'), { ingredients: [milk] });
+  const dish = (id: string): Recipe =>
+    recipe(id, [timer('warm', 5)], { parts: [{ recipe: 'sauce' }] });
+  const timeline = served([dish('pie'), dish('stew')], {}, undefined, [sauce]);
+  expect(used(timeline, 'pie/sauce/stir')).toEqual([milk]);
+  expect(used(timeline, 'stew/sauce/stir')).toEqual([milk]);
+});
+
+test('a step for some of the people says only their share, and shares are never “again”', () => {
+  const carrots = recipes['example-steamed-carrots'];
+  if (!carrots) throw new Error('the fixtures hold no carrots');
+  const steps = carrots.steps.map((one) =>
+    one.id.startsWith('steam') ? { ...one, uses: ['carrots'] } : one,
+  );
+  const at = (soft: number, crunchy: number) =>
+    timelineOf(
+      { ...plan, choices: { [carrots.id]: { doneness: { soft, crunchy }, glaze: 'plain' } } },
+      { ...recipes, [carrots.id]: { ...carrots, steps } },
+    );
+  const grams = (quantity: number) => [{ id: 'carrots', item: 'carrots', quantity, unit: 'g' }];
+  expect(used(at(2, 4), '/cut')).toEqual([{ ...grams(600)[0], shared: true }]);
+  expect(used(at(2, 4), '/steam-soft')).toEqual(grams(200));
+  expect(used(at(2, 4), '/steam')).toEqual(grams(400));
+  expect(used(at(3, 3), '/steam-soft')).toEqual(grams(300));
+  expect(used(at(3, 3), '/steam')).toEqual(grams(300));
+});
+
+test('a repeated step says how many batches its amount is for, and only the first is new', () => {
+  const dish = recipe('d', [timer('fry', 5, { uses: ['milk'], repeat: { times: 2 } })], {
+    ingredients: [milk],
+  });
+  const all = served([dish]).steps.map(({ ingredients }) => ingredients);
+  expect(all).toEqual([[{ ...milk, batches: 2 }], [{ ...milk, batches: 2, again: true }]]);
+});
+
+test('a total is said as one on every step that shares it, also outside the batches', () => {
+  const uses = ['milk'];
+  const steps = [timer('first', 5, { uses }), timer('fry', 5, { uses, repeat: { times: 4 } })];
+  const timeline = served([recipe('d', steps, { ingredients: [milk] })]);
+  const total = { ...milk, shared: true, batches: 4 };
+  expect(used(timeline, '/first')).toEqual([total]);
+  expect(used(timeline, '/fry.1')).toEqual([{ ...total, again: true }]);
+});
+
+test('a step nobody needs does not count as sharing', () => {
+  const choices = [
+    { id: 'x', label: 'X', split: false, options: ['a', 'b'].map((id) => ({ id, label: id })) },
+  ];
+  const steps = [
+    timer('mix', 5, { uses: ['milk'] }),
+    timer('glaze', 5, { uses: ['milk'], when: { x: 'b' } }),
+  ];
+  const dish = recipe('d', steps, { choices, ingredients: [milk] });
+  expect(used(served([dish], { choices: { d: { x: 'a' } } }), '/mix')).toEqual([milk]);
+});
+
+test('fewer batches for this meal need less, and the step says so', () => {
+  const dish = recipe('d', [timer('fry', 5, { uses: ['milk'], repeat: { times: 4 } })], {
+    ingredients: [milk],
+  });
+  const adaptations = [
+    { recipe: 'd', path: 'steps/fry/repeat/times', value: 2, reason: 'Invented' },
+  ];
+  expect(used(served([dish], { adaptations }), '/fry.1')).toEqual([
+    { ...milk, quantity: 300, batches: 2 },
+  ]);
+});

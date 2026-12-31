@@ -31,6 +31,18 @@ describe('carryOn', () => {
     expect(undone.steps.find(({ id }) => id === CHOP)).not.toHaveProperty('marked');
   });
 
+  test('a mark changed here to another keeps the place the step had before the first', () => {
+    const was = { at: at(3), begun: false };
+    const steps = state.steps.map((step) =>
+      step.id === CHOP
+        ? { ...step, marked: { mark: 'done' as const, at: at(6), by: 'shared', was } }
+        : step,
+    );
+    const mark = { mark: 'skipped', at: at(20), by: 'this device' } as const;
+    const changed = carryOn({ ...state, steps }, at(20), [{ stepId: CHOP, mark }]);
+    expect(changed.steps.find(({ id }) => id === CHOP)?.marked).toEqual({ ...mark, was });
+  });
+
   test('what waits for a probe is held back until someone says it is done, then follows it', () => {
     const joint = state.steps.find(({ kind }) => kind === 'probe');
     const waiting = state.steps.find(({ after }) => joint && after?.includes(joint.id));

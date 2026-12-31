@@ -1,18 +1,24 @@
 import type { ComponentChildren } from 'preact';
+import { Amounts } from './amounts.tsx';
 import { Button } from './button.tsx';
 import { Card } from './card.tsx';
 import { classes } from './classes.ts';
+import { JobHeading } from './job-heading.tsx';
 import { StatusFlag, TagRow, type Flag } from './status-flag.tsx';
 import { Caption } from './text.tsx';
 import './timer-row.css';
 
 export interface TimerRowView {
   id: string;
+  /** What this step and the ones after it are for, where that changes. */
+  heading?: string;
   /** With a tilde when it is a forecast. */
   clock: string;
   away: string;
   /** What to do when the time comes. */
   text: string;
+  /** How much of each thing it takes, where that is not already said further up the list. */
+  needs?: string[];
   detail: string;
   /** What the time comes from, then the equipment. */
   tags: string[];
@@ -38,6 +44,7 @@ export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
   const toggle = open ? 'Hide the steps' : 'Show the steps';
   return (
     <li>
+      <JobHeading text={row.heading} />
       <Card
         tone={row.next ? 'now' : 'plain'}
         tabTone={row.next ? 'accent' : 'sage'}
@@ -47,6 +54,7 @@ export function TimerRow({ row, open, onToggle, children }: TimerRowProps) {
           <span class="timer__clock">{row.clock}</span>
           <div class="timer__what">
             <p class="timer__text">{row.text}</p>
+            {!open && <Amounts lines={row.needs ?? []} />}
             <Caption>{row.detail}</Caption>
             {row.flags.length > 0 && (
               <div class="tag-row">
