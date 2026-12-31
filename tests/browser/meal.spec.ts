@@ -52,7 +52,8 @@ test('a new meal starts with whoever usually eats here, and says whose needs are
 }) => {
   const home = await inventStore(page);
   const usual = (one: { id: string }) => (one.id === 'kit' ? { ...one, eatsHere: true } : one);
-  home.household = { ...home.household, people: home.household.people.map(usual) } as Household;
+  const { people = [] } = home.household ?? {};
+  home.household = { ...home.household, people: people.map(usual) } as Household;
   await page.goto(MENU);
   await page.getByRole('button', { name: 'Skip adjusting: build the plan' }).click();
   await signIn(page);
