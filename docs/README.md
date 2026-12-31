@@ -55,7 +55,7 @@ Architecture and interfaces: `spec.md` sections 5 to 8 and `interfaces.md`. Desi
 
 ## What is not here, on purpose
 
-Makes and models of the kitchen equipment, people's preferences and needs, and the Kitchen and People prototype screens. The equipment itself is in `../packages/worker/config/home-kitchen.json` (D506). They are private. The spec describes their shape; the content lives behind the Worker. The canonical copy of the development rules is also private; `development-rules.md` restates everything that applies here.
+Makes and models of the kitchen equipment, people's preferences and needs, and the Kitchen and People prototype screens. They are private. What equipment there is, and how it cooks, is here: `../packages/worker/config/home-kitchen.json` (D506). The spec describes their shape; the content lives behind the Worker. The canonical copy of the development rules is also private; `development-rules.md` restates everything that applies here.
 
 ## Known gaps in these documents
 

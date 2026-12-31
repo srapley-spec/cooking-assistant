@@ -89,6 +89,7 @@ test('the list in the repository is a kitchen the app can use', () => {
 test('every job that writes a recipe is told that a fast oven changes no safe temperature', () => {
   for (const job of ['invent', 'capture', 'change-recipe'] as const) {
     expect(PROMPTS[job]).toContain('A faster oven never changes a `target`');
-    expect(PROMPTS[job]).toContain('Never copy the rest of its `notes`');
+    expect(PROMPTS[job]).toContain('Never shorten the time of a step that cooks meat');
+    expect(PROMPTS[job]).toContain('Never copy its `notes`');
   }
 });
