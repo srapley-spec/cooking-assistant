@@ -166,6 +166,7 @@ test.each(['home', 'away'] as const)(
     await until(20);
     expect((await client.state()).probes[0]).toMatchObject({
       stale: true,
+      typed: true,
       forecast: { eta: at(27) },
     });
     await until(28);

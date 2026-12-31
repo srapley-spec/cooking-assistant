@@ -32,6 +32,15 @@ test('a probe with no forecast because it went quiet says to check by hand', () 
   expect(say(degraded).join()).toContain('This reading is old: check by hand.');
 });
 
+test('how hot an oven is inside is told, when it says', () => {
+  const oven = { id: 'main-oven', expected: null, matches: null };
+  const reported = { on: true, at: '2027-01-03T12:06:00.000Z', measured: 186 };
+  expect(say(late, { ovens: [{ ...oven, reported }] })).toContain(
+    'The main oven is on and 186°C inside.',
+  );
+  expect(say(late, { ovens: [{ ...oven, reported: null }] }).join()).not.toContain('inside');
+});
+
 test('food that has cooled too far, and what no longer works, are told', () => {
   expect(say(cooling).join()).toContain(
     'Warning: 49°C is below the 50°C that food kept hot must stay at.',

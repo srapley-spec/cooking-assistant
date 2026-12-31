@@ -58,6 +58,9 @@ function drift(step: LiveStep, { steps }: LiveRecord, found: ProbeState['forecas
   return Math.round(scheduleDrift(found, { end: neededBy(planned, steps) }));
 }
 
+const lastSaid = (latest: MeasuredPoint | undefined): Pick<ProbeState, 'value' | 'at' | 'typed'> =>
+  latest ?? { value: null, at: null };
+
 function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): ProbeState {
   const { step, probe } = use;
   const { hotHolding } = cook.record;
@@ -73,8 +76,7 @@ function probeState(use: Use, cook: RunningCook, curves: Curves, now: string): P
     target: probe.target,
     ...(probe.hold && { hold: probe.hold }),
     stepId: step.id,
-    value: latest?.value ?? null,
-    at: latest?.at ?? null,
+    ...lastSaid(latest),
     forecast: found,
     behindMinutes: drift(step, cook.record, found),
     holdSafety: isWatched ? holdSafety(readings, hotHolding) : null,
