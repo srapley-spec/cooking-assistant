@@ -24,6 +24,7 @@ export type { Notice } from './meal/notices.ts';
 export { omit } from './lookup.ts';
 export * from './minutes.ts';
 export { comingProblems, eatersOf } from './people/eaters.ts';
+export * from './people/usual.ts';
 export {
   brokenNeeds,
   isNeedKnown,

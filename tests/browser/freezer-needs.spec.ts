@@ -74,12 +74,14 @@ test('asking for ideas for it says so too, for whoever is eating', async ({ page
     route.fulfill({ json: { v: 1, revision: 1, household: NEEDS } }),
   );
   await page.goto('/new-recipe/?freezer=leeks');
-  await expect(page.getByText(WARNING)).toBeVisible();
-  await expectSoundScreen(page);
+  await expect(page.getByText('Not counted: Robin (No gluten).')).toBeVisible();
+  await expect(page.getByText(WARNING)).toHaveCount(0);
   await button(page, 'Ash').click();
   await expect(page.getByText(WARNING)).toHaveCount(0);
   await button(page, 'Robin').click();
   await expect(page.getByText(WARNING)).toBeVisible();
+  await expect(page.getByText('Not counted')).toHaveCount(0);
+  await expectSoundScreen(page);
 });
 
 test('when the list of people does not load, it says to check for everyone', async ({ page }) => {

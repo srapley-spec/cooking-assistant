@@ -1,5 +1,7 @@
 import {
   needsBrokenByFrozen,
+  whoCounts,
+  type Coming,
   type Household,
   type MealIdea,
   type StoredFrozenThing,
@@ -8,6 +10,7 @@ import { useCallback } from 'preact/hooks';
 import { peopleList } from '../api/private-lists.ts';
 import type { Option } from '../components/choices.tsx';
 import { useAskFor } from '../freezer/ideas-for.ts';
+import { whoCountsText } from '../household/who-counts.ts';
 import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { allergenTags } from '../recipe/allergen-view.ts';
 import { invitable } from '../menu/who-is-coming.ts';
@@ -19,6 +22,11 @@ export interface NewRecipePage extends TalkPage {
   warnings: string[];
   /** Who there is to choose from: nobody until the list arrives, and the screen works without it. */
   people: Option[];
+  /** The ids of whoever it is for: those picked, or whoever usually eats here. */
+  eating: string[];
+  pick: (id: string, on: boolean) => void;
+  /** Whose needs do not count as things stand. */
+  counts: string;
   /** What is known of allergens in an idea that is a recipe there is already. */
   allergensIn: (idea: MealIdea) => string[];
 }
@@ -29,7 +37,8 @@ const NOBODY_KNOWN =
 const listed = (household: Household | null | undefined): Option[] =>
   household ? invitable(household) : [];
 
-/** With nobody chosen, everybody listed counts. */
+const asComing = (ids: string[]): Coming => ({ ids, others: 0 });
+
 function warningsFor(
   thing: StoredFrozenThing | null,
   people: Loaded<Household | null>,
@@ -38,8 +47,7 @@ function warningsFor(
   if (!thing || people.kind === 'loading') return [];
   if (people.kind === 'failed') return [NOBODY_KNOWN];
   if (!people.value) return [];
-  const coming = ids.length === 0 ? null : { ids, others: 0 };
-  const broken = needsBrokenByFrozen(thing, { household: people.value, coming });
+  const broken = needsBrokenByFrozen(thing, { household: people.value, coming: asComing(ids) });
   return [...new Set(broken.map(({ message }) => message))];
 }
 
@@ -51,11 +59,19 @@ export function useNewRecipePage(frozen?: string): NewRecipePage {
   const { state: books } = useLoaded(loadCatalogue);
   const recipes = books.kind === 'ready' ? books.value.recipes : {};
   const talk = useTalk();
+  const household = state.kind === 'ready' ? state.value : null;
+  const eating = household ? whoCounts(household, asComing(talk.talk.eating)).ids : [];
   const thing = useAskFor(frozen, talk.offer);
   return {
     ...talk,
-    people: listed(state.kind === 'ready' ? state.value : null),
-    warnings: warningsFor(thing, state, talk.talk.eating),
+    people: listed(household),
+    eating,
+    pick: (id, on) => {
+      const others = eating.filter((one) => one !== id);
+      talk.setEating(on ? [...others, id] : others);
+    },
+    counts: household ? whoCountsText(household, asComing(eating)) : '',
+    warnings: warningsFor(thing, state, eating),
     allergensIn: ({ recipe: id = '' }) => {
       const recipe = recipes[id];
       return recipe ? allergenTags(recipe, recipes) : [];

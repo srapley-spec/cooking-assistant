@@ -22,10 +22,14 @@ export interface TalkView {
   problem: string | null;
 }
 
-function forWhom(people: Option[], eating: string[]): string | null {
-  if (people.length === 0) return null;
+interface Who {
+  people: Option[];
+  eating: string[];
+}
+
+function forWhom({ people, eating }: Who): string | null {
   const names = people.filter(({ id }) => eating.includes(id)).map(({ label }) => label);
-  return names.length === 0 ? 'For everyone in People' : `For ${inWords(names)}`;
+  return names.length === 0 ? null : `For ${inWords(names)}.`;
 }
 
 /** What has been asked and not answered yet. */
@@ -41,13 +45,13 @@ function lastSaid({ turns }: Talk, waiting: string | null) {
   };
 }
 
-export function talkView(talk: Talk, doing: Doing, people: Option[]): TalkView {
+export function talkView(talk: Talk, doing: Doing, who: Who): TalkView {
   const said = lastSaid(talk, waitingOn(doing));
   const isNew = said.asked === null;
   return {
     ...said,
     isNew,
-    whom: isNew ? null : forWhom(people, talk.eating),
+    whom: isNew ? null : forWhom(who),
     thinking: doing.state === 'thinking',
     writing: doing.state === 'writing' ? (doing.idea?.name ?? doing.name ?? YOUR_RECIPE) : null,
     problem: doing.state === 'failed' ? doing.problem : null,

@@ -16,6 +16,7 @@ const view = (over: Partial<PlanTimeline> = {}, eaten = plan, statuses = {}) =>
     name: 'Example lunch',
     recipes,
     needLines: [],
+    leftOut: null,
     statuses,
   });
 const rowsIn = ({ groups }: PlanView, label?: string) =>

@@ -11,6 +11,7 @@ import {
   household,
   notCooked,
   privateClient,
+  withVisitors,
   type PrivateClient,
 } from '../test/private.ts';
 import { runJob } from './run.ts';
@@ -133,11 +134,23 @@ test('the model hears what nobody can have, and never whose need it is', async (
   expect(model.asked[0]?.input).not.toMatch(/robin/i);
 });
 
-test('with nobody chosen, the needs of everybody listed count', async () => {
-  await addPeople();
+test('with nobody chosen, it is for whoever usually eats here, and a visitor does not count', async () => {
+  const factsFor = async (coming?: Coming) => {
+    const model = scriptedModel(answerWith({ ...bake, contains: ['celery'], diet: [] }));
+    await invent(model, coming);
+    return toldTo(model).facts;
+  };
+  await addPeople(withVisitors);
+  expect(await factsFor()).toMatchObject({ mustAvoid: [], mustSuit: [], eating: 2 });
+  const people = withVisitors.people.map((one) => (one.id === 'kit' ? { ...one, heart: {} } : one));
+  const revision = 1;
+  const saved = { revision, household: { ...withVisitors, people } };
+  await client.get('PUT', '/private/people', saved);
   const model = scriptedModel(answerWith(bake));
   await invent(model);
-  expect(toldTo(model).facts).toMatchObject({ mustAvoid: ['celery'], mustSuit: ['vegetarian'] });
+  expect(toldTo(model).facts).toMatchObject({
+    ...{ mustAvoid: [], mustSuit: ['vegetarian'], eating: 3 },
+  });
 });
 
 const celery = { id: 'celery', item: 'celery', quantity: 2 };

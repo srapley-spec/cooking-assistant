@@ -3,7 +3,13 @@ import type { SavedHousehold, SavedKitchen } from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import homeKitchen from '../config/home-kitchen.json';
 import { addPreference, getHousehold } from '../store/household.ts';
-import { household, kitchen, privateClient, type PrivateClient } from '../test/private.ts';
+import {
+  household,
+  kitchen,
+  privateClient,
+  withVisitors,
+  type PrivateClient,
+} from '../test/private.ts';
 
 let client: PrivateClient;
 beforeEach(async () => {
@@ -26,6 +32,20 @@ test.each(DOCUMENTS)(
     expect(again).toMatchObject({ revision: 2 });
   },
 );
+
+test('whoever signs in is always listed and eats here, though nobody added them', async () => {
+  const listed = async () =>
+    (await client.get<SavedHousehold>('GET', '/private/people')).household?.people;
+  await client.get('PUT', '/private/people', { revision: 0, household: withVisitors });
+  const sam = { id: 'sam', name: 'Sam', eatsHere: true };
+  const laura = { id: 'laura', name: 'Laura', eatsHere: true };
+  expect(await listed()).toEqual([sam, laura, ...withVisitors.people]);
+  const people = [...withVisitors.people, { id: 'sam', name: 'Sammy', eatsHere: false }];
+  await client.get('PUT', '/private/people', {
+    ...{ revision: 1, household: { ...withVisitors, people } },
+  });
+  expect(await listed()).toEqual([laura, ...withVisitors.people, { ...sam, name: 'Sammy' }]);
+});
 
 test.each(DOCUMENTS)('%s is never overwritten from an old copy', async (path, key, body) => {
   const save = (revision: number) => client.ask('PUT', path, { revision, [key]: body });
