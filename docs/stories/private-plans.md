@@ -4,7 +4,7 @@ The Worker's part of build items 12, 15 and 17 of `slice-1.md`. Status: built, a
 
 ## Acceptance criteria
 
-- Plans, the household and the kitchen list are stored by the Worker, never committed, and answer only to a signed-in device (N3, I2).
+- Plans, the household and changes to the kitchen list are stored by the Worker, never committed, and answer only to a signed-in device (N3, I2).
 - A plan that names a missing recipe or menu, holds a name, or lowers a safe temperature is refused with the reason (F3, N5).
 - Two people saving the same thing cannot overwrite each other unseen.
 - Counts per option come from who is coming. Someone with no preference, and someone in two groups that disagree, are counted and reported (F16).

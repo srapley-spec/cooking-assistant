@@ -46,7 +46,7 @@ function Words({ open, page }: DetailsProps) {
         />
         <TextArea
           label="How it behaves"
-          placeholder="Such as: runs hot at the back"
+          placeholder="Such as: cooks meat faster than recipes say"
           value={words.notes}
           onInput={(notes) => setWords({ ...words, notes })}
         />

@@ -7,6 +7,7 @@ import { library } from '../../data/library.ts';
 import { recipesForMeal } from '../../proposals/judge.ts';
 import { tableFor } from '../../proposals/table.ts';
 import { askModel } from '../ask.ts';
+import { equipmentAtHome, equipmentFor } from '../facts.ts';
 import type { Job, JobInput } from '../job.ts';
 
 const answerShape = z.object({ answer: z.string().trim().min(1) });
@@ -21,19 +22,22 @@ function findStep(planned: string, recipes: RecipeMap) {
   return { recipe, step };
 }
 
-async function recipesNow({ env, context }: JobInput<AssistantJobs['ask-step']>) {
+async function mealNow({ env, context }: JobInput<AssistantJobs['ask-step']>) {
   const { recipes } = await library(env);
   const plan =
     'plan' in context
       ? (await tableFor(env, context.plan)).saved.plan
       : (await cookedMeal(env, context.cook)).plan;
-  return plan ? recipesForMeal(plan, recipes) : recipes;
+  return {
+    recipes: plan ? recipesForMeal(plan, recipes) : recipes,
+    equipment: plan ? await equipmentFor(env, plan) : (await equipmentAtHome(env)).equipment,
+  };
 }
 
 export const askStep: Job<AssistantJobs['ask-step']> = async (input) => {
-  const recipes = await recipesNow(input);
+  const { recipes, equipment } = await mealNow(input);
   const { recipe, step } = findStep(input.context.step, recipes);
-  const facts = { recipe: forReadingOut(recipe, recipes), step };
+  const facts = { recipe: forReadingOut(recipe, recipes), step, equipment };
   const answer = await askModel(input.env, input.model, {
     job: 'ask-step',
     text: input.text,

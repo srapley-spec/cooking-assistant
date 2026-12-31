@@ -76,7 +76,10 @@ export function KitchenScreen({ page }: { page: KitchenPageState }) {
   return (
     <Page title="Kitchen" current="kitchen" wide>
       <Card tone="sunken">
-        <Caption>Private. This list is never published with the recipes.</Caption>
+        <Caption>
+          New recipes and plans are written for what is listed here. What you change is kept with
+          your household.
+        </Caption>
       </Card>
       <Notice>{page.problem}</Notice>
       <LoadedView state={page.state}>

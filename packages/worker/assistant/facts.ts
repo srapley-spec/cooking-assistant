@@ -2,6 +2,7 @@
 import {
   genericKitchen,
   needsThatCount,
+  omit,
   recipesIn,
   type Coming,
   type Household,
@@ -40,9 +41,33 @@ export function needsWithoutNames(household: Household | null, coming?: Coming) 
   };
 }
 
-export async function equipmentFor(env: Env, { kitchen }: Plan): Promise<Kitchen['equipment']> {
+type Equipment = Kitchen['equipment'];
+
+export async function equipmentFor(env: Env, { kitchen }: Plan): Promise<Equipment> {
   const home = kitchen === 'home' ? (await getKitchen(env)).kitchen : null;
   return (home ?? genericKitchen).equipment;
+}
+
+interface AtHome {
+  equipment: Omit<Equipment[number], 'model'>[];
+  probes: number;
+  /** False while it is only an ordinary kitchen. */
+  isOurKitchen: boolean;
+}
+
+/**
+ * The equipment and probes at home, for a job that writes a recipe. It leaves out the makes and
+ * models, because a recipe that names one is refused (data/privacy.ts).
+ */
+export async function equipmentAtHome(env: Env): Promise<AtHome> {
+  const { kitchen } = await getKitchen(env);
+  const listed = kitchen !== null && kitchen.equipment.length > 0;
+  const { equipment, probes } = listed ? kitchen : genericKitchen;
+  return {
+    equipment: equipment.map((one) => omit(one, ['model'])),
+    probes,
+    isOurKitchen: listed,
+  };
 }
 
 /** What was said about these recipes before, without who said it or any name they used. */
