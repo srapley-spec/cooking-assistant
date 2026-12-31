@@ -8,6 +8,7 @@ import {
   type CookState,
   type CookStep,
   type Kitchen,
+  type OvenState,
   type ProbeCurve,
   type ProbeState,
   type Proposal,
@@ -44,6 +45,12 @@ export function describeProbe(probe: ProbeState, now: string): string {
   return `Probe ${number}, ${label}: ${value}°C, target ${target}°C.${outlook}${danger}`;
 }
 
+function describeOven({ id, reported }: OvenState): string[] {
+  if (reported?.measured === undefined) return [];
+  const state = reported.on ? 'on' : 'off';
+  return [`The ${id.replaceAll('-', ' ')} is ${state} and ${reported.measured}°C inside.`];
+}
+
 function describeLateness({ behindMinutes, problems }: CookState): string[] {
   const late = `The meal is running ${spell(behindMinutes)} late.`;
   return [...(behindMinutes > 0 ? [late] : []), ...problems.map(({ message }) => `${message}.`)];
@@ -68,6 +75,7 @@ export function describeCook(state: CookState): string {
       .map((step) => `Under way: ${step.text}, ${ending(step, now)}.`),
     ...(next ? [`Next: ${next.text}, ${fromNow(next.start, now)}.`] : []),
     ...state.probes.map((probe) => describeProbe(probe, now)),
+    ...state.ovens.flatMap(describeOven),
     ...state.ovens
       .filter(({ matches }) => matches === false)
       .map(({ id }) => `The ${id} is not set to what the step needs.`),
