@@ -81,7 +81,9 @@ describe('what is one job', () => {
       ['long', 'mash'],
     ]);
   });
+});
 
+describe('what a job leaves out, and in what order', () => {
   test('a long wait after something done by hand ends a job too', () => {
     const at = (minute: number) => `2031-01-05T12:${String(minute).padStart(2, '0')}:00Z`;
     const step = (id: string, start: number, more: Partial<Jobbed> = {}): Jobbed => ({

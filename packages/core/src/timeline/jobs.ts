@@ -54,6 +54,10 @@ function leadsTo<S extends Jobbed>(steps: readonly S[]): Map<S, S> {
   return next;
 }
 
+/** The steps that go straight on from something done by hand. */
+export const followingOn = <S extends Jobbed>(steps: readonly S[]): ReadonlySet<S> =>
+  new Set(leadsTo(steps).values());
+
 /** Each run of steps that lead straight on to one another. */
 function runsOf<S extends Jobbed>(steps: readonly S[]): S[][] {
   const next = leadsTo(steps);

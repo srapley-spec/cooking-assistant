@@ -237,8 +237,8 @@
           },
           {
             "id": "a-77b58f41ce53e130",
-            "text": "Turn the example vegetables. Steam the example vegetables.",
-            "stepIds": ["timer-1", "example-vegetables/steam"],
+            "text": "Steam the example vegetables. Turn the example vegetables.",
+            "stepIds": ["example-vegetables/steam", "timer-1"],
             "due": "2027-01-03T12:16:00.000Z",
             "spokenBy": null
           },
