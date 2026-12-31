@@ -53,7 +53,7 @@ export function mealTags(
 }
 
 export function toWeekView(
-  { plans, shopped, catalogue }: Omit<WeekData, 'toBuy'>,
+  { plans, shopped, catalogue }: Omit<WeekData, 'left'>,
   { today, daysShown }: { today: string; daysShown: number },
 ): WeekView {
   const shopping = new Map(shopped.map((meal) => [meal.plan, meal]));
@@ -80,7 +80,7 @@ export function toWeekView(
 export interface WeekData {
   plans: ListedPlan[];
   shopped: MealShopped[];
-  /** How many things for all of them are not on a list yet. */
-  toBuy: number;
+  /** What is left to do about the shopping for all of them, in words. */
+  left: string | null;
   catalogue: Catalogue;
 }

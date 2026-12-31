@@ -38,7 +38,7 @@ interface Asked {
   quantity?: number | undefined;
 }
 
-const SMALL_UNITS: Readonly<Record<string, { unit: string; holds: number }>> = {
+export const SMALL_UNITS: Readonly<Record<string, { unit: string; holds: number }>> = {
   kg: { unit: 'g', holds: 1000 },
   l: { unit: 'ml', holds: 1000 },
 };

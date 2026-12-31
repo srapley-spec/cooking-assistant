@@ -1,20 +1,24 @@
 /** Every time that still matters in a cook, in order, and what to do when each comes. */
 import {
   isWaitingForProbe,
+  omit,
   type CookState,
   type CookStep,
   type ProbeState,
 } from '@cooking-assistant/core';
 import type { Flag } from '../components/status-flag.tsx';
 import type { StepDetailsView } from '../components/step-details.tsx';
+import type { StepRowView } from '../components/step-row.tsx';
 import type { TimerRowView } from '../components/timer-row.tsx';
 import cookConfig from '../config/cook.json';
 import { formatMinutes, formatTemperature } from '../format/measures.ts';
 import { formatAway, formatClock } from '../format/time.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { inJobs, type InJob } from '../meal/in-jobs.ts';
+import { newNeeds, stepNeeds } from '../meal/step-needs.ts';
 import { readByHand } from './by-hand.ts';
 import { STEP_FLAGS } from './step-flags.ts';
-import { formatStepClock, instruction, isFinishedWith, stepTags, stepTime } from './step-view.ts';
+import { formatStepClock, isFinishedWith, stepTags, stepTime, whatToDo } from './step-view.ts';
 
 const MINUTE = 60_000;
 const BY_ASSISTANT: Flag = { tone: 'planned', text: 'Changed by the assistant' };
@@ -35,12 +39,17 @@ export interface TimerView {
   choices: StepChoices;
 }
 
+/** A step that has been dealt with, small enough to stay in the list with the timers. */
+export interface FinishedInPlace extends Omit<TimerView, 'row'> {
+  finishedRow: StepRowView;
+}
+
 export const dishOf = ({ recipeId }: CookStep): string =>
   recipeId === null ? 'Added during the cook' : readable(recipeId);
 
 export const toDetails = (step: CookStep): StepDetailsView => ({
   dish: dishOf(step),
-  needs: [],
+  needs: stepNeeds(step),
   method: step.method ?? [],
 });
 
@@ -99,32 +108,79 @@ export function stepMarks(step: CookStep): Flag[] {
   ];
 }
 
-/** While a timer runs, its row already says what to do when it ends. */
-const whatToDo = (step: CookStep): string =>
-  step.status === 'under-way' ? (step.endText ?? step.text) : instruction(step);
+/** By the time each step needs somebody. */
+const BY_NEED = { nameOf: dishOf, timeOf: (step: CookStep) => stepTime(step).at };
+
+/** Every step, job by job, with what is finished where it was. */
+export const everyStep = (steps: readonly CookStep[]): InJob<CookStep>[] => inJobs(steps, BY_NEED);
+
+/** What is not finished with, job by job. */
+export const stepsAhead = (steps: readonly CookStep[]): InJob<CookStep>[] =>
+  inJobs(steps, { ...BY_NEED, isListed: (step) => !isFinishedWith(step) });
+
+/**
+ * A step begins by the clock, often before anybody has done it. Its row then says how it ends, so
+ * the amounts stay, and say that they are what it began with.
+ */
+function amountsOf(step: CookStep): string[] {
+  const needs = newNeeds(step);
+  return whatToDo(step) === step.text || needs.length === 0
+    ? needs
+    : [`Started with ${needs.join(' · ')}`];
+}
 
 export function toTimerViews(cook: CookState): TimerView[] {
   const { steps, probes, now } = cook;
   const byHand = new Set(readByHand(cook).map(({ number }) => number));
   const time = Date.parse(now);
-  return steps
-    .filter((step) => !isFinishedWith(step))
-    .map((step) => ({ step, when: stepTime(step) }))
-    .sort((a, b) => Date.parse(a.when.at) - Date.parse(b.when.at))
-    .map(({ step, when }, index) => ({
+  return stepsAhead(steps).map(({ step, heading }, index) => {
+    const when = stepTime(step);
+    return {
       row: {
         id: step.id,
         clock: formatStepClock(when),
         away: formatAway(when.at, time),
         text: whatToDo(step),
+        needs: amountsOf(step),
         detail: detailOf(step, probes, byHand),
         tags: [sourceOf(step), ...stepTags(step)],
         flags: stepMarks(step),
         next: index === 0,
+        ...heading,
       },
       details: toDetails(step),
       choices: toChoices(step, time),
-    }));
+    };
+  });
+}
+
+const toFinishedInPlace = (step: CookStep, now: number): FinishedInPlace => ({
+  finishedRow: {
+    id: step.id,
+    clock: formatStepClock(stepTime(step)),
+    text: whatToDo(step),
+    tags: [],
+    flag: STEP_FLAGS[step.status],
+    quiet: true,
+    small: true,
+  },
+  details: toDetails(step),
+  choices: toChoices(step, now),
+});
+
+/** Every step, job by job: the timers, and what is finished where it was among them. */
+export function withFinishedInPlace(
+  timers: TimerView[],
+  { steps, now }: CookState,
+): (TimerView | FinishedInPlace)[] {
+  const waiting = new Map(timers.map((timer) => [timer.row.id, timer]));
+  return everyStep(steps).map(({ step, heading }) => {
+    const timer = waiting.get(step.id);
+    // A job can begin with a step that is finished, so its heading is not where the timers had it.
+    if (timer) return { ...timer, row: { ...omit(timer.row, ['heading']), ...heading } };
+    const finished = toFinishedInPlace(step, Date.parse(now));
+    return { ...finished, finishedRow: { ...finished.finishedRow, ...heading } };
+  });
 }
 
 /** What has been dealt with, as it was planned, so that it can be read again or taken back. */

@@ -12,11 +12,13 @@ export interface Node extends PlannedStep {
   /** The serve time of its course, which it ends by if nothing else follows it. */
   serveMs: number;
   prep?: PrepTime;
+  /** The earliest it can be done, if the plan is to get ahead. */
+  ahead?: PrepTime;
 }
 
 /** The row on its own, without what decided its time. */
 export const plannedStep = (node: Node): PlannedStep =>
-  omit(node, ['order', 'dueMs', 'startMs', 'serveMs', 'prep']);
+  omit(node, ['order', 'dueMs', 'startMs', 'serveMs', 'prep', 'ahead']);
 
 type Ordered = Pick<PlannedStep, 'id'> & Partial<Pick<PlannedStep, 'after'>>;
 

@@ -91,3 +91,13 @@ export const formatWeekdayInFull = (date: string): string => WEEKDAY_IN_FULL.for
 
 /** "5 Jan". */
 export const formatDayAndMonth = (date: string): string => DAY_AND_MONTH.format(midday(date));
+
+const PARTS = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+const { year } = PARTS;
+
+/** "2031", "Jan 2031" or "5 Jan 2031", from as much of `2031-01-05` as is known. */
+export function formatPartialDate(date: string): string {
+  const [, month, day] = date.split('-');
+  const known = day ? PARTS : month ? { month: PARTS.month, year } : { year };
+  return shortly(known).format(midday(`${date}-01-01`.slice(0, 'YYYY-MM-DD'.length)));
+}

@@ -1,6 +1,7 @@
 import {
   brokenNeeds,
   buildTimeline,
+  defrostRows,
   findClashes,
   genericKitchen,
   whoCounts,
@@ -16,6 +17,8 @@ import {
 import { refuseProblems } from '../api/refuse.ts';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
+import { keptBy } from '../store/freezer-kept.ts';
+import { listFrozen } from '../store/freezer.ts';
 import { getHousehold } from '../store/household.ts';
 import { getKitchen } from '../store/kitchen.ts';
 import { marksOnPlan } from '../store/plan-marks.ts';
@@ -50,6 +53,14 @@ export async function prepMarks(env: Env, planId: string, { prep }: Timeline): P
   return Object.fromEntries(marks.filter(([id]) => current.has(id)));
 }
 
+/** The plan, with taking out what it is keeping in the freezer. That is private, and never saved. */
+async function withDefrosting(env: Env, plan: Plan): Promise<Plan> {
+  const kept = await keptBy(env, plan.id);
+  if (kept.length === 0) return plan;
+  const rows = defrostRows(kept, await listFrozen(env));
+  return { ...plan, extraRows: [...(plan.extraRows ?? []), ...rows] };
+}
+
 type WorkedPlan = Omit<PlanTimeline, 'started'>;
 
 async function work(
@@ -59,7 +70,7 @@ async function work(
 ): Promise<{ answer: WorkedPlan; list: Kitchen }> {
   const { recipes, foodSafety } = data;
   const { kitchen, list } = await kitchenFor(env, place);
-  const built = buildTimeline(plan, recipes, list, { foodSafety });
+  const built = buildTimeline(await withDefrosting(env, plan), recipes, list, { foodSafety });
   if (!built.ok) {
     refuseProblems('This plan no longer works with its recipes.', built.errors);
     throw new Error('A timeline failed without saying why');

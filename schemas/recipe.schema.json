@@ -402,8 +402,19 @@
               "offsetMinutes": {
                 "type": "number",
                 "description": "Minutes before serving that this step must END. Default 0."
+              },
+              "only": {
+                "const": true,
+                "description": "day-before and morning only: just this step is done then. Without it, so is every step after it, up to the next one with an anchor."
               }
             }
+          },
+          "ahead": {
+            "enum": [
+              "day-before",
+              "morning"
+            ],
+            "description": "The earliest this step can be done, for somebody who wants it out of the way. It is timed with the rest unless the plan says to get ahead. For something that must be done early, use anchor."
           },
           "equipment": {
             "type": "string",

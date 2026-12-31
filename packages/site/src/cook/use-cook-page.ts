@@ -1,6 +1,7 @@
 import type { CookMode, Mark } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import cookConfig from '../config/cook.json';
+import { useKept } from '../live/use-kept.ts';
 import { useServices } from '../services.ts';
 import { FINISHED, insteadOfSteps } from './cook-notice.ts';
 import { toCookView, type CookView } from './cook-view.ts';
@@ -9,6 +10,9 @@ import { useCookMeal, type CookMeal } from './use-cook-meal.ts';
 import { useCurves } from './use-curves.ts';
 import { useLiveCook, type LiveCookControl } from './use-live-cook.ts';
 import { useNotifications, type Notifications } from './use-notifications.ts';
+
+/** Steps stay in sight once finished, unless this device was told otherwise. */
+const keepsFinished = (kept: unknown): boolean => kept !== false;
 
 type Step = Pick<StepChoices, 'id' | 'text'>;
 
@@ -26,6 +30,9 @@ export interface CookPage extends CookMeal {
   select: (id: string | null) => void;
   toggleEarlier: () => void;
   showEarlier: boolean;
+  /** Whether finished steps stay in the list. This device remembers it. */
+  finishedInPlace: boolean;
+  keepFinishedInPlace: (keep: boolean) => void;
   lastDone: Step | null;
   mark: (step: Step, as: Mark | 'undo') => void;
   giveTime: (step: string, minutes: number) => void;
@@ -66,8 +73,12 @@ export function useCookPage(asked?: string): CookPage {
   const [openTimer, setOpenTimer] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [showEarlier, setShowEarlier] = useState(false);
+  const [finishedInPlace, keepFinishedInPlace] = useKept(
+    cookConfig.finishedInPlaceKey,
+    keepsFinished,
+  );
   const message = insteadOfSteps(live);
-  const wishes = { selected, showEarlier };
+  const wishes = { selected, showEarlier, finishedInPlace };
   const view =
     live.cook && message === null
       ? toCookView(live, { cook: live.cook, waiting, curves, wishes })
@@ -88,11 +99,16 @@ export function useCookPage(asked?: string): CookPage {
     select: setSelected,
     showEarlier,
     toggleEarlier: () => setShowEarlier((shown) => !shown),
+    finishedInPlace,
+    keepFinishedInPlace,
     lastDone,
     mark: (step, as) => {
       mark(step, as);
       // Move on to whatever is next, unless the person is putting something right.
-      if (as !== 'undo') setSelected(null);
+      if (as === 'undo') return;
+      setSelected(null);
+      // Small once finished, so that the list moves on too.
+      if (finishedInPlace) setOpenTimer(null);
     },
     ...useChanges(control),
     sayNext: () => {

@@ -51,6 +51,15 @@ test('a step keeps what the kitchen needs to know about it', async () => {
   expect(step('/steam-soft')?.method).toContain('Soft: for 2.');
 });
 
+test('a step keeps how much of each thing it uses, for the number eating', async () => {
+  const { timeline } = await plannedTimeline(env, plan, 'home');
+  const { state } = await start();
+  const amounts = (steps: Pick<LiveStep, 'id' | 'ingredients'>[]) =>
+    steps.map(({ id, ingredients }) => [id, ingredients]);
+  expect(amounts(state.steps)).toEqual(amounts(timeline.steps));
+  expect(state.steps.find(({ id }) => id === 'example-soup/chop')?.ingredients).toHaveLength(1);
+});
+
 test('a step keeps its limits on time, so that re-timing can protect it', async () => {
   const { timeline } = await plannedTimeline(env, plan, 'home');
   const { state } = await start();

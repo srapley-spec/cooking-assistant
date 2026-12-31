@@ -1,4 +1,4 @@
-import type { CookState } from '@cooking-assistant/core';
+import type { CookState, LocalMark, Mark } from '@cooking-assistant/core';
 import { describe, expect, test } from 'vitest';
 import away from '../../../../tests/contracts/i2/states/away.json' with { type: 'json' };
 import degraded from '../../../../tests/contracts/i2/states/degraded.json' with { type: 'json' };
@@ -11,11 +11,11 @@ import { toOvenLine } from './oven-view.ts';
 import { toProbeTile } from './probe-view.ts';
 
 const MINUTE = 60_000;
-const NONE: MealWishes = { selected: null, showEarlier: false };
+const NONE: MealWishes = { selected: null, showEarlier: false, finishedInPlace: false };
 
-function look(state: object, { minutes = 0, wishes = NONE } = {}) {
+function look(state: object, { minutes = 0, wishes = NONE, marks = [] as LocalMark[] } = {}) {
   const heard = { link: 'live', heardAt: 0, cook: state as CookState } as const;
-  const live = asOfNow(heard, minutes * MINUTE, []);
+  const live = asOfNow(heard, minutes * MINUTE, marks);
   if (!live.cook) throw new Error('no cook');
   return toCookView(live, { cook: live.cook, waiting: 0, curves: [], wishes });
 }
@@ -100,6 +100,74 @@ describe('the whole meal', () => {
     expect(folded.rows).toHaveLength(5);
     const wishes = { ...NONE, showEarlier: true };
     expect(look({ ...running, steps }, { wishes }).meal.rows).toHaveLength(8);
+  });
+});
+
+describe('finished steps kept in the list', () => {
+  const IN_PLACE: MealWishes = { ...NONE, finishedInPlace: true };
+  const unfinished = (running as CookState).steps
+    .filter(({ marked }) => !marked)
+    .map(({ id }) => id);
+
+  /** What both lists say of one step: its time, without the mark of a guess, and its words. */
+  function said(minutes: number, id: string, marks: LocalMark[] = []) {
+    const view = look(running, { minutes, wishes: IN_PLACE, marks });
+    const inMeal = view.meal.rows.find((one) => one.id === id);
+    const listed = view.listed.find(({ choices }) => choices.id === id);
+    const inList = listed && ('row' in listed ? listed.row : listed.finishedRow);
+    return [inMeal, inList].map((one) => `${one?.clock.replace('~', '')} ${one?.text}`);
+  }
+  const markAt = (minutes: number, stepId: string, mark: Mark): LocalMark => ({
+    stepId,
+    mark: { mark, at: new Date(Date.parse(running.now) + minutes * MINUTE).toISOString(), by: 'x' },
+  });
+
+  test.each([0, 5, 11, 16, 25])(
+    'marked %d minutes on, early or late, each step keeps its time and its words',
+    (minutes) => {
+      for (const id of unfinished) {
+        for (const mark of ['done', 'skipped'] as const) {
+          const marks = [markAt(minutes, id, mark)];
+          expect(said(minutes, id, marks), `${id} ${mark}`).toEqual(said(minutes, id));
+          expect(said(minutes + 20, id, marks), `${id} ${mark} later`).toEqual(said(minutes, id));
+        }
+      }
+    },
+  );
+
+  test('a second mark without signal keeps the place the step had after the first', () => {
+    const roast = markAt(16, 'example-roast/roast', 'done');
+    const rest = markAt(18, 'example-roast/rest', 'done');
+    expect(said(18, 'example-roast/rest', [roast, rest])).toEqual(
+      said(18, 'example-roast/rest', [roast]),
+    );
+  });
+
+  test.each([0, 5, 11, 16, 25])('marking a step %d minutes on moves nothing', (minutes) => {
+    const order = (marks: LocalMark[]) => {
+      const { meal, listed } = look(running, { minutes, wishes: IN_PLACE, marks });
+      expect(listed.map(({ choices }) => choices.id)).toEqual(meal.rows.map(({ id }) => id));
+      return meal.rows.map(({ id }) => id);
+    };
+    for (const id of unfinished) expect(order([markAt(minutes, id, 'done')])).toEqual(order([]));
+  });
+
+  test('a finished step is small and marked done, and nothing is folded away', () => {
+    const steps = running.steps.map((one, index) =>
+      index < 5 ? { ...one, marked: { mark: 'done', at: running.now, by: 'shared' } } : one,
+    );
+    const { meal, finished } = look({ ...running, steps }, { wishes: IN_PLACE });
+    expect(meal).toMatchObject({ earlier: 0, finished: 5 });
+    expect(meal.rows).toHaveLength(8);
+    const flags = meal.rows.filter(({ small }) => small).map(({ flag }) => flag.text);
+    expect(flags).toEqual(Array.from({ length: 5 }, () => 'Done'));
+    expect(finished).toEqual([]);
+  });
+
+  test('what is next is never a finished step', () => {
+    const view = look(running, { wishes: IN_PLACE });
+    expect(view.nextAloud).toMatch(/: Chop the example vegetables\.$/);
+    expect(view.listed.filter((one) => 'row' in one && one.row.next)).toHaveLength(1);
   });
 });
 
@@ -199,4 +267,30 @@ describe('ovens', () => {
     expect(line).toMatchObject({ name: 'Main oven', reported: said, wanted });
     expect(line.flag?.tone ?? null).toBe(tone);
   });
+});
+
+test('a timer says how much goes in, and once it has begun that it began with that', () => {
+  const steam = 'example-vegetables/steam';
+  const carrots = { id: 'carrots', item: 'carrots', quantity: 300, unit: 'g' };
+  const salt = { id: 'salt', item: 'salt', amount: 'to taste', again: true as const };
+  const steps = (running as CookState).steps.map((step) =>
+    step.id === steam ? { ...step, ingredients: [carrots, salt] } : step,
+  );
+  const ahead = row(look({ ...running, steps }), steam);
+  expect(ahead?.row.needs).toEqual(['300g carrots']);
+  expect(ahead?.details.needs).toEqual(['300g carrots', 'salt, to taste']);
+  const started = row(look({ ...running, steps }, { minutes: 12 }), steam);
+  expect(started?.row.needs).toEqual(['Started with 300g carrots']);
+  expect(started?.details.needs).toHaveLength(2);
+});
+
+test('the whole meal says how hot the oven is, and the open step says the rest', () => {
+  const setting = { mode: 'fan', temperature: 200, note: 'Unless the packet says otherwise.' };
+  const id = 'example-roast/roast';
+  const steps = (running as CookState).steps.map((step) =>
+    step.id === id ? { ...step, setting } : step,
+  );
+  const { meal } = look({ ...running, steps }, { wishes: { ...NONE, selected: id } });
+  expect(meal.rows.find((one) => one.id === id)?.tags).toContain('200°C fan');
+  expect(meal.selected?.step.tags).toContain('200°C fan Unless the packet says otherwise.');
 });

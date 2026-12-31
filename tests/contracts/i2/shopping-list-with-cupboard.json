@@ -1,0 +1,122 @@
+{
+  "name": "shopping-list-with-cupboard",
+  "request": {
+    "method": "GET",
+    "path": "/shopping",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "meals": [
+          {
+            "plan": "example-lunch-plan",
+            "problems": [],
+            "total": 3,
+            "sent": 0,
+            "have": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "leeks-count",
+            "text": "4.5 leeks",
+            "item": "leeks",
+            "quantity": 4.5,
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "onList": null,
+            "toSend": "4.5 leeks",
+            "spare": null,
+            "frozen": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "4.5 leeks",
+                "quantity": 4.5,
+                "needed": 4.5,
+                "fromSpare": null,
+                "fromFreezer": null,
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ]
+          },
+          {
+            "id": "stock-ml",
+            "text": "1200 ml stock",
+            "item": "stock",
+            "quantity": 1200,
+            "unit": "ml",
+            "amounts": [],
+            "optional": false,
+            "state": "to-buy",
+            "onList": null,
+            "toSend": "1200 ml stock",
+            "spare": null,
+            "frozen": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "1200 ml stock",
+                "quantity": 1200,
+                "needed": 1200,
+                "fromSpare": null,
+                "fromFreezer": null,
+                "state": "to-buy",
+                "grownFrom": null,
+                "dishIds": ["example-soup"]
+              }
+            ],
+            "cupboard": {
+              "seenOn": "2031-01-02",
+              "things": [
+                {
+                  "text": "Bouillon, Example, 500ml, 2 of them",
+                  "dateOnLid": "2030-11",
+                  "isDatePast": true
+                }
+              ],
+              "checks": [
+                {
+                  "term": "gluten",
+                  "message": "Nobody has checked Bouillon for gluten. Robin can’t have it, so check."
+                }
+              ]
+            }
+          },
+          {
+            "id": "salt-some",
+            "text": "salt, to taste",
+            "item": "salt",
+            "amounts": ["to taste"],
+            "optional": false,
+            "state": "have",
+            "onList": null,
+            "toSend": null,
+            "meals": [
+              {
+                "plan": "example-lunch-plan",
+                "text": "salt, to taste",
+                "quantity": null,
+                "state": "have",
+                "grownFrom": null,
+                "dishIds": ["example-roast"],
+                "needed": null,
+                "fromSpare": null,
+                "fromFreezer": null
+              }
+            ],
+            "spare": null,
+            "frozen": null
+          }
+        ],
+        "spare": []
+      }
+    }
+  }
+}

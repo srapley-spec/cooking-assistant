@@ -6,7 +6,8 @@ import { Caption } from './text.tsx';
 /** Where one request to the assistant has got to. */
 export type Exchange =
   | { state: 'idle' }
-  | { state: 'waiting'; asked: string }
+  /** `kept` once the Worker has the request and will do it whatever the page does. */
+  | { state: 'waiting'; asked: string; kept?: true }
   /** `example` is a fixed reply, sent while no model is connected. It must never look real. */
   | { state: 'answered'; asked: string; reply: string; example: boolean }
   /** The words are still in the box, so they can be sent again. */
@@ -16,6 +17,8 @@ interface AssistantReplyProps {
   exchange: Exchange;
   /** Said until the reply comes. */
   waiting: string;
+  /** Said instead once the Worker has the request, where the person may then leave. */
+  kept?: string;
   /** What to do about the reply, such as opening the draft it made. */
   next?: ComponentChildren;
   /** The button that starts afresh. */
@@ -23,8 +26,10 @@ interface AssistantReplyProps {
   again: () => void;
 }
 
-function Reply({ exchange, waiting, next, another, again }: AssistantReplyProps) {
-  if (exchange.state === 'waiting') return <p class="assistant__reply">{waiting}</p>;
+function Reply({ exchange, waiting, kept = waiting, next, another, again }: AssistantReplyProps) {
+  if (exchange.state === 'waiting') {
+    return <p class="assistant__reply">{exchange.kept ? kept : waiting}</p>;
+  }
   if (exchange.state !== 'answered') return null;
   return (
     <>

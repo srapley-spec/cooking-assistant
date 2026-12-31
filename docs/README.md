@@ -28,6 +28,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | The whole app in one page, for a phone, with invented data | `stories/preview.md` |
 | Allergen tags: free of it, has it, or not checked | `stories/allergens.md` |
 | Changing a saved recipe with the assistant | `stories/change-recipe.md` |
+| What is probably in the cupboard, in the shopping list | `stories/cupboard-in-shopping.md` |
 | What is in the freezer, and using it up | `stories/freezer.md` |
 | Signing in with Face ID or Touch ID | `stories/passkeys.md` |
 | The live cook, on the server | `stories/live-cook-server.md` |
@@ -37,6 +38,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | From a recipe to cooking it | `stories/cook-this.md` |
 | Cooked, or not cooked yet | `stories/cooked-or-not.md` |
 | A picture on every recipe | `stories/dish-pictures.md` |
+| Prep in every recipe, and getting it done early | `stories/prep.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |

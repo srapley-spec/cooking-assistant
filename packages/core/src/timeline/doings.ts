@@ -77,12 +77,14 @@ function waitsFor(doing: Doing, index: number, all: Doing[], parts: ReadonlyMap<
   return [...new Set(ids.filter((id) => id !== undefined))];
 }
 
-/** An anchor to the day before or the morning carries on to the steps after it. */
+/** An anchor to the day before or the morning carries on to the steps after it, unless it says not. */
 function markPrep(doings: Doing[]): Doing[] {
-  let prep: PrepTime | undefined;
+  let carried: PrepTime | undefined;
   return doings.map((doing) => {
-    const to = doing.step.anchor?.to;
-    if (to) prep = to === 'serve' ? undefined : to;
+    const { to, only = false } = doing.step.anchor ?? {};
+    const own = to === 'serve' ? undefined : to;
+    if (to && !only) carried = own;
+    const prep = to ? own : carried;
     return prep ? { ...doing, prep } : doing;
   });
 }

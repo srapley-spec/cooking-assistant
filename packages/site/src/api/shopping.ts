@@ -1,5 +1,10 @@
 /** One shopping list for several meals (docs/interfaces.md section 2). */
-import type { FrozenCheck, FrozenOffer, MealsShopping } from '@cooking-assistant/core';
+import type {
+  CupboardFind,
+  FrozenCheck,
+  FrozenOffer,
+  MealsShopping,
+} from '@cooking-assistant/core';
 import { withQuery } from '../routes.ts';
 import type { ApiClient } from './client.ts';
 
@@ -8,7 +13,7 @@ type Asker = Pick<ApiClient, 'ask'>;
 /** One meal, or every meal from one day to another. Both days are included. */
 export type WhichMeals = { plan: string } | { from: string; to?: string | undefined };
 
-export type LineMark = 'have' | 'undo-have';
+export type LineMark = 'have' | 'undo-have' | 'not-in-cupboard';
 
 /** One meal's part of a line. */
 export interface PlanLine {
@@ -40,6 +45,19 @@ export const useSpareFor = (
   plans: string[],
   checks: FrozenCheck[] | undefined,
 ) => api.ask<undefined>('PUT', linePath(line), { plans, mark: 'use-spare', ...checkedFor(checks) });
+
+/** Says that somebody looked in the cupboard, and it is there. */
+export const useCupboardFor = (
+  api: Asker,
+  line: string,
+  plans: string[],
+  { checks }: CupboardFind,
+) =>
+  api.ask<undefined>('PUT', linePath(line), {
+    plans,
+    mark: 'use-cupboard',
+    ...checkedFor(checks),
+  });
 
 /** Keeps something in the freezer for these meals, as far as each still has some to buy. */
 export const useFrozenFor = (api: Asker, line: string, plans: string[], offer: FrozenOffer) => {

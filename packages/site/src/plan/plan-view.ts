@@ -3,8 +3,9 @@ import type { Clash, Plan, PlanTimeline, RecipeMap, TimelineStep } from '@cookin
 import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
-import type { StepNeeds } from '../meal/step-needs.ts';
-import { toRow, type PlanRow, type RowContext } from './plan-rows.ts';
+import { inJobs } from '../meal/in-jobs.ts';
+import { aheadChoice, type AheadChoice } from './ahead-choice.ts';
+import { dishName, NO_DISH, toRow, type PlanRow, type RowContext } from './plan-rows.ts';
 import { prepGroups, type PlanBlock } from './prep-view.ts';
 
 export interface PlanGroup {
@@ -24,17 +25,19 @@ export interface PlanView {
   /** Things worth knowing. */
   warnings: string[];
   groups: PlanGroup[];
+  /** Whether to do some of it beforehand. Null when nothing can be, or the day has gone. */
+  ahead: AheadChoice | null;
 }
 
 export interface PlanParts extends PlanTimeline {
   plan: Plan;
   name: string;
   recipes: RecipeMap;
-  neededFor: StepNeeds;
   /** The needs this meal breaks or might, ready to read. */
   needLines: string[];
   /** Whose needs were not counted, if anybody's. */
   leftOut: string | null;
+  today: string;
   /** How far its cook has got, by step id. Empty until there is one. */
   statuses: StepStatuses;
 }
@@ -49,11 +52,17 @@ const timedRow = (step: TimelineStep, context: TimedContext): PlanRow =>
     context.statuses[step.id],
   );
 
+function timedRows(steps: TimelineStep[], context: TimedContext): PlanRow[] {
+  const nameOf = (step: TimelineStep) => dishName(step, context.recipes) ?? NO_DISH;
+  return inJobs(steps, { nameOf }).map(({ step, heading }) => {
+    const { row, ...rest } = timedRow(step, context);
+    return { ...rest, row: { ...row, ...heading } };
+  });
+}
+
 /** Timed steps start by the clock, so there is nothing to start by hand. */
 const timedBlocks = (steps: TimelineStep[], context: TimedContext): PlanBlock[] =>
-  steps.length === 0
-    ? []
-    : [{ id: 'timed', rows: steps.map((step) => timedRow(step, context)), timers: null }];
+  steps.length === 0 ? [] : [{ id: 'timed', rows: timedRows(steps, context), timers: null }];
 
 function changesIn({ adaptations = [] }: Plan): string | null {
   return adaptations.length === 0
@@ -84,8 +93,9 @@ export function toPlanView(parts: PlanParts): PlanView {
       ...timeline.notices.map(({ message }) => message),
     ],
     groups: [
-      ...prepGroups(timeline.prep, parts),
+      ...prepGroups(timeline, parts),
       { label: 'On the day', blocks: timedBlocks(timeline.steps, parts) },
     ].filter(({ blocks }) => blocks.length > 0),
+    ahead: aheadChoice(plan, timeline, parts.today),
   };
 }

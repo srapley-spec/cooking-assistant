@@ -4,7 +4,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 
 ## Done when
 
-- One screen shows every timer that still matters, in order of time, each saying what to do when it ends and where its time comes from: the clock or a probe (F7).
+- One screen shows every timer that still matters, job by job, the soonest first (D560), each saying what to do when it ends and where its time comes from: the clock or a probe (F7).
 - A timer opens its steps where it is. On an iPad the step opens beside the whole meal, and its buttons stay in reach while the lists scroll.
 - Any step can be marked done, skipped, undone or, for a running timer, given more time (F6).
 - The meal can be moved later or earlier, and a timer added (F5).
@@ -14,7 +14,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - What the voice assistant changed is marked until a person keeps or undoes it.
 - Before any timer it says when food being kept hot has cooled too far, what no longer works, and how late the meal is, with one button to move it by that much. If nobody has set the lowest temperature for hot food, it says there will be no warning.
 - The row of stages leads from the cook to the meal's other screens and back, on a phone and an iPad, without disturbing the cook (D175). Opened for a meal that has not been started, it lists the steps and one button to start (D176).
-- On a phone, finished steps can be shown again, read and taken back.
+- Finished steps stay in the list where they were, smaller and marked done, and can be opened, read and taken back. A switch above the list folds them away instead, and the device remembers it (F49, D550 to D553).
 - With no signal the page still opens, times still count down, and marks are kept and sent later (F12). A step marked done then is not announced, here or by the locked phone.
 - An alert is said aloud once, by a page that is open, and the Worker is told only if it was really said (F10).
 
@@ -30,7 +30,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 ## Choices made here, pending Sam
 
 - Decisions D130 to D133 in [decisions.md](../decisions.md).
-- On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps come first, and all but the last two are folded away.
+- On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps keep their place among them. When they are folded away instead, they come first and only the last two are shown.
 - An iPad held upright was never drawn. It has two columns, with the temperatures and controls below.
 - Finishing a cook asks once more, because it cannot be undone.
 - The minutes offered for running late, and the other numbers, are in `packages/site/src/config/cook.json`.

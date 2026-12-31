@@ -1,12 +1,13 @@
 /** Everything a person or the assistant can do to a running cook. Pure: record in, record out. */
-import { shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
+import { placeAmong, shift, type Actor, type LiveStep, type Mark } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import limits from '../config/limits.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
 import { moveBack, movesBetween } from './moves.ts';
 import type { Change, LiveRecord } from './record.ts';
-import type { RunningCook } from './running.ts';
+import type { ReadingStore } from './readings.ts';
+import { running, type RunningCook } from './running.ts';
 import { dropChange, retime, withMark, without, withStep } from './without.ts';
 import { isAfter, later, MINUTE, SECOND } from './time.ts';
 
@@ -15,8 +16,8 @@ const ADDED = 'timer-';
 
 export type Settlement = 'confirm' | 'undo';
 
-function findStep(record: LiveRecord, stepId: string): LiveStep {
-  const step = record.steps.find(({ id }) => id === stepId);
+function findStep({ steps }: Pick<LiveRecord, 'steps'>, stepId: string): LiveStep {
+  const step = steps.find(({ id }) => id === stepId);
   if (!step) throw new ApiError('not-found', 'That step is not in this cook.');
   return step;
 }
@@ -59,7 +60,7 @@ function markTime(record: LiveRecord, at: string | undefined, now: string): stri
 export function markStep(
   record: LiveRecord,
   { stepId, mark, by, actor, at }: MarkRequest,
-  now: string,
+  { now, readings }: { now: string; readings: Pick<ReadingStore, 'thinned'> },
 ): LiveRecord {
   const { text } = findStep(record, stepId);
   const time = markTime(record, at, now);
@@ -69,7 +70,10 @@ export function markStep(
   if (isSame && actor === 'assistant') return record;
   const change = { stepId, text, before: { mark: existing } };
   if (isSame) return remember(record, actor, change, now);
-  const marked = withMark(record, stepId, mark === 'undo' ? null : { mark, at: time, by });
+  // As it was when it was done, which can be some time ago for a mark made without signal.
+  const cook = running(record, readings, time);
+  const was = existing?.was ?? placeAmong(findStep(cook, stepId), cook, time, live);
+  const marked = withMark(record, stepId, mark === 'undo' ? null : { mark, at: time, by, was });
   return remember(marked, actor, change, now);
 }
 

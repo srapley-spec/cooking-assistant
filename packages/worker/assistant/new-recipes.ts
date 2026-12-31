@@ -16,6 +16,7 @@ import { recipeProblems, type NamedRecipe } from '../data/documents.ts';
 import type { Library } from '../data/library.ts';
 import type { Judged } from './ask.ts';
 import { RECIPE_FORMAT } from './recipe-format.ts';
+import { prepFlags } from './prep-flags.ts';
 import { temperatureFlags } from './temperatures.ts';
 
 const recipeLike = z.looseObject({ id: z.string(), name: z.string() });
@@ -99,7 +100,11 @@ export function judgeNewRecipes(
   const temperatures = withPaths(read).flatMap((one) =>
     temperatureFlags(one.recipe, one.at, books.foodSafety),
   );
-  return { ok: true, value: { ...read, flags: [...flags, ...temperatures, ...waysToCheck(read)] } };
+  const prep = withPaths(read).flatMap(({ at, recipe: one }) => prepFlags(one, at));
+  return {
+    ok: true,
+    value: { ...read, flags: [...flags, ...temperatures, ...prep, ...waysToCheck(read)] },
+  };
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);

@@ -1,16 +1,18 @@
 import { repeated } from '../lookup.ts';
-import { prepareMeal, type Meal, type MealOptions } from '../meal/meal.ts';
+import { prepareMeal, type MealOptions } from '../meal/meal.ts';
 import type { Problem } from '../problem.ts';
 import { offsetOf, toIso } from '../time.ts';
 import type { Kitchen, Plan, RecipeMap } from '../types.ts';
+import { aheadTimes, getAhead } from './ahead.ts';
 import type { Slot } from './bookings.ts';
 import { estimatedSteps } from './estimated.ts';
-import { expandDish } from './expand.ts';
+import { expandDish, type ExpandContext } from './expand.ts';
 import { extraRowNodes } from './extra-rows.ts';
 import { inOrder, plannedStep, type Node } from './node.ts';
 import { placeSteps } from './place.ts';
 import { splitPrep } from './prep.ts';
 import { assignProbes, withHold } from './probes.ts';
+import { usedAgain } from './used-again.ts';
 import type { TimelineResult, TimelineStep } from './types.ts';
 
 function timelineSteps(timed: Node[], slots: Map<string, Slot>, offset: number): TimelineStep[] {
@@ -37,8 +39,9 @@ function timelineSteps(timed: Node[], slots: Map<string, Slot>, offset: number):
 
 const failed = (errors: Problem[]): TimelineResult => ({ ok: false, errors });
 
-function nodesOf(meal: Meal, kitchen: Kitchen, { foodSafety }: MealOptions): Node[] {
-  const dishes = meal.dishes.flatMap((dish) => expandDish(dish, meal, kitchen));
+function nodesOf(context: ExpandContext, { foodSafety }: MealOptions): Node[] {
+  const { meal } = context;
+  const dishes = meal.dishes.flatMap((dish) => expandDish(dish, context));
   return [...extraRowNodes(meal), ...dishes].map((node, order) => ({
     ...node,
     order,
@@ -60,7 +63,7 @@ export function buildTimeline(
   if (!prepared.ok) return prepared;
   const { meal } = prepared;
 
-  const nodes = nodesOf(meal, kitchen, options);
+  const nodes = nodesOf({ meal, kitchen, written: recipes }, options);
   const twice = repeated(nodes.map(({ id }) => id));
   if (twice.length > 0) {
     return failed(twice.map((path) => ({ path, message: 'names two different steps' })));
@@ -69,16 +72,21 @@ export function buildTimeline(
   if (stuck.length > 0) {
     return failed(stuck.map(({ id }) => ({ path: id, message: 'waits for itself, in a circle' })));
   }
-  const { prep, timed, errors } = splitPrep(sorted);
+  const { prep, timed, errors } = splitPrep(getAhead(sorted, plan.ahead));
   if (errors.length > 0) return failed(errors);
 
   const slots = placeSteps(timed, kitchen);
   const steps = timelineSteps(timed, slots, offsetOf(plan.courses[0]?.serveAt ?? ''));
+  const marked = usedAgain();
+  // What is done beforehand is done first, so it is marked first.
+  const canGetAhead = aheadTimes(sorted);
+  const early = prep.map(({ node, when }) => marked({ ...plannedStep(node), when }));
   return {
     ok: true,
     timeline: {
-      steps: assignProbes(steps, kitchen),
-      prep: prep.map(({ node, when }) => ({ ...plannedStep(node), when })),
+      steps: assignProbes(steps, kitchen).map(marked),
+      prep: early,
+      ...(canGetAhead.length > 0 && { canGetAhead }),
       notices: meal.notices,
     },
   };
