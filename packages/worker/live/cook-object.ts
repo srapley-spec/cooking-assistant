@@ -1,6 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  CONTRACT_VERSION,
   type CookState,
   type DeviceAlerts,
   type LiveStep,
@@ -19,18 +18,13 @@ import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
 import { usableReadings } from './house.ts';
+import { cookHistory, curvesOf } from './history.ts';
 import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
 import * as prep from './prep.ts';
-import { targetsReached, withTargets, probeCurves } from './probes.ts';
+import { targetsReached, withTargets } from './probes.ts';
 import { readOff, ReadingStore, type Reading } from './readings.ts';
-import {
-  lastingPart,
-  newRecord,
-  type CookHistory,
-  type CookSeed,
-  type LiveRecord,
-} from './record.ts';
+import { newRecord, type CookHistory, type CookSeed, type LiveRecord } from './record.ts';
 import { RecordStore } from './record-store.ts';
 import { running, type RunningCook } from './running.ts';
 import { RequestLimit } from './request-limit.ts';
@@ -168,19 +162,12 @@ export class CookObject extends DurableObject<Env> {
   }
 
   curves(): Promise<Outcome<ProbeCurves>> {
-    return outcome(() => ({
-      v: CONTRACT_VERSION,
-      curves: probeCurves(this.#at(this.#records.read()), this.#stores.readings, now()),
-    }));
+    return outcome(() => curvesOf(this.#at(this.#records.read()), this.#stores, now()));
   }
 
   /** What happened, for the lasting record. Can be asked for before or after the end. */
   history(): Promise<Outcome<CookHistory>> {
-    return outcome(() => {
-      const cook = this.#at(this.#records.read());
-      const probes = probeCurves(cook, this.#stores.readings, now());
-      return { ...lastingPart(cook), probes, announcements: this.#stores.log.all() };
-    });
+    return outcome(() => cookHistory(this.#at(this.#records.read()), this.#stores, now()));
   }
 
   alerts(): Promise<Outcome<DeviceAlerts>> {
