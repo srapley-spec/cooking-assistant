@@ -162,7 +162,7 @@ describe('ovens', () => {
   });
 });
 
-test('a timer says how much goes in until it starts, and its details always do', () => {
+test('a timer says how much goes in, and once it has begun that it began with that', () => {
   const steam = 'example-vegetables/steam';
   const carrots = { id: 'carrots', item: 'carrots', quantity: 300, unit: 'g' };
   const salt = { id: 'salt', item: 'salt', amount: 'to taste', again: true as const };
@@ -173,7 +173,7 @@ test('a timer says how much goes in until it starts, and its details always do',
   expect(ahead?.row.needs).toEqual(['300g carrots']);
   expect(ahead?.details.needs).toEqual(['300g carrots', 'salt, to taste']);
   const started = row(look({ ...running, steps }, { minutes: 12 }), steam);
-  expect(started?.row.needs).toEqual([]);
+  expect(started?.row.needs).toEqual(['Started with 300g carrots']);
   expect(started?.details.needs).toHaveLength(2);
 });
 
