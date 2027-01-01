@@ -637,9 +637,13 @@ export interface Plan {
            */
           ingredient: string;
           /**
-           * How much of it there is to use, in the recipe's own unit.
+           * How much of it there is to use.
            */
           quantity: number;
+          /**
+           * The unit the recipe measured it in when this was said, or none for a count. If the recipe now measures it in another, the answer cannot be followed.
+           */
+          unit?: string;
         };
   };
   /**

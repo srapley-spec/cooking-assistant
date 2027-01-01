@@ -131,3 +131,44 @@ test('an amount of nothing is refused', () => {
   const plan = planFor(['loaf'], { amounts: { loaf: bananas(0) } });
   expect(validatePlan(plan, { recipes: { loaf: loaf() } }).errors).not.toEqual([]);
 });
+
+test('an answer in another unit than the recipe has now is not followed, and it is asked again', () => {
+  const grams = loaf({
+    ingredients: [{ id: 'bananas', item: 'ripe bananas', quantity: 500, unit: 'g' }],
+    steps: [timer('bake', 60, { equipment: 'loaf-tin' })],
+  });
+  const { amounts, notices } = made({ loaf: grams }, bananas(3));
+  expect(amounts).toEqual([500]);
+  expect(notices.join()).toContain('Say again how much to make');
+  const plan = planFor(['loaf'], { amounts: { loaf: bananas(3) } });
+  expect(howMuchToAsk(plan, { loaf: grams })).toMatchObject({
+    answer: undefined,
+    likely: { quantity: 500, unit: 'g' },
+  });
+});
+
+test('with half the batches, the likely answer is what they take, and agreeing warns of nothing', () => {
+  const all = { loaf: loaf({ steps: [timer('fry', 5, { repeat: { times: 4 } })] }) };
+  const adaptations = [
+    { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' },
+  ];
+  const usual = made(all, undefined, { adaptations });
+  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
+  expect(likely).toEqual(bananas(2.5));
+  const agreed = made(all, likely, { adaptations });
+  expect(agreed.amounts).toEqual(usual.amounts);
+  expect(agreed.notices.join()).not.toContain('than it was written');
+  expect(made(all, bananas(5), { adaptations }).notices.join()).toContain('bigger');
+});
+
+test('two of three batches offer an amount that can be weighed, and agreeing is no change', () => {
+  const butter = { id: 'butter', item: 'butter', quantity: 200, unit: 'g' };
+  const fry = timer('fry', 5, { repeat: { times: 3 } });
+  const all = { loaf: loaf({ ingredients: [butter], steps: [fry] }) };
+  const adaptations = [
+    { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' },
+  ];
+  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
+  expect(likely).toMatchObject({ quantity: 133.3, unit: 'g' });
+  expect(made(all, likely, { adaptations }).notices.join()).not.toContain('than it was written');
+});
