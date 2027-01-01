@@ -217,6 +217,7 @@ test('a draft that was read from somewhere was made for nobody, so it says nothi
 
 test.each([
   ['the words', 'summary', 'Without celery, for Robin.'],
+  ['a new line', 'summary', 'Stir well.\nRobin likes it.'],
   ['a new id', 'ingredients/salt-for-robin', { item: 'salt' }],
   ['an id inside', 'ingredients', [{ id: 'salt-for-robin', item: 'salt' }]],
 ])('a name cannot go in %s of a saved recipe, which is public', async (_, path, value) => {
@@ -233,6 +234,15 @@ test.each([
   }
   const { proposals } = await client.get<{ proposals: object[] }>('GET', '/proposals');
   expect(proposals).toEqual([]);
+});
+
+test('a change that only takes something out may name it', async () => {
+  await putPeople();
+  const { recipe, path } = change('steps/cake-for-robin', null);
+  const said = await tell('change_recipe', { recipe, changes: [change(path, null)] });
+  // It is still refused, because this recipe has no such step.
+  expect(wordsOf(said)).not.toContain('uses a name that is in People');
+  expect(said.result.isError).toBe(true);
 });
 
 interface Told {
