@@ -1,0 +1,132 @@
+{
+  "v": 1,
+  "id": "example-1",
+  "mode": "home",
+  "degraded": false,
+  "finished": false,
+  "prepOnly": false,
+  "now": "2027-01-03T12:06:00.000Z",
+  "courses": [
+    {
+      "name": "Lunch",
+      "serveAt": "2027-01-03T12:32:00.000Z"
+    }
+  ],
+  "shiftMinutes": 0,
+  "behindMinutes": 0,
+  "problems": [],
+  "unconfirmed": [],
+  "steps": [
+    {
+      "id": "example-soup/chop",
+      "recipeId": "example-soup",
+      "text": "Chop the example onion",
+      "kind": "action",
+      "start": "2027-01-03T12:00:00.000Z",
+      "end": "2027-01-03T12:05:00.000Z",
+      "ingredients": [
+        {
+          "id": "onion",
+          "item": "example onion",
+          "quantity": 1
+        }
+      ],
+      "method": ["Cut it small."],
+      "changed": false,
+      "status": "done",
+      "marked": {
+        "mark": "done",
+        "at": "2027-01-03T12:03:00.000Z",
+        "by": "shared"
+      },
+      "estimated": false
+    },
+    {
+      "id": "example-soup/simmer",
+      "recipeId": "example-soup",
+      "text": "Simmer the example soup on a low heat",
+      "endText": "Take the example soup off the heat",
+      "kind": "fixed",
+      "start": "2027-01-03T12:04:00.000Z",
+      "end": "2027-01-03T12:24:00.000Z",
+      "startedAt": "2027-01-03T12:04:00.000Z",
+      "timeSet": true,
+      "equipment": "hob",
+      "after": ["example-soup/chop"],
+      "changed": false,
+      "status": "under-way",
+      "minutes": {
+        "planned": 20,
+        "min": 20,
+        "max": 20
+      },
+      "estimated": false
+    },
+    {
+      "id": "example-soup/cool",
+      "recipeId": "example-soup",
+      "text": "Leave the example soup to cool a little",
+      "kind": "hold",
+      "start": "2027-01-03T12:25:00.000Z",
+      "end": "2027-01-03T12:30:00.000Z",
+      "after": ["example-soup/simmer"],
+      "changed": false,
+      "status": "not-started",
+      "minutes": {
+        "planned": 5,
+        "min": 5,
+        "max": 30
+      },
+      "estimated": false
+    },
+    {
+      "id": "example-soup/serve",
+      "recipeId": "example-soup",
+      "text": "Ladle the example soup into bowls",
+      "kind": "action",
+      "start": "2027-01-03T12:30:00.000Z",
+      "end": "2027-01-03T12:32:00.000Z",
+      "after": ["example-soup/cool"],
+      "changed": false,
+      "status": "not-started",
+      "estimated": false
+    }
+  ],
+  "probes": [],
+  "ovens": [
+    {
+      "id": "main-oven",
+      "reported": null,
+      "expected": null,
+      "matches": null
+    },
+    {
+      "id": "small-oven",
+      "reported": null,
+      "expected": null,
+      "matches": null
+    }
+  ],
+  "alerts": [
+    {
+      "id": "a-f0dc19d497e6264d",
+      "text": "Take the example soup off the heat.",
+      "stepIds": ["example-soup/simmer"],
+      "due": "2027-01-03T12:24:00.000Z",
+      "spokenBy": null
+    }
+  ],
+  "speaker": {
+    "on": true
+  },
+  "changes": [],
+  "rules": {
+    "overdueAfterMinutes": 2,
+    "pace": "own",
+    "hotHolding": null,
+    "alerts": {
+      "title": "Time to act",
+      "mergeWindowSeconds": 30
+    }
+  }
+}

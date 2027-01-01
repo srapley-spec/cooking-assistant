@@ -12,6 +12,12 @@ export function isWaitingForProbe(step: LiveStep): boolean {
   return step.kind === 'probe' && step.reachedAt === undefined;
 }
 
+/**
+ * Whether a step is cooked with a probe in its food, over or not: the food is watched afterwards
+ * too, while it rests or is kept hot, by steps that name no probe of their own.
+ */
+export const usesProbe = ({ probes = [] }: Pick<LiveStep, 'probes'>): boolean => probes.length > 0;
+
 export function stepStatus(
   step: LiveStep,
   now: string,
