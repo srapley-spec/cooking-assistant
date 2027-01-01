@@ -20,7 +20,7 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 - **The Swift frame holds no screens and no recipe logic.** If the web screens can do it, they do.
 - **Never register or use a self-hosted runner.** GitHub's hosted runners only.
 - **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).
-- **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service.
+- **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service. One exception, Sam's (D850, D851): the `real-assistant` workflow asks the real model, on `main` only, and never spends more than $5 a month (`docs/stories/real-assistant-checks.md`). It is not one of the checks.
 - A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions/`. A statement marked **Decided** is Sam's and is changed only by him.
 
 ## Working here
