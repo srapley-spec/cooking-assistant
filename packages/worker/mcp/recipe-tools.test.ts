@@ -112,9 +112,11 @@ test('a change to a part waits on the dish that was talked about', async () => {
   expect(await waiting(BUTTER)).toEqual([]);
 });
 
-test('a change to a recipe that was cooked says which cook it came out of', async () => {
+test('a set for a recipe just cooked is not on its After page, where half could be accepted', async () => {
   await send([change('summary', 'New.', ROAST)], ROAST);
-  expect((await waiting(ROAST))[0]?.cook).toBe(client.cook);
+  expect(await waiting(ROAST)).toHaveLength(1);
+  const after = `/proposals?cook=${client.cook}`;
+  expect(await client.get('GET', after)).toMatchObject({ proposals: [] });
 });
 
 test.each<[string, object[], string]>([

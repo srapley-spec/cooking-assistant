@@ -8,12 +8,15 @@ import {
   type CookState,
   type CookStep,
   type Cupboard,
+  type Draft,
+  type DraftChanged,
   type FrozenThing,
   type Kitchen,
   type OvenState,
   type ProbeCurve,
   type ProbeState,
   type Proposal,
+  type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE, spell } from '../live/time.ts';
 
@@ -104,7 +107,11 @@ export function describeMark({ text, marked }: CookStep): string {
   return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
 }
 
-function describeChange({ title, before, after }: Proposal): string {
+function describeChange({
+  title,
+  before,
+  after,
+}: Pick<Proposal, 'title' | 'before' | 'after'>): string {
   const change = [before && `now ${before}`, after ? `would be ${after}` : 'would be removed'];
   return `${title}: ${change.filter(Boolean).join(', ')}.`;
 }
@@ -122,9 +129,34 @@ export function describeSet(proposals: Proposal[], page: string): string {
   ].join('\n');
 }
 
-export function describeFound(recipes: readonly { id: string; name: string }[]): string {
-  if (recipes.length === 0) return 'No saved recipe matches. Ask without text to see them all.';
-  return recipes.map(({ id, name }) => `${name} (${id})`).join('\n');
+type Named = Pick<Recipe, 'id' | 'name'>;
+const withIds = (found: readonly Named[]) => found.map(({ id, name }) => `${name} (${id})`);
+
+export function describeFound(recipes: readonly Named[], drafts: readonly Named[]): string {
+  return [
+    ...(recipes.length > 0
+      ? withIds(recipes)
+      : ['No saved recipe matches. Ask without text to see them all.']),
+    ...(drafts.length > 0 ? ['Not saved yet:', ...withIds(drafts)] : []),
+  ].join('\n');
+}
+
+const describeDone = ({ title, before, after }: DraftChanged['changes'][number]): string =>
+  `${title}: ${[before && `was ${before}`, after ? `is now ${after}` : 'has gone'].filter(Boolean).join(', ')}.`;
+
+interface ReadDraft extends Pick<Draft, 'flags' | 'changed'> {
+  recipe: ReturnType<typeof forReadingOut>;
+  page: string;
+}
+
+export function describeDraft({ recipe, flags, changed, page }: ReadDraft): string {
+  return [
+    `Not saved yet. Somebody saves it in the app: ${page}`,
+    describeRecipe(recipe),
+    ...(changed ? ['Changed last, and can be put back in the app:'] : []),
+    ...(changed?.changes ?? []).map(describeDone),
+    ...flags.map(({ text }) => `To check: ${text}`),
+  ].join('\n');
 }
 
 export function describeFood(cupboard: Cupboard | null, frozen: readonly FrozenThing[]): string {
