@@ -6,5 +6,6 @@
   "minutesToGetReady": 5,
   "startOnMinutes": 5,
   "mostPeople": 40,
+  "units": ["g", "kg", "ml", "l"],
   "keepDraftHours": 24
 }

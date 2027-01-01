@@ -4,7 +4,7 @@ import type { Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
-import { removeDraft } from '../store/drafts.ts';
+import { addDraft, removeDraft } from '../store/drafts.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import {
   ASKED,
@@ -276,4 +276,17 @@ test('a change made while the model was thinking is not written over', async () 
   };
   await expect(ask(slow, id)).rejects.toMatchObject({ code: 'conflict' });
   expect((await read(id)).recipe.name).toBe('New cookies');
+});
+
+test('how much it was asked to make is told each time, and stays when a change is put back', async () => {
+  const howMuch = { by: 'ingredient' as const, item: 'bananas', quantity: 5 };
+  const source = { text: 'Cookies.', images: [] };
+  const made = { recipe: cookies, parts: [], flags: [], source, howMuch, isExample: false };
+  const id = await addDraft(env, made);
+  const model = answering(...swap);
+  await ask(model, id);
+  expect(toldTo(model).facts).toMatchObject({ howMuch });
+  expect((await read(id)).howMuch).toEqual(howMuch);
+  expect(await putBack(id)).toBe(204);
+  expect((await read(id)).howMuch).toEqual(howMuch);
 });

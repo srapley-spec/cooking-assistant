@@ -38,6 +38,7 @@ async function ideasWith(page: Page): Promise<ContractWorker> {
   await page.getByRole('textbox').fill('Leeks to use up.');
   await page.getByRole('button', { name: 'Suggest ideas', exact: true }).click();
   await page.getByRole('button', { name: 'Write this recipe: Leek pie' }).click();
+  await page.getByRole('button', { name: 'Write it', exact: true }).click();
   await expect(page.getByText('You do not have to wait here')).toBeVisible();
   expect(stayed.seen).toBe(1);
   return worker;

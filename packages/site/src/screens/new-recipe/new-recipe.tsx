@@ -4,9 +4,10 @@ import { Card } from '../../components/card.tsx';
 import { ManyChoices } from '../../components/choices.tsx';
 import { Form } from '../../components/form.tsx';
 import { IdeaCard } from '../../components/idea-card.tsx';
+import { NewSizeCard } from '../../components/new-size.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
-import { Asked, Earlier, NewestTurn, Talk, Ways } from '../../components/talk.tsx';
+import { Asked, AtTop, Earlier, NewestTurn, Talk, Ways } from '../../components/talk.tsx';
 import { TextArea } from '../../components/text-area.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
 import { count } from '../../format/words.ts';
@@ -139,6 +140,7 @@ function Said({ page, view }: PageProps & { view: TalkView }) {
       ))}
       {view.asked && <Asked>{view.asked}</Asked>}
       <Newest view={view} />
+      <HowMuch page={page} />
     </>
   );
 }
@@ -188,21 +190,32 @@ function AnswerBox({ page: { text, setText, suggest, isBusy, left } }: PageProps
   );
 }
 
+/** How much to make, once something is to be written. It takes the place of the ideas and the box. */
+const HowMuch = ({ page: { howMuch } }: PageProps) =>
+  howMuch && (
+    <AtTop>
+      <NewSizeCard question={howMuch} />
+    </AtTop>
+  );
+
+const Box = ({ page, view }: PageProps & { view: TalkView }) => (
+  <>
+    <Notice>{page.warnings.join(' ')}</Notice>
+    <Notice>{view.problem}</Notice>
+    {page.talk.turns.length === 0 ? <FirstBox page={page} /> : <AnswerBox page={page} />}
+  </>
+);
+
 /** Talks over what to cook, then has a recipe written. It makes a draft, and never saves one. */
 export function NewRecipe({ page }: PageProps) {
   const view = talkView(page.talk, page.doing, page);
+  const isAsking = page.howMuch !== null;
   return (
     <Page title="What do you fancy?" current="newRecipe" wide>
       <Talk
         said={<Said page={page} view={view} />}
-        offers={view.offers.length > 0 && <Ideas page={page} ideas={view.offers} />}
-        box={
-          <>
-            <Notice>{page.warnings.join(' ')}</Notice>
-            <Notice>{view.problem}</Notice>
-            {page.talk.turns.length === 0 ? <FirstBox page={page} /> : <AnswerBox page={page} />}
-          </>
-        }
+        offers={!isAsking && view.offers.length > 0 && <Ideas page={page} ideas={view.offers} />}
+        box={!isAsking && <Box page={page} view={view} />}
       />
     </Page>
   );

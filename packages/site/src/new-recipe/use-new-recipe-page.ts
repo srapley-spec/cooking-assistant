@@ -15,9 +15,14 @@ import { useLoaded, type Loaded } from '../loading/use-loaded.ts';
 import { allergenTags } from '../recipe/allergen-view.ts';
 import { invitable } from '../menu/who-is-coming.ts';
 import { useServices } from '../services.ts';
+import { useNewSize, type SizeQuestion } from './use-new-size.ts';
 import { useTalk, type TalkPage } from './use-talk.ts';
 
-export interface NewRecipePage extends TalkPage {
+export interface NewRecipePage extends Omit<TalkPage, 'write'> {
+  /** Has a recipe written, once it has been said how much it should make. */
+  write: (idea?: MealIdea) => void;
+  /** That question, while it is being asked. */
+  howMuch: SizeQuestion | null;
   /** Why what they came to use up may not suit whoever is eating. */
   warnings: string[];
   /** Who there is to choose from: nobody until the list arrives, and the screen works without it. */
@@ -62,8 +67,9 @@ export function useNewRecipePage(frozen?: string): NewRecipePage {
   const household = state.kind === 'ready' ? state.value : null;
   const eating = household ? whoCounts(household, asComing(talk.talk.eating)).ids : [];
   const thing = useAskFor(frozen, talk.offer);
+  const { ask, question } = useNewSize(talk, eating.length);
   return {
-    ...talk,
+    ...{ ...talk, write: ask, howMuch: question },
     people: listed(household),
     eating,
     pick: (id, on) => {

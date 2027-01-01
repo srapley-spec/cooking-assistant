@@ -22,6 +22,9 @@ async function say(page: Page, words: string, button: string): Promise<void> {
   await page.getByRole('button', { name: button, exact: true }).click();
 }
 
+/** It is always asked how much to make before anything is written. */
+const writeIt = (page: Page) => page.getByRole('button', { name: 'Write it', exact: true }).click();
+
 async function withIdeas(page: Page): Promise<ContractWorker> {
   const worker = await signedInWith(page);
   const soup = idea('Example soup', { recipe: 'example-soup' });
@@ -56,6 +59,7 @@ test('what you have becomes ideas, an answer back changes them, and one becomes 
   const recipe = { ...draft.recipe, untested: true };
   worker.answer('drafts-read', { status: 200, body: { ...draft, recipe } });
   await page.getByRole('button', { name: 'Write this recipe: Leek and potato soup' }).click();
+  await writeIt(page);
   await expect(page).toHaveURL(/\/drafts\/\?id=/);
   await expect(page.getByText('nobody has cooked it')).toBeVisible();
   const asked = lastSent(worker);
@@ -70,6 +74,7 @@ test('an earlier idea can still be chosen', async ({ page }) => {
   await say(page, 'Something else.', 'Send');
   await page.getByText('Earlier ideas:').click();
   await page.getByRole('button', { name: 'Write this recipe: Leek pie' }).click();
+  await writeIt(page);
   await expect(page).toHaveURL(/\/drafts\/\?id=/);
   expect(lastSent(worker).text).toContain('Leek pie');
 });
@@ -83,12 +88,16 @@ test('somebody who knows what they want skips the ideas', async ({ page }) => {
   await page.getByRole('button', { name: 'Robin' }).click();
   await expectSoundScreen(page);
   await say(page, 'A traybake for four.', 'Write the recipe');
+  await writeIt(page);
   await expect(page).toHaveURL(/\/drafts\/\?id=/);
   expect(worker.sentTo('POST', '/assistant')).toEqual([
     {
       job: 'invent',
       text: 'A traybake for four.',
-      context: { coming: { ids: ['robin'], others: 0 } },
+      context: {
+        coming: { ids: ['robin'], others: 0 },
+        howMuch: { by: 'people', people: 4 },
+      },
     },
   ]);
 });
@@ -181,3 +190,29 @@ for (const [when, answer] of [
     await expect(page.getByRole('button', { name: 'Suggest ideas' })).toBeEnabled();
     await expect(page.getByText('Who is eating?')).toHaveCount(0);
   });
+
+test('asked for 5 bananas, the recipe is written for 5 bananas, or for what they say instead', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  await page.goto('/new-recipe/');
+  await say(page, 'A cake for 5 ripe bananas', 'Write the recipe');
+  const pressed = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(pressed('From what I have')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('What you have')).toHaveValue('ripe bananas');
+  await expectSoundScreen(page);
+  expect(worker.sentTo('POST', '/assistant')).toEqual([]);
+
+  // Nothing is lost by not going on.
+  await pressed('Not yet').click();
+  await expect(page.getByRole('textbox')).toHaveValue('A cake for 5 ripe bananas');
+  await pressed('Write the recipe').click();
+  await page.getByLabel('How much', { exact: true }).fill('');
+  await expect(pressed('Write it')).toBeDisabled();
+  await page.getByLabel('How much', { exact: true }).fill('3');
+  await writeIt(page);
+  await expect(page).toHaveURL(/\/drafts\/\?id=/);
+  expect(lastSent(worker).context).toEqual({
+    howMuch: { by: 'ingredient', item: 'ripe bananas', quantity: 3 },
+  });
+});

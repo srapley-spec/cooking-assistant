@@ -1,8 +1,10 @@
 /** Makes up a recipe nobody has cooked, as a draft for a person to check. */
 import {
+  howMuchProblems,
   MADE_UP,
   type DraftContent,
   type DraftFlag,
+  type HowMuchWanted,
   type Problem,
   type Recipe,
   type RecipeMap,
@@ -27,6 +29,7 @@ import {
 } from '../new-recipes.ts';
 import { pastMeals } from '../past-meals.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
+import { howMuchFacts } from '../wanted-size.ts';
 import { tastesOf, uncountedChoices } from '../tastes.ts';
 import { onlyTheseChecked, uncheckedFoods, writtenTemperatureFlags } from '../temperatures.ts';
 
@@ -71,7 +74,12 @@ function leftOut({ mustAvoid, mustSuit }: ReturnType<typeof needsWithoutNames>):
   return [{ path: 'name', text }];
 }
 
-export const invent: Job<Discussed> = async (input) => {
+interface Asked extends Discussed {
+  /** An older copy of the site does not ask. */
+  howMuch?: HowMuchWanted | undefined;
+}
+
+export const invent: Job<Asked> = async (input) => {
   const { env, model, text, context } = input;
   const books = await library(env);
   const eating = await whoIsEating(env, context.coming);
@@ -80,6 +88,7 @@ export const invent: Job<Discussed> = async (input) => {
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
   const home = await equipmentAtHome(env);
   const tastes = tastesOf(eating, books.recipes, hide);
+  const size = howMuchFacts(context.howMuch, hide);
   const draft = await askModel(env, model, {
     job: 'invent',
     text: hide(text),
@@ -88,6 +97,7 @@ export const invent: Job<Discussed> = async (input) => {
       ...formatFacts(books),
       ...needs,
       eating: howMany(eating),
+      ...size,
       tastes,
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
@@ -105,6 +115,8 @@ export const invent: Job<Discussed> = async (input) => {
         ...uncountedChoices(read, tastes),
         ...repeatedIn(read),
         ...brokenNeeds(recipes, eating),
+        // The fixed example is the same whatever was asked for.
+        ...(size.howMuch && !model.isExample ? howMuchProblems(read.recipe, size.howMuch) : []),
       ];
       if (errors.length > 0) return { ok: false, errors };
       const gaps = kitchenGaps(read, home);
@@ -121,5 +133,6 @@ export const invent: Job<Discussed> = async (input) => {
     },
   });
   const source = { text, images: [] };
-  return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
+  const kept = { ...draft, source, howMuch: context.howMuch, isExample: model.isExample };
+  return { draft: { id: await addDraft(env, kept) } };
 };
