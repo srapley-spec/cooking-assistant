@@ -6,7 +6,7 @@ Each feature has a file in `../tests/features/`, whose README says how to write 
 
 ## Agreements that must not be reversed (rule 11.1)
 
-- The app never controls an appliance.
+- The app sets an oven only when a person presses the button that says what will be sent, and controls no other appliance (Sam, 1 Jan 2027, D720).
 - Nothing from an AI is saved without a person confirming it.
 - Makes and models of equipment, preferences, needs and a child's name never reach the public repo.
 - Master recipes are not changed by a single meal's adaptations.

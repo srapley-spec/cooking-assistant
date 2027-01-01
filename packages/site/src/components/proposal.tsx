@@ -46,11 +46,17 @@ const CAME_FROM: Record<ProposalView['from'], string> = {
   voice: 'From a conversation by voice',
 };
 
-function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
-  const { accept } = on;
-  const { id, title, before, after, reason, cautions, saidBy, from, status, example } = proposal;
+/** One change as before and after, and why. */
+export function ChangeInWords({
+  title,
+  before,
+  after,
+  reason,
+  saidBy = null,
+}: Pick<ProposalView, 'title' | 'before' | 'after' | 'reason'> &
+  Partial<Pick<ProposalView, 'saidBy'>>) {
   return (
-    <li class="proposal">
+    <>
       <CardTitle>{title}</CardTitle>
       {before !== null && (
         <p class="proposal__before">
@@ -64,6 +70,16 @@ function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
         {after ?? 'Removed'}
       </p>
       <Caption>{`Why: ${reason}`}</Caption>
+    </>
+  );
+}
+
+function Proposal({ proposal, on }: { proposal: ProposalView; on: Decisions }) {
+  const { accept } = on;
+  const { id, title, cautions, from, status, example } = proposal;
+  return (
+    <li class="proposal">
+      <ChangeInWords {...proposal} />
       {status === 'waiting' && cautions.map((caution) => <p key={caution}>{caution}</p>)}
       <Caption>{CAME_FROM[from]}</Caption>
       <div>

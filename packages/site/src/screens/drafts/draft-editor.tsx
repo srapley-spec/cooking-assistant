@@ -1,14 +1,15 @@
 import type { Categories, Draft, RecipeMap } from '@cooking-assistant/core';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { AddIngredient } from '../../components/add-ingredient.tsx';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
-import { AddLine } from '../../components/add-line.tsx';
+import { AskForChange } from '../../components/ask-for-change.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { CookedMark, cookedText } from '../../components/cooked-mark.tsx';
 import { DraftLineRow } from '../../components/draft-line.tsx';
 import { FilingChoices } from '../../components/filing-choices.tsx';
-import { Section, SideBySide } from '../../components/layout.tsx';
+import { Held, Section, SideBySide } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
@@ -17,6 +18,7 @@ import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftCard } from '../../draft/draft-card-view.ts';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
 import { useDraftEditor, type DraftEditor, type DraftPage } from '../../draft/use-draft-page.ts';
+import { useDraftChange } from '../../draft/use-draft-change.ts';
 import { filedAs } from '../../library/dish-look.ts';
 import { DraftCard } from './draft-card.tsx';
 
@@ -121,7 +123,13 @@ function Decide({ editor, source, editing }: DecideProps) {
   );
 }
 
-function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEditor }) {
+interface RecipeLinesProps {
+  recipe: DraftRecipe;
+  editor: DraftEditor;
+  ask: (words: string) => void;
+}
+
+function RecipeLines({ recipe, editor, ask }: RecipeLinesProps) {
   const { where, about, ingredients, steps, ways } = recipe;
   return (
     <Section>
@@ -144,14 +152,7 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
           ))}
         </Rows>
       </Card>
-      <AddLine
-        label="Something missing? Name the ingredient, then change its quantity above."
-        action="Add ingredient"
-        onAdd={(item) => {
-          editor.add(where, item);
-          return true;
-        }}
-      />
+      <AddIngredient add={(item) => editor.add(where, item)} ask={ask} />
       <AllergenChecks
         recipe={editor.recipeAt(where)}
         onDeclare={(allergen, on, foods) => editor.declareFree(where, allergen, on, foods)}
@@ -183,20 +184,19 @@ function RecipeLines({ recipe, editor }: { recipe: DraftRecipe; editor: DraftEdi
 }
 
 /** Every line with its own way to change it, for whoever wants more than reading it. */
-function AsForm({ editor, categories, close }: FormProps) {
+function AsForm({ editor, categories, close, ask }: FormProps) {
   return (
     <>
       {close && <Button onPress={close}>Show it as the recipe</Button>}
       {editor.view.recipes.map((recipe) => (
-        <RecipeLines key={recipe.where} recipe={recipe} editor={editor} />
+        <RecipeLines key={recipe.where} recipe={recipe} editor={editor} ask={ask} />
       ))}
       <Filing editor={editor} categories={categories} />
     </>
   );
 }
 
-interface FormProps {
-  editor: DraftEditor;
+interface FormProps extends Pick<RecipeLinesProps, 'editor' | 'ask'> {
   categories: Categories;
   /** Null when it cannot be drawn as the recipe. */
   close: (() => void) | null;
@@ -233,6 +233,7 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
   const card = useMemo(() => toDraftCard(editor.content, saved), [editor.content, saved]);
   const rows = useRows(editor.refused, card !== null);
   const editing = rows.editing;
+  const change = useDraftChange(draft.id, editor);
   return (
     <SideBySide
       first={
@@ -244,17 +245,25 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
       }
       second={
         <>
-          {card && !editing ? (
-            <DraftCard
-              editor={editor}
-              card={card}
-              filed={filedAs({ categories }, editor.content.recipe)}
-              edit={rows.open}
-            />
-          ) : (
-            <AsForm editor={editor} categories={categories} close={rows.close} />
-          )}
-          <Decide editor={editor} source={source} editing={editing} />
+          <AskForChange change={change} />
+          <Held held={change.busy}>
+            {card && !editing ? (
+              <DraftCard
+                editor={editor}
+                card={card}
+                filed={filedAs({ categories }, editor.content.recipe)}
+                edit={rows.open}
+              />
+            ) : (
+              <AsForm
+                editor={editor}
+                categories={categories}
+                close={rows.close}
+                ask={change.conversation.ask}
+              />
+            )}
+            <Decide editor={editor} source={source} editing={editing} />
+          </Held>
         </>
       }
     />

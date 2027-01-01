@@ -8,6 +8,7 @@ import {
   withWaysThatWork,
   type DraftContent,
   type DraftFlag,
+  type FoodSafety,
   type Problem,
   type Recipe,
 } from '@cooking-assistant/core';
@@ -73,6 +74,16 @@ const waysToCheck = (content: DraftContent): DraftFlag[] =>
     })),
   );
 
+/** What the app can see for itself that a person should check in recipes an assistant wrote. */
+export function checksOn(content: DraftContent, table: FoodSafety | undefined): DraftFlag[] {
+  const written = withPaths(content);
+  return [
+    ...written.flatMap(({ at, recipe }) => temperatureFlags(recipe, at, table)),
+    ...written.flatMap(({ at, recipe }) => prepFlags(recipe, at)),
+    ...waysToCheck(content),
+  ];
+}
+
 type Said = Omit<Partial<Recipe>, 'untested'>;
 
 /**
@@ -97,14 +108,7 @@ export function judgeNewRecipes(
     recipe: suggested(written.recipe, books),
     parts: written.parts.map((part) => suggested(part, books)),
   };
-  const temperatures = withPaths(read).flatMap((one) =>
-    temperatureFlags(one.recipe, one.at, books.foodSafety),
-  );
-  const prep = withPaths(read).flatMap(({ at, recipe: one }) => prepFlags(one, at));
-  return {
-    ok: true,
-    value: { ...read, flags: [...flags, ...temperatures, ...prep, ...waysToCheck(read)] },
-  };
+  return { ok: true, value: { ...read, flags: [...flags, ...checksOn(read, books.foodSafety)] } };
 }
 
 export const today = () => new Date().toISOString().slice(0, 10);

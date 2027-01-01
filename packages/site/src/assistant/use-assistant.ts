@@ -2,6 +2,7 @@ import type {
   AssistantJob,
   AssistantJobs,
   AssistantReply,
+  AssistantRequest,
   JpegImage,
 } from '@cooking-assistant/core';
 import { useRef, useState } from 'preact/hooks';
@@ -24,7 +25,9 @@ export interface AssistantTask<J extends AssistantJob> {
   /** What to say when it fails, where the usual words would mislead. */
   problems?: ProblemWords;
   /** Runs once the answer has arrived, to show what came with it. */
-  onReply?: (reply: AssistantReply) => void;
+  onReply?: (reply: AssistantReply) => void | Promise<void>;
+  /** Runs once the Worker will do it whatever the page does, with what to ask about later. */
+  onKept?: (work: string) => void;
 }
 
 export type Conversation = Pick<
@@ -35,6 +38,14 @@ export type Conversation = Pick<
   ask: (words: string) => void;
 };
 
+function requestFor<J extends AssistantJob>(
+  { job, context, pictures }: AssistantTask<J>,
+  words: string,
+): AssistantRequest<J> {
+  const images = pictures?.images;
+  return { job, text: words, context: context(words), ...(images && { images }) };
+}
+
 /** One request at a time to the in-app assistant. The words are kept if it fails. */
 export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Conversation {
   const { api } = useServices();
@@ -42,7 +53,7 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
   const [exchange, setExchange] = useState<Exchange>({ state: 'idle' });
   /** Counts up when a new start is made, so that an answer to what came before is dropped. */
   const start = useRef(0);
-  const { job, context, pictures, inWords, onReply, problems = ASSISTANT_PROBLEMS } = task;
+  const { pictures, inWords, onReply, onKept, problems = ASSISTANT_PROBLEMS } = task;
   const asked = text.trim() || (pictures?.ask ?? '');
 
   async function send(words: string): Promise<void> {
@@ -50,15 +61,16 @@ export function useAssistant<J extends AssistantJob>(task: AssistantTask<J>): Co
     const from = start.current;
     setExchange({ state: 'waiting', asked: words });
     try {
-      const images = pictures?.images;
-      const request = { job, text: words, context: context(words), ...(images && { images }) };
-      const reply = await askAssistant(api, request, () => {
+      const reply = await askAssistant(api, requestFor(task, words), (work) => {
+        onKept?.(work);
         if (start.current === from) setExchange({ state: 'waiting', asked: words, kept: true });
       });
       if (start.current !== from) return;
       const example = reply.example ?? false;
+      // What came with it is shown first, or the answer would speak of what is not there yet.
+      await onReply?.(reply);
+      if (start.current !== from) return;
       setExchange({ state: 'answered', asked: words, reply: inWords(reply), example });
-      onReply?.(reply);
     } catch (error) {
       if (start.current !== from) return;
       setExchange({ state: 'failed', problem: problemText(error, problems) });

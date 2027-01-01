@@ -24,7 +24,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 
 1. **The repo is public.** Never commit: any make or model of kitchen equipment, any person's preferences or dietary needs, the name of any child, photos of people, a plan for a future meal, a cook in progress, or any secret (D26, D40, D47). The kitchen equipment list itself is in the repo (Sam, 31 Dec 2026, D506).
 2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
-3. **The app never controls an oven or any other appliance.** It reads; it does not act (D27).
+3. **The app sets an oven only when a person presses the button that says what will be sent** (Sam, 1 Jan 2027, D720). It never does so by itself, when a step begins, or for an AI. It controls no other appliance.
 4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
 5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are two exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The other is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
 6. **Food-safety temperatures and all arithmetic come from the app and the recipe data, never from an AI** (D30).
@@ -168,7 +168,7 @@ Speaker rules: kitchen speaker only; action timers only; timers within 30 second
 
 ### 4.8 Live data (D14, D15, D27)
 
-Four numbered wireless probes and both ovens report to Home Assistant, which pushes readings to the Worker during a cook. Each probe is plotted under the name of what it is in, with its target as a line, last time's curve behind it, and a forecast of when it reaches target. The app compares each oven with what the current step calls for and says when they differ. Readings and the real time of each step are saved into the cook record automatically.
+Four numbered wireless probes and both ovens report to Home Assistant, which pushes readings to the Worker during a cook. Each probe is plotted under the name of what it is in, with its target as a line, last time's curve behind it, and a forecast of when it reaches target. The app compares each oven with what the current step calls for and says when they differ. At home a person can set either oven, or stop it, from the Cook screen: a mode and a temperature, filled in from the step, and one button that says what will be sent (D720 to D726). Readings and the real time of each step are saved into the cook record automatically.
 
 ### 4.9 Away mode (D29)
 
@@ -212,7 +212,7 @@ The full design is in `docs/interfaces.md` section 2.
 | Read recipes, menus, finished cook records | Anyone |
 | Anything that writes, spends the model key, or reads private data, plans or a live cook | A signed-in device. A person types the household code into the device once; the Worker swaps it for a token for that device alone, which can be revoked from the app. Phones, iPads and the HomeView all sign in this way (Sam, 28 Dec 2026: the HomeView may hold the code). Sam or Laura can add a passkey, and then sign in another device with Face ID or Touch ID instead of the code (Sam, 29 Dec 2026). The code stays, as the first way in and the way back in. |
 | The voice connector | Its own sign-in, one per person, approved with the household code. It can read and change the live cook and save drafts and proposals. It cannot confirm a draft, delete anything, read a secret, or reach Home Assistant. |
-| Home Assistant | A separate secret held in Home Assistant, valid for exactly four requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken. |
+| Home Assistant | A separate secret held in Home Assistant, valid for exactly six requests: push readings, ask whether a cook is active, fetch the sentence to speak, report it spoken, fetch the next oven order, report what became of it. |
 
 ## 6. Data
 
@@ -272,6 +272,7 @@ The full contracts, with payloads, for every internal and external boundary are 
 
 - **Out:** during a cook, an automation posts each probe and oven reading to `POST /ingest/readings`, and at least once a minute while a cook is active so the Worker can tell silence from a fault.
 - **In:** the Worker calls one Home Assistant Cloud webhook with an empty body, when a home cook starts or ends and when there is something to say. The automation then asks the Worker what is going on (`GET /ingest/status`, `GET /speak/next`) and says the returned sentence on the kitchen speaker using its announce feature. Unverified: that Sam's subscription provides this webhook.
+- **Ovens:** while a cook is active, an automation asks `POST /ovens/next` every few seconds, does what it is given, and reports to `POST /ovens/:orderId/result`. It checks the oven, mode and temperature again for itself.
 - Not yet in place when this was written: a local integration that reads the probes into Home Assistant. It must be installed first.
 
 ## 9. Screens
