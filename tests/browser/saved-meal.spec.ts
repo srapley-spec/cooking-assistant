@@ -100,3 +100,27 @@ test('while a cook is still going its page is open, with nothing folded but publ
   await expect(page.getByLabel('One line to remember')).toBeVisible();
   await expect(page.locator('details')).toHaveCount(1);
 });
+
+test('a proposal that is refused leaves its row open, with why in sight', async ({ page }) => {
+  const worker = await signedInWith(page);
+  worker.answer('proposals-accept', 'conflict');
+  await page.goto(DEBRIEF);
+  const row = page.locator('details').filter({ hasText: 'From your conversation' });
+  await row.getByRole('button', { name: /^Accept/ }).click();
+  // Nothing waits any more, and the row has not shut on what happened.
+  await expect(page.getByText(/so nothing was changed\. Ask again\./)).toBeVisible();
+  await expect(row.locator('summary')).not.toContainText('to decide');
+  await expect(row).toHaveAttribute('open', '');
+});
+
+test('proposals that could not be fetched say so in the open, not inside a shut row', async ({
+  page,
+}) => {
+  const worker = await signedInWith(page);
+  worker.answer('proposals-list', { status: 500, body: { v: 1, error: { code: 'failed' } } });
+  await page.goto(DEBRIEF);
+  await expect(page.getByRole('link', { name: 'Done', exact: true })).toBeVisible();
+  const row = page.locator('details').filter({ hasText: 'From your conversation' });
+  await expect(row).toHaveAttribute('open', '');
+  await expect(row.getByRole('button', { name: /again/i })).toBeVisible();
+});

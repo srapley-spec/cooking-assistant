@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks';
 import { AssistantCard } from '../../components/assistant-card.tsx';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
@@ -40,16 +41,22 @@ function TalkItOver({ page }: { page: DebriefPage }) {
   );
 }
 
-/** What an assistant proposed is waiting for a yes or a no, so it is the one part that opens itself. */
+/**
+ * What an assistant proposed is waiting for a yes or a no, so it is the one part that opens
+ * itself: while any of it waits, and when it could not be fetched. Once open it stays open until
+ * somebody shuts it, because what an answer led to is said inside it.
+ */
 function FromConversation({ proposals }: Pick<DebriefPage, 'proposals'>) {
   const { state } = proposals.loading;
   const all = state.kind === 'ready' ? state.value : [];
   const waiting = all.filter(({ status }) => status === 'waiting').length;
+  const opened = useRef(false);
+  opened.current ||= waiting > 0 || state.kind === 'failed';
   return (
     <Part
       title="From your conversation"
       holds={holding(waiting, 'to decide', 'to decide')}
-      waiting={waiting > 0}
+      waiting={opened.current}
     >
       <ProposalsFrom proposals={proposals} empty={NONE_YET} />
       <Caption>
