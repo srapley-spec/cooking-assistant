@@ -131,6 +131,7 @@ test.each(['invent', 'capture'] as const)(
     expect(toldTo(model, 1).lastAnswerWasRefusedBecause).toEqual([
       { path: 'recipe/steps/0', message: expect.stringContaining('fan') as string },
     ]);
+    expect(toldTo(model, 1).lastAnswer).toMatchObject({ recipe: noMode.recipe });
     expect(draft.recipe.steps[0]?.setting).toEqual({ mode: 'fan', temperature: 160 });
     expect(said(draft)).not.toContain(NO_MODE);
   },

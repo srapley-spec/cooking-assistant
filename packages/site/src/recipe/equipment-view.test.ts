@@ -27,15 +27,30 @@ test('each piece is shown once, by the name on the list, with every way it is se
   expect(shown(needing(['main-oven'], steps))).toEqual({
     listed: ['Big oven: 180°C fan, then 160°C fan'],
     notListed: [],
+    everyday: [],
   });
 });
 
 test('what is not on the list is shown apart, and everyday words are matched to it', () => {
   const words = ['large saucepan', 'six-hole Yorkshire pudding tin', 'hand mixer', 'loaf tin'];
+  words.push('large mixing bowl', 'foil');
   expect(shown(needing(words))).toEqual({
     listed: ['Large saucepan', 'Six hole Yorkshire pudding tin'],
     notListed: ['Hand mixer', 'Loaf tin'],
+    everyday: ['Large mixing bowl', 'Foil'],
   });
+});
+
+test('the plural is the same piece, and the longest name on the list wins', () => {
+  const both: Kitchen = {
+    ...kitchen,
+    equipment: [...kitchen.equipment, { id: 'tin', label: 'Tins' }],
+  };
+  expect(shown(needing(['two medium saucepans'])).listed).toEqual(['Two medium saucepans']);
+  expect(shown(needing(['deep-tin', 'tin']), both).listed).toEqual([
+    'Yorkshire pudding tin',
+    'Tins',
+  ]);
 });
 
 test('the probes a step reads are needed too, once, and are on the list if there are any', () => {
@@ -49,7 +64,7 @@ test('the probes a step reads are needed too, once, and are on the list if there
 });
 
 test('without a list to compare with, it is what the recipe says', () => {
-  const everything = { listed: ['Main oven', 'Loaf tin'], notListed: [] };
+  const everything = { listed: ['Main oven', 'Loaf tin'], notListed: [], everyday: [] };
   expect(shown(needing(['main-oven', 'loaf tin']), null)).toEqual(everything);
   expect(shown(needing(['main-oven', 'loaf tin']), { ...kitchen, equipment: [] })).toEqual(
     everything,

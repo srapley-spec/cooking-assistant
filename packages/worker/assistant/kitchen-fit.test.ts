@@ -18,6 +18,7 @@ const gapsIn = (step: Partial<Step>, kitchen = home) =>
 
 test.each<[string, Partial<Step>, string]>([
   ['names nothing to bake in', {}, 'which of your equipment'],
+  ['cooks after something else', { text: 'Cover, and gently simmer.' }, 'which of your equipment'],
   [
     'sets something that is not in the kitchen',
     { equipment: 'big-oven', setting: { mode: 'fan', temperature: 180 } },
@@ -49,6 +50,9 @@ test.each<[string, Partial<Step>]>([
   ['is on the hob, which has no modes', { text: 'Fry it.', equipment: 'ring' }],
   ['uses a pan that is not on the list', { text: 'Fry it.', equipment: 'small-pan' }],
   ['cooks nothing', { text: 'Leave the dough to rise.' }],
+  ['turns the heat off', { text: 'Turn off the heat and take the tin out of the oven.' }],
+  ['comes before cooking', { text: 'Leave it out of the fridge before you roast it.' }],
+  ['waits for something else', { text: 'Rest the joint while the vegetables cook.' }],
   ['only mentions the oven', { text: 'Take the tin out of the oven.', kind: 'action' }],
 ])('a step that %s is left alone', (_, step) => {
   expect(gapsIn(step)).toEqual({ better: [], flags: [] });

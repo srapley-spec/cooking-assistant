@@ -20,9 +20,11 @@ interface Missing {
   text: string;
 }
 
-const anyOf = (list: string[]) => `\\b(${list.join('|')})\\b`;
-const COOKS = new RegExp(anyOf(words.cooks), 'i');
-const HEATS_THE_OVEN = new RegExp(`${anyOf(words.heatsTheOven)}.*\\boven\\b`, 'i');
+/** Only what a step tells somebody to do: "Roast it", and not "before you roast it". */
+const toDo = (verbs: string[]) =>
+  `(?:^|[.,;:]\\s*|\\b(?:${words.before.join('|')})\\s+)(?:${verbs.join('|')})\\b`;
+const COOKS = new RegExp(toDo(words.cooks), 'i');
+const HEATS_THE_OVEN = new RegExp(`${toDo(words.heatsTheOven)}[^.;]*\\boven\\b`, 'i');
 
 const isTimed = ({ kind }: Step): boolean => kind === 'fixed' || kind === 'probe';
 

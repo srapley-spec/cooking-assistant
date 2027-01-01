@@ -1,5 +1,6 @@
 /** What a recipe needs to cook it with, and which of it is on the kitchen's own list. */
 import type { Kitchen, Recipe, Step } from '@cooking-assistant/core';
+import tools from '../config/everyday-tools.json';
 import { formatHeat } from '../format/measures.ts';
 import { readable } from '../format/words.ts';
 
@@ -14,6 +15,8 @@ export interface EquipmentView {
   /** On the kitchen's list. Everything, while there is no list to compare with. */
   listed: string[];
   notListed: string[];
+  /** Bowls, knives and the like, which nobody puts on a list of equipment. */
+  everyday: string[];
 }
 
 type Piece = Kitchen['equipment'][number];
@@ -44,20 +47,28 @@ export function neededFor(recipes: Recipe[]): Needed[] {
   return [...settings].map(([name, known]) => ({ name, settings: [...known] }));
 }
 
-const asId = (words: string): string => words.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+/** In one form for comparing, so that "medium saucepans" are the saucepan. */
+const asId = (words: string): string =>
+  words
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .map((word) => word.replace(/s$/, ''))
+    .join('-');
+
+const says = (name: string, one: string): boolean => `-${asId(name)}-`.includes(`-${asId(one)}-`);
+const isEveryday = ({ name }: Needed): boolean => tools.names.some((tool) => says(name, tool));
 
 /** A label of one word, such as "Mixer", would also claim a hand mixer. */
 const namesOf = ({ id, alsoFor = [], label = '' }: Piece): string[] => [
   ...[id, ...alsoFor],
-  ...(label.includes(' ') ? [asId(label)] : []),
+  ...(label.includes(' ') ? [label] : []),
 ];
 
 /** The piece that a recipe's words mean: "large saucepan" is one of the saucepans. */
 function pieceFor(name: string, { equipment }: Kitchen): Piece | undefined {
-  const said = `-${asId(name)}-`;
   const matches = equipment.flatMap((piece) =>
     namesOf(piece)
-      .filter((one) => said.includes(`-${one}-`))
+      .filter((one) => says(name, one))
       .map((one) => ({ piece, length: one.length })),
   );
   return matches.sort((one, other) => other.length - one.length)[0]?.piece;
@@ -80,12 +91,13 @@ function linesFor(piece: Piece, needed: Needed[]): string[] {
 /** Without a list, as for anybody not signed in, it is only what the recipe says. */
 export function toEquipmentView(needed: Needed[], kitchen: Kitchen | null): EquipmentView {
   if (!kitchen || kitchen.equipment.length === 0) {
-    return { listed: needed.map(plainLine), notListed: [] };
+    return { listed: needed.map(plainLine), notListed: [], everyday: [] };
   }
   const found = needed.map((one) => ({ one, piece: pieceFor(one.name, kitchen) }));
   const pieces = [...new Set(found.flatMap(({ piece }) => piece ?? []))];
   const others = found.flatMap(({ one, piece }) => (piece ? [] : [one]));
   const isListed = ({ name }: Needed) => isProbe(name) && kitchen.probes > 0;
+  const unlisted = others.filter((one) => !isListed(one));
   return {
     listed: [
       ...pieces.flatMap((piece) =>
@@ -96,6 +108,7 @@ export function toEquipmentView(needed: Needed[], kitchen: Kitchen | null): Equi
       ),
       ...others.filter(isListed).map(plainLine),
     ],
-    notListed: others.filter((one) => !isListed(one)).map(plainLine),
+    notListed: unlisted.filter((one) => !isEveryday(one)).map(plainLine),
+    everyday: unlisted.filter(isEveryday).map(plainLine),
   };
 }

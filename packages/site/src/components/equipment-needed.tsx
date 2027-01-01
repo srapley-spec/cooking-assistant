@@ -15,7 +15,7 @@ function Lines({ lines }: { lines: string[] }) {
 
 /** What to get out, and how to set it, by the names on the kitchen's own list. */
 export function EquipmentNeeded({ needed }: { needed: Needed[] }) {
-  const { listed, notListed } = toEquipmentView(needed, useHomeKitchen());
+  const { listed, notListed, everyday } = toEquipmentView(needed, useHomeKitchen());
   if (needed.length === 0) return null;
   return (
     <Card>
@@ -27,6 +27,7 @@ export function EquipmentNeeded({ needed }: { needed: Needed[] }) {
           <Lines lines={notListed} />
         </>
       )}
+      {everyday.length > 0 && <Caption>{`And: ${everyday.join(', ')}`}</Caption>}
     </Card>
   );
 }

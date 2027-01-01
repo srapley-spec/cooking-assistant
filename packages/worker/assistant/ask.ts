@@ -32,12 +32,19 @@ export interface Question<Shape extends z.ZodType, T> {
 
 type Asked = Pick<Question<z.ZodType, unknown>, 'text' | 'said' | 'facts'>;
 
-const asInput = ({ text, said = [], facts }: Asked, errors: Problem[]) =>
+/** Why it is asked again. The answer itself is there only if it is worth mending. */
+interface Again {
+  errors: Problem[];
+  answer?: unknown;
+}
+
+const asInput = ({ text, said = [], facts }: Asked, { errors, answer }: Again) =>
   JSON.stringify({
     facts,
     ...(said.length > 0 && { saidBefore: said }),
     person: text,
     ...(errors.length > 0 && { lastAnswerWasRefusedBecause: errors }),
+    ...(answer !== undefined && { lastAnswer: answer }),
   });
 
 /** More than it can come to, so that the cap holds. */
@@ -96,39 +103,40 @@ export async function askModel<Shape extends z.ZodType, T>(
   { job, images = [], shape, judge, ...asked }: Question<Shape, T>,
 ): Promise<T> {
   const answerSchema = z.toJSONSchema(shape, { unrepresentable: 'any' });
-  const askOnce = async (errors: Problem[]): Promise<Judged<T>> => {
+  const askOnce = async (again: Again) => {
     const answer = await send(env, model, {
       job,
       instructions: PROMPTS[job],
-      input: asInput(asked, errors),
+      input: asInput(asked, again),
       images,
       answerSchema,
       ...roomFor(job),
     });
     const fitted = fits(shape, answer);
-    return fitted.ok ? judge(fitted.value) : fitted;
+    return { answer, judged: fitted.ok ? await judge(fitted.value) : fitted };
   };
 
-  let errors: Problem[] = [];
+  let again: Again = { errors: [] };
   let usable: { value: T } | undefined;
   for (let attempt = 0; attempt < config.maxAttempts; attempt += 1) {
-    let judged: Judged<T>;
+    let given: Awaited<ReturnType<typeof askOnce>>;
     try {
-      judged = await askOnce(errors);
+      given = await askOnce(again);
     } catch (thrown) {
       if (usable) return usable.value;
       throw thrown;
     }
+    const { answer, judged } = given;
     if (judged.ok) {
       const { value, better = [] } = judged;
       if (better.length === 0) return value;
       usable = { value };
-      errors = better;
+      again = { errors: better, answer };
     } else {
-      ({ errors } = judged);
+      again = { errors: judged.errors };
     }
   }
   if (usable) return usable.value;
-  console.warn('The model gave no usable answer', job, errors.length);
+  console.warn('The model gave no usable answer', job, again.errors.length);
   throw new ApiError('unavailable', 'The assistant’s answer could not be used. Try again.');
 }
