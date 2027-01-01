@@ -4,7 +4,9 @@ import {
   type DraftContent,
   type DraftFlag,
   type FoodSafety,
+  type Problem,
 } from '@cooking-assistant/core';
+import { kitchenGaps, type AtHome } from './kitchen-fit.ts';
 import { checksOn, withPaths } from './new-recipes.ts';
 import { writtenTemperatureFlags } from './temperatures.ts';
 
@@ -27,11 +29,18 @@ function steadyPath(content: DraftContent, path: string): string {
 const steady = (content: DraftContent, flags: DraftFlag[]): DraftFlag[] =>
   flags.map(({ path, text }) => ({ path: steadyPath(content, path), text }));
 
+/** What a draft is checked against. */
+interface Known {
+  foodSafety: FoodSafety | undefined;
+  home: AtHome;
+}
+
 /** What the app itself sees in a draft, whoever wrote it. */
-const ownFlags = (content: DraftContent, table: FoodSafety | undefined): DraftFlag[] =>
+const ownFlags = (content: DraftContent, { foodSafety, home }: Known): DraftFlag[] =>
   steady(content, [
-    ...checksOn(content, table),
+    ...checksOn(content, foodSafety),
     ...withPaths(content).flatMap(({ at, recipe }) => writtenTemperatureFlags(recipe, at)),
+    ...kitchenGaps(content, home).flags,
   ]);
 
 const includes = (flags: DraftFlag[], { path, text }: DraftFlag): boolean =>
@@ -50,14 +59,25 @@ interface Changed {
 export function flagsAfter(
   flags: DraftFlag[],
   { before, after }: Changed,
-  table: FoodSafety | undefined,
+  known: Known,
 ): DraftFlag[] {
-  const had = ownFlags(before, table);
-  const has = ownFlags(after, table);
+  const had = ownFlags(before, known);
+  const has = ownFlags(after, known);
   const isGone = ({ path }: DraftFlag) =>
     valueAt(before, path) !== undefined && valueAt(after, path) === undefined;
   const kept = steady(before, flags).filter(
     (flag) => !isGone(flag) && (!includes(had, flag) || includes(has, flag)),
   );
   return [...kept, ...has.filter((flag) => !includes(had, flag))];
+}
+
+/** What a change leaves out about the equipment at home. What was left out before it is not its job. */
+export function newGaps({ before, after }: Changed, home: AtHome): Problem[] {
+  const had = steady(before, kitchenGaps(before, home).flags);
+  const { better, flags } = kitchenGaps(after, home);
+  const has = steady(after, flags);
+  return better.filter((_, index) => {
+    const flag = has[index];
+    return flag !== undefined && !includes(had, flag);
+  });
 }

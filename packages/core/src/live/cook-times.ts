@@ -70,8 +70,11 @@ export function cookTimes(
   );
   const ended = endings(plan, marks);
   let rows = plan;
+  // The rows are re-timed more than once, so the plan is asked when each step was to end.
+  const plannedEnds = new Map(plan.map((step) => [step.id, isoOf(step.end)]));
   const end = (stepId: string, at: string) => {
-    rows = endStepAt(rows, kitchen, { stepId, at, marks: settled });
+    const plannedEnd = plannedEnds.get(stepId);
+    rows = endStepAt(rows, kitchen, { stepId, at, marks: settled, plannedEnd });
   };
   for (const { id, at } of ended) {
     end(id, at);

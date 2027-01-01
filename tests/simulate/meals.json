@@ -24,6 +24,17 @@
       "ovenSpeed": 0.9
     },
     {
+      "id": "roast-one-cook",
+      "kind": "roast",
+      "says": "The same roast with one person cooking, so nothing done by hand may be planned on top of anything else",
+      "dishes": ["sim-roast-bird", "sim-roast-joint", "sim-roast-potatoes"],
+      "eating": 6,
+      "cooking": 1,
+      "eatAfterMinutes": 240,
+      "pace": 1,
+      "ovenSpeed": 0.9
+    },
+    {
       "id": "curry",
       "kind": "curry",
       "says": "A curry for 4 with rice, cooked for 2, by a cook a fifth slower than the recipe allows",
