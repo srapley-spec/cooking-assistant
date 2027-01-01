@@ -12,9 +12,9 @@ import {
 import { showProposals } from '../../proposals/show.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import { whoIsEating } from '../eating.ts';
-import { equipmentAtHome, feedbackAbout } from '../facts.ts';
+import { equipmentAtHome, feedbackAbout, needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
 
@@ -37,7 +37,8 @@ export const changeRecipe: Job<{ recipe: string }> = async ({ env, model, text, 
       suggested: earlier.flatMap(whatWasSuggested),
       recipeFormat: RECIPE_FORMAT,
       ...(await equipmentAtHome(env)),
-      ...(await cupboardAtHome(env, eating)),
+      ...(await foodAtHome(env, eating)),
+      ...needsWithoutNames(household, eating.coming),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,

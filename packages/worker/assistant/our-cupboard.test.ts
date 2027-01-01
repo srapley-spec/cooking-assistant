@@ -4,6 +4,8 @@ import type { Cupboard, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { addDraft } from '../store/drafts.ts';
+import { keepFrozen } from '../store/freezer-kept.ts';
+import { addFrozen, listFrozen } from '../store/freezer.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
@@ -113,13 +115,78 @@ test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
   },
 );
 
-test.each(['ask-step', 'ask-step while cooking'])(
+test.each(['ask-step', 'ask-step while cooking', 'change-recipe', 'change-draft'])(
   '%s is told what somebody eating cannot have',
   async (name) => {
     await client.get('PUT', '/private/people', { revision: 0, household });
     expect(await told(name)).toMatchObject({ mustAvoid: ['celery'], mustSuit: ['vegetarian'] });
   },
 );
+
+const peas = {
+  ...{ id: 'f1', name: 'Example peas', amount: { quantity: 500, unit: 'g' } },
+  ...{ place: 'Top drawer', kind: 'vegetables', bestBefore: null, unsure: false },
+  frozen: { from: '2030-10-01', to: '2030-10-01' },
+};
+
+test.each(every)('%s is told what is in the freezer, and not where it is kept', async (name) => {
+  await addFrozen(env, [peas]);
+  const { freezer } = await told(name);
+  expect(freezer).toEqual([
+    {
+      ...{ name: 'Example peas', amount: { quantity: 500, unit: 'g' }, kind: 'vegetables' },
+      ...{ frozen: peas.frozen, bestBefore: null, unsure: false },
+    },
+  ]);
+});
+
+test.each(every)('%s is told how much a meal is keeping, and not which meal', async (name) => {
+  await addFrozen(env, [peas]);
+  const share = { plan: client.plan, line: 'peas', quantity: 200, unit: 'g' };
+  const [stored] = await listFrozen(env);
+  await keepFrozen(env, { id: peas.id, revision: stored?.revision ?? 0 }, [share]);
+  const date: unknown = expect.stringMatching(/^2031-01-0\d$/);
+  const keptFor = [{ date, quantity: 200, unit: 'g' }];
+  expect((await told(name)).freezer).toEqual([expect.objectContaining({ keptFor })]);
+});
+
+test.each(['ideas', 'invent', 'change-draft'])(
+  '%s is not told a name that somebody wrote on a frozen thing',
+  async (name) => {
+    await client.get('PUT', '/private/people', { revision: 0, household });
+    await addFrozen(env, [{ ...peas, name: 'Peas for Laura' }]);
+    expect((await told(name)).freezer).toMatchObject([{ name: 'Peas for person-2' }]);
+  },
+);
+
+test.each(every)('%s is told nothing of a freezer with nothing listed in it', async (name) => {
+  expect(await told(name)).not.toHaveProperty('freezer');
+});
+
+test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
+  '%s is told nothing of the freezer at home for a meal cooked somewhere else',
+  async (name) => {
+    await addFrozen(env, [peas]);
+    const at = `/plans/${client.plan}`;
+    const { plan, revision } = await client.get<SavedPlan>('GET', at);
+    await client.get('PUT', at, { revision, plan: { ...plan, kitchen: 'away' } });
+    expect(await told(name)).not.toHaveProperty('freezer');
+  },
+);
+
+test.each(every)('the words for %s say what the freezer list is', (name) => {
+  const job = name.split(' ')[0] as keyof typeof PROMPTS;
+  expect(PROMPTS[job]).toContain('`facts.freezer`');
+});
+
+test('a change to a draft is told the needs of whoever it was made for', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  const source = { text: 'Soup.', images: [] };
+  const made = { recipe: soup, parts: [], flags: [], source, isExample: false };
+  draft = await addDraft(env, { ...made, eating: { ids: ['ash'], others: 0 } });
+  // Somebody else who usually eats here cannot have celery, and is not eating this.
+  expect(await told('change-draft')).toMatchObject({ mustAvoid: [], mustSuit: [] });
+});
 
 test('what is written from the cupboard never says so in a recipe, which is public', () => {
   for (const job of ['invent', 'change-recipe', 'change-draft', 'adjust'] as const) {

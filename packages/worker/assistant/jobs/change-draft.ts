@@ -5,10 +5,10 @@ import { ApiError } from '../../api/api-error.ts';
 import { openDraft } from '../../proposals/change-draft.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import { whoIsEating } from '../eating.ts';
 import { newGaps } from '../draft-flags.ts';
-import { equipmentAtHome, feedbackAbout } from '../facts.ts';
+import { equipmentAtHome, feedbackAbout, needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { withNamesHidden, withPlainIds } from '../names-in-draft.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
@@ -32,12 +32,13 @@ const noAssistant = () =>
  */
 export const changeDraft: Job<Context> = async ({ env, model, text, context }) => {
   const { draft: id, revision, ...content } = context;
-  const eating = await whoIsEating(env, undefined);
-  const { household } = eating;
+  const { household } = await whoIsEating(env, undefined);
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
   const draft = await openDraft(env, id, { revision, content: withPlainIds(content, hide) });
   if (model.isExample && !draft.isExample) throw noAssistant();
   const recipes = [draft.before.recipe, ...draft.before.parts];
+  // Whoever the draft was made for, not whoever usually eats here.
+  const { eating } = draft;
   const home = await equipmentAtHome(env);
 
   const { good, answer } = await askModel(env, model, {
@@ -49,7 +50,8 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       recipeFormat: RECIPE_FORMAT,
       ...howMuchFacts(stillWanted(draft.howMuch, draft.before.recipe), hide),
       ...home,
-      ...(await cupboardAtHome(env, eating)),
+      ...(await foodAtHome(env, eating, hide)),
+      ...needsWithoutNames(household, eating.coming),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,

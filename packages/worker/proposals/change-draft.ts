@@ -18,7 +18,7 @@ import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
 import { judgeChanges, type valueChanges } from '../assistant/changes.ts';
 import { flagsAfter } from '../assistant/draft-flags.ts';
-import { whoItIsFor } from '../assistant/eating.ts';
+import { whoItIsFor, type Eating } from '../assistant/eating.ts';
 import { equipmentAtHome } from '../assistant/facts.ts';
 import { isAboutNeeds, needsAfter } from '../assistant/made-to-be.ts';
 import { everythingIn } from '../assistant/made-up.ts';
@@ -45,6 +45,8 @@ export interface OpenedDraft {
   isExample: boolean;
   /** What the changes start from. */
   before: DraftContent;
+  /** Who it was made for, as they are listed now. */
+  eating: Eating;
   /** All of them, or everything that is wrong with any of them. Stores nothing. */
   judge: (changes: Changes, isExample?: boolean) => Judged<GoodChanges>;
   /** Puts them in the draft, with what was said. */
@@ -142,6 +144,7 @@ export async function openDraft(
   return {
     isExample: stored.example ?? false,
     before,
+    eating: await whoItIsFor(env, stored),
     judge: (changes, isExample = false) => judgeAll(before, books, changes, isExample),
     howMuch: stored.howMuch,
     said: stored.said ?? [],

@@ -16,5 +16,6 @@
   "If nothing needs to change, or it cannot be done well, propose nothing and say why in `answer`.",
   "Fit a recipe to `facts.equipment` only if the person asks for that, such as `make it work in our kitchen`, names a piece of equipment, or asks about times or oven settings. Then change every setting, time, equipment name and sentence that has to follow, and say in `reason` what it was fitted to in general words. For any other request, leave equipment, settings and times as they are.",
   "If the person asks to put the prep in, write out the prep of the whole recipe as steps, add each to the `after` of the step that needs it, and take it out of the ingredients' names. For any other request, leave the prep as it is, except for what your own change brings in.",
-  "`facts.recipeFormat` says what every field may hold. A value you set must fit it."
+  "`facts.recipeFormat` says what every field may hold. A value you set must fit it.",
+  "`facts.mustAvoid` is what somebody who usually eats here cannot have, and `facts.mustSuit` the diets they keep to. A recipe may be for other people too, so make the change the person asks for. But if it puts in something on `mustAvoid`, or breaks a diet in `mustSuit`, say so plainly in `answer`, and never choose such a thing yourself where another would do."
 ]
