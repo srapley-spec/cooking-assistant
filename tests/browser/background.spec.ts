@@ -31,7 +31,7 @@ async function ideasWith(page: Page): Promise<ContractWorker> {
   const ideas = [{ name: 'Leek pie', about: 'Good on a cold day.', minutes: 40, uses: ['leeks'] }];
   const body = { ...agreed<AssistantReply>('assistant-ideas'), answer: 'One idea.', ideas };
   worker.answer('assistant-ideas', { status: 200, body });
-  worker.answer('assistant-invent', LATER);
+  worker.answer('assistant-invent-with-how-much', LATER);
   worker.answer('assistant-work-read', 'working');
   const stayed = await staysUntilKept(page, 'invent', 'You do not have to wait here');
   await page.goto('/new-recipe/');
