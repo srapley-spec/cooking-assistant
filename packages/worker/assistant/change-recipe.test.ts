@@ -254,3 +254,31 @@ test('only changes to recipes can be saved together, and never an example', asyn
   expect(example).toMatchObject({ example: true });
   expect((await together([example?.id ?? ''])).status).toBe(409);
 });
+
+const bare = { id: 'simmer', text: 'Bake the soup.', kind: 'fixed', minutes: 12 };
+
+test('a change that leaves out what to cook in is sent back once, and then said', async () => {
+  const model = answering(change('steps/simmer', bare));
+  const { proposals, answer } = await ask(model);
+  expect(model.asked).toHaveLength(2);
+  expect(proposals).toHaveLength(1);
+  expect(answer).toContain('does not say which of your equipment to use');
+});
+
+test('a change that says what to cook in is asked for once, and nothing is added', async () => {
+  const oven = { equipment: 'main-oven', setting: { mode: 'fan', temperature: 180 } };
+  const model = answering(change('steps/simmer', { ...bare, ...oven }));
+  const { answer } = await ask(model);
+  expect(model.asked).toHaveLength(1);
+  expect(answer).toBeUndefined();
+});
+
+test('a change elsewhere is not held to a step that said nothing before', async () => {
+  await commitRecipe({
+    ...saved(),
+    steps: saved().steps.map((step) => (step.id === 'simmer' ? (bare as typeof step) : step)),
+  });
+  const model = answering(fewer);
+  expect((await ask(model)).answer).toBeUndefined();
+  expect(model.asked).toHaveLength(1);
+});
