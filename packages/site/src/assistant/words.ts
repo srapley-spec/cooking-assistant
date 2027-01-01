@@ -17,6 +17,11 @@ export function describeChanges({ proposals = [], answer }: AssistantReply): str
   return answer ? `${answer} ${summary}` : summary;
 }
 
+/** For a draft, which the changes are already in. */
+export const describeDraftChange = ({ draft, answer }: AssistantReply): string =>
+  [answer, draft ? 'Done. What changed is listed below.' : undefined].filter(Boolean).join(' ') ||
+  NO_PROPOSALS;
+
 /** "2 changes to check on this screen", and what it heard you say when there is some of that. */
 export function describeProposals({ proposals = [], answer }: AssistantReply): string {
   if (proposals.length === 0) return answer ?? NO_PROPOSALS;

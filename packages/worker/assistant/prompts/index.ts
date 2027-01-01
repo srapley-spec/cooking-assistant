@@ -3,6 +3,7 @@ import type { AssistantJob } from '@cooking-assistant/core';
 import adjust from './adjust.json';
 import askStep from './ask-step.json';
 import capture from './capture.json';
+import changeDraft from './change-draft.json';
 import changeRecipe from './change-recipe.json';
 import common from './common.json';
 import debrief from './debrief.json';
@@ -15,20 +16,26 @@ import listFreezer from './list-freezer.json';
 import preference from './preference.json';
 import prep from './prep.json';
 import amounts from './amounts.json';
+import swaps from './swaps.json';
+
+/** A change is made by the same rules whether the recipe has been saved or not. */
+const changing = [
+  ...changeRecipe,
+  ...swaps,
+  ...equipment,
+  ...jobs,
+  ...prep,
+  ...amounts,
+  ...madeFree,
+];
 
 const written = (own: string[]) => [...own, ...common].join('\n');
 
 export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   adjust: written(adjust),
   'ask-step': written(askStep),
-  'change-recipe': written([
-    ...changeRecipe,
-    ...equipment,
-    ...jobs,
-    ...prep,
-    ...amounts,
-    ...madeFree,
-  ]),
+  'change-draft': written([...changeDraft, ...changing]),
+  'change-recipe': written(changing),
   capture: written([...capture, ...equipment, ...jobs, ...prep, ...amounts, ...madeFree]),
   debrief: written(debrief),
   ideas: written(ideas),
