@@ -63,7 +63,7 @@ export function buildTimeline(
   if (!prepared.ok) return prepared;
   const { meal } = prepared;
 
-  const nodes = nodesOf({ meal, kitchen, written: recipes }, options);
+  const nodes = nodesOf({ meal, kitchen }, options);
   const twice = repeated(nodes.map(({ id }) => id));
   if (twice.length > 0) {
     return failed(twice.map((path) => ({ path, message: 'names two different steps' })));

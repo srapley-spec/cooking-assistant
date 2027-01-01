@@ -14,6 +14,7 @@ import { certaintyFlag } from '../format/certainty.ts';
 import { formatIngredient } from '../format/quantity.ts';
 import { readable } from '../format/words.ts';
 import { stepFacts, webAddress } from '../recipe/recipe-view-model.ts';
+import { servesFacts } from '../recipe/serves-facts.ts';
 import {
   ingredientFields,
   recipeFields,
@@ -88,7 +89,7 @@ const toAbout = (recipe: Recipe, where: Where): Line => ({
   id: recipe.id,
   text: recipe.name,
   detail: recipe.summary ? [recipe.summary] : [],
-  facts: [`Serves ${recipe.serves}`],
+  facts: servesFacts(recipe),
   flag: undefined,
   fields: recipeFields(recipe, where),
 });

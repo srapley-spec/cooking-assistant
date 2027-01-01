@@ -16,6 +16,7 @@ import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
 import { neededFor, type Needed } from './equipment-view.ts';
 import { toAllergenTags, type AllergenTag } from './allergen-view.ts';
+import { servesFacts } from './serves-facts.ts';
 import { recipePath } from '../routes.ts';
 
 export interface RecipeSection {
@@ -175,7 +176,7 @@ export function toRecipeView(
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
     madeUp: isMadeUp(recipe),
-    facts: [`Serves ${recipe.serves}`, ...otherDiets(recipe).map(readable)],
+    facts: [...servesFacts(recipe, inside), ...otherDiets(recipe).map(readable)],
     equipment: neededFor([...inside, recipe]),
     allergens: toAllergenTags(recipe, recipes),
     contains: contains.length > 0 ? `Contains ${inWords(contains)}.` : undefined,

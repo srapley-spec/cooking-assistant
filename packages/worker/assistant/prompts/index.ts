@@ -17,6 +17,7 @@ import madeFree from './made-free.json';
 import listFreezer from './list-freezer.json';
 import preference from './preference.json';
 import prep from './prep.json';
+import amounts from './amounts.json';
 import swaps from './swaps.json';
 
 /** A change is made by the same rules whether the recipe has been saved or not. */
@@ -28,6 +29,7 @@ const changing = [
   ...fromCupboard,
   ...jobs,
   ...prep,
+  ...amounts,
   ...madeFree,
 ];
 
@@ -38,7 +40,7 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   'ask-step': written([...askStep, ...cupboard]),
   'change-draft': written([...changeDraft, ...changing]),
   'change-recipe': written(changing),
-  capture: written([...capture, ...equipment, ...jobs, ...prep, ...madeFree]),
+  capture: written([...capture, ...equipment, ...jobs, ...prep, ...amounts, ...madeFree]),
   debrief: written(debrief),
   ideas: written([...ideas, ...cupboard]),
   invent: written([
@@ -48,6 +50,7 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
     ...fromCupboard,
     ...jobs,
     ...prep,
+    ...amounts,
     ...madeFree,
   ]),
   'list-freezer': written(listFreezer),

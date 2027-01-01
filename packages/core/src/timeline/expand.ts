@@ -10,7 +10,7 @@ import type { ScaledIngredient } from '../meal/scale.ts';
 import { stepIngredients } from '../meal/step-ingredients.ts';
 import { stepDuration } from '../minutes.ts';
 import { minutesToMs, toMs } from '../time.ts';
-import type { Kitchen, RecipeMap, Step } from '../types.ts';
+import type { Kitchen, Step } from '../types.ts';
 import { doingsOf, type Doing } from './doings.ts';
 import { findEquipment } from './kitchen.ts';
 import type { Node } from './node.ts';
@@ -73,8 +73,6 @@ function toNode(doing: Doing, { recipe, path }: ServedRecipe, context: StepConte
 export interface ExpandContext {
   meal: Meal;
   kitchen: Kitchen;
-  /** The recipes before any change for this meal, which say what a quantity was written for. */
-  written: RecipeMap;
 }
 
 interface StepContext extends ExpandContext {
@@ -87,7 +85,7 @@ interface StepContext extends ExpandContext {
 
 /** Every step of one dish, its parts' first. */
 export function expandDish(dish: Dish, context: ExpandContext): Node[] {
-  const { meal, written } = context;
+  const { meal } = context;
   const lastDone = new Map<string, string>();
   return flatten(dish.resolved).flatMap((resolved) => {
     const { recipe, path } = resolved;
@@ -101,7 +99,7 @@ export function expandDish(dish: Dish, context: ExpandContext): Node[] {
     const doings = doingsOf(resolved, selection, parts);
     for (const { step, id } of doings) lastDone.set(`${prefix}${step.id}`, id);
     const topics = topicsOf(recipe, doings);
-    const scaled = scaledFor(resolved, meal, written);
+    const scaled = scaledFor(resolved, meal);
     return doings.map((doing) => {
       const topic = topics.get(doing.id);
       const node = toNode(doing, resolved, { ...context, dish, selection, scaled, doings });
