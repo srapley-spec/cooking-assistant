@@ -30,3 +30,9 @@ test('every job that writes a recipe is told to write its prep as steps', () => 
     expect(PROMPTS[job]).toContain('never at room temperature');
   }
 });
+
+test('every job that writes a recipe is told to say whether its amounts are fixed', () => {
+  for (const job of ['invent', 'capture', 'change-draft', 'change-recipe'] as const) {
+    expect(PROMPTS[job]).toContain('Set `fixedAmounts` in every recipe');
+  }
+});
