@@ -2,7 +2,6 @@
 import {
   MADE_UP,
   type DraftContent,
-  type DraftFlag,
   type Problem,
   type Recipe,
   type RecipeMap,
@@ -16,6 +15,7 @@ import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
 import { kitchenGaps } from '../kitchen-fit.ts';
+import { leftOut } from '../made-to-be.ts';
 import { namesSomebody } from '../names-somebody.ts';
 import {
   formatFacts,
@@ -61,14 +61,6 @@ function everythingIn({ recipe, parts }: DraftContent, known: RecipeMap): Recipe
   // An answer with a part that cannot be found was refused before this.
   const found = withParts(recipe.id, { ...known, ...added }) ?? [recipe];
   return [...new Set([...found, ...parts])];
-}
-
-/** Said on the draft, which is private, and never in the recipe, which is not. */
-function leftOut({ mustAvoid, mustSuit }: ReturnType<typeof needsWithoutNames>): DraftFlag[] {
-  const wanted = [...mustAvoid.map((term) => `no ${term}`), ...mustSuit];
-  if (wanted.length === 0) return [];
-  const text = `Made to be: ${wanted.join(', ')}. Only the words of the recipe were checked, so check the packets too.`;
-  return [{ path: 'name', text }];
 }
 
 export const invent: Job<Discussed> = async (input) => {

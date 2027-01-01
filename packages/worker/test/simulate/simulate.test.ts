@@ -2,8 +2,7 @@
  * Cooks five kinds of meal the app should handle through the real Worker, with a pretend clock, a
  * pretend cook and a pretend house, and holds what happened against tests/simulate/expectations.json.
  * What is known to fail is listed in tests/simulate/known-failures.json, with why: a new failure
- * fails here, and so does a mend that leaves its line in that list. A line marked `until` holds
- * only while the Worker under test does not cook one dish at the cook's own pace.
+ * fails here, and so does a mend that leaves its line in that list.
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { checks, judge } from './checks.ts';
@@ -11,9 +10,9 @@ import { expectations } from './expectations.ts';
 import { knownFor } from './known.ts';
 import { meals, STARTS_AT } from './meals.ts';
 import { cookThrough } from './pretend-cook.ts';
-import { isOwnPace } from './transcript.ts';
 
 const LIMIT_MS = 60_000;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(STARTS_AT) });
 });
@@ -28,7 +27,7 @@ test.each(meals)(
   async (meal) => {
     const transcript = await cookThrough(meal);
     const results = judge(transcript);
-    const expected = knownFor(meal.id, isOwnPace(transcript.first));
+    const expected = knownFor(meal.id);
     const failed = results.filter(({ wrong }) => wrong.length > 0);
     const report = failed.map(({ id, says, wrong }) => `${id}: ${says}\n  ${wrong.join('\n  ')}`);
     expect(failed.map(({ id }) => id).sort(), report.join('\n')).toEqual(expected.sort());

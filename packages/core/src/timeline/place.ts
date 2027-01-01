@@ -12,8 +12,8 @@ class Placer {
   readonly #followers: Followers;
   readonly #line: Line<Node>;
 
-  constructor(nodes: readonly Node[], kitchen: Kitchen) {
-    this.#bookings = new Bookings(kitchen);
+  constructor(nodes: readonly Node[], kitchen: Kitchen, cooks: number) {
+    this.#bookings = new Bookings(kitchen, cooks);
     this.#followers = followersOf(nodes);
     this.#line = {
       bookings: this.#bookings,
@@ -61,10 +61,22 @@ class Placer {
   }
 }
 
-/** Latest first: of the steps whose followers are all placed, the one that would end last. */
-export function placeSteps(nodes: readonly Node[], kitchen: Kitchen): Map<string, Slot> {
-  const placer = new Placer(nodes, kitchen);
+/**
+ * Latest first: of the steps whose followers are all placed, the one that would end last. No more
+ * steps done by hand are placed at once than there are `cooks`: the one placed later goes earlier.
+ */
+export function placeSteps(
+  nodes: readonly Node[],
+  kitchen: Kitchen,
+  cooks = Infinity,
+): Map<string, Slot> {
+  const placer = new Placer(nodes, kitchen, cooks);
   const waiting = new Set(nodes);
+  // A row with a time of its own is where it is, so it goes first and the others go round it.
+  for (const node of nodes.filter(({ startMs }) => startMs !== undefined)) {
+    placer.place(node);
+    waiting.delete(node);
+  }
   while (waiting.size > 0) {
     const ready = [...waiting]
       .filter((node) => placer.isReady(node))

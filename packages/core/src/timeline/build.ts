@@ -9,6 +9,7 @@ import { estimatedSteps } from './estimated.ts';
 import { expandDish, type ExpandContext } from './expand.ts';
 import { extraRowNodes } from './extra-rows.ts';
 import { inOrder, plannedStep, type Node } from './node.ts';
+import { DEFAULT_COOKS } from './clashes.ts';
 import { placeSteps } from './place.ts';
 import { splitPrep } from './prep.ts';
 import { assignProbes, withHold } from './probes.ts';
@@ -75,7 +76,7 @@ export function buildTimeline(
   const { prep, timed, errors } = splitPrep(getAhead(sorted, plan.ahead));
   if (errors.length > 0) return failed(errors);
 
-  const slots = placeSteps(timed, kitchen);
+  const slots = placeSteps(timed, kitchen, plan.cooks ?? DEFAULT_COOKS);
   const steps = timelineSteps(timed, slots, offsetOf(plan.courses[0]?.serveAt ?? ''));
   const marked = usedAgain();
   // What is done beforehand is done first, so it is marked first.

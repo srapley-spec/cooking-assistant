@@ -58,8 +58,6 @@ function changedTwice(added: NewProposal[], { recipes }: Library): Problem[] {
 interface AskedOf {
   /** The recipe the changes were asked for on. Each can be to it or to a part of it. */
   recipe: string;
-  /** The cook they came out of, if one did. */
-  cook?: string | undefined;
   books: Library;
   origin: Omit<Origin, 'reason'>;
 }
@@ -67,7 +65,7 @@ interface AskedOf {
 /** All of them, or everything that is wrong with any of them. */
 export function judgeTogether(
   changes: z.infer<typeof valueChanges>,
-  { recipe, cook, books, origin }: AskedOf,
+  { recipe, books, origin }: AskedOf,
 ): Judged<NewProposal[]> {
   const inside = new Set(withParts(books, recipe).map(({ id }) => id));
   const judge = inTurn(books);
@@ -77,7 +75,7 @@ export function judgeTogether(
       inside.has(change.recipe)
         ? judge(change)
         : { ok: false, errors: [{ path: 'recipe', message: 'is not in this recipe' }] },
-    (change) => ({ kind: 'recipe', askedOf: recipe, cook, ...change }),
+    (change) => ({ kind: 'recipe', askedOf: recipe, ...change }),
     origin,
   );
   if (!judged.ok) return judged;

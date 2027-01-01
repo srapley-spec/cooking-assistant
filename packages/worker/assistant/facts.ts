@@ -25,8 +25,16 @@ export const mealRecipes = (plan: Plan, written: RecipeMap): Recipe[] =>
   recipesIn(plan, recipesForMeal(plan, written));
 
 /** The meal without anything a person wrote about it: its name, its reasons and its own rows. */
-export const mealFacts = ({ kitchen, headCount, courses, choices, adaptations }: Plan) => ({
+export const mealFacts = ({
+  kitchen,
+  headCount,
+  courses,
+  choices,
+  amounts,
+  adaptations,
+}: Plan) => ({
   ...{ kitchen, headCount, choices },
+  ...(amounts && { howMuch: amounts }),
   courses: courses.map(({ id, serveAt, dishes }) => ({ id, serveAt, dishes })),
   changes: withoutReasons(adaptations),
 });
