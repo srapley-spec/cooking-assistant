@@ -9,8 +9,12 @@ import type { Model, ModelRequest } from './model.ts';
 import { NotStarted } from './not-started.ts';
 import { PROMPTS } from './prompts/index.ts';
 
-/** What came of checking an answer: something to use, or what is wrong with it. */
-export type Judged<T> = { ok: true; value: T } | { ok: false; errors: Problem[] };
+/**
+ * What came of checking an answer: something to use, or what is wrong with it. `better` is what
+ * would improve an answer that can be used: worth asking for once more, and never worth losing it.
+ */
+export type Judged<T> =
+  { ok: true; value: T; better?: Problem[] } | { ok: false; errors: Problem[] };
 
 export interface Question<Shape extends z.ZodType, T> {
   job: AssistantJob;
@@ -92,8 +96,7 @@ export async function askModel<Shape extends z.ZodType, T>(
   { job, images = [], shape, judge, ...asked }: Question<Shape, T>,
 ): Promise<T> {
   const answerSchema = z.toJSONSchema(shape, { unrepresentable: 'any' });
-  let errors: Problem[] = [];
-  for (let attempt = 0; attempt < config.maxAttempts; attempt += 1) {
+  const askOnce = async (errors: Problem[]): Promise<Judged<T>> => {
     const answer = await send(env, model, {
       job,
       instructions: PROMPTS[job],
@@ -103,10 +106,29 @@ export async function askModel<Shape extends z.ZodType, T>(
       ...roomFor(job),
     });
     const fitted = fits(shape, answer);
-    const judged = fitted.ok ? await judge(fitted.value) : fitted;
-    if (judged.ok) return judged.value;
-    ({ errors } = judged);
+    return fitted.ok ? judge(fitted.value) : fitted;
+  };
+
+  let errors: Problem[] = [];
+  let usable: { value: T } | undefined;
+  for (let attempt = 0; attempt < config.maxAttempts; attempt += 1) {
+    let judged: Judged<T>;
+    try {
+      judged = await askOnce(errors);
+    } catch (thrown) {
+      if (usable) return usable.value;
+      throw thrown;
+    }
+    if (judged.ok) {
+      const { value, better = [] } = judged;
+      if (better.length === 0) return value;
+      usable = { value };
+      errors = better;
+    } else {
+      ({ errors } = judged);
+    }
   }
+  if (usable) return usable.value;
   console.warn('The model gave no usable answer', job, errors.length);
   throw new ApiError('unavailable', 'The assistant’s answer could not be used. Try again.');
 }

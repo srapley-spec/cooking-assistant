@@ -100,3 +100,49 @@ test('every job that writes a recipe is told that a fast oven changes no safe te
     expect(PROMPTS[job]).toContain('Never copy its `notes`');
   }
 });
+
+const bakedIn = (setting: object) => ({
+  ...newRecipe,
+  foodsUsed: [],
+  recipe: {
+    ...recipe,
+    steps: [
+      {
+        ...{ id: 'bake', text: 'Bake it.', kind: 'fixed', minutes: 20 },
+        ...{ equipment: 'main-oven', setting },
+      },
+    ],
+  },
+});
+const noMode = bakedIn({ temperature: 180 });
+const draftFrom = async (job: 'invent' | 'capture', ...answers: unknown[]) => {
+  const model = scriptedModel(...answers);
+  const { draft } = await runJob(env, model, { job, text: 'A bake.', context: {} }, 'sam');
+  return { model, draft: await client.get<Draft>('GET', `/drafts/${draft?.id}`) };
+};
+const said = ({ flags }: Draft) => flags.map(({ text }) => text).join();
+const NO_MODE = 'which setting to use on the main oven';
+
+test.each(['invent', 'capture'] as const)(
+  '%s is asked once more when an oven step leaves out the mode',
+  async (job) => {
+    const fitted = bakedIn({ mode: 'fan', temperature: 160 });
+    const { model, draft } = await draftFrom(job, noMode, fitted);
+    expect(toldTo(model, 1).lastAnswerWasRefusedBecause).toEqual([
+      { path: 'recipe/steps/0', message: expect.stringContaining('fan') as string },
+    ]);
+    expect(draft.recipe.steps[0]?.setting).toEqual({ mode: 'fan', temperature: 160 });
+    expect(said(draft)).not.toContain(NO_MODE);
+  },
+);
+
+test.each<[string, unknown]>([
+  ['says the same again', noMode],
+  ['is no recipe at all', { nothing: true }],
+  ['never comes', new Error('no answer')],
+])('the recipe is kept and marked when the second answer %s', async (_, second) => {
+  const { model, draft } = await draftFrom('invent', noMode, second);
+  expect(model.asked).toHaveLength(2);
+  expect(draft.recipe.steps[0]?.setting).toEqual({ temperature: 180 });
+  expect(said(draft)).toContain(NO_MODE);
+});

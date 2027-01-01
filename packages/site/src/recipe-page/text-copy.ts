@@ -40,6 +40,7 @@ export function toText(view: RecipeViewModel): string {
     ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),
     ...view.allergens.flatMap(({ way }) => (way ? [`${way.flag.text}: see the end.`] : [])),
     view.contains,
+    ...listed('What to cook it with', view.equipment),
     ...listed(
       'Choices',
       view.choices.map(({ label, options }) => {

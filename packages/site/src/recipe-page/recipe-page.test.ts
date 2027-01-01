@@ -41,6 +41,30 @@ test('a step says how long, on what, at which setting, and what the probes must 
   ]);
 });
 
+test('what to cook it with is listed once each, with every setting, in the page and the text', () => {
+  const oven = { equipment: 'main-oven', kind: 'fixed', minutes: 10 } as const;
+  const baked: Recipe = {
+    ...roast,
+    equipment: ['main-oven', 'cake-tin'],
+    parts: [],
+    steps: [
+      { id: 'a', text: 'Bake.', ...oven, setting: { mode: 'fan', temperature: 180 } },
+      { id: 'b', text: 'Bake more.', ...oven, setting: { mode: 'fan', temperature: 160 } },
+      { id: 'c', text: 'Again.', ...oven, setting: { mode: 'fan', temperature: 160 } },
+      { id: 'd', text: 'Warm.', kind: 'action', equipment: 'hob', setting: { note: 'low' } },
+    ],
+  };
+  expect(viewOf(baked).equipment).toEqual([
+    'Main oven: 180°C fan, then 160°C fan',
+    'Hob: low',
+    'Cake tin',
+  ]);
+  const { body, text } = renderRecipe(baked, built);
+  for (const page of [body, text]) expect(page).toContain('Main oven: 180°C fan, then 160°C fan');
+  const nothing = { ...baked, equipment: [], steps: [] };
+  expect(renderRecipe(nothing, built).body).not.toContain('What to cook it with');
+});
+
 test('anything planned or not recorded is flagged, in the page and in the text', () => {
   const steps = viewOf(roast).stages.flatMap((stage) => stage.steps);
   expect(steps.find(({ id }) => id === 'crisp')?.flag).toEqual({

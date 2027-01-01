@@ -58,6 +58,20 @@ function Choices({ choices }: Pick<RecipeViewModel, 'choices'>) {
   );
 }
 
+function Equipment({ equipment }: Pick<RecipeViewModel, 'equipment'>) {
+  if (equipment.length === 0) return null;
+  return (
+    <Card>
+      <Label>What to cook it with</Label>
+      <ul class="recipe__options">
+        {equipment.map((piece) => (
+          <li key={piece}>{piece}</li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function Gaps({ gaps }: Pick<RecipeViewModel, 'gaps'>) {
   if (gaps.length === 0) return null;
   return (
@@ -95,6 +109,7 @@ export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
           <p>{recipe.contains}</p>
         </Card>
       )}
+      <Equipment equipment={recipe.equipment} />
       <Choices choices={recipe.choices} />
       <IngredientsAndMethod {...recipe} />
       {recipe.parts.map((part) => (
