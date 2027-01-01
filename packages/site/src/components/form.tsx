@@ -25,3 +25,11 @@ export function Form({
     </form>
   );
 }
+
+/**
+ * Fields laid out like a form that the keyboard cannot send. For something that must only happen
+ * when its button is pressed, such as turning an oven on.
+ */
+export function PressOnly({ children }: { children: ComponentChildren }) {
+  return <div class="form">{children}</div>;
+}

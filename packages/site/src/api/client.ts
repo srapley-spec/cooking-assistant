@@ -7,6 +7,7 @@ import {
   type Mark,
   type ProbeCurve,
   type ProbeCurves,
+  type OvenRequest,
   type ProbePut,
   type Problem,
 } from '@cooking-assistant/core';
@@ -106,6 +107,11 @@ export class ApiClient {
   /** Says what a probe is in, or with null that it is in nothing. */
   putProbe(cook: string, probe: number, place: ProbePut | null): Promise<CookState> {
     return this.ask('PUT', `${cookPath(cook)}/probes/${probe}`, { place });
+  }
+
+  /** Asks an oven to heat, or to stop. */
+  orderOven(cook: string, oven: string, request: OvenRequest): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/ovens/${encodeURIComponent(oven)}`, request);
   }
 
   setSpeaker(cook: string, on: boolean): Promise<CookState> {

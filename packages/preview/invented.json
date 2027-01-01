@@ -6,5 +6,6 @@
   "stepsNobodyConfirmed": 2,
   "readingEverySeconds": 15,
   "roomTemperature": 18,
+  "ovens": ["main-oven", "small-oven"],
   "note": "This is a preview with invented recipes and people. Everything you change is forgotten when the page is closed or loaded again."
 }

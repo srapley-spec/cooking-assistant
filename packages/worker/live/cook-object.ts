@@ -3,33 +3,31 @@ import {
   type CookState,
   type DeviceAlerts,
   type LiveStep,
+  type OvenRequest,
   type ProbeCurves,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
 import { nudgeHouse } from '../adapters/house.ts';
-import live from '../config/live.json';
 import type { Env } from '../env.ts';
 import { tellPlan } from '../meals/prep.ts';
 import { endCook, moveCook } from '../store/cooks.ts';
 import { AlertLog } from './alert-log.ts';
 import { Announcer, deviceAlerts } from './announcer.ts';
-import { assignProbe, type ProbeChoice } from './assign-probes.ts';
+import type { ProbeChoice } from './assign-probes.ts';
 import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
-import { usableReadings } from './house.ts';
 import { cookHistory, curvesOf } from './history.ts';
+import { Intake } from './intake.ts';
 import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
+import * as orders from './oven-orders.ts';
 import * as prep from './prep.ts';
-import { targetsReached, withTargets } from './probes.ts';
-import { readOff, ReadingStore, type Reading } from './readings.ts';
+import { ReadingStore, type Reading } from './readings.ts';
 import { newRecord, type CookHistory, type CookSeed, type LiveRecord } from './record.ts';
 import { RecordStore } from './record-store.ts';
 import { running, type RunningCook } from './running.ts';
-import { RequestLimit } from './request-limit.ts';
 import { buildState, type Stores } from './state.ts';
-import { keepReadings, placedAt } from './settling.ts';
 import { now } from './time.ts';
 
 /**
@@ -41,13 +39,14 @@ export class CookObject extends DurableObject<Env> {
   readonly #stores: Stores;
   readonly #connections: Connections;
   readonly #lookout: Lookout;
-  readonly #ingestLimit = new RequestLimit(live.ingest);
+  readonly #intake: Intake;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const { kv, sql } = ctx.storage;
     this.#records = new RecordStore(kv);
     this.#stores = { readings: new ReadingStore(sql), log: new AlertLog(sql) };
+    this.#intake = new Intake(this.#stores.readings);
     this.#connections = new Connections(ctx);
     this.#lookout = new Lookout({
       storage: ctx.storage,
@@ -134,38 +133,43 @@ export class CookObject extends DurableObject<Env> {
 
   /** A temperature somebody read and typed in. */
   typedReading(probe: number, value: number): Promise<Outcome<CookState>> {
-    // After anything the house has sent, even from a clock a little ahead.
-    const at = placedAt(this.#stores.readings, probe, now());
-    return this.#change((record) => this.#withReadings(record, [readOff(probe, value, at)]));
+    return this.#change((record) => this.#intake.typed(record, probe, value));
   }
 
-  /** Says what a probe is in. What it reads from now on may already be enough. */
+  /** Says what a probe is in. */
   setProbe(choice: ProbeChoice): Promise<Outcome<CookState>> {
-    return this.#change((record) =>
-      this.#withReadings(
-        assignProbe(this.#at(record), choice, {
-          now: now(),
-          placed: (number) => placedAt(this.#stores.readings, number, now()),
-        }),
-        [],
-      ),
-    );
+    return this.#change((record) => this.#intake.placed(record, choice));
   }
 
   /** Readings from the house, or an empty list to say it is still there. */
   houseReadings(readings: Reading[]): Promise<Outcome<null>> {
     return outcome(async () => {
-      const record = this.#records.running();
-      if (!this.#ingestLimit.allow()) {
-        throw new ApiError('rate-limited', 'Send readings less often.');
-      }
-      const next = this.#withReadings(
-        { ...record, heardAt: now() },
-        usableReadings(readings, now()),
-      );
-      await this.#save(next, targetsReached(next) > targetsReached(record));
+      const { record, isReached } = this.#intake.fromHouse(this.#records.running(), readings);
+      await this.#save(record, isReached);
       return null;
     });
+  }
+
+  /** What a person asks of an oven. It waits here until the house comes for it. */
+  orderOven(oven: string, request: OvenRequest): Promise<Outcome<CookState>> {
+    return outcome(() =>
+      this.#save(orders.orderOven(this.#records.running(), { oven, request }, now())),
+    );
+  }
+
+  /** The house says which ovens it can set, and takes the next order if there is one. */
+  nextOvenOrder(said: orders.OvenSaid[]): Promise<Outcome<orders.HouseOrder | null>> {
+    return outcome(() => {
+      const before = this.#records.running();
+      const { record, order, isNews } = orders.answerHouse(before, said, now());
+      this.#records.put(record);
+      if (isNews) this.#connections.send(this.#state(record));
+      return order;
+    });
+  }
+
+  ovenAnswered(id: string, result: orders.OrderResult): Promise<Outcome<CookState>> {
+    return outcome(() => this.#save(orders.settleOrder(this.#records.running(), id, result)));
   }
 
   curves(): Promise<Outcome<ProbeCurves>> {
@@ -250,11 +254,6 @@ export class CookObject extends DurableObject<Env> {
 
   #state(record: LiveRecord, cook = this.#at(record)): CookState {
     return buildState(cook, this.#stores, now());
-  }
-
-  #withReadings(record: LiveRecord, readings: Reading[]): LiveRecord {
-    const kept = keepReadings(this.#at(record), readings, this.#stores.readings);
-    return withTargets(this.#at(kept), this.#stores.readings, now());
   }
 
   /** Saves what may have changed a mark. The plan hears of it, and prep that is all done ends. */
