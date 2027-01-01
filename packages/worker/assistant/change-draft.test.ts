@@ -277,3 +277,17 @@ test('a change made while the model was thinking is not written over', async () 
   await expect(ask(slow, id)).rejects.toMatchObject({ code: 'conflict' });
   expect((await read(id)).recipe.name).toBe('New cookies');
 });
+
+test('a change that leaves out what to cook in is sent back once, and then marked', async () => {
+  const id = await added();
+  const bake = { id: 'bake', text: 'Bake the cookies.', kind: 'fixed', minutes: 12 };
+  const model = answering(change('steps/bake', bake));
+  await ask(model, id);
+  expect(model.asked).toHaveLength(2);
+  expect((await read(id)).flags).toEqual([
+    {
+      path: 'recipe/steps/bake',
+      text: 'This does not say which of your equipment to use.',
+    },
+  ]);
+});

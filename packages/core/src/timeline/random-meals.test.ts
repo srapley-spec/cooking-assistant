@@ -4,6 +4,7 @@ import { kitchen } from '../../../../tests/fixtures/index.ts';
 import { recipe, served, serving } from '../../../../tests/fixtures/invent.ts';
 import type { Recipe, Step } from '../types.ts';
 import { findClashes, type ClashKind } from './clashes.ts';
+import { endStepAt } from './retime.ts';
 
 const MEALS = 600;
 /** It takes under a second alone, but several when every other check runs beside it. */
@@ -61,6 +62,42 @@ test(
       expect(steps).toHaveLength(dishes.flatMap((dish) => dish.steps).length);
       const broken = findClashes(steps, kitchen).filter(({ kind }) => !EXPECTED.includes(kind));
       expect(broken, `meal ${meal}`).toEqual([]);
+    }
+  },
+  TIME_LIMIT_MS,
+);
+
+/** Half the steps that are not holds become something done by hand. */
+const withHands = (random: Random, dish: Recipe): Recipe => ({
+  ...dish,
+  steps: dish.steps.map((step): Step => {
+    if (step.kind !== 'fixed' || random(2) === 0) return step;
+    const { minutes, ...rest } = step;
+    return { ...rest, kind: 'action', activeMinutes: Number(minutes) };
+  }),
+});
+
+test(
+  'no invented meal plans more by hand at once than people cooking, or changes when a step ends on time',
+  () => {
+    const random = randomFrom(20310107);
+    for (let meal = 0; meal < MEALS; meal += 1) {
+      const cooks = 1 + random(3);
+      const dishes = ['a', 'b', 'c']
+        .slice(0, 2 + random(2))
+        .map((id) => withHands(random, inventDish(random, id)));
+      const { steps } = served(dishes, { cooks });
+      expect(steps).toHaveLength(dishes.flatMap((dish) => dish.steps).length);
+      const kinds = findClashes(steps, kitchen, { cooks }).map(({ kind }) => kind);
+      expect(kinds, `meal ${meal}`).not.toContain('too-many-hands');
+      expect(
+        kinds.filter((kind) => !EXPECTED.includes(kind)),
+        `meal ${meal}`,
+      ).toEqual([]);
+      for (const { id, end } of steps) {
+        const after = endStepAt(steps, kitchen, { stepId: id, at: end });
+        expect(after, `meal ${meal}, ${id} ended on time`).toEqual(steps);
+      }
     }
   },
   TIME_LIMIT_MS,
