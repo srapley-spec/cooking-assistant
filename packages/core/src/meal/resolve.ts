@@ -40,3 +40,7 @@ export const flatten = <T extends { parts: T[] }>(resolved: T): T[] => [
   ...resolved.parts.flatMap((part) => flatten(part)),
   resolved,
 ];
+
+/** The recipe as written, for comparing with how this meal has it. */
+export const asWritten = (recipe: Recipe, written: RecipeMap): Recipe =>
+  lookup(written, recipe.id) ?? recipe;

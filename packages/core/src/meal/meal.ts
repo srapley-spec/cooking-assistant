@@ -5,8 +5,8 @@ import { validateRecipe } from '../validate/recipe.ts';
 import { adaptRecipes } from './adapt.ts';
 import { chooseOptions, type Selection } from './choose.ts';
 import { serveTo, type ServedRecipe } from './eaters.ts';
-import { asWritten, noticesFor, type Notice } from './notices.ts';
-import { flatten, resolveRecipe, type ResolvedRecipe } from './resolve.ts';
+import { noticesFor, type Notice } from './notices.ts';
+import { asWritten, flatten, resolveRecipe, type ResolvedRecipe } from './resolve.ts';
 
 interface ResolvedDish {
   course: PlannedCourse;
@@ -58,8 +58,9 @@ function serve(plan: Plan, dishes: ResolvedDish[], written: RecipeMap): Omit<Mea
   const selections = Object.fromEntries(
     used.map(({ recipe, chosen }) => [recipe.id, chosen.selection]),
   );
+  const everyone = { headCount: plan.headCount, wanted: plan.headCount };
   const served = dishes.flatMap(({ course, resolved }) =>
-    serveTo(resolved, selections, plan.headCount).map((one) => ({ course, resolved: one })),
+    serveTo(resolved, { selections, written }, everyone).map((one) => ({ course, resolved: one })),
   );
   const uses = served.flatMap(({ resolved }) => flatten(resolved));
   const usesOf = ({ id }: Recipe) => uses.filter(({ recipe }) => recipe.id === id);
