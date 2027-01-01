@@ -4,7 +4,7 @@ import type { Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
-import { addDraft, removeDraft } from '../store/drafts.ts';
+import { removeDraft } from '../store/drafts.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import {
   ASKED,
