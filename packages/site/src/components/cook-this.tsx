@@ -8,9 +8,13 @@ import { Button, LinkButton } from './button.tsx';
 import { ButtonRow } from './button-row.tsx';
 import { Card } from './card.tsx';
 import { Choices } from './choices.tsx';
+import { AskHowMuch } from './how-much.tsx';
 import { Notice } from './notice.tsx';
 import { Caption } from './text.tsx';
 import { UndoStrip } from './undo-strip.tsx';
+
+/** What was typed as the amount is no amount, so there is nothing to cook yet. */
+const isUnclear = ({ howMuch }: CookThisPage): boolean => howMuch?.isUnclear ?? false;
 
 function PutOnDay({ page }: { page: CookThisPage }) {
   const { done, undo, chooseHref } = page;
@@ -21,7 +25,7 @@ function PutOnDay({ page }: { page: CookThisPage }) {
         options={page.days}
         selected={page.justPutOn}
         onSelect={page.putOn}
-        disabled={page.saving}
+        disabled={page.saving || isUnclear(page)}
       />
       <UndoStrip undo={done && undo ? { text: done, back: undo } : null} disabled={page.saving} />
       {chooseHref && (
@@ -38,7 +42,8 @@ function When({ recipe, catalogue }: { recipe: Recipe; catalogue: Catalogue }) {
   const page = useCookThis(recipe, catalogue);
   return (
     <Card label={`When to cook ${recipe.name}`}>
-      <Button kind="primary" disabled={page.saving} onPress={page.now}>
+      {page.howMuch && <AskHowMuch page={page.howMuch} />}
+      <Button kind="primary" disabled={page.saving || isUnclear(page)} onPress={page.now}>
         Cook it now
       </Button>
       <Caption>

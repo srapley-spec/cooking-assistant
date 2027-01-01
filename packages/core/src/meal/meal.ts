@@ -1,3 +1,4 @@
+import { lookup } from '../lookup.ts';
 import { under, type Failed, type Problem } from '../problem.ts';
 import type { FoodSafety, Plan, PlannedCourse, Recipe, RecipeMap } from '../types.ts';
 import { validatePlan } from '../validate/documents.ts';
@@ -59,13 +60,39 @@ function serve(plan: Plan, dishes: ResolvedDish[], written: RecipeMap): Omit<Mea
     used.map(({ recipe, chosen }) => [recipe.id, chosen.selection]),
   );
   const everyone = { headCount: plan.headCount, wanted: plan.headCount };
-  const served = dishes.flatMap(({ course, resolved }) =>
-    serveTo(resolved, { selections, written }, everyone).map((one) => ({ course, resolved: one })),
-  );
+  const served = dishes.flatMap(({ course, resolved }) => {
+    const asked = lookup(plan.amounts ?? {}, resolved.recipe.id);
+    const dish = serveTo(resolved, { selections, written }, { ...everyone, asked });
+    return dish.map((one) => ({ course, resolved: one }));
+  });
   const uses = served.flatMap(({ resolved }) => flatten(resolved));
   const usesOf = ({ id }: Recipe) => uses.filter(({ recipe }) => recipe.id === id);
   const notices = noticesFor(used.map((one) => ({ ...one, uses: usesOf(one.recipe) })));
   return { dishes: served, selections, notices };
+}
+
+type DishesFound = { ok: true; dishes: ResolvedDish[] } | Failed;
+
+function dishesOf(plan: Plan, written: RecipeMap): DishesFound {
+  const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
+  const dishes: ResolvedDish[] = [];
+  for (const course of plan.courses) {
+    for (const id of course.dishes) {
+      const resolution = resolveRecipe(id, recipes);
+      if (!resolution.ok) return resolution;
+      dishes.push({ course, resolved: resolution.resolved });
+    }
+  }
+  return { ok: true, dishes };
+}
+
+/**
+ * The meal without checking that it is safe to cook or can be saved. Only for showing amounts: a
+ * screen has no food-safety table, and whatever it saves is checked by the Worker.
+ */
+export function uncheckedMeal(plan: Plan, written: RecipeMap): PreparedMeal {
+  const found = dishesOf(plan, written);
+  return found.ok ? { ok: true, meal: { plan, ...serve(plan, found.dishes, written) } } : found;
 }
 
 export function prepareMeal(
@@ -75,16 +102,9 @@ export function prepareMeal(
 ): PreparedMeal {
   const problems = validatePlan(plan, { ...options, recipes: written }).errors;
   if (problems.length > 0) return { ok: false, errors: problems };
-  const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
-
-  const dishes: ResolvedDish[] = [];
-  for (const course of plan.courses) {
-    for (const id of course.dishes) {
-      const resolution = resolveRecipe(id, recipes);
-      if (!resolution.ok) return resolution;
-      dishes.push({ course, resolved: resolution.resolved });
-    }
-  }
+  const found = dishesOf(plan, written);
+  if (!found.ok) return found;
+  const { dishes } = found;
   const unusable = recipeProblems(dishes, options);
   if (unusable.length > 0) return { ok: false, errors: unusable };
   return { ok: true, meal: { plan, ...serve(plan, dishes, written) } };
