@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { CupboardItem, Household } from '../types.ts';
-import { cupboardFor } from './cupboard.ts';
+import { cupboardFor, cupboardList } from './cupboard.ts';
 
 const TODAY = '2031-01-04';
 const thing = (name: string, more: Partial<CupboardItem> = {}): CupboardItem => ({
@@ -120,3 +120,34 @@ test.each([{ alsoCalled: ['Barley stock'] }, { note: 'Contains wheat.' }])(
     expect(stock()?.things).toHaveLength(1);
   },
 );
+
+test('the whole list leaves out what nobody is sure of, and how it is grouped', () => {
+  const things = [
+    thing('Mace', { alsoCalled: ['Blade mace'], count: 2, dateOnLid: '2030', note: 'Whole.' }),
+    thing('Salt', { unconfirmed: 'What it is.' }),
+  ];
+  const cupboard = { v: 1 as const, checkedOn: '2031-01-02', items: things };
+  expect(cupboardList(cupboard, { today: TODAY })).toEqual({
+    seenOn: '2031-01-02',
+    things: [
+      {
+        ...{ name: 'Mace', alsoCalled: ['Blade mace'], count: 2 },
+        ...{ dateOnLid: '2030', note: 'Whole.', isDatePast: true },
+      },
+    ],
+  });
+});
+
+test('the whole list leaves out what is known to break a need of somebody eating', () => {
+  const household: Household = {
+    ...{ v: 1, people: [{ id: 'robin', name: 'Robin' }], groups: [], preferences: [] },
+    needs: [{ id: 'need', who: 'robin', label: 'Invented', avoid: ['gluten'] }],
+  };
+  const items = [thing('Barley'), thing('Stock', { note: 'Contains wheat.' }), thing('Honey')];
+  const names = (...meals: { household: Household }[]) =>
+    cupboardList({ v: 1, checkedOn: TODAY, items }, { today: TODAY, meals }).things.map(
+      ({ name }) => name,
+    );
+  expect(names({ household })).toEqual(['Honey']);
+  expect(names()).toEqual(['Barley', 'Stock', 'Honey']);
+});
