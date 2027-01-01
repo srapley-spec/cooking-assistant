@@ -17,6 +17,7 @@ import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
 import { judgeChanges, type valueChanges } from '../assistant/changes.ts';
 import { flagsAfter } from '../assistant/draft-flags.ts';
+import { equipmentAtHome } from '../assistant/facts.ts';
 import { namesSomebody } from '../assistant/names-somebody.ts';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeProblems } from '../data/documents.ts';
@@ -150,10 +151,11 @@ export async function openDraft(
       const { household } = await getHousehold(env);
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
+      const known = { foodSafety: books.foodSafety, home: await equipmentAtHome(env) };
       const marked = flagsAfter(
         marks ?? stored.flags,
         { before: marks ? before : stored, after },
-        books.foodSafety,
+        known,
       );
       const flags = [...marked.filter(isNew), ...names];
       const changed = { asked: talk.asked, changes: changes.map(inWords) };

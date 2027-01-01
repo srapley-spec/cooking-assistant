@@ -9,7 +9,10 @@ import words from '../config/heat-words.json';
 import type { equipmentAtHome } from './facts.ts';
 import { withPaths } from './new-recipes.ts';
 
-type AtHome = Pick<Awaited<ReturnType<typeof equipmentAtHome>>, 'equipment' | 'isOurKitchen'>;
+export type AtHome = Pick<
+  Awaited<ReturnType<typeof equipmentAtHome>>,
+  'equipment' | 'isOurKitchen'
+>;
 
 type Piece = AtHome['equipment'][number];
 
