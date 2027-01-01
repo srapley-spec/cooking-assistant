@@ -1,0 +1,109 @@
+{
+  "v": 1,
+  "id": "sim-roast-joint",
+  "name": "Simulated roast joint",
+  "summary": "Invented for simulated cooks. A second meat, seared and roasted to a lower temperature in the small oven.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "typeOfMeal": [
+    "Sunday roast"
+  ],
+  "equipment": [
+    "small-oven",
+    "hob"
+  ],
+  "ingredients": [
+    {
+      "id": "joint",
+      "item": "Whole joint",
+      "quantity": 1
+    },
+    {
+      "id": "fat",
+      "item": "Dripping",
+      "quantity": 20,
+      "unit": "g"
+    }
+  ],
+  "steps": [
+    {
+      "id": "sear",
+      "text": "Sear the joint all over in the dripping",
+      "kind": "action",
+      "activeMinutes": 8,
+      "uses": [
+        "joint",
+        "fat"
+      ],
+      "after": [],
+      "equipment": "hob"
+    },
+    {
+      "id": "heat",
+      "text": "Heat the small oven to 130°C fan",
+      "kind": "fixed",
+      "minutes": 10,
+      "endText": "The small oven is hot. Put the joint in.",
+      "uses": [],
+      "after": [],
+      "equipment": "small-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 130
+      }
+    },
+    {
+      "id": "roast",
+      "text": "Roast the joint at 130°C fan until the middle reaches 52°C",
+      "kind": "probe",
+      "minutes": {
+        "min": 60,
+        "max": 80
+      },
+      "probes": [
+        {
+          "place": "middle of the joint",
+          "target": 52,
+          "safeMinimum": 52
+        }
+      ],
+      "endText": "The joint is at 52°C. Take it out of the small oven.",
+      "after": [
+        "sear",
+        "heat"
+      ],
+      "uses": [],
+      "equipment": "small-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 130
+      }
+    },
+    {
+      "id": "rest",
+      "text": "Rest the joint under foil",
+      "kind": "hold",
+      "minutes": 30,
+      "endText": "The joint has rested. Carve it.",
+      "uses": [],
+      "maxMinutes": 60,
+      "detail": [
+        "It is ready to carve after 30 minutes and can wait for up to 60."
+      ]
+    },
+    {
+      "id": "carve",
+      "text": "Carve the joint",
+      "kind": "action",
+      "activeMinutes": 8,
+      "uses": [],
+      "anchor": {
+        "to": "serve",
+        "offsetMinutes": 0
+      }
+    }
+  ]
+}

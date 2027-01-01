@@ -1,0 +1,107 @@
+{
+  "v": 1,
+  "id": "sim-roast-bird",
+  "name": "Simulated roast bird",
+  "summary": "Invented for simulated cooks. A bird roasted to a temperature in the main oven, then rested.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "typeOfMeal": [
+    "Sunday roast"
+  ],
+  "equipment": [
+    "main-oven"
+  ],
+  "ingredients": [
+    {
+      "id": "bird",
+      "item": "Whole bird",
+      "quantity": 1
+    },
+    {
+      "id": "oil",
+      "item": "Oil",
+      "quantity": 15,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "id": "season",
+      "text": "Rub the bird with the oil",
+      "kind": "action",
+      "activeMinutes": 5,
+      "uses": [
+        "bird",
+        "oil"
+      ],
+      "after": []
+    },
+    {
+      "id": "heat",
+      "text": "Heat the main oven to 160°C fan",
+      "kind": "fixed",
+      "minutes": 15,
+      "endText": "The main oven is hot. Put the bird in.",
+      "uses": [],
+      "after": [],
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      }
+    },
+    {
+      "id": "roast",
+      "text": "Roast the bird at 160°C fan until the thickest part reaches 74°C",
+      "kind": "probe",
+      "minutes": {
+        "min": 80,
+        "max": 100
+      },
+      "probes": [
+        {
+          "place": "thickest part of the thigh",
+          "target": 74,
+          "safeMinimum": 70
+        }
+      ],
+      "endText": "The bird is at 74°C. Take it out of the main oven.",
+      "after": [
+        "season",
+        "heat"
+      ],
+      "uses": [],
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 160
+      }
+    },
+    {
+      "id": "rest",
+      "text": "Rest the bird under foil",
+      "kind": "hold",
+      "minutes": 30,
+      "endText": "The bird has rested. Carve it.",
+      "uses": [],
+      "maxMinutes": 75,
+      "detail": [
+        "It is ready to carve after 30 minutes and can wait for up to 75."
+      ]
+    },
+    {
+      "id": "carve",
+      "text": "Carve the bird",
+      "kind": "action",
+      "activeMinutes": 10,
+      "uses": [],
+      "anchor": {
+        "to": "serve",
+        "offsetMinutes": 0
+      }
+    }
+  ]
+}
