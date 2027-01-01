@@ -19,12 +19,11 @@ const recipe = {
 } as unknown as Recipe;
 
 const minutes = (length: number) => ({ planned: length, min: length, max: length });
-const step = (id: string, over: Partial<CookStep> = {}): CookStep =>
-  ({
-    ...{ id: `dish/${id}`, recipeId: 'dish', text: id, kind: 'action', status: 'done' },
-    ...{ start: at(0), end: at(5), changed: false, estimated: false },
-    ...over,
-  });
+const step = (id: string, over: Partial<CookStep> = {}): CookStep => ({
+  ...{ id: `dish/${id}`, recipeId: 'dish', text: id, kind: 'action', status: 'done' },
+  ...{ start: at(0), end: at(5), changed: false, estimated: false },
+  ...over,
+});
 const state = (steps: CookStep[], over: Partial<CookState> = {}) =>
   ({
     steps,
