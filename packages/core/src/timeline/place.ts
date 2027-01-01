@@ -72,6 +72,11 @@ export function placeSteps(
 ): Map<string, Slot> {
   const placer = new Placer(nodes, kitchen, cooks);
   const waiting = new Set(nodes);
+  // A row with a time of its own is where it is, so it goes first and the others go round it.
+  for (const node of nodes.filter(({ startMs }) => startMs !== undefined)) {
+    placer.place(node);
+    waiting.delete(node);
+  }
   while (waiting.size > 0) {
     const ready = [...waiting]
       .filter((node) => placer.isReady(node))
