@@ -64,6 +64,8 @@ jobs:
       # the paths in real-assistant.yml. A commit's files are those its merge brought to main.
       - name: Ask the real assistant if this merge changed its instructions
         if: needs.checks.result == 'success' && github.event_name == 'workflow_dispatch'
+        # Whatever happens here, the next step still looks for a pull request to merge.
+        continue-on-error: true
         env:
           INSTRUCTIONS: '^(packages/worker/assistant/prompts/|packages/worker/assistant/recipe-format\.ts$|packages/worker/config/assistant\.json$|tests/real-assistant/)'
         run: |
