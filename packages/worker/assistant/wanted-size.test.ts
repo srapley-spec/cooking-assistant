@@ -94,3 +94,12 @@ test('once the amount is changed the old one is not told again, until that is pu
   expect((await client.ask('POST', `/drafts/${other}/put-back`)).status).toBe(204);
   expect(await told(other, [shaped])).toMatchObject({ howMuch });
 });
+
+test('a new recipe keeps both how much it should make and who it is for', async () => {
+  const coming = { ids: [], others: 2 };
+  const howMuch: HowMuchWanted = { by: 'people', people: 2 };
+  const model = scriptedModel(answerWith({ ...bake, serves: 2 }));
+  const asked = { job: 'invent' as const, text: 'A bake.', context: { howMuch, coming } };
+  const { draft } = await runJob(env, model, asked, 'sam');
+  expect(await read(draft?.id ?? '')).toMatchObject({ howMuch, eating: coming });
+});
