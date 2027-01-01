@@ -39,7 +39,7 @@ test('a cook that began before steps carried amounts says none', () => {
 });
 
 const chocolate = { id: 'chocolate', item: 'chocolate', unit: 'g' };
-const share = (quantity: number) => ({ ...chocolate, quantity, part: true as const });
+const share = (quantity: number, of = 150) => ({ ...chocolate, quantity, part: true as const, of });
 
 test("a step's own share reads as a share", () => {
   expect(newNeeds({ ingredients: [share(100)] })).toEqual(['100g of the chocolate']);
@@ -62,4 +62,17 @@ test('where a step has the whole of it out, its shares are nothing more to get o
     { ingredients: [share(50)] },
   ];
   expect(needsAmong(steps)).toEqual(['150g chocolate, in all']);
+});
+
+test('what to get out is all there is, however the shares were rounded or however few they are', () => {
+  // A half and a quarter leave some over; it is still all got out.
+  expect(needsAmong([{ ingredients: [share(75)] }, { ingredients: [share(37.5)] }])).toEqual([
+    '150g chocolate',
+  ]);
+  const halves = [{ ingredients: [share(628, 1255)] }, { ingredients: [share(627, 1255)] }];
+  expect(needsAmong(halves)).toEqual(['1255g chocolate']);
+  const eggs = { id: 'eggs', item: 'eggs', quantity: 1, part: true as const, of: 3 };
+  expect(needsAmong(Array.from({ length: 4 }, () => ({ ingredients: [eggs] })))).toEqual([
+    '3 eggs',
+  ]);
 });

@@ -26,13 +26,11 @@ export const stepNeeds = ({ ingredients = [] }: Using): string[] => ingredients.
 export const newNeeds = ({ ingredients = [] }: Using): string[] =>
   ingredients.filter(({ again }) => !again).map(inWords);
 
-/** The shares of one thing put back together, where no step has the whole of it out. */
-function wholeOf(id: string, all: readonly StepIngredient[]): StepIngredient | undefined {
-  const parts = all.filter((one) => one.id === id && one.part);
-  const [first] = parts;
-  if (!first || parts.length < all.filter((one) => one.id === id).length) return undefined;
-  const total = parts.reduce((sum, { quantity = 0 }) => sum + quantity, 0);
-  return { ...omit(first, ['part']), quantity: Number(total.toPrecision(3)) };
+/** All there is of something that steps only take shares of: what each share was cut from. */
+function wholeOf(part: StepIngredient, all: readonly StepIngredient[]): StepIngredient | undefined {
+  const isWholeOut = all.some((one) => one.id === part.id && !one.part);
+  if (isWholeOut || part.of === undefined) return undefined;
+  return { ...omit(part, ['part', 'of']), quantity: part.of };
 }
 
 /**
@@ -44,7 +42,7 @@ export function needsAmong(steps: readonly Using[]): string[] {
   const lines = all.flatMap((one) => {
     if (one.again) return [];
     if (!one.part) return [inWords(one)];
-    const whole = wholeOf(one.id, all);
+    const whole = wholeOf(one, all);
     return whole ? [inWords(whole)] : [];
   });
   return [...new Set(lines)];

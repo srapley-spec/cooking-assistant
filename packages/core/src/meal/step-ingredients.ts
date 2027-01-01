@@ -18,13 +18,15 @@ export interface StepIngredient {
   shared?: true;
   /** Only part of what the recipe has of it: this step's own share, which is no total. */
   part?: true;
+  /** With `part`: all there is of it at this meal, which the share was cut from. */
+  of?: number;
   /** An earlier step of the same dish took the same amount, so it is likely out already. */
   again?: true;
 }
 
 interface Used {
   step: Pick<Step, 'id' | 'uses' | 'when' | 'takes'>;
-  batch?: { of: number };
+  batch?: { of: number; number?: number };
 }
 
 interface Using {
@@ -62,35 +64,36 @@ const measurable = (amount: number): number => Number(amount.toPrecision(3));
 const sameWhen = (one: Step['when'], other: Step['when']): boolean =>
   JSON.stringify(one ?? {}) === JSON.stringify(other ?? {});
 
+/** One doing of another: the same step, and the same batch of it. */
+const isSame = (one: Used, other: Used): boolean =>
+  one.step.id === other.step.id && one.batch?.number === other.batch?.number;
+
+/** What part one doing takes. A repeated step's part is for its batches together, shared evenly. */
+const partOf = ({ step, batch }: Used, id: string): number =>
+  (step.takes?.[id] ?? 0) / (batch?.of ?? 1);
+
 /**
  * A step's own share of what there is at this meal. The shares are cut one after another from the
- * whole, in the order of the steps, so that they are amounts a cook can measure (whole eggs) and
+ * whole, in the order they are done, so that they are amounts a cook can measure (whole eggs) and
  * still come to what there is.
  */
 function takenOf(
-  step: Used['step'],
+  doing: Used,
   ingredient: { id: string; quantity?: number | undefined; whole: boolean },
   all: readonly Used[],
 ): number | undefined {
   const { id, quantity, whole } = ingredient;
-  const own = step.takes?.[id];
-  if (own === undefined || quantity === undefined) return undefined;
-  const takers = [...new Map(all.map((one) => [one.step.id, one.step])).values()].filter(
-    (one) => one.takes?.[id] !== undefined && sameWhen(one.when, step.when),
+  if (doing.step.takes?.[id] === undefined || quantity === undefined) return undefined;
+  const takers = all.filter(
+    (one) => one.step.takes?.[id] !== undefined && sameWhen(one.step.when, doing.step.when),
   );
-  const earlier = takers.slice(
-    0,
-    Math.max(
-      0,
-      takers.findIndex((one) => one.id === step.id),
-    ),
-  );
-  const before = earlier.reduce((sum, one) => sum + (one.takes?.[id] ?? 0), 0);
+  const at = takers.findIndex((one) => isSame(one, doing));
+  const before = takers.slice(0, Math.max(0, at)).reduce((sum, one) => sum + partOf(one, id), 0);
   const upTo = (part: number): number => {
     if (part >= ALL) return quantity;
     return whole ? Math.round(quantity * part) : measurable(quantity * part);
   };
-  return measurable(upTo(before + own) - upTo(before));
+  return measurable(upTo(before + partOf(doing, id)) - upTo(before));
 }
 
 /** How an amount is said, whoever it is for. */
@@ -103,22 +106,25 @@ const said = ({ id, item, unit, amount }: ScaledIngredient, quantity: number | u
 
 /** `scaled` is everything the step's recipe needs at this meal. */
 export function stepIngredients(
-  step: Used['step'],
+  doing: Used,
   scaled: readonly ScaledIngredient[],
   { options, all }: Using,
 ): StepIngredient[] {
-  const { uses = [] } = step;
+  const { uses = [] } = doing.step;
   return scaled
     .filter(({ id }) => uses.includes(id))
     .flatMap((ingredient): StepIngredient[] => {
       const share = shareFor(ingredient, options);
       const among = share?.quantity ?? ingredient.quantity;
       const about = { id: ingredient.id, quantity: among, whole: isUncut(ingredient) };
-      const taken = takenOf(step, about, all);
+      const taken = takenOf(doing, about, all);
       // Its own share is for this step alone, so it is no total of anything. Its share of so few
       // eggs can come to none, and then there is nothing to say.
       if (taken !== undefined) {
-        return taken > 0 ? [{ ...said(ingredient, taken), part: true }] : [];
+        const { quantity: of } = ingredient;
+        return taken > 0
+          ? [{ ...said(ingredient, taken), part: true, ...(of !== undefined && { of }) }]
+          : [];
       }
       // A share is only for the steps of the people who chose that option.
       const sharers = share

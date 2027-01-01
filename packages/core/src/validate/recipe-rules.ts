@@ -99,15 +99,14 @@ const sharesAreOfSomething = eachStep((step, recipe) =>
 );
 
 /**
- * The shares of one thing are no more than all of it. Steps for some people only, and repeated
- * ones, take the same food more than once, so only the others are added up.
+ * The shares of one thing are no more than all of it. A repeated step's share is for its batches
+ * together, so it counts once. Steps for some people only take the same food as the steps for the
+ * others, so only steps for everybody are added up.
  */
 const sharesAddUp: Rule = (recipe) =>
   recipe.ingredients.flatMap(({ id }) => {
     const takers = recipe.steps.flatMap((step, index) =>
-      step.takes?.[id] === undefined || step.when || step.repeat
-        ? []
-        : [{ index, taken: step.takes[id] }],
+      step.takes?.[id] === undefined || step.when ? [] : [{ index, taken: step.takes[id] }],
     );
     const total = takers.reduce((sum, { taken }) => sum + taken, 0);
     const [first] = takers;

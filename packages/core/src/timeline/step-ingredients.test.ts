@@ -140,8 +140,8 @@ const shares = (timeline: Timeline, count: number) =>
 
 test('a step that takes part of something says its own share, scaled with the rest', () => {
   const timeline = served([sharing([0.667, 0.333])], { headCount: 3 });
-  expect(used(timeline, '/s0')).toEqual([{ ...milk, quantity: 200, part: true }]);
-  expect(used(timeline, '/s1')).toEqual([{ ...milk, quantity: 100, part: true }]);
+  expect(used(timeline, '/s0')).toEqual([{ ...milk, quantity: 200, part: true, of: 300 }]);
+  expect(used(timeline, '/s1')).toEqual([{ ...milk, quantity: 100, part: true, of: 300 }]);
 });
 
 test('equal shares are each said, on the second step as on the first', () => {
@@ -160,4 +160,36 @@ test('shares of eggs are whole eggs, and come to the eggs there are', () => {
   // 3 eggs for 4, with 3 eating, is 2 eggs: one each, not one and a third and two thirds.
   const timeline = served([sharing([0.667, 0.333], eggs)], { headCount: 3 });
   expect(shares(timeline, 2)).toEqual([[1], [1]]);
+});
+
+test('a share so small that it comes to no eggs is left out, and the eggs go to the other step', () => {
+  const eggs = { id: 'milk', item: 'eggs', quantity: 2 };
+  expect(shares(served([sharing([0.8, 0.2], eggs)]), 2)).toEqual([[2], undefined]);
+});
+
+test("a repeated step's share is for its batches together, and each batch says its own", () => {
+  const fry = timer('fry', 5, { uses: ['milk'], takes: { milk: 1 }, repeat: { times: 4 } });
+  const dish = recipe('d', [fry], { ingredients: [milk] });
+  const batch = { ...milk, quantity: 150, part: true };
+  expect(used(served([dish]), '/fry.1')).toEqual([{ ...batch, of: 600 }]);
+  expect(used(served([dish]), '/fry.4')).toEqual([{ ...batch, of: 600 }]);
+  // Two of the four batches need half as much in all, and as much in each.
+  const adaptations = [
+    { recipe: 'd', path: 'steps/fry/repeat/times', value: 2, reason: 'Invented' },
+  ];
+  expect(used(served([dish], { adaptations }), '/fry.2')).toEqual([{ ...batch, of: 300 }]);
+});
+
+test('shares are cut among the steps for the same people, each from their own amount', () => {
+  const choices = [
+    { id: 'x', label: 'X', split: true, options: ['a', 'b'].map((id) => ({ id, label: id })) },
+  ];
+  const step = (id: string, option: string, part: number) =>
+    timer(id, 5, { uses: ['milk'], when: { x: option }, takes: { milk: part } });
+  const steps = [step('a1', 'a', 0.5), step('a2', 'a', 0.5), step('b1', 'b', 1)];
+  const dish = recipe('d', steps, { choices, ingredients: [milk] });
+  const timeline = served([dish], { headCount: 4, choices: { d: { x: { a: 2, b: 2 } } } });
+  const grams = (end: string) => used(timeline, end)?.map(({ quantity }) => quantity);
+  // Were the steps for the others counted too, the last of these would have nothing left to take.
+  expect([grams('/a1'), grams('/a2'), grams('/b1')]).toEqual([[100], [100], [200]]);
 });
