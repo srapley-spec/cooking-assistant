@@ -1,3 +1,4 @@
+import { AskHere } from '../../components/ask-about-step.tsx';
 import { AloudSwitch } from '../../components/aloud-switch.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
@@ -111,6 +112,9 @@ function Steps({ own, page }: Omit<Props, 'view'>) {
         {own.steps.map((step) => (
           <PaceStep key={step.id} step={step}>
             <Actions step={step} page={page} />
+            {step.finished === null && (
+              <AskHere about={{ step: step.id, cook: own.cook }} text={step.text} />
+            )}
           </PaceStep>
         ))}
       </PaceSteps>

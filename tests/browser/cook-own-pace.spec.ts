@@ -100,3 +100,11 @@ test('with no probe in the recipe, a kitchen that says nothing is not worth a wa
   await open(page, soup({ degraded: true }));
   await expect(page.getByText('No readings from the kitchen')).toHaveCount(0);
 });
+
+test('a question about a step is asked on the step itself', async ({ page }) => {
+  await open(page);
+  await expect(page.getByPlaceholder(/how will I know/)).toHaveCount(0);
+  await page.getByRole('button', { name: `Ask about this step: ${SERVE}` }).click();
+  await expect(page.getByPlaceholder(/how will I know/)).toBeVisible();
+  await expect(page).toHaveURL(/\/cook\//);
+});

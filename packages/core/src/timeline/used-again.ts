@@ -14,6 +14,8 @@ export function usedAgain(): <S extends PlannedStep>(step: S) => S {
     if (!step.ingredients) return step;
     const people = step.options.map(({ choiceId, optionId }) => [choiceId, optionId]);
     const ingredients = step.ingredients.map((one) => {
+      // A share is that step's own, however much an earlier step took.
+      if (one.part) return one;
       const key = JSON.stringify([placeOf(step), one.id, one.quantity, people]);
       if (seen.has(key)) return { ...one, again: true as const };
       seen.add(key);
