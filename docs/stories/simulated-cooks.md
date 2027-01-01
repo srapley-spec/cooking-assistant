@@ -82,13 +82,13 @@ The rules read words, so they can be wrong both ways: "roughly a third of the cu
 | Stir fry | `hot-pan-never-waits` and `timer-waits` (the pan was on with the chicken still to slice), `written-order`, `alerts-for-timers-only`, `alert-said-once`, `no-kitchen-warning` | F65 |
 | Purée | `amounts-kept` | D790. Mended since, with `fixedAmounts` on the recipe |
 | Purée | `alerts-for-timers-only`, `no-kitchen-warning` | F65 |
-| Bake, stir fry | `hands-not-doubled` (three hand steps planned at the same minutes for one cook) | Hand steps planned one after another, which nobody has built. The timeline only warns (`too-many-hands`, `docs/timeline.md` step 8) |
+| Bake, stir fry | `hands-not-doubled` (three hand steps planned at the same minutes for one cook) | Mended since: the timeline books the people cooking (D856). For the stir fry that also mended `hot-pan-never-waits`, `timer-waits` and `alert-said-once`, because one cook can now keep up with what is planned |
 
 The check fails on anything new, and on a mend that leaves its line in the list, so the list can only get shorter.
 
 A line marked `"until": "own-pace"` is one that the cook at its own pace (F65) mends. It is held to fail while the Worker cooks one dish by the clock, and to pass once it cooks it at the cook's own pace, so neither pull request has to wait for the other. The pretend cook already knows that way of cooking: it takes the steps in the order listed, presses Start on a timer when it comes to it, and says a timer is over only after it pressed Start. Tried against the F65 branch, every such line passes. What is left there is `no-kitchen-warning`: the Cook screen stops showing the warning where nothing is cooked to a temperature, but the Worker still says it to every screen, and this simulation reads the Worker. Once F65 is on `main`, the marked lines come out.
 
-`hands-not-doubled` is asked of nothing at the cook's own pace, where hand steps have no times. No meal here yet has several dishes and one cook, which is where the fault stays.
+`hands-not-doubled` is asked of nothing at the cook's own pace, where hand steps have no times. The roast is cooked twice, by two people and by one, so that several dishes with one cook are held to it too.
 
 ## Done means
 
