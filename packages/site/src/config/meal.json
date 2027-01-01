@@ -6,6 +6,7 @@
   "minutesToGetReady": 5,
   "startOnMinutes": 5,
   "mostPeople": 40,
+  "mostLettersInAFood": 120,
   "units": ["g", "kg", "ml", "l"],
   "keepDraftHours": 24
 }

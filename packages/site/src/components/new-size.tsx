@@ -19,6 +19,7 @@ function FromWhatThereIs({ question: { size, pick } }: { question: SizeQuestion 
         label="What you have"
         value={size.item}
         placeholder="Ripe bananas"
+        maxLength={meal.mostLettersInAFood}
         onInput={(item) => pick({ ...size, item })}
       />
       <Field

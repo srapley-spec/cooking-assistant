@@ -15,6 +15,8 @@ interface FieldProps {
   pick?: 'date' | 'time';
   /** Brings up the number keys. */
   numeric?: boolean;
+  /** The most letters it takes. */
+  maxLength?: number | undefined;
   /** For a web address: brings up a keyboard with a slash and a full stop. */
   web?: boolean;
   /** Starts with the cursor in it. Only for a box the person has just asked for. */
@@ -41,6 +43,7 @@ export function Field({
   search,
   pick,
   numeric,
+  maxLength,
   web,
   focus,
 }: FieldProps) {
@@ -54,6 +57,7 @@ export function Field({
         class="field__input"
         inputMode={numeric ? 'decimal' : web ? 'url' : undefined}
         value={value}
+        maxLength={maxLength}
         placeholder={placeholder}
         autocomplete={autocomplete}
         onInput={(event) => onInput(event.currentTarget.value)}

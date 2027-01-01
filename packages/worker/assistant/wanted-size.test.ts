@@ -4,7 +4,7 @@ import type { Draft, HowMuchWanted, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
 import { addDraft } from '../store/drafts.ts';
-import { answering, ask, cookies, swap } from '../test/drafts.ts';
+import { answering, ask, change, cookies, swap } from '../test/drafts.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
 import { privateClient, type PrivateClient } from '../test/private.ts';
 import { runJob } from './run.ts';
@@ -55,15 +55,42 @@ test('a recipe made for so many people serves that many', async () => {
   expect(toldTo(model, 0).facts).toMatchObject({ howMuch: { by: 'people', people: 2 } });
 });
 
-test('how much it was asked to make is told each time, and stays when a change is put back', async () => {
-  const howMuch = { by: 'ingredient' as const, item: 'bananas', quantity: 5 };
-  const source = { text: 'Cookies.', images: [] };
-  const made = { recipe: cookies, parts: [], flags: [], source, howMuch, isExample: false };
-  const id = await addDraft(env, made);
-  const model = answering(...swap);
-  await ask(model, id);
-  expect(toldTo(model).facts).toMatchObject({ howMuch });
+const LESS = 'I only have 50 g.';
+
+/** Cookies asked for from 75 g of chips, as a draft. */
+async function fromChips() {
+  const howMuch: HowMuchWanted = { by: 'ingredient', item: 'chips', quantity: 75, unit: 'g' };
+  const recipe: Recipe = { ...cookies, keyIngredient: 'chips', fixedAmounts: true };
+  const made = { recipe, parts: [], flags: [], source: { text: 'Cookies.', images: [] }, howMuch };
+  const id = await addDraft(env, { ...made, isExample: false });
+  return { id, howMuch };
+}
+/** What the model is told when the draft is talked over as it now stands. */
+async function told(id: string, changes: object[], text?: string) {
+  const model = answering(...changes);
+  const { recipe } = await read(id);
+  await ask(model, id, { recipe, ...(text && { text }) });
+  return toldTo(model).facts;
+}
+
+test('how much it was asked to make is told each time, and stays with the draft', async () => {
+  const { id, howMuch } = await fromChips();
+  expect(await told(id, swap)).toMatchObject({ howMuch });
+  expect(await told(id, [change('steps/shape/text', 'Shape into 8 balls.')])).toMatchObject({
+    howMuch,
+  });
   expect((await read(id)).howMuch).toEqual(howMuch);
-  expect((await client.ask('POST', `/drafts/${id}/put-back`)).status).toBe(204);
-  expect((await read(id)).howMuch).toEqual(howMuch);
+});
+
+test('once the amount is changed the old one is not told again, until that is put back', async () => {
+  const { id, howMuch } = await fromChips();
+  await told(id, [change('ingredients/chips/quantity', 50)], LESS);
+  const shaped = change('steps/shape/text', 'Shape into 8 balls.');
+  expect(await told(id, [shaped])).not.toHaveProperty('howMuch');
+  expect((await read(id)).recipe.ingredients[0]).toMatchObject({ quantity: 50 });
+
+  const { id: other } = await fromChips();
+  await told(other, [change('ingredients/chips/quantity', 50)], LESS);
+  expect((await client.ask('POST', `/drafts/${other}/put-back`)).status).toBe(204);
+  expect(await told(other, [shaped])).toMatchObject({ howMuch });
 });

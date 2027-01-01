@@ -16,20 +16,39 @@ export type HowMuchWanted =
       unit?: string | undefined;
     };
 
-/** "Bananas" and "banana" are the same thing. */
-const wordsIn = (text: string): string[] =>
+/** The words of a food, each so that "bananas" and "banana" are the same. */
+export const foodWords = (text: string): string[] =>
   plain(text)
     .split(/[^\p{L}]+/u)
     .filter(Boolean)
     .map((word) => word.replace(/(?<=\p{L}{2})e?s$/u, ''));
 
 const isNamed = (item: string, wanted: string): boolean => {
-  const words = wordsIn(item);
-  return wordsIn(wanted).some((word) => words.includes(word));
+  const words = foodWords(item);
+  return foodWords(wanted).some((word) => words.includes(word));
 };
 
-const written = ({ quantity, unit }: { quantity: number; unit?: string | undefined }): string =>
-  [quantity, unit].filter(Boolean).join(' ');
+interface Amount {
+  quantity: number;
+  unit?: string | undefined;
+}
+
+/** What sums with decimals can be out by. */
+const ROUNDING = 1e-6;
+
+const written = ({ quantity, unit }: Amount): string => [quantity, unit].filter(Boolean).join(' ');
+
+/** 1.5 kg and 1500 g are the same amount. */
+const SMALLER: Readonly<Record<string, string>> = { kg: 'g', l: 'ml' };
+const PER_SMALLER = 1000;
+
+function isSameAmount(one: Amount, other: Amount): boolean {
+  const [a, b] = [one, other].map(({ quantity, unit = '' }) => {
+    const smaller = SMALLER[unit];
+    return smaller ? { quantity: quantity * PER_SMALLER, unit: smaller } : { quantity, unit };
+  });
+  return a?.unit === b?.unit && Math.abs((a?.quantity ?? 0) - (b?.quantity ?? 0)) < ROUNDING;
+}
 
 type Sized = Extract<HowMuchWanted, { by: 'ingredient' }>;
 
@@ -39,7 +58,7 @@ function ingredientProblems(recipe: Recipe, wanted: Sized): Problem[] {
     const message = `it has to be the id of the ingredient the person called "${wanted.item}", and that ingredient has to be named with the same word`;
     return [{ path: 'keyIngredient', message }];
   }
-  if (key.quantity === wanted.quantity && key.unit === wanted.unit) return [];
+  if (isSameAmount(key, wanted)) return [];
   const message = `it has to be exactly ${written(wanted)}, with everything else to match`;
   return [{ path: `ingredients/${key.id}`, message }];
 }
