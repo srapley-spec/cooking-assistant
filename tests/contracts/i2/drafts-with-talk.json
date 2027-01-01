@@ -1,0 +1,105 @@
+{
+  "name": "drafts-with-talk",
+  "request": {
+    "method": "GET",
+    "path": "/drafts/:id",
+    "access": "device"
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "id": "draft-1",
+        "kind": "recipe",
+        "summary": "Example new soup",
+        "flags": [
+          {
+            "path": "steps/simmer",
+            "text": "The page did not say how long. Check this against it."
+          }
+        ],
+        "at": "2027-01-03T12:00:00.000Z",
+        "example": true,
+        "recipe": {
+          "v": 1,
+          "id": "example-new-soup",
+          "name": "Example new soup",
+          "summary": "An example change to this recipe.",
+          "source": {
+            "title": "Invented for tests",
+            "note": "Not a real recipe. Do not cook from this."
+          },
+          "serves": 4,
+          "typeOfMeal": ["Lunch"],
+          "equipment": ["hob"],
+          "ingredients": [
+            {
+              "id": "leeks",
+              "item": "leeks",
+              "quantity": 3
+            },
+            {
+              "id": "stock",
+              "item": "stock",
+              "quantity": 800,
+              "unit": "ml",
+              "pack": "500ml carton"
+            }
+          ],
+          "steps": [
+            {
+              "id": "chop",
+              "text": "Slice the leeks.",
+              "kind": "action",
+              "activeMinutes": 10,
+              "uses": ["leeks"]
+            },
+            {
+              "id": "simmer",
+              "text": "Simmer the leeks in the stock.",
+              "kind": "fixed",
+              "minutes": 20,
+              "equipment": "hob",
+              "uses": ["leeks", "stock"],
+              "endText": "Take the soup off the hob.",
+              "status": "not-recorded"
+            },
+            {
+              "id": "ladle",
+              "text": "Ladle into bowls.",
+              "kind": "action"
+            }
+          ]
+        },
+        "parts": [],
+        "source": {
+          "link": "https://example.test/soup",
+          "text": "A leek soup for four."
+        },
+        "changed": {
+          "asked": "Say it is an example.",
+          "changes": [
+            {
+              "title": "Example new soup: summary",
+              "before": "Invented. A starter with its own serve time.",
+              "after": "An example change to this recipe.",
+              "reason": "This is a fixed example. No assistant is connected yet."
+            }
+          ]
+        },
+        "revision": 1,
+        "said": [
+          {
+            "by": "person",
+            "text": "Say it is an example."
+          },
+          {
+            "by": "assistant",
+            "text": "This is a fixed example. No assistant is connected yet."
+          }
+        ]
+      }
+    }
+  }
+}

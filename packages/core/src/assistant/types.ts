@@ -144,6 +144,8 @@ export interface DraftChanged {
 export interface Draft extends Versioned, DraftSummary, DraftContent {
   /** Goes up each time it is changed here, so that a change made elsewhere is noticed. */
   revision?: number;
+  /** What has been said about it since it was written, oldest first. */
+  said?: Said[];
   /** Until it is put back. */
   changed?: DraftChanged;
   /** `images` holds every photo, in reading order. `image` is the first of them. */

@@ -101,8 +101,8 @@ export const rejectDraft = (api: Asker, id: string): Promise<void> =>
   api.ask('POST', at('drafts', id, 'reject'));
 
 /** Takes back the last change the assistant made to it. */
-export const putDraftBack = (api: Asker, id: string): Promise<void> =>
-  api.ask('POST', at('drafts', id, 'put-back'));
+export const putDraftBack = (api: Asker, id: string, revision?: number): Promise<void> =>
+  api.ask('POST', at('drafts', id, 'put-back'), { revision });
 
 /** What proposals are about. With neither, it is every one still waiting. */
 export interface ProposalsAbout {

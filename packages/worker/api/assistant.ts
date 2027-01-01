@@ -78,10 +78,12 @@ const draftRoutes = [
     method: 'POST',
     path: '/drafts/:id/put-back',
     access: 'device',
-    async handle({ env, param }) {
+    shape: shapes.putBack,
+    async handle({ env, param, body }) {
       const draft = await getDraft(env, param('id'));
       if (!draft) throw noDraft();
-      if (!(await putDraftBack(env, param('id')))) {
+      requireRevision(draft, body.revision);
+      if (!(await putDraftBack(env, param('id'), draft.revision))) {
         throw new ApiError('conflict', 'There is no change to take back.');
       }
       return noContent();

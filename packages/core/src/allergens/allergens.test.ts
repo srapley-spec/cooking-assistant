@@ -8,6 +8,7 @@ import {
   allergenInRecipe,
   ALLERGENS,
   otherDiets,
+  withoutUntrueClaims,
 } from './allergens.ts';
 import { withoutChecks } from './checks.ts';
 import { CLAIMED, FREE, gluten, made } from './invented.ts';
@@ -209,4 +210,15 @@ test('recipes can be found by whether somebody has checked them', () => {
     'checked',
   ]);
   expect(browse(library, { allergen: { id: 'unknown', status: 'free' } }).recipes).toEqual([]);
+});
+
+test('a claim goes once the recipe has what it says it is free of, and nothing else does', () => {
+  const bread = made(['plain flour'], { diet: ['vegan', 'Gluten free'] });
+  expect(withoutUntrueClaims(bread, {}).diet).toEqual(['vegan']);
+  expect(withoutUntrueClaims(made(['plain flour'], CLAIMED), {})).not.toHaveProperty('diet');
+  const rice = made(['rice'], CLAIMED);
+  expect(withoutUntrueClaims(rice, {})).toBe(rice);
+  const sauce = made(['plain flour'], { id: 'sauce' });
+  const dish = made(['rice'], { ...CLAIMED, parts: [{ recipe: 'sauce' }] });
+  expect(withoutUntrueClaims(dish, { sauce })).not.toHaveProperty('diet');
 });

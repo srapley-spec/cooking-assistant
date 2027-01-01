@@ -4,8 +4,10 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import type { Work } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import config from '../config/assistant.json';
+import { addDraft } from '../store/drafts.ts';
 import { call, freshStore, signIn } from '../test/app.ts';
 import { expectKept } from '../test/contracts.ts';
+import { cookies } from '../test/drafts.ts';
 import { fakeGitHub } from '../test/github.ts';
 
 let token: string;
@@ -159,6 +161,21 @@ test('a try that was cut short is made again, once the reading it left behind is
   await doNow(id);
   expect(await read(id)).toMatchObject({ state: 'done' });
   expect(await draftCount()).toBe(1);
+});
+
+test('a try that finds its draft has moved on says so at once, and does not wait', async () => {
+  const draft = await addDraft(env, {
+    ...{ recipe: cookies, parts: [], flags: [] },
+    ...{ source: { text: 'Cookies.', images: [] }, isExample: false },
+  });
+  const context = { draft, revision: 1, recipe: cookies, parts: [] };
+  const id = await start({ job: 'change-draft', text: 'No flour.', context });
+  const objects = env.WORK;
+  if (!objects) throw new Error('No WORK binding');
+  const object = objects.get(objects.idFromName(id));
+  await runInDurableObject(object, (_, state) => state.storage.kv.put('tries', 1));
+  await doNow(id);
+  expect(await read(id)).toMatchObject({ state: 'failed', problem: { code: 'conflict' } });
 });
 
 test('work cut short more often than it may be tried is given up, and nothing asks the model again', async () => {
