@@ -26,6 +26,10 @@ test('finishing is one question, and saving opens the meal as saved', async ({ p
   expect(worker.asked).toEqual([]);
 
   await page.getByRole('button', { name: 'Finish the cook' }).click();
+  // Every answer is in sight without scrolling, though the button was at the foot of the page.
+  for (const name of ['Save it', 'Delete it', 'Not yet, keep cooking']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
   await expectSoundScreen(page);
   await page.getByRole('button', { name: 'Save it' }).click();
   await page.waitForURL('**/debrief/?id=example-cook');
