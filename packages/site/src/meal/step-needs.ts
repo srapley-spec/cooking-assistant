@@ -1,5 +1,5 @@
 /** What to have ready for a step, one line each. The plan and the cook both say it. */
-import type { StepIngredient } from '@cooking-assistant/core';
+import { omit, type StepIngredient } from '@cooking-assistant/core';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 
 interface Using {
@@ -32,8 +32,7 @@ function wholeOf(id: string, all: readonly StepIngredient[]): StepIngredient | u
   const [first] = parts;
   if (!first || parts.length < all.filter((one) => one.id === id).length) return undefined;
   const total = parts.reduce((sum, { quantity = 0 }) => sum + quantity, 0);
-  const { part: _, ...whole } = first;
-  return { ...whole, quantity: Number(total.toPrecision(3)) };
+  return { ...omit(first, ['part']), quantity: Number(total.toPrecision(3)) };
 }
 
 /**
