@@ -6,7 +6,7 @@ import { recipes } from '../../../tests/fixtures/index.ts';
 import { addDraft } from '../store/drafts.ts';
 import { answering, ask, change, cookies, swap } from '../test/drafts.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
-import { privateClient, type PrivateClient } from '../test/private.ts';
+import { household, privateClient, type PrivateClient } from '../test/private.ts';
 import { runJob } from './run.ts';
 
 let client: PrivateClient;
@@ -96,6 +96,8 @@ test('once the amount is changed the old one is not told again, until that is pu
 });
 
 test('a new recipe keeps both how much it should make and who it is for', async () => {
+  const people = { revision: 0, household: { ...household, needs: [] } };
+  await client.get('PUT', '/private/people', people);
   const coming = { ids: [], others: 2 };
   const howMuch: HowMuchWanted = { by: 'people', people: 2 };
   const model = scriptedModel(answerWith({ ...bake, serves: 2 }));
