@@ -46,7 +46,7 @@ function toNode(doing: Doing, { recipe, path }: ServedRecipe, context: StepConte
   const { step, id, after } = doing;
   const { dish, meal, kitchen, selection, scaled, doings } = context;
   const options = chosenOptions(recipe, step.when, selection);
-  const ingredients = stepIngredients(step, scaled, { options, all: doings });
+  const ingredients = stepIngredients(doing, scaled, { options, all: doings });
   return {
     id,
     after,

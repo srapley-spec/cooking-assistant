@@ -1035,6 +1035,12 @@ export interface Recipe {
      */
     uses?: string[];
     /**
+     * The part of an ingredient this step itself takes, by ingredient id, as a fraction of all there is of it: 0.5 for half, 0.667 for 100 of 150g. It stays right when the amount is changed or scaled. Each id is also in `uses`. On a step that is repeated it is for all its batches together, and each batch is shown its even share. Left out where a step takes all of what it uses.
+     */
+    takes?: {
+      [k: string]: number;
+    };
+    /**
      * The foods this step sears all over, as keys of config/food-safety.json. A probe in a food whose rule is to be seared needs a step before it that does.
      *
      * @minItems 1

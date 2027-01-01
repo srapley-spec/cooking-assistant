@@ -82,6 +82,39 @@ const stepReferencesExist = eachStep((step, recipe) => {
   ];
 });
 
+/** Shares that come to all of it, give or take what a fraction written to three places loses. */
+const ALL_OF_IT = 1.001;
+
+/** A step's own share is of something it uses that has an amount. */
+const sharesAreOfSomething = eachStep((step, recipe) =>
+  Object.keys(step.takes ?? {}).flatMap((id) => {
+    if (!step.uses?.includes(id)) {
+      return [{ path: 'takes', message: `"${id}" is not in this step's uses` }];
+    }
+    const ingredient = recipe.ingredients.find((one) => one.id === id);
+    return ingredient?.quantity === undefined
+      ? [{ path: 'takes', message: `"${id}" has no quantity to take a share of` }]
+      : [];
+  }),
+);
+
+/**
+ * The shares of one thing are no more than all of it. A repeated step's share is for its batches
+ * together, so it counts once. Steps for some people only take the same food as the steps for the
+ * others, so only steps for everybody are added up.
+ */
+const sharesAddUp: Rule = (recipe) =>
+  recipe.ingredients.flatMap(({ id }) => {
+    const takers = recipe.steps.flatMap((step, index) =>
+      step.takes?.[id] === undefined || step.when ? [] : [{ index, taken: step.takes[id] }],
+    );
+    const total = takers.reduce((sum, { taken }) => sum + taken, 0);
+    const [first] = takers;
+    return first && total > ALL_OF_IT
+      ? [{ path: `steps/${first.index}/takes`, message: `the steps take more than all of "${id}"` }]
+      : [];
+  });
+
 const rangesAreInOrder = eachStep((step) =>
   (['minutes', 'activeMinutes'] as const).flatMap((path) => {
     const { min, max } = duration(step[path] ?? 0);
@@ -178,6 +211,8 @@ const RULES: readonly Rule[] = [
   doesNotNameItself,
   ingredientChoicesExist,
   stepReferencesExist,
+  sharesAreOfSomething,
+  sharesAddUp,
   rangesAreInOrder,
   timersHaveLength,
   holdsCanBeKept,
