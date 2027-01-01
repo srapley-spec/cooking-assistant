@@ -88,7 +88,17 @@
             }
           ]
         },
-        "revision": 1
+        "revision": 1,
+        "said": [
+          {
+            "by": "person",
+            "text": "Say it is an example."
+          },
+          {
+            "by": "assistant",
+            "text": "This is a fixed example. No assistant is connected yet."
+          }
+        ]
       }
     }
   }

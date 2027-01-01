@@ -28,7 +28,11 @@ const INTERRUPTED: WorkProblem = {
 };
 
 type Ended = Parameters<typeof endWork>[2];
-const isHeld = (ended: Ended): boolean => 'problem' in ended && ended.problem.code === 'conflict';
+/** Waiting helps when somebody else is reading it, and not when a draft has moved on. */
+const isHeld = (ended: Ended): boolean =>
+  'problem' in ended &&
+  ended.problem.code === 'conflict' &&
+  !ended.problem.details?.some(({ path }) => path === 'revision');
 
 /** What went wrong, in the words the API would have used had the person waited. */
 async function problemOf(thrown: unknown): Promise<WorkProblem> {

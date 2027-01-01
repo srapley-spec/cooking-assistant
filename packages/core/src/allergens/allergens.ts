@@ -234,6 +234,15 @@ export function allergenInDish(
 export const allergenFor = (term: string): Allergen | undefined =>
   ALLERGENS.find(({ name, free }) => isSame(term, free) || names(term, name));
 
+/** Takes "gluten-free" off a recipe that has gluten in it, as after a change of flour. */
+export function withoutUntrueClaims(recipe: Recipe): Recipe {
+  const untrue = ALLERGENS.filter((one) => allergenInRecipe(recipe, one).status === 'contains');
+  const { diet = [], ...rest } = recipe;
+  const left = diet.filter((entry) => !untrue.some(({ free }) => isSame(entry, free)));
+  if (left.length === diet.length) return recipe;
+  return left.length > 0 ? { ...rest, diet: left } : rest;
+}
+
 /** The diets a recipe says it suits, but for claims about an allergen: those have their own tag. */
 export const otherDiets = ({ diet = [] }: Recipe): string[] =>
   diet.filter((entry) => !ALLERGENS.some(({ free }) => isSame(entry, free)));

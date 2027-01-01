@@ -21,6 +21,7 @@
   "reading": { "refreshSeconds": 15, "giveUpAfterSeconds": 60 },
   "maxTextLength": 20000,
   "maxSaidLength": 4000,
+  "maxDraftSaid": 20,
   "maxIdeas": 3,
   "maxPastFeedback": 40,
   "maxPastFeedbackLength": 8000,
