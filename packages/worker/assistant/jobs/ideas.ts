@@ -106,7 +106,7 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
       ...(await pastMeals(env, books, hide)),
       existingRecipes: offered(books, eating),
       ...(await equipmentAtHome(env)),
-      ...(await foodAtHome(env, eating)),
+      ...(await foodAtHome(env, eating, hide)),
     },
     shape: answerShape,
     judge(given) {

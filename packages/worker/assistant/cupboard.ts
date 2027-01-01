@@ -25,9 +25,14 @@ export interface FoodAtHome {
   freezer?: FrozenAtHome[];
 }
 
+/** Hides what must not come back in a recipe, which is public. */
+type Hide = (text: string) => string;
+const asWritten: Hide = (text) => text;
+
 /** A place and a meal's name are words somebody wrote, so they stay here. */
-const frozenAtHome = (thing: StoredFrozenThing): FrozenAtHome => {
-  const { name, amount, kind, frozen, bestBefore, unsure, keptFor = [] } = thing;
+const frozenAtHome = (thing: StoredFrozenThing, hide: Hide): FrozenAtHome => {
+  const { amount, kind, frozen, bestBefore, unsure, keptFor = [] } = thing;
+  const name = hide(thing.name);
   const kept = keptFor.map(({ date, quantity, unit }) => ({ date, quantity, unit }));
   return {
     ...{ name, amount, kind, frozen, bestBefore, unsure },
@@ -36,9 +41,9 @@ const frozenAtHome = (thing: StoredFrozenThing): FrozenAtHome => {
 };
 
 /** Nothing at all with an empty freezer, which is how one that nobody has listed looks. */
-async function freezerAtHome(env: Env): Promise<Pick<FoodAtHome, 'freezer'>> {
+async function freezerAtHome(env: Env, hide: Hide): Promise<Pick<FoodAtHome, 'freezer'>> {
   const { things } = await freezerContents(env);
-  return things.length > 0 ? { freezer: things.map(frozenAtHome) } : {};
+  return things.length > 0 ? { freezer: things.map((thing) => frozenAtHome(thing, hide)) } : {};
 }
 
 /** Nothing at all with no list, so that the model can tell it from an empty cupboard. */
@@ -50,8 +55,14 @@ async function cupboardAtHome(env: Env, eating?: Eating): Promise<Pick<FoodAtHom
   return { cupboard: cupboardList(cupboard, { today: today(), meals }) };
 }
 
-/** The cupboard and the freezer: every job that is told of one is told of the other. */
-export async function foodAtHome(env: Env, eating?: Eating): Promise<FoodAtHome> {
-  const [cupboard, freezer] = await Promise.all([cupboardAtHome(env, eating), freezerAtHome(env)]);
+/**
+ * The cupboard and the freezer: every job that is told of one is told of the other. A job that
+ * hides people's names gives its `hide`, because a frozen thing is named in somebody's own words.
+ */
+export async function foodAtHome(env: Env, eating?: Eating, hide = asWritten): Promise<FoodAtHome> {
+  const [cupboard, freezer] = await Promise.all([
+    cupboardAtHome(env, eating),
+    freezerAtHome(env, hide),
+  ]);
   return { ...cupboard, ...freezer };
 }

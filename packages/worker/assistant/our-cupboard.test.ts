@@ -4,7 +4,8 @@ import type { Cupboard, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { addDraft } from '../store/drafts.ts';
-import { addFrozen } from '../store/freezer.ts';
+import { keepFrozen } from '../store/freezer-kept.ts';
+import { addFrozen, listFrozen } from '../store/freezer.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
@@ -138,6 +139,24 @@ test.each(every)('%s is told what is in the freezer, and not where it is kept', 
     },
   ]);
 });
+
+test.each(every)('%s is told how much a meal is keeping, and not which meal', async (name) => {
+  await addFrozen(env, [peas]);
+  const share = { plan: client.plan, line: 'peas', quantity: 200, unit: 'g' };
+  const [stored] = await listFrozen(env);
+  await keepFrozen(env, { id: peas.id, revision: stored?.revision ?? 0 }, [share]);
+  const keptFor = [{ date: expect.stringMatching(/^2031-01-0\d$/), quantity: 200, unit: 'g' }];
+  expect((await told(name)).freezer).toEqual([expect.objectContaining({ keptFor })]);
+});
+
+test.each(['ideas', 'invent', 'change-draft'])(
+  '%s is not told a name that somebody wrote on a frozen thing',
+  async (name) => {
+    await client.get('PUT', '/private/people', { revision: 0, household });
+    await addFrozen(env, [{ ...peas, name: 'Peas for Laura' }]);
+    expect((await told(name)).freezer).toMatchObject([{ name: 'Peas for person-2' }]);
+  },
+);
 
 test.each(every)('%s is told nothing of a freezer with nothing listed in it', async (name) => {
   expect(await told(name)).not.toHaveProperty('freezer');

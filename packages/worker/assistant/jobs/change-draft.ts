@@ -47,7 +47,7 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       recipes: withNamesHidden(recipes, hide),
       recipeFormat: RECIPE_FORMAT,
       ...home,
-      ...(await foodAtHome(env, eating)),
+      ...(await foodAtHome(env, eating, hide)),
       ...needsWithoutNames(household, eating.coming),
       feedback: await feedbackAbout(env, recipes, household),
     },

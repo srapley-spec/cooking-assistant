@@ -84,7 +84,7 @@ export const invent: Job<Discussed> = async (input) => {
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
       ...home,
-      ...(await foodAtHome(env, eating)),
+      ...(await foodAtHome(env, eating, hide)),
     },
     shape: answerShape,
     judge({ foodsUsed, ...answer }) {
