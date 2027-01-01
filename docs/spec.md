@@ -26,7 +26,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
 3. **The app sets an oven only when a person presses the button that says what will be sent** (Sam, 1 Jan 2027, D720). It never does so by itself, when a step begins, or for an AI. It controls no other appliance.
 4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
-5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are two exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The other is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
+5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are three exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The second is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed). The third is closing a cook: a person who tells an assistant to add their own photo of the food, or to end the cook, has said yes to exactly that, so it is done at once and nothing is made public (D850, D851).
 6. **Food-safety temperatures and all arithmetic come from the app and the recipe data, never from an AI** (D30).
 7. **Recipes are stored rewritten in our own words with a link to the source.** The original text is not stored (D5).
 8. **Photos are of food only.** The add-photo step says so.
@@ -163,6 +163,8 @@ When a timer ends:
 2. Any device with a cook active makes a short sound, locked or not. Where the person has turned on "Read instructions out loud" it speaks the instruction instead, and reports to the Worker that it spoke. Each device has its own switch, off to begin with, on the cook's screen and in "You and this device" (Sam, 31 Dec 2026, D580).
 3. At home only: if no device reports having spoken within 10 seconds, the kitchen speaker says it once, over the music (section 8).
 4. A timer nobody confirms is chased: the app asks, the speaker repeats at 2 and 5 minutes then stops, and the assistant is told about unconfirmed steps first in every answer (D24).
+
+A cook of one dish is different (D800 to D807, proposed, pending Sam): nothing in it is tied to a time of day. A timer starts when the cook presses Start on it and is announced once when its time is up; nothing done by hand is announced or chased.
 
 Speaker rules: kitchen speaker only; action timers only; timers within 30 seconds of each other are merged into one announcement; a per-cook off switch; every announcement logged so the timings can be tuned. All of these numbers are configuration data.
 

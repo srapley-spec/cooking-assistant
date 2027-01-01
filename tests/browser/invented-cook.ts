@@ -163,6 +163,9 @@ function answerEnding(worker: InventedWorker, method: string, path: string): Ans
   return NOTHING;
 }
 
+/** Starting a timer is a change like any other. Only a mark is applied here. */
+const isMark = (path: string): boolean => path.includes('/steps/') && !path.endsWith('/start');
+
 function answerCook(worker: InventedWorker, { method, path, body, signedIn }: Asked): Answer {
   if (!signedIn) return REFUSED;
   const ended = answerEnding(worker, method, path);
@@ -174,7 +177,7 @@ function answerCook(worker: InventedWorker, { method, path, body, signedIn }: As
   if (!worker.cook) return NOTHING;
   const known = aboutCook(worker.cook, worker.curves)[path.split('/').at(-1) ?? ''];
   if (known) return { json: { v: 1, ...known } };
-  if (!path.includes('/steps/')) return applyChange(worker, path, body);
+  if (!isMark(path)) return applyChange(worker, path, body);
   const mark = body?.['mark'] ?? '';
   worker.marks.push({ path, mark });
   worker.cook = applyMark(worker.cook, path, mark);

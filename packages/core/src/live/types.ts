@@ -7,6 +7,9 @@ import type { Forecast } from '../probes/forecast.ts';
 import type { HoldSafety } from '../probes/hold-safety.ts';
 import type { Clash } from '../timeline/clashes.ts';
 import type { AlertTimings, Setting, StepKind } from '../types.ts';
+import type { OverdueRule, Startable } from './pace-types.ts';
+
+export type { CookPace, OverdueRule } from './pace-types.ts';
 
 export type CookMode = 'home' | 'away';
 export type Mark = 'done' | 'skipped';
@@ -68,7 +71,7 @@ export interface StepProbe extends ProbeAim {
 }
 
 /** The part of a step that the live rules need. A planned step is one of these. */
-export interface LiveStep {
+export interface LiveStep extends Startable {
   id: string;
   /** Null for a timer someone added during the cook. */
   recipeId: string | null;
@@ -290,9 +293,4 @@ export interface DeviceAlerts {
   v: typeof CONTRACT_VERSION;
   cook: string;
   alerts: DeviceAlert[];
-}
-
-/** How long after its time a step counts as passed and not confirmed. Data, not code. */
-export interface OverdueRule {
-  overdueAfterMinutes: number;
 }
