@@ -1,12 +1,12 @@
 import { isMadeUp, type Recipe } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { CookedLine } from '../../components/cooked-line.tsx';
-import { Section } from '../../components/layout.tsx';
-import { Label, SectionTitle } from '../../components/text.tsx';
+import { Label } from '../../components/text.tsx';
 import type { Catalogue } from '../../catalogue/catalogue.ts';
 import { useCooked, type RecipeCooked } from '../../library/use-cooked.ts';
 import { useLoaded } from '../../loading/use-loaded.ts';
 import { useServices } from '../../services.ts';
+import { Part, holding } from './part.tsx';
 
 interface NewDishesProps {
   dishes: string[];
@@ -21,15 +21,14 @@ function NewDishes({ dishes, books, on }: NewDishesProps) {
   );
   if (shown.length === 0) return null;
   return (
-    <Section>
-      <SectionTitle>Made for the first time?</SectionTitle>
+    <Part title="Made for the first time?" holds={holding(shown.length, 'dish', 'dishes')}>
       {shown.map((recipe) => (
         <div key={recipe.id}>
           <Label>{recipe.name}</Label>
           <CookedLine recipe={{ id: recipe.id, madeUp: isMadeUp(recipe) }} on={on} />
         </div>
       ))}
-    </Section>
+    </Part>
   );
 }
 

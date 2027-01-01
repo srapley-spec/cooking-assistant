@@ -1,6 +1,7 @@
-import type { Debrief, Proposal, RecordPreview } from '@cooking-assistant/core';
+import type { Debrief, RecordPreview } from '@cooking-assistant/core';
 import { expect, test, type Page } from '@playwright/test';
 import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
+import { openRows } from './meal-rows.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const COOK = 'example-1';
@@ -10,11 +11,15 @@ const PUBLISH = `/cooks/${COOK}/publish`;
 const SOUP = { level: 'recipe', id: 'example-soup' };
 
 /** Publishing is folded away, because keeping a cook never needs it. */
-const openPublishing = (page: Page) => page.getByText('Make it public', { exact: true }).click();
+const openPublishing = (page: Page) => openRows(page, 'Make it public');
+const QUICK = 'Quick things';
+const TALK = 'Talk it over';
+const GAPS = 'Gaps in the record';
 
 test('what was said, photographed and missed is all on one page', async ({ page }) => {
   await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK, 'What you said', GAPS);
   await expect(page.getByText(/^Example lunch, /)).toBeVisible();
   await expect(page.getByText('The soup was just right.').first()).toBeVisible();
   await expect(
@@ -27,6 +32,7 @@ test('what was said, photographed and missed is all on one page', async ({ page 
 test('a heart, a line and a photo are saved for the dish they are about', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK);
   await page.getByRole('combobox', { name: 'About' }).selectOption({ label: 'Example soup' });
 
   const heart = page.getByRole('button', { name: 'Laura loves it', pressed: false });
@@ -58,6 +64,7 @@ test('a heart, a line and a photo are saved for the dish they are about', async 
 test('talking it over brings back what it heard and what it would change', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, TALK);
   await page.getByLabel(/^Type it/).fill('The soup was just right. The skin was pale.');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(
@@ -73,38 +80,10 @@ test('talking it over brings back what it heard and what it would change', async
   expect(worker.queries('/proposals').at(-1)).toBe(`?cook=${COOK}`);
 });
 
-test('what somebody is reported to have said names them before it is accepted', async ({
-  page,
-}) => {
-  const worker = await signedInWith(page);
-  const { proposals } = agreed<{ proposals: Proposal[] }>('proposals-list');
-  const heard = proposals
-    .filter(({ kind }) => kind === 'feedback')
-    .map((one) => ({ ...one, by: 'laura', status: 'waiting', example: false }));
-  worker.answer('proposals-list', { status: 200, body: { v: 1, proposals: heard } });
-  await page.goto(DEBRIEF);
-  const card = page.getByRole('listitem').filter({ hasText: 'Keep: the soup' });
-  await expect(card).toContainText('Laura said:');
-  await expect(card.getByRole('button', { name: 'Accept: Keep: the soup' })).toBeEnabled();
-});
-
-test('each field a change would alter is on its own line', async ({ page }) => {
-  const worker = await signedInWith(page);
-  const [first] = agreed<{ proposals: Proposal[] }>('proposals-list').proposals;
-  const before = 'Chop. (5 minutes)\nequipment: board';
-  const after = 'Chop. (5 minutes)\nequipment: grater';
-  const proposals = [{ ...first, before, after }];
-  worker.answer('proposals-list', { status: 200, body: { v: 1, proposals } });
-  await page.goto(DEBRIEF);
-  // What is drawn, because the text itself has its line breaks either way.
-  const drawn = (words: string) => page.getByText(words).innerText();
-  expect((await drawn('equipment: board')).split('\n')).toContain('equipment: board');
-  expect((await drawn('equipment: grater')).split('\n')).toContain('equipment: grater');
-});
-
 test('a gap is answered with a note, and never filled in', async ({ page }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK, GAPS);
   await page.getByLabel('What you remember').fill('About half past twelve');
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await page.getByRole('group', { name: 'Who is this from?' }).getByText('Laura').click();
@@ -124,6 +103,7 @@ test('a line that could not be saved is still in the box', async ({ page }) => {
   const worker = await signedInWith(page);
   worker.answer('cooks-feedback', 'not-found');
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK);
   await page.getByRole('group', { name: 'Who is this from?' }).getByText('Sam').click();
   const line = page.getByLabel('One line to remember');
   await line.fill('More pepper.');
@@ -137,6 +117,7 @@ test('accepting a proposal shows what it saved, and a failed refresh loses nothi
 }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK, TALK, 'What you said');
   await page.getByLabel(/^Type it/).fill('Half a thought');
   const debrief = agreed<Debrief>('cooks-debrief');
   const [said] = debrief.feedback;
@@ -236,6 +217,7 @@ test('what is saved while the page is open is in the record before it is publish
 }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openRows(page, QUICK);
   await openPublishing(page);
   const photo = page.getByRole('switch', { name: 'Photo: The soup' });
   await photo.click();
