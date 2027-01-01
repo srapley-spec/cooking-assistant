@@ -33,6 +33,17 @@ const changing = [
   ...madeFree,
 ];
 
+const inventing = [
+  ...invent,
+  ...equipment,
+  ...cupboard,
+  ...fromCupboard,
+  ...jobs,
+  ...prep,
+  ...amounts,
+  ...madeFree,
+];
+
 const written = (own: string[]) => [...own, ...common].join('\n');
 
 export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
@@ -43,16 +54,17 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   capture: written([...capture, ...equipment, ...jobs, ...prep, ...amounts, ...madeFree]),
   debrief: written(debrief),
   ideas: written([...ideas, ...cupboard]),
-  invent: written([
-    ...invent,
-    ...equipment,
-    ...cupboard,
-    ...fromCupboard,
-    ...jobs,
-    ...prep,
-    ...amounts,
-    ...madeFree,
-  ]),
+  invent: written(inventing),
   'list-freezer': written(listFreezer),
   preference: written(preference),
 };
+
+/** What a rule is about that only the app's own assistant is given. */
+const needsMore = (rule: string, facts: readonly string[]): boolean =>
+  rule.includes('`saidBefore`') ||
+  rule.includes('person-1') ||
+  [...rule.matchAll(/`facts\.(\w+)`/g)].some(([, name = '']) => !facts.includes(name));
+
+/** How to write a new recipe, for somebody else's assistant: only the rules on what it is given. */
+export const rulesForNew = (facts: readonly string[]): string[] =>
+  inventing.filter((rule) => !needsMore(rule, facts));

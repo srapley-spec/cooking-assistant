@@ -8,7 +8,7 @@ import { tableFor } from '../../proposals/table.ts';
 import { addProposals } from '../../store/proposals.ts';
 import { askModel } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import {
   equipmentFor,
   feedbackAbout,
@@ -36,7 +36,7 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
       recipes,
       recipeFormat: RECIPE_FORMAT,
       equipment: await equipmentFor(env, plan),
-      ...(plan.kitchen === 'home' && (await cupboardAtHome(env, { household, coming }))),
+      ...(plan.kitchen === 'home' && (await foodAtHome(env, { household, coming }))),
       ...needsWithoutNames(household, coming),
       feedback: await feedbackAbout(env, recipes, household),
     },

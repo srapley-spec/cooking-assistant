@@ -623,6 +623,30 @@ export interface Plan {
   }[];
   choices?: Choices;
   /**
+   * What a person said about how much of a dish to make, by recipe id: enough for the people eating, or what one of its ingredients makes. Everything else in the dish follows. Left out, nobody has been asked.
+   */
+  amounts?: {
+    [k: string]:
+      | {
+          by: "people";
+        }
+      | {
+          by: "ingredient";
+          /**
+           * Lower-case words joined by hyphens.
+           */
+          ingredient: string;
+          /**
+           * How much of it there is to use.
+           */
+          quantity: number;
+          /**
+           * The unit the recipe measured it in when this was said, or none for a count. If the recipe now measures it in another, the answer cannot be followed.
+           */
+          unit?: string;
+        };
+  };
+  /**
    * Overrides for this meal, applied in order.
    */
   adaptations?: {
@@ -735,6 +759,10 @@ export interface Recipe {
    * What the quantities as written make. A plan scales from this, unless its amounts are fixed.
    */
   serves: number;
+  /**
+   * The id of the ingredient the recipe is built around and somebody is most likely to have a certain amount of, such as the bananas in banana bread. It needs a quantity that scales, and no `when`. Left out, or if it names no such ingredient, the first one is taken.
+   */
+  keyIngredient?: string;
   /**
    * True if its amounts stay as written however many are eating: it is made in one piece or one dish they have to fit, such as a cake, a loaf, a tray bake or a trifle, or somebody asked for it to use a certain amount, such as 5 bananas. False if they can follow the number eating. Left out, a tin that shapes the food, such as a cake tin, means true.
    */
@@ -1006,6 +1034,12 @@ export interface Recipe {
      * Ingredient ids used in this step.
      */
     uses?: string[];
+    /**
+     * The part of an ingredient this step itself takes, by ingredient id, as a fraction of all there is of it: 0.5 for half, 0.667 for 100 of 150g. It stays right when the amount is changed or scaled. Each id is also in `uses`. On a step that is repeated it is for all its batches together, and each batch is shown its even share. Left out where a step takes all of what it uses.
+     */
+    takes?: {
+      [k: string]: number;
+    };
     /**
      * The foods this step sears all over, as keys of config/food-safety.json. A probe in a food whose rule is to be seared needs a step before it that does.
      *

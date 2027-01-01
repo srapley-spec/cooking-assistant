@@ -1,6 +1,7 @@
 import type { Debrief } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import { agreed, nobodyHasCooked, signedInWith } from './contract-worker.ts';
+import { openRows } from './meal-rows.ts';
 import { expectSoundScreen } from './screen.ts';
 
 const DEBRIEF = '/debrief/?id=example-1';
@@ -11,7 +12,7 @@ test('a dish made for the first time can be marked as cooked here, and undone', 
   const worker = await signedInWith(page);
   nobodyHasCooked(worker, ['example-soup']);
   await page.goto(DEBRIEF);
-  await expect(page.getByRole('heading', { name: 'Made for the first time?' })).toBeVisible();
+  await openRows(page, 'Made for the first time?');
   await page.getByRole('button', { name: 'We’ve cooked it' }).click();
   await expect(page.getByText('Marked as cooked just now.')).toBeVisible();
   expect(worker.sentTo('POST', '/recipes/example-soup/cooked')).toHaveLength(1);

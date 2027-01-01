@@ -3,7 +3,7 @@
  * one step at a time, and say so when each is done. They take a food out when its timer ends or
  * its probe says it is ready. They never do a step before the ones it waits for.
  */
-import type { CookState, CookStep } from '@cooking-assistant/core';
+import type { CookState, CookStep, Recipe } from '@cooking-assistant/core';
 import { passSeconds } from '../clock.ts';
 import { pretendHouse } from './house.ts';
 import { startMeal, type Started } from './kitchen.ts';
@@ -134,9 +134,12 @@ async function addTimer(cook: Started, meal: Meal, minute: number, state: CookSt
   return { state: answer.body, added: made && { id: made.id, minute } };
 }
 
-/** Cooks one meal from start to finish, a minute at a time, and says what happened. */
-export async function cookThrough(meal: Meal): Promise<Transcript> {
-  const cook = await startMeal(meal);
+/**
+ * Cooks one meal from start to finish, a minute at a time, and says what happened. `made` is for
+ * a meal of recipes that are not among the invented ones, such as one an assistant has written.
+ */
+export async function cookThrough(meal: Meal, made?: Recipe[]): Promise<Transcript> {
+  const cook = await startMeal(meal, made);
   const home = pretendHouse(meal);
   const pair = hands(meal);
   const first = await cook.state();
@@ -165,7 +168,7 @@ export async function cookThrough(meal: Meal): Promise<Transcript> {
   }
   const finish = await cook.ask('POST', `/cooks/${cook.id}/finish`);
   return {
-    ...{ meal, recipes: recipesOf(meal), first, moments, crossed: home.crossed, added },
+    ...{ meal, recipes: made ?? recipesOf(meal), first, moments, crossed: home.crossed, added },
     finishStatus: finish.status,
   };
 }

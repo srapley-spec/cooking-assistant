@@ -1,5 +1,6 @@
 /** What the plan screen says: the timeline in words, with what stands in its way. */
 import type { Clash, Plan, PlanTimeline, RecipeMap, TimelineStep } from '@cooking-assistant/core';
+import { isAboutAmounts } from '../amounts/how-much-view.ts';
 import type { StepStatuses } from '../cook/use-step-statuses.ts';
 import { formatClock, formatServing } from '../format/time.ts';
 import { count } from '../format/words.ts';
@@ -33,6 +34,8 @@ export interface PlanParts extends PlanTimeline {
   plan: Plan;
   name: string;
   recipes: RecipeMap;
+  /** The screen asks how much to make, and says there what to know about the amounts. */
+  asksHowMuch?: boolean;
   /** The needs this meal breaks or might, ready to read. */
   needLines: string[];
   /** Whose needs were not counted, if anybody's. */
@@ -90,7 +93,9 @@ export function toPlanView(parts: PlanParts): PlanView {
     warnings: [
       ...(parts.leftOut ? [parts.leftOut] : []),
       ...messages('warning'),
-      ...timeline.notices.map(({ message }) => message),
+      ...timeline.notices
+        .filter((notice) => !(parts.asksHowMuch && isAboutAmounts(notice)))
+        .map(({ message }) => message),
     ],
     groups: [
       ...prepGroups(timeline, parts),

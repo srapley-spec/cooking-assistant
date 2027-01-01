@@ -60,5 +60,19 @@ jobs:
       - name: Deploy what has just passed
         if: needs.checks.result == 'success'
         run: gh api -X POST "$WORKFLOWS/deploy.yml/dispatches" -f ref=main
+      # The pipeline's merges start no push run, so a workflow's `paths` never see them. These are
+      # the paths in real-assistant.yml. A commit's files are those its merge brought to main.
+      - name: Ask the real assistant if this merge changed its instructions
+        if: needs.checks.result == 'success' && github.event_name == 'workflow_dispatch'
+        # Whatever happens here, the next step still looks for a pull request to merge.
+        continue-on-error: true
+        env:
+          INSTRUCTIONS: '^(packages/worker/assistant/prompts/|packages/worker/assistant/recipe-format\.ts$|packages/worker/config/assistant\.json$|tests/real-assistant/)'
+        run: |
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" \
+            --jq '[.files[].filename | select(test(env.INSTRUCTIONS))] | length')
+          if [ "$changed" -gt 0 ]; then
+            gh api -X POST "$WORKFLOWS/real-assistant.yml/dispatches" -f ref=main
+          fi
       - name: Look for the next pull request to merge
         run: gh api -X POST "$WORKFLOWS/merge-when-green.yml/dispatches" -f ref=main

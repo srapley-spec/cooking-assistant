@@ -3,6 +3,7 @@ import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
+import { HowMuch } from '../../components/how-much.tsx';
 import { ListAndDetail } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { MarkButtons } from '../../components/mark-buttons.tsx';
@@ -27,13 +28,19 @@ interface PlanProps {
   page: PlanPage;
 }
 
+const isUnsized = ({ howMuch }: PlanPage): boolean => howMuch?.isOpen ?? false;
+
+/** What is being cooked has its amounts already. */
+const Amount = ({ page }: { page: PlanPage }) =>
+  isCooked(page) ? null : <HowMuch page={page.howMuch} saving={page.saving} />;
+
 function Timers({ block, page }: { block: PlanBlock; page: PlanPage }) {
   if (!block.timers) return null;
   if (block.timers.kind === 'running') {
     return <LinkButton href={ROUTES.cook}>Timers are running: open the cook</LinkButton>;
   }
   return (
-    <Button disabled={page.saving} onPress={() => page.startPrep(block.id)}>
+    <Button disabled={page.saving || isUnsized(page)} onPress={() => page.startPrep(block.id)}>
       {`Start with timers: ${block.timers.dish}`}
     </Button>
   );
@@ -96,6 +103,7 @@ function Actions({ ready, page }: PlanProps) {
         meal={page.meal}
         start="Skip shopping: start the cook"
         disabled={page.saving}
+        isUnsized={isUnsized(page)}
         onStart={page.start}
       />
     </>
@@ -106,6 +114,7 @@ function Actions({ ready, page }: PlanProps) {
 function OneColumn({ ready, page }: PlanProps) {
   return (
     <>
+      <Amount page={page} />
       <Notes view={ready.view} />
       <GetAhead ready={ready} page={page} />
       <StepsInPlace
@@ -154,6 +163,7 @@ function TwoColumns({ ready, page }: PlanProps) {
       detail={
         <>
           {selected && <SelectedStep step={selected} page={page} />}
+          <Amount page={page} />
           <Notes view={ready.view} />
           <GetAhead ready={ready} page={page} />
           <Actions ready={ready} page={page} />

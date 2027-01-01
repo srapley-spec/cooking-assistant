@@ -1,6 +1,7 @@
 import type { MealCook } from '@cooking-assistant/core';
 import { ROUTES, withQuery } from '../routes.ts';
 import { Button, LinkButton } from './button.tsx';
+import { Caption } from './text.tsx';
 
 interface CookNextProps {
   meal: { cook: MealCook | null; cookHref: string };
@@ -8,11 +9,13 @@ interface CookNextProps {
   start: string;
   primary?: boolean;
   disabled: boolean;
+  /** Nobody has said how much to make, and that comes first. */
+  isUnsized?: boolean;
   onStart: () => void;
 }
 
 /** On to the cook: starts it once, then leads back to it, then to talking it over. */
-export function CookNext({ meal, start, primary, disabled, onStart }: CookNextProps) {
+export function CookNext({ meal, start, primary, disabled, isUnsized, onStart }: CookNextProps) {
   const kind = primary ? 'primary' : 'secondary';
   const { cook, cookHref } = meal;
   if (cook?.state === 'cooking') {
@@ -30,8 +33,11 @@ export function CookNext({ meal, start, primary, disabled, onStart }: CookNextPr
     );
   }
   return (
-    <Button kind={kind} disabled={disabled} onPress={onStart}>
-      {start}
-    </Button>
+    <>
+      <Button kind={kind} disabled={disabled || isUnsized} onPress={onStart}>
+        {start}
+      </Button>
+      {isUnsized && <Caption>Say how much to make first.</Caption>}
+    </>
   );
 }

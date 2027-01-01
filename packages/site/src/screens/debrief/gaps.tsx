@@ -1,11 +1,11 @@
 import { AddLine } from '../../components/add-line.tsx';
 import { Card } from '../../components/card.tsx';
-import { Section } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
-import { Caption, Label, Note, SectionTitle } from '../../components/text.tsx';
+import { Caption, Label, Note } from '../../components/text.tsx';
 import type { GapView } from '../../debrief/debrief-view.ts';
 import { useGaps, type Gaps as GapsPage } from '../../debrief/use-gaps.ts';
+import { Part, holding } from './part.tsx';
 
 function Gap({ gap, page, ready }: { gap: GapView; page: GapsPage; ready: boolean }) {
   const saved = page.savedFor(gap);
@@ -45,8 +45,7 @@ interface GapsProps {
 export function Gaps({ cook, gaps, by, reload }: GapsProps) {
   const page = useGaps(cook, by, reload);
   return (
-    <Section>
-      <SectionTitle>Gaps in the record</SectionTitle>
+    <Part title="Gaps in the record" holds={holding(gaps.length, 'gap')}>
       {gaps.length === 0 ? (
         <p>Nothing is missing from this record.</p>
       ) : (
@@ -59,6 +58,6 @@ export function Gaps({ cook, gaps, by, reload }: GapsProps) {
       {gaps.map((gap) => (
         <Gap key={`${gap.about}${gap.text}`} gap={gap} page={page} ready={by !== null} />
       ))}
-    </Section>
+    </Part>
   );
 }

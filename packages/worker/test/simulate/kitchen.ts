@@ -1,5 +1,5 @@
 /** Starts a simulated meal through the real Worker: its recipes, a plan for it, and the cook. */
-import type { CookState, SavedPlan } from '@cooking-assistant/core';
+import type { CookState, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { expect } from 'vitest';
 import { call, freshStore, signIn } from '../app.ts';
 import { fakeGitHub, inventedFiles } from '../github.ts';
@@ -22,8 +22,12 @@ function planFor({ dishes, eating, cooking, eatAfterMinutes }: Meal) {
   };
 }
 
-export async function startMeal(meal: Meal): Promise<Started> {
-  await fakeGitHub({ ...inventedFiles(), ...dataFiles });
+/** Recipes as files of the data repository, for those that are not among the invented ones. */
+const asFiles = (made: Recipe[]): Record<string, string> =>
+  Object.fromEntries(made.map((recipe) => [`recipes/${recipe.id}.json`, JSON.stringify(recipe)]));
+
+export async function startMeal(meal: Meal, made: Recipe[] = []): Promise<Started> {
+  await fakeGitHub({ ...inventedFiles(), ...dataFiles, ...asFiles(made) });
   await freshStore();
   const { token } = await signIn();
   const ask: Started['ask'] = async (method, path, body) => {

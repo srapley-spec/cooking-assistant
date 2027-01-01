@@ -208,6 +208,19 @@ function choicesToSave(menu: MealSource, draft: MealDraft, recipes: RecipeMap): 
 export const dishesChosen = (menu: MealSource, { leftOut }: MealDraft): number =>
   menu.courses.flatMap(({ dishes }) => dishes).filter((id) => !leftOut.includes(id)).length;
 
+/** What was said about this meal elsewhere. A row goes with the course it is for. */
+function keptFrom(saved: Plan | undefined, isServed: (course: string | undefined) => boolean) {
+  const { adaptations, ahead, amounts, cooks, extraRows, pins } = saved ?? {};
+  return {
+    ...(amounts && { amounts }),
+    ...(adaptations && { adaptations }),
+    ...(ahead && { ahead }),
+    ...(cooks !== undefined && { cooks }),
+    ...(extraRows && { extraRows: extraRows.filter(({ anchor }) => isServed(anchor?.course)) }),
+    ...(pins && { pins }),
+  };
+}
+
 /**
  * The plan to save. What was adjusted for this meal is kept, because coming back to change the
  * time must not undo it.
@@ -231,7 +244,6 @@ export function toPlan(
     .filter(({ dishes }) => dishes.length > 0);
   const isServed = (course: string | undefined) =>
     course === undefined || courses.some(({ id }) => id === course);
-  const { adaptations, ahead, cooks, extraRows, pins } = saved ?? {};
   return {
     v: 1,
     name: saved?.name ?? menu.name,
@@ -241,10 +253,6 @@ export function toPlan(
     headCount: draft.headCount,
     courses,
     choices: choicesToSave(menu, draft, recipes),
-    ...(adaptations && { adaptations }),
-    ...(ahead && { ahead }),
-    ...(cooks !== undefined && { cooks }),
-    ...(extraRows && { extraRows: extraRows.filter(({ anchor }) => isServed(anchor?.course)) }),
-    ...(pins && { pins }),
+    ...keptFrom(saved, isServed),
   };
 }

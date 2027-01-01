@@ -1,6 +1,7 @@
 import type { CookState, CookStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import ownPace from '../../../../tests/contracts/i2/states/own-pace.json' with { type: 'json' };
+import { recipe, served, timer } from '../../../../tests/fixtures/invent.ts';
 import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
 import { toPaceView } from './pace-view.ts';
 
@@ -101,4 +102,32 @@ test('probes matter only where something is cooked to a temperature', () => {
   const reached = look(only(SIMMER, { kind: 'probe', probes, status: 'due', reachedAt: own.now }));
   expect(stepOf(reached, SIMMER)?.time).toEqual({ state: 'up', text: 'It is at temperature' });
   expect(kinds(stepOf(reached, SIMMER))).toEqual(['done', 'stop', 'skip']);
+});
+
+/** From a recipe to the lines on the screen: its steps' amounts put on the example cook's steps. */
+function cooked(takes: number[]) {
+  const chocolate = { id: 'chocolate', item: 'chocolate', quantity: 150, unit: 'g' };
+  const steps = takes.map((part, at) =>
+    timer(`s${at}`, 5, { uses: ['chocolate'], takes: { chocolate: part } }),
+  );
+  const { steps: planned } = served([recipe('d', steps, { ingredients: [chocolate] })]);
+  const view = look((step) => {
+    const { ingredients } = planned[own.steps.indexOf(step)] ?? {};
+    return { ingredients: ingredients ?? [] };
+  });
+  return { needs: view.needs, steps: view.steps.map(({ needs }) => needs) };
+}
+
+test('a recipe whose every step takes a share still lists the whole to get out', () => {
+  expect(cooked([0.667, 0.333])).toEqual({
+    needs: ['150g chocolate'],
+    steps: [['100g of the chocolate'], ['50g of the chocolate'], [], []],
+  });
+});
+
+test('two equal shares are each said on their own step', () => {
+  expect(cooked([0.5, 0.5]).steps.slice(0, 2)).toEqual([
+    ['75g of the chocolate'],
+    ['75g of the chocolate'],
+  ]);
 });

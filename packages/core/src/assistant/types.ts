@@ -2,6 +2,7 @@
 import type { Heart } from '../library/up-next.ts';
 import type { ReadFrozenThing } from '../freezer/types.ts';
 import type { ApiErrorBody, CONTRACT_VERSION } from '../api-error.ts';
+import type { HowMuchWanted } from './how-much.ts';
 import type { MealIdea, Said } from './conversation.ts';
 import type { Adaptation, Coming, CookRecord, Recipe, Target } from '../types.ts';
 
@@ -26,8 +27,11 @@ export interface AssistantJobs {
   /** `notes` is what the person wants changed or remembered, to be worked into the recipe. */
   capture: { link?: string; notes?: string };
   debrief: { cook: string };
-  /** Who will eat it. Without it, what anybody listed cannot have is left out. */
-  invent: { coming?: Coming; said?: Said[] };
+  /**
+   * Who will eat it. Without it, what anybody listed cannot have is left out. `howMuch` is what the
+   * person said it should make: the app always asks, and a recipe that does not fit is refused.
+   */
+  invent: { coming?: Coming; said?: Said[]; howMuch?: HowMuchWanted };
   /** `said` is the conversation before this message, oldest first. */
   ideas: { coming?: Coming; said?: Said[] };
   'ask-step': { step: string } & ({ plan: string } | { cook: string });
@@ -146,8 +150,12 @@ export interface Draft extends Versioned, DraftSummary, DraftContent {
   revision?: number;
   /** What has been said about it since it was written, oldest first. */
   said?: Said[];
+  /** How much the person said it should make, when they asked for it. */
+  howMuch?: HowMuchWanted;
   /** Until it is put back. */
   changed?: DraftChanged;
+  /** Who it was made for, when somebody said. Otherwise it is whoever usually eats here. */
+  eating?: Coming;
   /** `images` holds every photo, in reading order. `image` is the first of them. */
   source?: {
     link?: string;

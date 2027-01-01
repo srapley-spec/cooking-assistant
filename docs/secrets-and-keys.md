@@ -8,6 +8,7 @@ These are the ones the design needs. "Not created" marks those that do not exist
 |---|---|---|---|---|---|---|---|
 | `HOUSEHOLD_CODE` | The code typed once into each device to sign it in; the device then holds its own token, not the code. Lets a device write, read private data and use the assistant | Worker secret; typed into each device by Sam | Worker auth | 29 Dec 2026 | none | At least 20 random characters. Set a new value; devices already signed in stay signed in, so also remove any you no longer trust | Nobody can sign in a new device or voice assistant |
 | `MODEL_API_KEY` | Key for Claude, from the Anthropic console (D110) | Worker secret | `packages/worker/adapters/claude.ts` | 29 Dec 2026 | per provider | New key at the provider; update the secret | In-app assistant returns unavailable. With no key at all it gives marked examples |
+| `MODEL_API_KEY_CHECKS` | A second key for Claude, only for the checks that ask the real model. Its own key in its own workspace at the provider, with a monthly spend limit of $5. Never the app's key | GitHub Actions secret in the `assistant-checks` environment, which only `main` can use | `.github/workflows/real-assistant.yml`, `tools/real-assistant/run.ts` | not created | per provider | New key in the same workspace; update the secret | The real-assistant run fails. Nothing in the app changes |
 | `GITHUB_DATA_TOKEN` | Fine-grained token limited to the contents of the separate data repository (D61). It must have no access to this repository | Worker secret | `packages/worker/adapters/github.ts` | 29 Dec 2026 | 29 Dec 2027 | New fine-grained token; update the secret | Confirmed data is not saved to the data repository |
 | `HA_INGEST_SECRET` | What Home Assistant presents when pushing readings and fetching the sentence to speak and oven orders | Worker secret; Home Assistant's secrets | The six house endpoints only (`interfaces.md` section 4) | 31 Dec 2026 | none | New value in both places | No live readings; no speaker fallback; ovens cannot be set from the app |
 | `HA_NUDGE_URL` | The Home Assistant Cloud webhook address the Worker calls with an empty body | Worker secret | Speaker fallback | not created | none | Recreate the webhook; update the secret | No speaker fallback |
@@ -16,6 +17,8 @@ These are the ones the design needs. "Not created" marks those that do not exist
 | `CLOUDFLARE_API_TOKEN` | Deploys the Worker and applies database migrations. Made before the Worker existed, so it could not be limited to it; to be replaced by one that is | GitHub Actions secret in the `production` environment, which only `main` can use | Deploy workflow (merged by Sam) | 29 Dec 2026 | 29 Dec 2027 | New token; update the secret | Worker deploy fails |
 
 ## Change log
+
+1 Jan 2027: the `real-assistant` workflow reads `MODEL_API_KEY_CHECKS`. It has not been created.
 
 29 Dec 2026: Sam created every secret above that has a date. Signing in, deploying and the upload to TestFlight have worked with them. Saving to the data repository, the model key and pushes are not proven yet.
 

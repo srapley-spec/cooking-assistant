@@ -1,0 +1,64 @@
+name: real-assistant
+
+# Asks the real assistant to write a recipe for each kind of meal, and judges what it wrote
+# (docs/stories/real-assistant-checks.md). It spends money, so it runs only on main, only when the
+# assistant's instructions change or somebody starts it, and never past the cap in
+# tests/real-assistant/budget.json. Never on a pull request: its key is in an environment that only
+# main can use.
+on:
+  # A merge made by a person. The pipeline's own merges start no push run, so the checks start
+  # this for them (the `after` job in checks.yml, which lists the same paths).
+  push:
+    branches: [main]
+    paths:
+      - packages/worker/assistant/prompts/**
+      - packages/worker/assistant/recipe-format.ts
+      - packages/worker/config/assistant.json
+      - tests/real-assistant/**
+  workflow_dispatch:
+
+permissions:
+  # To read what the month's earlier runs cost.
+  actions: read
+  contents: read
+
+# One at a time, so that two runs can never both count the month as unspent. The run under way is
+# never stopped. GitHub keeps one waiting and cancels an older one that waits: that one is then
+# counted at the ceiling though it spent nothing, which errs the safe way.
+concurrency:
+  group: real-assistant
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    # Off until Sam has made the key and its environment, then sets this variable to true.
+    if: vars.REAL_ASSISTANT_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: assistant-checks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run build
+      - name: Ask the real assistant, within the cap
+        id: ask
+        run: node tools/real-assistant/run.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_ASSISTANT_KEY: ${{ secrets.MODEL_API_KEY_CHECKS }}
+      # What this run cost, in the artifact's name, for the next run to add up. A run that gets
+      # this far with no cost to report leaves none, and is then counted at the ceiling.
+      - name: Record what it cost
+        if: always() && steps.ask.outputs.cost != ''
+        run: echo "${{ steps.ask.outputs.cost }}" > cost.txt
+      - if: always() && steps.ask.outputs.cost != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: real-assistant-cost-${{ steps.ask.outputs.cost }}
+          path: cost.txt
+          retention-days: 90

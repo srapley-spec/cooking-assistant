@@ -3,12 +3,14 @@
  * app, or one they talk to by voice. Nothing here saves a recipe.
  */
 import {
+  MADE_UP,
   withoutUntrueClaims,
   withWaysThatWork,
   type Recipe,
   type RecipeMap,
   type Draft,
   type DraftContent,
+  type HowMuchWanted,
   type Said,
 } from '@cooking-assistant/core';
 import type * as z from 'zod';
@@ -16,14 +18,16 @@ import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
 import { judgeChanges, type valueChanges } from '../assistant/changes.ts';
 import { flagsAfter } from '../assistant/draft-flags.ts';
+import { whoItIsFor, type Eating } from '../assistant/eating.ts';
 import { equipmentAtHome } from '../assistant/facts.ts';
+import { isAboutNeeds, needsAfter } from '../assistant/made-to-be.ts';
+import { everythingIn } from '../assistant/made-up.ts';
 import { namesSomebody } from '../assistant/names-somebody.ts';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeProblems } from '../data/documents.ts';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { addSaid, changeDraft as storeChange, getDraft, requireRevision } from '../store/drafts.ts';
-import { getHousehold } from '../store/household.ts';
 import type { NewProposal } from '../store/proposals.ts';
 import { inTurn } from './judge.ts';
 import type { ValueChange } from './types.ts';
@@ -41,10 +45,14 @@ export interface OpenedDraft {
   isExample: boolean;
   /** What the changes start from. */
   before: DraftContent;
+  /** Who it was made for, as they are listed now. */
+  eating: Eating;
   /** All of them, or everything that is wrong with any of them. Stores nothing. */
   judge: (changes: Changes, isExample?: boolean) => Judged<GoodChanges>;
   /** Puts them in the draft, with what was said. */
   keep: (good: GoodChanges, talk: Exchange) => Promise<void>;
+  /** How much the person said it should make, when they asked for it. */
+  howMuch?: HowMuchWanted | undefined;
   /** What was said before, oldest first. */
   said: Said[];
   /** Keeps what was said when nothing was changed. */
@@ -136,7 +144,9 @@ export async function openDraft(
   return {
     isExample: stored.example ?? false,
     before,
+    eating: await whoItIsFor(env, stored),
     judge: (changes, isExample = false) => judgeAll(before, books, changes, isExample),
+    howMuch: stored.howMuch,
     said: stored.said ?? [],
     async keepSaid(talk) {
       // It changed at the same moment, so it is added to what is there now, unless nothing is.
@@ -145,12 +155,17 @@ export async function openDraft(
       }
     },
     async keep({ changes, after }, talk) {
-      const { household } = await getHousehold(env);
+      const eating = await whoItIsFor(env, stored);
+      const { household } = eating;
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
       const known = { foodSafety: books.foodSafety, home: await equipmentAtHome(env) };
       const marked = flagsAfter(stored.flags, { before: stored, after }, known);
-      const flags = [...marked.filter(isNew), ...names];
+      // Only one made up here was made for anybody, so only it is held to what they cannot have.
+      const isForUs = after.recipe.source.title === MADE_UP;
+      const needs = isForUs ? needsAfter(everythingIn(after, books.recipes), eating) : [];
+      const kept = marked.filter((flag) => isNew(flag) && !isAboutNeeds(flag));
+      const flags = [...needs, ...kept, ...names];
       const changed = { asked: talk.asked, changes: changes.map(inWords) };
       const from = { revision: stored.revision, before };
       if (!(await storeChange(env, id, from, { ...after, flags, changed, said: asSaid(talk) }))) {

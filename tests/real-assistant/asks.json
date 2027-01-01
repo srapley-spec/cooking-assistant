@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "comment": "What the real assistant is asked to write, one recipe for each kind of meal. `meal` names a meal in tests/simulate/meals.json: its recipe is cooked as that meal is, and held to the same expectations.",
+  "asks": [
+    {
+      "meal": "bake",
+      "text": "A lemon drizzle loaf, baked in a loaf tin."
+    },
+    {
+      "meal": "roast",
+      "text": "A roast chicken for 6 with roast potatoes, cooked to a temperature with a probe."
+    },
+    { "meal": "curry", "text": "A mild chicken curry with rice for 4." },
+    { "meal": "stir-fry", "text": "A chicken and pepper stir fry for 2." },
+    {
+      "meal": "puree",
+      "text": "A carrot purée for a baby who has just started solid food, made as a batch of 6 portions to keep."
+    }
+  ]
+}

@@ -71,3 +71,41 @@ describe('a probe that names its food', () => {
     expect(messages(roast(FOOD, { ...probe, safeMinimum: 70 }))).toEqual([]);
   });
 });
+
+describe('the shares steps take of one thing', () => {
+  const sharing = (...parts: number[]) => {
+    const recipe = JSON.parse(JSON.stringify(recipes['example-roast'])) as Recipe;
+    const steps = recipe.steps.map((step, at) =>
+      parts[at] === undefined ? step : { ...step, uses: ['bird'], takes: { bird: parts[at] } },
+    );
+    return messages({ ...recipe, steps }, { recipes, foodSafety });
+  };
+
+  test('may come to all of it, written to three places or in tenths', () => {
+    expect(sharing(0.667, 0.333)).toEqual([]);
+    expect(sharing(0.1, 0.2, 0.7)).toEqual([]);
+    expect(sharing(0.5, 0.5)).toEqual([]);
+  });
+
+  test('may not come to more than all of it', () => {
+    expect(sharing(0.7, 0.7).join()).toContain('more than all of "bird"');
+  });
+
+  test('count once for a repeated step, whose share is for its batches together', () => {
+    const recipe = JSON.parse(JSON.stringify(recipes['example-roast'])) as Recipe;
+    const [first, ...rest] = recipe.steps;
+    if (!first) throw new Error('the roast has no steps');
+    const batches = (part: number) => ({ ...first, repeat: { times: 4 }, takes: { bird: part } });
+    const said = (part: number) =>
+      messages({ ...recipe, steps: [batches(part), ...rest] }, { recipes, foodSafety });
+    expect(said(1)).toEqual([]);
+    expect(said(0.5)).toEqual([]);
+  });
+
+  test('are only of something the recipe has and the step uses', () => {
+    expect(messages(roast('steps/0/takes', { pepper: 0.5 })).join()).toContain(
+      '"pepper" is not in this step\'s uses',
+    );
+    expect(messages(roast('steps/0/takes', { salt: 0.5 })).join()).toContain('no quantity');
+  });
+});
