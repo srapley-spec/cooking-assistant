@@ -17,6 +17,11 @@ export interface Ending {
   at: string;
   /** What has been marked, by step id. A marked step never moves. */
   marks?: Readonly<Record<string, unknown>> | undefined;
+  /**
+   * When the plan said it would end, where the step given no longer says so because it has been
+   * re-timed already. Only a step that ended before this leaves a gap to close.
+   */
+  plannedEnd?: string | undefined;
 }
 
 const slotOf = ({ start, end }: Movable): Slot => ({ start: toMs(start), end: toMs(end) });
@@ -37,7 +42,7 @@ function pushed(step: Retimable, { start, end }: Slot, ready: number): Slot {
 export function endStepAt<S extends Retimable>(
   steps: readonly S[],
   kitchen: Kitchen,
-  { stepId, at, marks }: Ending,
+  { stepId, at, marks, plannedEnd }: Ending,
 ): S[] {
   const ended = steps.find(({ id }) => id === stepId);
   if (!ended) throw new RangeError(`There is no step "${stepId}"`);
@@ -51,12 +56,16 @@ export function endStepAt<S extends Retimable>(
     const ends = (step.after ?? []).flatMap((id) => bookings.slot(id)?.end ?? []);
     bookings.place(step, pushed(step, slotOf(step), Math.max(-Infinity, ...ends)));
   }
-  const followers = followersOf(steps);
-  closeGap(ended, {
-    bookings,
-    next: ({ id }) => (followers.get(id) ?? []).filter((step) => !isFixed(step)),
-    isPinned: ({ dueBy }) => dueBy !== undefined,
-  });
+  // Only a step that ended early leaves a gap to close. A gap that was in the plan is there on
+  // purpose, such as for somebody to be free, and a step ended on time or late must not close it.
+  if (end < toMs(plannedEnd ?? ended.end)) {
+    const followers = followersOf(steps);
+    closeGap(ended, {
+      bookings,
+      next: ({ id }) => (followers.get(id) ?? []).filter((step) => !isFixed(step)),
+      isPinned: ({ dueBy }) => dueBy !== undefined,
+    });
+  }
 
   return steps.map((step) => {
     const now = bookings.slot(step.id) ?? slotOf(step);
