@@ -119,7 +119,11 @@
               "quantity": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "description": "How much of it there is to use, in the recipe's own unit."
+                "description": "How much of it there is to use."
+              },
+              "unit": {
+                "type": "string",
+                "description": "The unit the recipe measured it in when this was said, or none for a count. If the recipe now measures it in another, the answer cannot be followed."
               }
             }
           }

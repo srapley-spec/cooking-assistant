@@ -65,21 +65,29 @@ const tooFew: Finder = ({ recipe, uses }) => {
 const inside = ({ parts }: ServedRecipe): Recipe[] =>
   parts.flatMap(flatten).map((part) => part.recipe);
 
-/** Whether a person asked for more or less of it than was written, and it can be done. */
-const isResized = ({ recipe, asked, makes, wanted }: ServedRecipe): boolean =>
-  portionsAsked(recipe, asked, wanted) !== undefined && makes !== recipe.serves;
+/** An amount rounded to what a scale can weigh is not another size. */
+const ROUNDING = 0.001;
+
+const sizeChange = ({ makes, usual }: ServedRecipe): number => Math.abs(makes / usual - 1);
+
+/** Whether a person asked for more or less than would be made anyway, and it can be done. */
+const isResized = (use: ServedRecipe): boolean =>
+  portionsAsked(use.recipe, use.asked, use.wanted) !== undefined && sizeChange(use) > ROUNDING;
+
+/** A number of portions to read out: two of three batches of 4 are for about 3. */
+const roughly = (portions: number): number => Math.max(1, Math.round(portions));
 
 /** Less of a change than this, in either direction, suits the same tin and times. */
 const NOTICEABLE = 0.1;
 
 const isAnotherSize = (most: ServedRecipe): boolean =>
-  isResized(most) && Math.abs(most.makes / most.recipe.serves - 1) >= NOTICEABLE;
+  isResized(most) && sizeChange(most) >= NOTICEABLE;
 
 const fixedAmounts: Finder = ({ recipe, uses }) => {
   const most = mostWanted(uses);
   if (!most || most.makes <= most.wanted || isResized(most)) return [];
   if (!hasFixedAmounts(recipe, inside(most))) return [];
-  const message = `${recipe.name} keeps its amounts as written, for ${most.makes}, and ${most.headCount} are eating.`;
+  const message = `${recipe.name} keeps its amounts as written, for ${roughly(most.makes)}, and ${most.headCount} are eating.`;
   return [{ kind: 'fixed-amounts', message }];
 };
 
@@ -87,12 +95,13 @@ const fixedAmounts: Finder = ({ recipe, uses }) => {
 const anotherSize: Finder = ({ recipe, uses }) => {
   const most = mostWanted(uses);
   if (!most || !isAnotherSize(most) || !isMadeToASize(recipe, inside(most))) return [];
-  const isLess = most.makes < recipe.serves;
-  const size = `${recipe.name} is ${isLess ? 'smaller' : 'bigger'} than it was written: for about ${Math.max(1, Math.round(most.makes))}, not ${recipe.serves}.`;
+  const isLess = most.makes < most.usual;
+  const usual = roughly(most.usual);
+  const size = `${recipe.name} is ${isLess ? 'smaller' : 'bigger'} than it was written: for about ${roughly(most.makes)}, not ${usual}.`;
   const batches = batchesIn(recipe);
   const what = batches
     ? `It still says ${batches} batches, and the times for those: make ${isLess ? 'fewer' : 'more'}, each the size it was.`
-    : `Its tin or dish and its times are still the ones for ${recipe.serves}: use a ${isLess ? 'smaller one and check it early' : 'bigger one, or two, and allow longer'}.`;
+    : `Its tin or dish and its times are still the ones for ${usual}: use a ${isLess ? 'smaller one and check it early' : 'bigger one, or two, and allow longer'}.`;
   return [{ kind: 'another-size', message: `${size} ${what}` }];
 };
 

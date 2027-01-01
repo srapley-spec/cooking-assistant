@@ -22,6 +22,8 @@ export interface ServedRecipe extends ResolvedRecipe {
   /** Portions: one for each person, or for a part, what the dish it is in is made for. */
   wanted: number;
   makes: number;
+  /** What would be made if nobody had said how much. */
+  usual: number;
   /** What a person said about how much to make. Only a dish is asked about, not its parts. */
   asked?: HowMuch | undefined;
   parts: ServedRecipe[];
@@ -57,12 +59,12 @@ export function serveTo(
   if (headCount === 0) return [];
   const wanted = (people.wanted * headCount) / people.headCount;
   const { asked, size = 1 } = people;
-  const wholeSize = portionsMade(asWritten(recipe, written), resolved, wanted / size);
+  const usual = portionsMade(asWritten(recipe, written), resolved, wanted / size) * size;
   const wish = portionsAsked(recipe, asked, wanted);
-  const makes = wish ?? wholeSize * size;
+  const makes = wish ?? usual;
   const partSize = wish === undefined ? size : wish / recipe.serves;
   const parts = resolved.parts.flatMap((part) =>
     serveTo(part, serving, { headCount, wanted: makes, size: partSize }),
   );
-  return [{ ...resolved, headCount, wanted, makes, asked, parts }];
+  return [{ ...resolved, headCount, wanted, makes, usual, asked, parts }];
 }
