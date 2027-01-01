@@ -2,6 +2,7 @@ import type { ListedPlan, MealCook, Plan } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import { recipes } from '../../../../tests/fixtures/index.ts';
 import { timelineOf } from '../../../../tests/fixtures/invent.ts';
+import type { Size } from '../amounts/how-much-view.ts';
 import type { ApiClient } from '../api/client.ts';
 import { dateOf } from '../format/time.ts';
 import { firstStepAt, planForNow } from './plan-for-now.ts';
@@ -63,8 +64,8 @@ function keeper(kept: ListedPlan[] = [], refuse?: string) {
   return { api: { ask } as unknown as Pick<ApiClient, 'ask'>, plans, asked };
 }
 
-const cook = (api: Pick<ApiClient, 'ask'>, now = NOW) =>
-  planForNow(api, { recipe: SOUP, library: { recipes, menus: {} }, now });
+const cook = (api: Pick<ApiClient, 'ask'>, now = NOW, size?: Size) =>
+  planForNow(api, { recipe: SOUP, library: { recipes, menus: {} }, now, size });
 
 const firstStep = (plan: Plan | undefined): number =>
   Math.min(...(plan ? timelineOf(plan).steps : []).map(({ start }) => Date.parse(start)));
@@ -90,6 +91,28 @@ test('asked again, the same meal is timed from now, and who is coming is kept', 
   const plan = plans.get('soup-today')?.plan;
   expect(plan?.headCount).toBe(5);
   expect(firstStep(plan)).toBe(SOON);
+});
+
+const SIX_LEEKS: Size = {
+  dish: 'example-soup',
+  answer: { by: 'ingredient', ingredient: 'leeks', quantity: 6 },
+};
+
+test('how much to make is kept with the meal, new or there already', async () => {
+  const { api, plans } = keeper();
+  await cook(api, NOW, { ...SIX_LEEKS, people: 3 });
+  const amounts = { 'example-soup': SIX_LEEKS.answer };
+  expect(plans.get('made')?.plan).toMatchObject({ headCount: 3, amounts });
+
+  const again = keeper([listed(soupPlan())]);
+  await cook(again.api, NOW, SIX_LEEKS);
+  expect(again.plans.get('soup-today')?.plan).toMatchObject({ headCount: 5, amounts });
+});
+
+test('a meal being cooked keeps the amounts it was started with', async () => {
+  const { api, asked } = keeper([listed(soupPlan(), { id: 'cook', state: 'cooking' })]);
+  await cook(api, NOW, SIX_LEEKS);
+  expect(asked).toEqual(['GET plan']);
 });
 
 test.each([

@@ -1,5 +1,6 @@
 import { LinkButton } from '../../components/button.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
+import { HowMuch } from '../../components/how-much.tsx';
 import { SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Messages } from '../../components/messages.tsx';
@@ -17,6 +18,7 @@ function Ready({ ready, page }: { ready: ReadyShop; page: ShopPage }) {
       <p>{`${summary} Tick what is in the house.`}</p>
       <Messages title="This meal has no list" tone="planned" lines={problems} />
       <Notice>{page.problem}</Notice>
+      {page.meal.cook === null && <HowMuch page={page.howMuch} saving={page.starting} />}
       <SideBySide
         first={<ShoppingGroups view={view} buying={buying} />}
         second={
@@ -30,6 +32,7 @@ function Ready({ ready, page }: { ready: ReadyShop; page: ShopPage }) {
               meal={page.meal}
               start="Next: start the cook"
               disabled={page.starting}
+              isUnsized={page.howMuch?.isOpen ?? false}
               onStart={page.start}
             />
             <LinkButton href={withQuery(ROUTES.plan, { id })}>Back to the plan</LinkButton>

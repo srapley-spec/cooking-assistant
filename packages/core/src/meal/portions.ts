@@ -3,7 +3,7 @@ import type { Recipe } from '../types.ts';
 import { hasFixedAmounts } from './fixed-amounts.ts';
 import { flatten, type ResolvedRecipe } from './resolve.ts';
 
-const batchesIn = (recipe: Recipe): number | undefined =>
+export const batchesIn = (recipe: Recipe): number | undefined =>
   recipe.steps.find(({ repeat }) => repeat)?.repeat?.times;
 
 /** How many batches are made, as a multiple of how many the recipe was written for. */

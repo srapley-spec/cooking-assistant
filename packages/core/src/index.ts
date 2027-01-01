@@ -6,6 +6,7 @@ export * from './allergens/ways.ts';
 export * from './api-error.ts';
 export type * from './api/private.ts';
 export * from './assistant/conversation.ts';
+export * from './assistant/how-much.ts';
 export * from './assistant/limits.ts';
 export * from './assistant/made-up.ts';
 export type * from './assistant/types.ts';
@@ -17,13 +18,20 @@ export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export { newId } from './ids.ts';
 export { asNewRecipe } from './meal/copy.ts';
-export { planIngredients } from './meal/ingredients.ts';
+export { planIngredients, previewIngredients } from './meal/ingredients.ts';
 export type { IngredientsResult, PlannedIngredient, ScaledIngredient } from './meal/ingredients.ts';
 export type { StepIngredient } from './meal/step-ingredients.ts';
 export { withoutIngredient } from './meal/without-ingredient.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
 export { hasFixedAmounts } from './meal/fixed-amounts.ts';
+export {
+  howMuchToAsk,
+  keyIngredients,
+  type HowMuch,
+  type HowMuchQuestion,
+  type KeyIngredient,
+} from './meal/how-much.ts';
 export { omit } from './lookup.ts';
 export * from './minutes.ts';
 export { comingProblems, eatersOf } from './people/eaters.ts';

@@ -1,6 +1,7 @@
 import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CookNext } from '../../components/cook-next.tsx';
+import { HowMuch } from '../../components/how-much.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
@@ -34,6 +35,7 @@ function Start({ page, busy }: StartProps) {
       meal={page.meal}
       start="Start the cook"
       disabled={page.saving}
+      isUnsized={page.howMuch?.isOpen ?? false}
       onStart={page.start}
     />
   );
@@ -48,6 +50,7 @@ function ToCome({ page, busy, view }: StartProps & { view: PlanView }) {
         like: nothing starts until you press the button.
       </p>
       <First view={view} />
+      <HowMuch page={page.howMuch} saving={page.saving} />
       <Start page={page} busy={busy} />
     </>
   );
