@@ -1,0 +1,147 @@
+{
+  "v": 1,
+  "id": "sim-stir-fry",
+  "name": "Simulated stir fry",
+  "summary": "Invented for simulated cooks. Everything is cut and mixed before the pan is hot, then cooked fast without a pause.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 2,
+  "typeOfMeal": [
+    "Weeknight supper"
+  ],
+  "equipment": [
+    "hob"
+  ],
+  "ingredients": [
+    {
+      "id": "chicken",
+      "item": "Chicken breast",
+      "quantity": 300,
+      "unit": "g"
+    },
+    {
+      "id": "peppers",
+      "item": "Peppers",
+      "quantity": 2
+    },
+    {
+      "id": "spring-onions",
+      "item": "Spring onions",
+      "quantity": 4
+    },
+    {
+      "id": "soy",
+      "item": "Soy sauce",
+      "quantity": 30,
+      "unit": "ml"
+    },
+    {
+      "id": "cornflour",
+      "item": "Cornflour",
+      "quantity": 1,
+      "unit": "tsp"
+    },
+    {
+      "id": "oil",
+      "item": "Oil",
+      "quantity": 20,
+      "unit": "ml"
+    },
+    {
+      "id": "noodles",
+      "item": "Cooked noodles",
+      "quantity": 300,
+      "unit": "g"
+    }
+  ],
+  "steps": [
+    {
+      "id": "slice-meat",
+      "text": "Slice the chicken thinly",
+      "kind": "action",
+      "activeMinutes": 4,
+      "uses": [
+        "chicken"
+      ],
+      "after": []
+    },
+    {
+      "id": "slice-veg",
+      "text": "Slice the peppers and spring onions",
+      "kind": "action",
+      "activeMinutes": 6,
+      "uses": [
+        "peppers",
+        "spring-onions"
+      ],
+      "after": []
+    },
+    {
+      "id": "sauce",
+      "text": "Stir the soy sauce and cornflour together",
+      "kind": "action",
+      "activeMinutes": 2,
+      "uses": [
+        "soy",
+        "cornflour"
+      ],
+      "after": []
+    },
+    {
+      "id": "heat-pan",
+      "text": "Heat the oil in a wok on the highest heat",
+      "kind": "fixed",
+      "minutes": 2,
+      "endText": "The wok is hot. Add the chicken.",
+      "uses": [
+        "oil"
+      ],
+      "after": [
+        "slice-meat",
+        "slice-veg",
+        "sauce"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "fry-meat",
+      "text": "Fry the chicken, keeping it moving",
+      "kind": "fixed",
+      "minutes": 4,
+      "endText": "The chicken is done when it has no pink in the middle. Add the vegetables.",
+      "uses": [],
+      "after": [
+        "heat-pan"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "fry-veg",
+      "text": "Fry the peppers and spring onions with the chicken",
+      "kind": "fixed",
+      "minutes": 3,
+      "endText": "Add the noodles and the sauce.",
+      "uses": [],
+      "after": [
+        "fry-meat"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "finish",
+      "text": "Toss in the noodles and the sauce until hot",
+      "kind": "fixed",
+      "minutes": 2,
+      "endText": "The stir fry is done when the sauce is glossy. Serve it at once.",
+      "uses": [
+        "noodles"
+      ],
+      "after": [
+        "fry-veg"
+      ],
+      "equipment": "hob"
+    }
+  ]
+}

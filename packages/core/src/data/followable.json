@@ -1,0 +1,64 @@
+{
+  "units": ["g", "kg", "ml", "l", "tsp", "tbsp"],
+  "shareWords": [
+    "half of",
+    "half the",
+    "a third of",
+    "two thirds of",
+    "a quarter of",
+    "three quarters of",
+    "the rest of",
+    "the remaining",
+    "the last of",
+    "most of",
+    "some of"
+  ],
+  "warmUpWords": ["heat the", "preheat"],
+  "doneSign": {
+    "fromMinutes": 20,
+    "words": ["done when", "ready when", "is done", "are done", "cooked through", "until"]
+  },
+  "firstLook": {
+    "fromMinutes": 30,
+    "words": ["check", "checking", "turn", "baste", "look"]
+  },
+  "forBabies": {
+    "typesOfMeal": ["Baby meals"],
+    "avoid": [
+      {
+        "words": ["salt", "stock", "stock cube", "gravy", "soy sauce", "bacon", "sausages"],
+        "why": "babies should have no salt added, stock cubes and gravy included",
+        "source": "https://www.nhs.uk/conditions/baby/weaning-and-feeding/babys-first-solid-foods/",
+        "unless": ["unsalted", "no added salt"]
+      },
+      {
+        "words": ["sugar", "syrup"],
+        "why": "babies should have no sugar added",
+        "source": "https://www.nhs.uk/conditions/baby/weaning-and-feeding/babys-first-solid-foods/",
+        "unless": []
+      },
+      {
+        "words": ["honey"],
+        "why": "honey can give a baby under 12 months infant botulism",
+        "source": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/food-and-drinks-to-avoid/",
+        "unless": []
+      },
+      {
+        "words": ["whole nuts", "peanuts", "popcorn"],
+        "why": "whole nuts and the like can choke a child under 5",
+        "source": "https://www.nhs.uk/best-start-in-life/baby/weaning/safe-weaning/food-and-drinks-to-avoid/",
+        "unless": []
+      }
+    ],
+    "cool": {
+      "words": ["cool", "cold", "lukewarm"],
+      "why": "hot food is cooled and tested before a baby has it",
+      "source": "https://www.nhs.uk/conditions/baby/weaning-and-feeding/babys-first-solid-foods/"
+    },
+    "keep": {
+      "words": ["fridge", "freezer", "freeze"],
+      "why": "a batch is cooled within 1 to 2 hours, kept in the fridge for up to 2 days or frozen",
+      "source": "https://www.nhs.uk/start-for-life/baby/weaning/safe-weaning/storing-and-reheating-food/"
+    }
+  }
+}
