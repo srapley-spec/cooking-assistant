@@ -152,7 +152,12 @@ test('a cook that is only prep has no time to eat, and ends without asking how i
   worker.tell();
   await expect(page.getByText(/(^|· )Prep$/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish the cook' }).click();
-  await expect(page.getByText('What you ticked stays ticked on the plan.')).toBeVisible();
+  await expect(
+    page.getByText('What you ticked stays ticked on the plan.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/^The prep is taken out of the app\. What you ticked stays/),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Save it' }).click();
   await expect(page.getByText('This prep has finished.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Say how it went' })).toHaveCount(0);

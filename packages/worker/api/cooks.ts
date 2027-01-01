@@ -4,7 +4,15 @@ import { startOrJoin } from '../meals/start.ts';
 import { tryToMarkWhatWasCooked } from '../cooks/first-time.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
-import { activeCook, cookExists, cookObject, deleteCook, restoreCook } from '../store/cooks.ts';
+import {
+  activeCook,
+  cookExists,
+  cookObject,
+  cookStatus,
+  deleteCook,
+  isDeleted,
+  restoreCook,
+} from '../store/cooks.ts';
 import { isPublished } from '../store/published-cooks.ts';
 import type { Env } from '../env.ts';
 import { ApiError } from './api-error.ts';
@@ -95,6 +103,8 @@ export const cookRoutes = [
     shape: shapes.finish,
     async handle({ env, param, body }) {
       const id = param('id');
+      // Another device may have deleted it. Ending it again must not mark anything as cooked.
+      if (await isDeleted(env, id)) throw new ApiError('not-found', 'There is no such cook.');
       const cook = unwrap(await (await knownCook(env, id)).finish());
       // The cook is over whatever happens next, and can be published again if that fails.
       if (!cook.prepOnly) await tryToMarkWhatWasCooked(env, id);
@@ -115,6 +125,7 @@ export const cookRoutes = [
       }
       // One still going is ended first, and nothing is marked as cooked: it is being thrown away.
       unwrap(await cook.finish());
+      // False if it was deleted already, which is what was asked for.
       await deleteCook(env, id);
       return noContent();
     },
@@ -129,6 +140,8 @@ export const cookRoutes = [
       if (!(await restoreCook(env, id))) {
         throw new ApiError('conflict', 'This cook was not deleted.');
       }
+      // It comes back as if "Save it" had been pressed, so what was cooked in it is marked.
+      if ((await cookStatus(env, id))?.status === 'finished') await tryToMarkWhatWasCooked(env, id);
       return noContent();
     },
   }),

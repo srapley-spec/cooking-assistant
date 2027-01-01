@@ -30,7 +30,7 @@ test('a saved cook is deleted from its own page, and Home offers to put it back'
   await expect(page.getByText('Cook deleted.')).toBeVisible();
   expect(worker.sentTo('DELETE', `/cooks/${COOK}`)).toHaveLength(1);
   // Opening Home again does not offer it again.
-  expect(new URL(page.url()).search).toBe('');
+  await expect.poll(() => new URL(page.url()).search).toBe('');
 
   await page.getByRole('button', { name: 'Undo that' }).click();
   await expect(page.getByText(/^Example lunch, /)).toBeVisible();

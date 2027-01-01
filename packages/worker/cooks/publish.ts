@@ -15,7 +15,6 @@ import { copiedLibrary, library } from '../data/library.ts';
 import { privacyProblems } from '../data/privacy.ts';
 import { asFile, save } from '../data/save.ts';
 import type { Env } from '../env.ts';
-import { isDeleted } from '../store/cooks.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
 import {
@@ -87,7 +86,6 @@ export async function unpublishedCooks(env: Env): Promise<UnpublishedCook[]> {
   });
 }
 
-/** Everything the debrief shows. It works from the copy, so it opens even with GitHub down. */
 /** The meals that were cooked and kept, for the household's own history. */
 export async function savedCooks(env: Env): Promise<SavedCook[]> {
   const { menus } = await copiedLibrary(env);
@@ -97,8 +95,8 @@ export async function savedCooks(env: Env): Promise<SavedCook[]> {
   });
 }
 
+/** Everything the debrief shows. It works from the copy, so it opens even with GitHub down. */
 export async function debriefOf(env: Env, cook: string) {
-  if (await isDeleted(env, cook)) throw new ApiError('not-found', 'There is no such cook.');
   const meal = await cookedMeal(env, cook);
   const { date, menu, dishes, finished, gaps } = meal;
   const { menus } = await copiedLibrary(env);

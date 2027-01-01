@@ -1,8 +1,8 @@
 /** Keeping a cook or deleting it, and the household's own list of what it has cooked. */
-import type { MealPlace, RecordPreview, SavedCook } from '@cooking-assistant/core';
+import type { Feedback, MealPlace, RecordPreview, SavedCook } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cooking, type CookedClient } from '../test/cooked.ts';
-import { notCooked } from '../test/private.ts';
+import { allCooked, notCooked } from '../test/private.ts';
 
 let client: CookedClient;
 let at: string;
@@ -92,4 +92,54 @@ test('a cook with a public record cannot be deleted', async () => {
   expect((await client.ask('POST', `${at}/publish`, agreed)).status).toBe(201);
   expect((await client.ask('DELETE', at)).status).toBe(409);
   expect(await saved()).toEqual([client.cook]);
+});
+
+const SIMMER = encodeURIComponent('example-soup/simmer');
+const SOUP = { level: 'recipe', id: 'example-soup' };
+const soupStillToCook = async () => (await notCooked(client)).includes('example-soup');
+
+test('Undo after deleting leaves what Save would have: what was cooked is marked as cooked', async () => {
+  await allCooked();
+  await client.ask('POST', '/recipes/example-soup/not-cooked');
+  await client.ask('POST', `${at}/steps/${SIMMER}`, { mark: 'done' });
+  await client.ask('DELETE', at);
+  expect(await soupStillToCook()).toBe(true);
+  await client.ask('POST', `${at}/restore`);
+  expect(await soupStillToCook()).toBe(false);
+  expect(await saved()).toEqual([client.cook]);
+});
+
+test('a deleted cook cannot be looked at, published or ended again', async () => {
+  await allCooked();
+  await client.ask('POST', '/recipes/example-soup/not-cooked');
+  await client.ask('POST', `${at}/steps/${SIMMER}`, { mark: 'done' });
+  const { head } = client.github;
+  await client.ask('DELETE', at);
+  expect((await client.ask('GET', `${at}/record-preview`)).status).toBe(404);
+  const agreed = { notes: false, feedback: false, photos: [], fingerprint: 'any' };
+  expect((await client.ask('POST', `${at}/publish`, agreed)).status).toBe(404);
+  expect((await client.ask('POST', `${at}/finish`, {})).status).toBe(404);
+  expect(await soupStillToCook()).toBe(true);
+  expect(client.github.head).toBe(head);
+});
+
+test('what was said in a deleted cook counts for nothing, until the cook is put back', async () => {
+  const said = async () => {
+    const query = new URLSearchParams(SOUP);
+    const { feedback } = await client.get<{ feedback: Feedback[] }>(
+      'GET',
+      `/feedback?${query.toString()}`,
+    );
+    return feedback.map(({ text }) => text);
+  };
+  await client.ask('POST', `${at}/feedback`, {
+    text: 'Too salty.',
+    target: SOUP,
+    verdict: 'change',
+  });
+  expect(await said()).toEqual(['Too salty.']);
+  await client.ask('DELETE', at);
+  expect(await said()).toEqual([]);
+  await client.ask('POST', `${at}/restore`);
+  expect(await said()).toEqual(['Too salty.']);
 });

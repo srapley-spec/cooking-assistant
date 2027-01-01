@@ -14,8 +14,8 @@ Eight taps and three decisions: "Finish the cook", "Finish now" under a warning,
 2. "Save it" ends the cook and opens the meal's page, which says "Saved" and offers "Done" before anything else.
 3. A saved meal is under "Cooked recently" on Home at once, for anybody signed in, and opens the same page, where anything can be added or changed later.
 4. Nothing is made public by ending a cook. Publishing is folded away at the foot of the meal's page and works as before.
-5. "Delete it" ends the cook, takes it out of every list, marks nothing as cooked and leaves its plan as not cooked. Home says "Cook deleted." with Undo.
-6. Undo puts the cook back as a saved meal and opens it.
+5. "Delete it" ends the cook, takes it out of every list, marks nothing as cooked and leaves its plan as not cooked. It can no longer be opened, published or ended, and what was said or photographed in it counts for nothing. Home says "Cook deleted." with Undo.
+6. Undo puts the cook back as a saved meal, exactly as if "Save it" had been pressed, and opens it.
 7. A saved meal can be deleted later from its own page, unless it has a public record.
 8. Home offers nothing about a meal that has ended except its place under "Cooked recently".
 9. If deleting or saving fails, the cook is still on the screen and says so.
@@ -30,5 +30,6 @@ Eight taps and three decisions: "Finish the cook", "Finish now" under a warning,
 ## Limits
 
 - Deleting a cook that was saved first does not take back what it marked as cooked. "Change to not cooked yet" on the recipe does.
+- Deleting prep alone leaves its ticks on the plan, because each went there as it was made. The card says so.
 - Undo is offered once, on arriving at Home. After leaving Home there is no screen that puts a deleted cook back.
 - Somebody not signed in sees only the meals with a public record.
