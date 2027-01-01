@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { newNeeds, stepNeeds, wholeNeeds } from './step-needs.ts';
+import { needsAmong, newNeeds, stepNeeds } from './step-needs.ts';
 
 const leaves = { id: 'leaves', item: 'dried leaves', quantity: 2 };
 const water = {
@@ -38,11 +38,28 @@ test('a cook that began before steps carried amounts says none', () => {
   expect(newNeeds({})).toEqual([]);
 });
 
-test("a step's own share reads as a share, and is nothing more to get out", () => {
-  const chocolate = { id: 'chocolate', item: 'chocolate', unit: 'g' };
+const chocolate = { id: 'chocolate', item: 'chocolate', unit: 'g' };
+const share = (quantity: number) => ({ ...chocolate, quantity, part: true as const });
+
+test("a step's own share reads as a share", () => {
+  expect(newNeeds({ ingredients: [share(100)] })).toEqual(['100g of the chocolate']);
+});
+
+test('what only shares are taken of is still got out, once and whole', () => {
+  const steps = [
+    { ingredients: [leaves] },
+    { ingredients: [share(100)] },
+    { ingredients: [share(50)] },
+  ];
+  expect(needsAmong(steps)).toEqual(['2 dried leaves', '150g chocolate']);
+});
+
+test('where a step has the whole of it out, its shares are nothing more to get out', () => {
   const whole = { ...chocolate, quantity: 150, shared: true as const };
-  const share = { ...chocolate, quantity: 100, part: true as const };
-  expect(newNeeds({ ingredients: [share] })).toEqual(['100g of the chocolate']);
-  expect(wholeNeeds({ ingredients: [whole] })).toEqual(['150g chocolate, in all']);
-  expect(wholeNeeds({ ingredients: [share] })).toEqual([]);
+  const steps = [
+    { ingredients: [whole] },
+    { ingredients: [share(100)] },
+    { ingredients: [share(50)] },
+  ];
+  expect(needsAmong(steps)).toEqual(['150g chocolate, in all']);
 });

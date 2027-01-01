@@ -126,14 +126,38 @@ test('fewer batches for this meal need less, and the step says so', () => {
   ]);
 });
 
+const sharing = (takes: number[], of: Ingredient = milk) =>
+  recipe(
+    'd',
+    chain(...takes.map((_, at) => `s${at}`)).map((step, at) => ({
+      ...step,
+      takes: { milk: takes[at] ?? 1 },
+    })),
+    { ingredients: [of] },
+  );
+const shares = (timeline: Timeline, count: number) =>
+  Array.from({ length: count }, (_, at) => used(timeline, `/s${at}`)?.map((one) => one.quantity));
+
 test('a step that takes part of something says its own share, scaled with the rest', () => {
-  const [chop, fold, top] = chain('chop', 'fold', 'top');
-  if (!chop || !fold || !top) throw new Error('no steps');
-  const steps = [chop, { ...fold, takes: { milk: 400 } }, { ...top, takes: { milk: 200 } }];
-  const dish = recipe('d', steps, { ingredients: [milk] });
-  const timeline = served([dish], { headCount: 3 });
-  // The whole of it is still a total, where it is got out. Each share is that step's alone.
-  expect(used(timeline, '/chop')).toEqual([{ ...milk, quantity: 300, shared: true }]);
-  expect(used(timeline, '/fold')).toEqual([{ ...milk, quantity: 200, part: true }]);
-  expect(used(timeline, '/top')).toEqual([{ ...milk, quantity: 100, part: true }]);
+  const timeline = served([sharing([0.667, 0.333])], { headCount: 3 });
+  expect(used(timeline, '/s0')).toEqual([{ ...milk, quantity: 200, part: true }]);
+  expect(used(timeline, '/s1')).toEqual([{ ...milk, quantity: 100, part: true }]);
+});
+
+test('equal shares are each said, on the second step as on the first', () => {
+  expect(shares(served([sharing([0.5, 0.5])]), 2)).toEqual([[300], [300]]);
+});
+
+test('shares follow an amount changed for this meal, and still come to all of it', () => {
+  const adaptations = [
+    { recipe: 'd', path: 'ingredients/milk/quantity', value: 480, reason: 'Invented' },
+  ];
+  expect(shares(served([sharing([0.667, 0.333])], { adaptations }), 2)).toEqual([[320], [160]]);
+});
+
+test('shares of eggs are whole eggs, and come to the eggs there are', () => {
+  const eggs = { id: 'milk', item: 'eggs', quantity: 3 };
+  // 3 eggs for 4, with 3 eating, is 2 eggs: one each, not one and a third and two thirds.
+  const timeline = served([sharing([0.667, 0.333], eggs)], { headCount: 3 });
+  expect(shares(timeline, 2)).toEqual([[1], [1]]);
 });

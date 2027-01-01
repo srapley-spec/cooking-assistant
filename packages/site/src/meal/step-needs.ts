@@ -26,6 +26,27 @@ export const stepNeeds = ({ ingredients = [] }: Using): string[] => ingredients.
 export const newNeeds = ({ ingredients = [] }: Using): string[] =>
   ingredients.filter(({ again }) => !again).map(inWords);
 
-/** What to get out before starting: each thing once and whole, with no step's share of it. */
-export const wholeNeeds = ({ ingredients = [] }: Using): string[] =>
-  ingredients.filter(({ again, part }) => !again && !part).map(inWords);
+/** The shares of one thing put back together, where no step has the whole of it out. */
+function wholeOf(id: string, all: readonly StepIngredient[]): StepIngredient | undefined {
+  const parts = all.filter((one) => one.id === id && one.part);
+  const [first] = parts;
+  if (!first || parts.length < all.filter((one) => one.id === id).length) return undefined;
+  const total = parts.reduce((sum, { quantity = 0 }) => sum + quantity, 0);
+  const { part: _, ...whole } = first;
+  return { ...whole, quantity: Number(total.toPrecision(3)) };
+}
+
+/**
+ * What to get out before starting, for steps that are read together: each thing once and whole.
+ * Something that steps only take shares of is listed where the first share is taken, as all of them.
+ */
+export function needsAmong(steps: readonly Using[]): string[] {
+  const all = steps.flatMap(({ ingredients = [] }) => ingredients);
+  const lines = all.flatMap((one) => {
+    if (one.again) return [];
+    if (!one.part) return [inWords(one)];
+    const whole = wholeOf(one.id, all);
+    return whole ? [inWords(whole)] : [];
+  });
+  return [...new Set(lines)];
+}

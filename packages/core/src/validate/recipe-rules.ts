@@ -82,31 +82,38 @@ const stepReferencesExist = eachStep((step, recipe) => {
   ];
 });
 
-/** A step's own share is of something it uses, and the shares of one thing are no more than there is. */
-const sharesAddUp: Rule = (recipe) =>
-  recipe.ingredients.flatMap(({ id, quantity }) => {
-    const takers = recipe.steps.flatMap((step, index) =>
-      step.takes?.[id] === undefined ? [] : [{ step, index, taken: step.takes[id] }],
-    );
-    const unused = takers
-      .filter(({ step }) => !step.uses?.includes(id))
-      .map(({ index }) => ({
-        path: `steps/${index}/takes`,
-        message: `"${id}" is not in this step's uses`,
-      }));
-    const [first] = takers;
-    if (!first) return unused;
-    const path = `steps/${first.index}/takes`;
-    if (quantity === undefined) {
-      return [...unused, { path, message: `"${id}" has no quantity to take a share of` }];
+/** Shares that come to all of it, give or take what a fraction written to three places loses. */
+const ALL_OF_IT = 1.001;
+
+/** A step's own share is of something it uses that has an amount. */
+const sharesAreOfSomething = eachStep((step, recipe) =>
+  Object.keys(step.takes ?? {}).flatMap((id) => {
+    if (!step.uses?.includes(id)) {
+      return [{ path: 'takes', message: `"${id}" is not in this step's uses` }];
     }
-    // The biggest share of each kind of step: steps for different people take the same food twice.
+    const ingredient = recipe.ingredients.find((one) => one.id === id);
+    return ingredient?.quantity === undefined
+      ? [{ path: 'takes', message: `"${id}" has no quantity to take a share of` }]
+      : [];
+  }),
+);
+
+/**
+ * The shares of one thing are no more than all of it. Steps for some people only, and repeated
+ * ones, take the same food more than once, so only the others are added up.
+ */
+const sharesAddUp: Rule = (recipe) =>
+  recipe.ingredients.flatMap(({ id }) => {
+    const takers = recipe.steps.flatMap((step, index) =>
+      step.takes?.[id] === undefined || step.when || step.repeat
+        ? []
+        : [{ index, taken: step.takes[id] }],
+    );
     const total = takers.reduce((sum, { taken }) => sum + taken, 0);
-    const isTooMuch = takers.some(({ taken }) => taken > quantity);
-    const isOver = takers.every(({ step }) => !step.when && !step.repeat) && total > quantity;
-    return isTooMuch || isOver
-      ? [...unused, { path, message: `the steps take more "${id}" than the ${quantity} there is` }]
-      : unused;
+    const [first] = takers;
+    return first && total > ALL_OF_IT
+      ? [{ path: `steps/${first.index}/takes`, message: `the steps take more than all of "${id}"` }]
+      : [];
   });
 
 const rangesAreInOrder = eachStep((step) =>
@@ -205,6 +212,7 @@ const RULES: readonly Rule[] = [
   doesNotNameItself,
   ingredientChoicesExist,
   stepReferencesExist,
+  sharesAreOfSomething,
   sharesAddUp,
   rangesAreInOrder,
   timersHaveLength,

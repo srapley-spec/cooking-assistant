@@ -326,14 +326,14 @@
       "says": "the day before"
     },
     {
-      "name": "a step that takes more of something than there is",
+      "name": "a share of more than all of something",
       "recipe": "example-roast",
       "set": "steps/0/takes",
       "to": {
-        "bird": 3.5
+        "bird": 1.5
       },
-      "at": "steps/0/takes",
-      "says": "take more"
+      "at": "steps/0/takes/bird",
+      "says": "greater than 1"
     },
     {
       "name": "a share of something the step does not use",
