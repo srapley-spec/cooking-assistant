@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { freshStore } from '../test/app.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { jpeg, segment } from '../test/jpeg.ts';
+import config from '../config/assistant.json';
 import { allCooked, newPlan, notCooked } from '../test/private.ts';
 import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
 
@@ -46,6 +47,14 @@ test('a photo nobody says the subject of is of the only dish, also after the coo
   expect((await debrief()).photos).toMatchObject([{ target: SOUP, cook: client.cook }]);
 });
 
+test('a photo may be as large as one sent from the app', async () => {
+  const large = jpeg(Array.from({ length: 12 }, () => segment(0xe0, 'x'.repeat(60_000))));
+  const said = await tell('add_photo', { content: large.toBase64(), target: SOUP });
+  const { id } = JSON.parse(wordsOf(said, 1)) as { id: string };
+  const image = await client.ask('GET', `/photos/${id}`);
+  expect((await image.arrayBuffer()).byteLength).toBe(large.length);
+});
+
 test('with several dishes, somebody has to say which one the photo is of', async () => {
   const said = await tell('add_photo', { content: taken });
   expect(said.result.isError).toBe(true);
@@ -55,6 +64,7 @@ test('with several dishes, somebody has to say which one the photo is of', async
 
 test.each([
   ['not base64', { content: 'not a photo!', target: SOUP }],
+  ['too long', { content: 'A'.repeat(config.maxImageCharacters + 4), target: SOUP }],
   ['not a JPEG', { content: btoa('GIF89a'), target: SOUP }],
   ['of something else', { content: taken, target: { level: 'recipe', id: 'none' } }],
 ])('a photo that is %s is refused and not kept', async (_, args) => {
@@ -71,6 +81,7 @@ test('ending the cook ends it for everybody, marks what was cooked, and publishe
   await client.ask('POST', `/cooks/${client.cook}/steps/${SIMMER}`, { mark: 'done' });
   const said = await tell('end_cook');
   expect(wordsOf(said)).toBe('The cook has ended, and its record is in the app.');
+  expect(JSON.parse(wordsOf(said, 1))).toEqual({ id: client.cook });
   expect((await client.ask('GET', '/cooks/active')).status).toBe(204);
   expect((await debrief()).cook).toMatchObject({ finished: true, published: false });
   expect(await notCooked(client)).toEqual(['example-steamed-veg']);

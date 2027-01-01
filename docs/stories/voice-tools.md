@@ -23,6 +23,7 @@ Build item 19 of `slice-1.md`. Status: built, reviewed and merged. Contract: `in
 ## Known limits
 
 - A photo sent by an assistant has no small copy, so lists show it whole.
+- The assistant has to send the whole photo as text, and some apps allow it only a small one. Nobody has yet sent a large one from a real assistant. One too large for the connector is refused before the tool sees it, so not in words.
 - An assistant can end a cook but not start it again, and can add a photo but not remove it. A person removes a photo in the app.
 - A step that has been marked does not move with the schedule. Undoing the assistant's mark puts the step where the schedule has moved to. Taking a mark back by pressing undo on the step itself, or asking the assistant to, does not: the step keeps its old planned time.
 
