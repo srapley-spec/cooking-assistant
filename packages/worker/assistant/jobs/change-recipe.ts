@@ -10,6 +10,7 @@ import { addProposals, settleProposals, waitingFor } from '../../store/proposals
 import type { NewProposal, StoredProposal } from '../../store/proposals.ts';
 import { askModel } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
+import { cupboardAtHome } from '../cupboard.ts';
 import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
@@ -63,6 +64,7 @@ export const changeRecipe: Job<{ recipe: string }> = async ({ env, model, text, 
       suggested: earlier.flatMap(whatWasSuggested),
       recipeFormat: RECIPE_FORMAT,
       ...(await equipmentAtHome(env)),
+      ...(await cupboardAtHome(env)),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,

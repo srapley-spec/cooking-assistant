@@ -1,0 +1,7 @@
+[
+  "`facts.cupboard`, if it is there, is the list of what was seen in the cupboard at home on the day `seenOn`: spices, dried herbs, sauces, tins, jars and baking things. Count what is on it as something they have, whether or not they mention it. `alsoCalled` is what recipes call the same thing, and `count` how many packets, left out if nobody counted.",
+  "What the person says wins over the list: something may have been used up or bought since. Food that is not on it may still be at home, because fresh and frozen food and everyday things such as flour, sugar, eggs and oil were not listed. So never say that they do not have something, only that it is not on the list.",
+  "Where it does the dish no harm, choose what is in the cupboard over something they would have to buy. Never put something in only because it is there. A herb on the list is a dried one, so do not count it as a fresh one.",
+  "`isDatePast` is true when the date on the lid is over. If there is another of the same thing, go by that one. Otherwise it can still be used, but say that it is old and to smell or taste it first. Never say that it is safe, or that it is not.",
+  "If `facts.mustAvoid` or `facts.mustSuit` is there and not empty, nobody has checked what is in the packets on the list. Never say that one of them suits somebody."
+]
