@@ -4,6 +4,7 @@ import type { Cupboard, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { addDraft } from '../store/drafts.ts';
+import { addFrozen } from '../store/freezer.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
@@ -113,13 +114,50 @@ test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
   },
 );
 
-test.each(['ask-step', 'ask-step while cooking'])(
+test.each(['ask-step', 'ask-step while cooking', 'change-recipe', 'change-draft'])(
   '%s is told what somebody eating cannot have',
   async (name) => {
     await client.get('PUT', '/private/people', { revision: 0, household });
     expect(await told(name)).toMatchObject({ mustAvoid: ['celery'], mustSuit: ['vegetarian'] });
   },
 );
+
+const peas = {
+  ...{ id: 'f1', name: 'Example peas', amount: { quantity: 500, unit: 'g' } },
+  ...{ place: 'Top drawer', kind: 'vegetables', bestBefore: null, unsure: false },
+  frozen: { from: '2030-10-01', to: '2030-10-01' },
+};
+
+test.each(every)('%s is told what is in the freezer, and not where it is kept', async (name) => {
+  await addFrozen(env, [peas]);
+  const { freezer } = await told(name);
+  expect(freezer).toEqual([
+    {
+      ...{ name: 'Example peas', amount: { quantity: 500, unit: 'g' }, kind: 'vegetables' },
+      ...{ frozen: peas.frozen, bestBefore: null, unsure: false },
+    },
+  ]);
+});
+
+test.each(every)('%s is told nothing of a freezer with nothing listed in it', async (name) => {
+  expect(await told(name)).not.toHaveProperty('freezer');
+});
+
+test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
+  '%s is told nothing of the freezer at home for a meal cooked somewhere else',
+  async (name) => {
+    await addFrozen(env, [peas]);
+    const at = `/plans/${client.plan}`;
+    const { plan, revision } = await client.get<SavedPlan>('GET', at);
+    await client.get('PUT', at, { revision, plan: { ...plan, kitchen: 'away' } });
+    expect(await told(name)).not.toHaveProperty('freezer');
+  },
+);
+
+test.each(every)('the words for %s say what the freezer list is', (name) => {
+  const job = name.split(' ')[0] as keyof typeof PROMPTS;
+  expect(PROMPTS[job]).toContain('`facts.freezer`');
+});
 
 test('what is written from the cupboard never says so in a recipe, which is public', () => {
   for (const job of ['invent', 'change-recipe', 'change-draft', 'adjust'] as const) {

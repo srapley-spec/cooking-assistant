@@ -5,10 +5,10 @@ import { ApiError } from '../../api/api-error.ts';
 import { openDraft } from '../../proposals/change-draft.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import { whoIsEating } from '../eating.ts';
 import { newGaps } from '../draft-flags.ts';
-import { equipmentAtHome, feedbackAbout } from '../facts.ts';
+import { equipmentAtHome, feedbackAbout, needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { withNamesHidden, withPlainIds } from '../names-in-draft.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
@@ -47,7 +47,8 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       recipes: withNamesHidden(recipes, hide),
       recipeFormat: RECIPE_FORMAT,
       ...home,
-      ...(await cupboardAtHome(env, eating)),
+      ...(await foodAtHome(env, eating)),
+      ...needsWithoutNames(household, eating.coming),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,

@@ -15,7 +15,7 @@ import { recipesForMeal } from '../../proposals/judge.ts';
 import { getHousehold } from '../../store/household.ts';
 import { getPlan } from '../../store/plans.ts';
 import { askModel } from '../ask.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import { equipmentAtHome, equipmentFor, needsWithoutNames } from '../facts.ts';
 import type { Job, JobInput } from '../job.ts';
 
@@ -54,7 +54,7 @@ async function mealNow(input: Input) {
       equipment: saved
         ? await equipmentFor(env, saved.plan)
         : (await equipmentAtHome(env)).equipment,
-      ...(isAtHome && (await cupboardAtHome(env, { household, coming }))),
+      ...(isAtHome && (await foodAtHome(env, { household, coming }))),
       ...needsWithoutNames(household, coming),
     },
   };

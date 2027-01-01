@@ -193,3 +193,24 @@ test('shares are cut among the steps for the same people, each from their own am
   // Were the steps for the others counted too, the last of these would have nothing left to take.
   expect([grams('/a1'), grams('/a2'), grams('/b1')]).toEqual([[100], [100], [200]]);
 });
+
+test('eggs shared between batches are whole in each, and come to the eggs there are', () => {
+  const eggs = { id: 'milk', item: 'eggs', quantity: 3 };
+  const fry = timer('fry', 5, { uses: ['milk'], takes: { milk: 1 }, repeat: { times: 2 } });
+  const timeline = served([recipe('d', [fry], { ingredients: [eggs], serves: 4 })]);
+  const inBatch = (number: number) => used(timeline, `/fry.${number}`)?.map((one) => one.quantity);
+  // Were each batch cut as if it were the first, both would say 2, which is 4 of 3 eggs.
+  expect([inBatch(1), inBatch(2)]).toEqual([[2], [1]]);
+});
+
+test('thirds written to three places still come to all of it', () => {
+  const butter = { id: 'milk', item: 'butter', quantity: 100, unit: 'g' };
+  expect(shares(served([sharing([0.333, 0.333, 0.333], butter)]), 3)).toEqual([
+    [33.3],
+    [33.3],
+    [33.4],
+  ]);
+  // For half as many again: 50g each, not 50, 49.9 and 50.1.
+  const more = served([{ ...sharing([0.333, 0.333, 0.333], butter), serves: 4 }]);
+  expect(shares(more, 3)).toEqual([[50], [50], [50]]);
+});
