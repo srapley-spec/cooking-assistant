@@ -35,10 +35,7 @@ function offerChanges(server: McpServer, { env }: Caller) {
     }),
     annotations: CHANGES,
     async run({ recipe, changes }) {
-      await refuseNames(
-        env,
-        changes.map(({ value }) => value),
-      );
+      await refuseNames(env, changes);
       const judged = judgeTogether(changes, {
         ...{ recipe, books: await library(env) },
         origin: { from: 'voice' },

@@ -56,10 +56,15 @@ export function comingFrom(household: Household | null, names: string[]): Coming
 }
 
 /** Saved recipes are public, so a change to one that says who it is for is sent back. */
-export async function refuseNames(env: Env, values: unknown[]): Promise<void> {
+export async function refuseNames(
+  env: Env,
+  changes: { path: string; value: unknown }[],
+): Promise<void> {
   const { hide } = pseudonyms((await getHousehold(env)).household ?? NOBODY);
-  const errors = values.flatMap((value, index) => {
-    const words = JSON.stringify(value);
+  const errors = changes.flatMap(({ path, value }, index) => {
+    // An id, such as "cake-for-robin", is public too. A name can have a hyphen of its own.
+    const written = JSON.stringify([path, value]);
+    const words = `${written} ${written.replaceAll('-', ' ')}`;
     const message = 'this uses a name that is in People. Leave out who it is for, and why';
     return hide(words) === words ? [] : [{ path: `changes/${index}`, message }];
   });

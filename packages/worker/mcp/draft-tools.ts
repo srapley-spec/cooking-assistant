@@ -28,8 +28,8 @@ export function offerDraftTools(server: McpServer, { env }: Caller) {
     title: 'Read a recipe that is not saved yet',
     description:
       'One recipe waiting to be checked and saved, with its parts. Its id is under `drafts` in ' +
-      'find_recipes. `flags` is what a person still has to check. `changed` is the last set of ' +
-      'changes, and `said` what was said about it before. `example` means it was made up as an ' +
+      'find_recipes. `flags` is what a person still has to check. `howMuch` is what ' +
+      'they said it should make. `changed` is the last set of changes, and `said` what was said about it before. `example` means it was made up as an ' +
       'example, so nobody should cook it. `allergens` is all that is ' +
       'known, and nobody has checked a draft: never call it free of anything.',
     inputSchema: z.object({ id: recipeId }),

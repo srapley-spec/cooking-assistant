@@ -183,6 +183,9 @@ test.each([
   expect(await draft()).toMatchObject({ howMuch: FOR_TWO });
   await client.ask('POST', `/drafts/${id}/put-back`);
   expect(await draft()).toMatchObject({ howMuch: FOR_TWO });
+  expect(JSON.parse(wordsOf(await tell('get_draft', { id }), 1))).toMatchObject({
+    howMuch: FOR_TWO,
+  });
   await swapCarrots(id, 'celery', 2);
   const mended = wordsOf(await swapCarrots(id, 'parsnips', 3));
   expect(mended).toContain('Made to be: no celery');
@@ -212,10 +215,13 @@ test('a draft that was read from somewhere was made for nobody, so it says nothi
   expect(wordsOf(await swapCarrots(id, 'celery', 0))).not.toContain('Not for everybody');
 });
 
-test('a name cannot go in a saved recipe, which is public', async () => {
+test.each([
+  ['the words', 'summary', 'Without celery, for Robin.'],
+  ['a new id', 'ingredients/salt-for-robin', { item: 'salt' }],
+  ['an id inside', 'ingredients', [{ id: 'salt-for-robin', item: 'salt' }]],
+])('a name cannot go in %s of a saved recipe, which is public', async (_, path, value) => {
   await putPeople();
-  const { recipe, path } = change('summary', '');
-  const value = 'Without celery, for Robin.';
+  const { recipe } = change(path, value);
   const set = [change(path, value)];
   for (const [name, args] of [
     ['change_recipe', { recipe, changes: set }],

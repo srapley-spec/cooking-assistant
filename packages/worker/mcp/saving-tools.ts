@@ -105,7 +105,7 @@ export function offerSavingTools(server: McpServer, caller: Caller) {
     inputSchema: recipeChange,
     annotations: CHANGES,
     async run({ recipe, path, after, reason }) {
-      await refuseNames(env, [after]);
+      await refuseNames(env, [{ path, value: after }]);
       const cook = await cookOf(caller, recipe);
       return wait(env, { kind: 'recipe', recipe, path, value: after, cook }, reason);
     },
