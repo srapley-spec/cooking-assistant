@@ -9,6 +9,7 @@ import {
   type RecipeMap,
   type Draft,
   type DraftContent,
+  type DraftFlag,
   type Said,
 } from '@cooking-assistant/core';
 import type * as z from 'zod';
@@ -63,6 +64,8 @@ interface Start {
   revision?: number | undefined;
   /** The draft as it stands on a screen, with what was corrected by hand. Otherwise as stored. */
   content?: DraftContent | undefined;
+  /** What is marked on `content`, when its ids are not the stored ones. */
+  flags?: DraftFlag[] | undefined;
 }
 
 const gone = () =>
@@ -121,7 +124,7 @@ const asSaid = ({ asked, answer }: Exchange): Said[] => [
 export async function openDraft(
   env: Env,
   id: string,
-  { revision, content }: Start = {},
+  { revision, content, flags: marks }: Start = {},
 ): Promise<OpenedDraft> {
   const stored = await getDraft(env, id);
   if (!stored) throw gone();
@@ -149,10 +152,14 @@ export async function openDraft(
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
       const known = { foodSafety: books.foodSafety, home: await equipmentAtHome(env) };
-      const marked = flagsAfter(stored.flags, { before: stored, after }, known);
+      const marked = flagsAfter(
+        marks ?? stored.flags,
+        { before: marks ? before : stored, after },
+        known,
+      );
       const flags = [...marked.filter(isNew), ...names];
       const changed = { asked: talk.asked, changes: changes.map(inWords) };
-      const from = { revision: stored.revision, before };
+      const from = { revision: stored.revision, before, flags: marks };
       if (!(await storeChange(env, id, from, { ...after, flags, changed, said: asSaid(talk) }))) {
         if (!(await getDraft(env, id))) throw gone();
         requireRevision({ revision: stored.revision + 1 }, stored.revision);
@@ -165,9 +172,9 @@ export async function openDraft(
 export async function applyToDraft(
   env: Env,
   id: string,
-  { changes, revision, ...talk }: Exchange & { changes: Changes } & Pick<Start, 'revision'>,
+  { changes, revision, content, flags, ...talk }: Exchange & { changes: Changes } & Start,
 ): Promise<Omit<Draft, 'v'>> {
-  const opened = await openDraft(env, id, { revision });
+  const opened = await openDraft(env, id, { revision, content, flags });
   const judged = opened.judge(changes);
   if (!judged.ok) {
     throw new ApiError('invalid', 'This change is not safe or does not fit.', judged.errors);

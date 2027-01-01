@@ -7,6 +7,7 @@ import voice from '../config/voice.json';
 import type { Caller } from './answer.ts';
 import { offerClosingTools } from './closing-tools.ts';
 import { offerCookTools } from './cook-tools.ts';
+import { offerDraftTools } from './draft-tools.ts';
 import { offerReadingTools } from './reading-tools.ts';
 import { offerRecipeTools } from './recipe-tools.ts';
 import { offerSavingTools } from './saving-tools.ts';
@@ -19,6 +20,7 @@ export function voiceServer(caller: Caller): McpServer {
   offerCookTools(server, caller);
   offerReadingTools(server, caller);
   offerRecipeTools(server, caller);
+  offerDraftTools(server, caller);
   offerSavingTools(server, caller);
   offerClosingTools(server, caller);
   return server;

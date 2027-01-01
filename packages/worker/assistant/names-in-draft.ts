@@ -1,5 +1,11 @@
 /** Keeps a name that somebody typed into a draft from a model, which sees the whole of the draft. */
-import type { DraftContent, Recipe } from '@cooking-assistant/core';
+import {
+  valueAt,
+  type Draft,
+  type DraftContent,
+  type Ingredient,
+  type Recipe,
+} from '@cooking-assistant/core';
 import type { Pseudonyms } from './pseudonyms.ts';
 
 type Hide = Pseudonyms['hide'];
@@ -31,9 +37,31 @@ export const withPlainIds = ({ recipe, parts }: DraftContent, hide: Hide): Draft
   parts: parts.map((part) => plainIds(part, hide)),
 });
 
+/** Where a flag points once the ids are plain. One whose line has gone points at the whole list. */
+function plainPath(path: string, from: DraftContent, hide: Hide): string {
+  const keys = path.split('/');
+  const list = keys.indexOf('ingredients');
+  const id = keys[list + 1];
+  if (list < 0 || id === undefined || !saysWho(id, hide)) return path;
+  const start = keys.slice(0, list + 1);
+  const place = (/^(recipe|parts)$/.test(keys[0] ?? '') ? start : ['recipe', ...start]).join('/');
+  const linesIn = (content: DraftContent) => (valueAt(content, place) ?? []) as Ingredient[];
+  const at = linesIn(from).findIndex((one) => one.id === id);
+  const plain = linesIn(withPlainIds(from, hide))[at]?.id;
+  return (plain ? [...start, plain, ...keys.slice(list + 2)] : start).join('/');
+}
+
+export type Marked = Pick<Draft, 'recipe' | 'parts' | 'flags'>;
+
+/** The same, with what is marked on it still pointing at the same lines. */
+export const withPlainMarks = ({ flags, ...content }: Marked, hide: Hide): Marked => ({
+  ...withPlainIds(content, hide),
+  flags: flags.map(({ path, text }) => ({ path: plainPath(path, content, hide), text })),
+});
+
 /** What a model is shown of it. The draft itself keeps the names. */
-export const withNamesHidden = (recipes: Recipe[], hide: Hide): Recipe[] =>
+export const withNamesHidden = <Shown>(shown: Shown, hide: Hide): Shown =>
   // Each text by itself: in JSON a new line is a letter, which would run into the name after it.
-  JSON.parse(JSON.stringify(recipes), (_, value: unknown) =>
+  JSON.parse(JSON.stringify(shown), (_, value: unknown) =>
     typeof value === 'string' ? hide(value) : value,
-  ) as Recipe[];
+  ) as Shown;

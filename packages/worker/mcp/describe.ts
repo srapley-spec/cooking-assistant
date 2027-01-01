@@ -8,12 +8,15 @@ import {
   type CookState,
   type CookStep,
   type Cupboard,
+  type Draft,
+  type DraftChanged,
   type FrozenThing,
   type Kitchen,
   type OvenState,
   type ProbeCurve,
   type ProbeState,
   type Proposal,
+  type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE, spell } from '../live/time.ts';
 
@@ -115,7 +118,11 @@ export function describeMark({ text, marked }: CookStep): string {
   return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
 }
 
-function describeChange({ title, before, after }: Proposal): string {
+function describeChange({
+  title,
+  before,
+  after,
+}: Pick<Proposal, 'title' | 'before' | 'after'>): string {
   const change = [before && `now ${before}`, after ? `would be ${after}` : 'would be removed'];
   return `${title}: ${change.filter(Boolean).join(', ')}.`;
 }
@@ -133,9 +140,47 @@ export function describeSet(proposals: Proposal[], page: string): string {
   ].join('\n');
 }
 
-export function describeFound(recipes: readonly { id: string; name: string }[]): string {
-  if (recipes.length === 0) return 'No saved recipe matches. Ask without text to see them all.';
-  return recipes.map(({ id, name }) => `${name} (${id})`).join('\n');
+type Named = Pick<Recipe, 'id' | 'name'>;
+const withIds = (found: readonly Named[]) => found.map(({ id, name }) => `${name} (${id})`);
+
+/** A draft made up because no assistant was connected to the app when it was asked for. */
+interface MaybeExample {
+  example?: boolean | undefined;
+}
+
+export function describeFound(
+  recipes: readonly Named[],
+  drafts: readonly (Named & MaybeExample)[],
+): string {
+  const waiting = drafts.map(({ id, name, example }) => ({
+    ...{ id, name: example ? `Only an example: ${name}` : name },
+  }));
+  return [
+    ...(recipes.length > 0
+      ? withIds(recipes)
+      : ['No saved recipe matches. Ask without text to see them all.']),
+    ...(drafts.length > 0 ? ['Not saved yet:', ...withIds(waiting)] : []),
+  ].join('\n');
+}
+
+const describeDone = ({ title, before, after }: DraftChanged['changes'][number]): string =>
+  `${title}: ${[before && `was ${before}`, after ? `is now ${after}` : 'has gone'].filter(Boolean).join(', ')}.`;
+
+interface ReadDraft extends Pick<Draft, 'flags'>, MaybeExample {
+  changed?: DraftChanged['changes'] | undefined;
+  recipe: ReturnType<typeof forReadingOut>;
+  page: string;
+}
+
+export function describeDraft({ recipe, example, flags, changed, page }: ReadDraft): string {
+  return [
+    `Not saved yet. Somebody saves it in the app: ${page}`,
+    ...(example ? ['Made up as an example, so nobody should cook it.'] : []),
+    describeRecipe(recipe),
+    ...(changed ? ['Changed last, and can be put back in the app:'] : []),
+    ...(changed ?? []).map(describeDone),
+    ...flags.map(({ text }) => `To check: ${text}`),
+  ].join('\n');
 }
 
 export function describeFood(cupboard: Cupboard | null, frozen: readonly FrozenThing[]): string {
