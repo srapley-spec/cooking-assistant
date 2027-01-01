@@ -1,6 +1,7 @@
 import { seedFor } from '../live/seeds.ts';
 import { placeOfCook } from '../meals/place.ts';
 import { startOrJoin } from '../meals/start.ts';
+import { finishCook } from '../cooks/finish.ts';
 import { tryToMarkWhatWasCooked } from '../cooks/first-time.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
@@ -105,9 +106,9 @@ export const cookRoutes = [
       const id = param('id');
       // Another device may have deleted it. Ending it again must not mark anything as cooked.
       if (await isDeleted(env, id)) throw new ApiError('not-found', 'There is no such cook.');
-      const cook = unwrap(await (await knownCook(env, id)).finish());
-      // The cook is over whatever happens next, and can be published again if that fails.
-      if (!cook.prepOnly) await tryToMarkWhatWasCooked(env, id);
+      await knownCook(env, id);
+      const cook = await finishCook(env, id);
+      // It is over whatever happens next, and can be published again if that fails.
       if (body.publish) await publishCook(env, id, body.publish);
       return json({ cook });
     },

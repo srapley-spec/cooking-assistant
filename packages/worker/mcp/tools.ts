@@ -5,6 +5,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import voice from '../config/voice.json';
 import type { Caller } from './answer.ts';
+import { offerClosingTools } from './closing-tools.ts';
 import { offerCookTools } from './cook-tools.ts';
 import { offerDraftTools } from './draft-tools.ts';
 import { offerNewRecipeTools } from './new-recipe-tools.ts';
@@ -23,5 +24,6 @@ export function voiceServer(caller: Caller): McpServer {
   offerDraftTools(server, caller);
   offerNewRecipeTools(server, caller);
   offerSavingTools(server, caller);
+  offerClosingTools(server, caller);
   return server;
 }
