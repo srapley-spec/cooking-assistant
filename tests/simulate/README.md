@@ -4,7 +4,7 @@ Five kinds of meal the app should handle are cooked here without a kitchen: a pr
 
 | File | What it is |
 |---|---|
-| `meals.json` | The meals: a bake, a roast with two meats, a curry, a stir fry and a purée for a baby. Who is eating, when, how many are cooking, how fast the cook is and how fast the ovens are |
+| `meals.json` | The meals: a bake, a roast with two meats, a curry, a stir fry and a purée for a baby. Who is eating, when, how many are cooking, how fast the cook is and how fast the ovens are. Two more are cooks in which the cook adds a timer (`addsTimer`) or skips a step until told it matters (`skips`) |
 | `recipes/` | The invented recipes they are made of. Each is written as a recipe should be, so a failure is the app's, not the recipe's |
 | `expectations.json` | What a cook has to show, one sentence each, and which meals each is asked of |
 | `known-failures.json` | What fails today, and what each waits for. A new failure fails the check. So does a mend that leaves its line here: take the line out in the pull request that mends it. |

@@ -10,6 +10,8 @@ export interface Moment {
   sounded: AlertState[];
   /** The steps the cook said were done in this minute. */
   marked: string[];
+  /** The steps the cook skipped in this minute. */
+  skipped: string[];
 }
 
 export interface Transcript {
@@ -20,6 +22,8 @@ export interface Transcript {
   moments: Moment[];
   /** When each probe of the pretend kitchen crossed its target, by step id, in minutes. */
   crossed: Record<string, number>;
+  /** The timer the cook added, if they did: its step, and the minute they added it in. */
+  added?: { id: string; minute: number } | undefined;
   /** What ending the cook answered. */
   finishStatus: number;
 }

@@ -40,13 +40,14 @@ const state = (steps: CookStep[], over: Partial<CookState> = {}) =>
     steps,
     unconfirmed: [],
     alerts: [],
+    problems: [],
     degraded: false,
     rules: {},
     now: at(0),
     ...over,
   }) as unknown as CookState;
 const moment = (minute: number, over: Partial<Moment> = {}): Moment => ({
-  ...{ minute, state: state([]), sounded: [], marked: [] },
+  ...{ minute, state: state([]), sounded: [], marked: [], skipped: [] },
   ...over,
 });
 const cook = (over: Partial<Transcript>): Transcript => ({
@@ -200,4 +201,35 @@ test('a late meal, and a cook that does not end, are caught', () => {
     state: state([step('mix', { status: 'due' })], { unconfirmed: ['dish/mix'] }),
   });
   expect(wrong('finishes', { moments: [open], finishStatus: 409 })).toHaveLength(3);
+});
+
+test('an added timer of the wrong length, or one that rings late or twice, is caught', () => {
+  const adding = { ...meal, addsTimer: { atMinute: 2, text: 'Tea', minutes: 5 } };
+  const timer = (end: number) => step('tea', { id: 'timer-1', kind: 'fixed', end: at(end) });
+  const added = { id: 'timer-1', minute: 2 };
+  const when = (end: number) => moment(2, { state: state([timer(end)], { now: at(2) }) });
+  const rings = (minute: number) => moment(minute, { sounded: [alert('timer-1')] });
+  const cooked = (...moments: Moment[]) =>
+    wrong('added-timer-rings', { meal: adding, added, moments });
+  expect(cooked(when(7), rings(7))).toEqual([]);
+  expect(cooked(when(9), rings(7))).toHaveLength(1);
+  expect(cooked(when(7), rings(8))).toHaveLength(1);
+  expect(cooked(when(7), rings(7), rings(8))).toHaveLength(1);
+  expect(cooked(when(7))).toHaveLength(1);
+  expect(wrong('added-timer-rings', { meal: adding })).toHaveLength(1);
+});
+
+test('a skipped sear that nothing warns of, or a warning that stays, is caught', () => {
+  const skipping = { ...meal, skips: ['dish/sear'] };
+  const problems = [{ kind: 'not-seared', stepIds: ['dish/sear', 'dish/roast'] }];
+  const warned = { state: state([], { problems } as unknown as Partial<CookState>) };
+  const skip = (over: Partial<Moment>) => moment(1, { skipped: ['dish/sear'], ...over });
+  const sears = (over: Partial<Moment>) => moment(3, { marked: ['dish/sear'], ...over });
+  const cooked = (...moments: Moment[]) =>
+    wrong('skipped-sear-warned', { meal: skipping, moments });
+  expect(cooked(skip(warned), moment(2, warned), sears({}))).toEqual([]);
+  expect(cooked(skip({}), moment(2, warned), sears({}))).toHaveLength(1);
+  expect(cooked(skip(warned), moment(2, warned), sears(warned))).toHaveLength(1);
+  expect(cooked(skip(warned), moment(2, warned))).toHaveLength(1);
+  expect(cooked(moment(1))).toHaveLength(1);
 });

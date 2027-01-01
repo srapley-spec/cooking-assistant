@@ -18,6 +18,13 @@
 
 Each meal says how many people are cooking: one, or two for the roast.
 
+Two more meals are cooks in which the cook changes something, each of one dish:
+
+| Meal | What the cook does |
+|---|---|
+| The curry again | Adds a timer of their own in minute 10 |
+| The joint alone, cooked to a temperature that is only safe if it was seared | Skips the sear, is told, and then sears it before starting anything else |
+
 Each is cooked through the real Worker (the real routes, the real cook object, the real alerts) with three stand-ins:
 
 - **A pretend clock**, moved on a minute at a time, so a 50 minute bake takes a fraction of a second.
@@ -46,6 +53,8 @@ Each is cooked through the real Worker (the real routes, the real cook object, t
 | `hot-pan-never-waits` | Everything cut and mixed by hand is finished before the pan is hot | Stir fry |
 | `probe-ends-step` | Each meat is ready within 2 minutes of its own probe reaching its temperature, and the cook is told | Probes |
 | `meat-rests` | Each meat rests for its written time before the step after it is done | Probes |
+| `added-timer-rings` | A timer the cook adds runs its length from when it was added, and the cook is told once, in the minute it ends | The cook adds a timer |
+| `skipped-sear-warned` | When the cook skips searing food that is only safe seared, the app says so in that minute and until it is seared, and not after | The cook skips a step |
 | `on-time` | With a cook who keeps up, the last step is done within 10 minutes of the time to eat | Cook keeps up |
 | `finishes` | Every step can be done, nothing is left unconfirmed, and the cook ends | All |
 
@@ -92,7 +101,7 @@ The cook at its own pace (F65) is on `main` and mended every line that waited fo
 
 ## Done means
 
-- `packages/worker/test/simulate/simulate.test.ts` cooks all five meals on every pull request that touches the Worker or core, and fails on any expectation that is not a known failure.
+- `packages/worker/test/simulate/simulate.test.ts` cooks every meal on every pull request that touches the Worker or core, and fails on any expectation that is not a known failure.
 - `packages/core/src/followable/followable.test.ts` proves each rule with a recipe that breaks it, and `packages/worker/test/simulate/written.test.ts` that every simulated recipe breaks none.
 - `node tools/simulate/written.ts <folder>` reports the rules over a folder of real recipes.
 

@@ -53,8 +53,15 @@ const ready = (state: CookState): CookStep[] =>
 
 const handMinutes = ({ minutes }: CookStep): number => minutes?.planned ?? DEFAULT_ACTIVE_MINUTES;
 
+/** The skipped step the app says has to be done after all, if it says so. */
+function toSear(state: CookState): CookStep | undefined {
+  const [id] = state.problems.find(({ kind }) => kind === 'not-seared')?.stepIds ?? [];
+  return state.steps.find((step) => step.id === id);
+}
+
 function hands(meal: Meal) {
   let doing: { id: string; until: number } | undefined;
+  const skipped = new Set<string>();
   return {
     isBusy: () => doing !== undefined,
     /** The hand step that has just been finished, if any. */
@@ -64,11 +71,20 @@ function hands(meal: Meal) {
       doing = undefined;
       return [id];
     },
-    /** Takes up the next step done by hand that the app shows, if the hands are free. */
-    takeUp(state: CookState, minute: number): void {
-      if (doing) return;
-      const next = ready(state).find((step) => !isTimer(step));
-      if (next) doing = { id: next.id, until: minute + Math.ceil(handMinutes(next) * meal.pace) };
+    /**
+     * Takes up the next step done by hand that the app shows, if the hands are free: first a
+     * skipped one the app says is needed. Gives back a step this cook skips instead, once.
+     */
+    takeUp(state: CookState, minute: number): string[] {
+      if (doing) return [];
+      const next = toSear(state) ?? ready(state).find((step) => !isTimer(step));
+      if (!next) return [];
+      if (meal.skips?.includes(next.id) && !skipped.has(next.id)) {
+        skipped.add(next.id);
+        return [next.id];
+      }
+      doing = { id: next.id, until: minute + Math.ceil(handMinutes(next) * meal.pace) };
+      return [];
     },
   };
 }
@@ -78,7 +94,8 @@ function hands(meal: Meal) {
  * ready and listed before the next step done by hand. Pressing takes no time.
  */
 async function pressStart(cook: Started, state: CookState): Promise<CookState> {
-  if (!isOwnPace(state)) return state;
+  // A cook told to sear something after all does that before starting anything else.
+  if (!isOwnPace(state) || toSear(state)) return state;
   const open = ready(state);
   const nextByHand = open.findIndex((step) => !isTimer(step));
   const reached = nextByHand < 0 ? open : open.slice(0, nextByHand);
@@ -91,14 +108,30 @@ async function pressStart(cook: Started, state: CookState): Promise<CookState> {
   return latest;
 }
 
-async function markAll(cook: Started, ids: string[], state: CookState): Promise<CookState> {
+async function markAll(
+  cook: Started,
+  ids: string[],
+  state: CookState,
+  mark: 'done' | 'skipped' = 'done',
+): Promise<CookState> {
   let latest = state;
   for (const id of ids) {
     const path = `/cooks/${cook.id}/steps/${encodeURIComponent(id)}`;
-    const marked = await cook.ask<CookState>('POST', path, { mark: 'done' });
+    const marked = await cook.ask<CookState>('POST', path, { mark });
     if (marked.status === OK) latest = marked.body;
   }
   return latest;
+}
+
+/** Adds the cook's own timer in the minute they mean to, and says which step it became. */
+async function addTimer(cook: Started, meal: Meal, minute: number, state: CookState) {
+  const { atMinute, ...timer } = meal.addsTimer ?? { atMinute: -1 };
+  if (minute !== atMinute) return { state, added: undefined };
+  const answer = await cook.ask<CookState>('POST', `/cooks/${cook.id}/timers`, timer);
+  if (answer.status !== OK) return { state, added: undefined };
+  const had = new Set(state.steps.map(({ id }) => id));
+  const made = answer.body.steps.find(({ id }) => !had.has(id));
+  return { state: answer.body, added: made && { id: made.id, minute } };
 }
 
 /** Cooks one meal from start to finish, a minute at a time, and says what happened. */
@@ -111,6 +144,7 @@ export async function cookThrough(meal: Meal): Promise<Transcript> {
   // A device sounds each alert once. One that moves to another time is a new alert to it.
   const heard = new Set<string>();
   let before = first;
+  let added: Transcript['added'];
   for (let minute = 1; minute <= meal.eatAfterMinutes + GIVE_UP_AFTER; minute += 1) {
     await home.report(before, minute);
     await passSeconds(cook.id, MINUTE_SECONDS);
@@ -120,15 +154,18 @@ export async function cookThrough(meal: Meal): Promise<Transcript> {
     const over = seen.steps.filter((step) => isOver(step, seen)).map(({ id }) => id);
     const marked = [...over, ...pair.finished(minute)];
     const afterMarks = await markAll(cook, marked, seen);
-    const state = pair.isBusy() ? afterMarks : await pressStart(cook, afterMarks);
-    pair.takeUp(state, minute);
-    moments.push({ minute, state, sounded, marked });
+    const timed = await addTimer(cook, meal, minute, afterMarks);
+    added ??= timed.added;
+    const begun = pair.isBusy() ? timed.state : await pressStart(cook, timed.state);
+    const skipped = pair.takeUp(begun, minute);
+    const state = await markAll(cook, skipped, begun, 'skipped');
+    moments.push({ minute, state, sounded, marked, skipped });
     before = state;
     if (!state.steps.some(isOpen)) break;
   }
   const finish = await cook.ask('POST', `/cooks/${cook.id}/finish`);
   return {
-    ...{ meal, recipes: recipesOf(meal), first, moments, crossed: home.crossed },
+    ...{ meal, recipes: recipesOf(meal), first, moments, crossed: home.crossed, added },
     finishStatus: finish.status,
   };
 }
