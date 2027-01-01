@@ -1,4 +1,4 @@
-import { genericKitchen, type CookMode, type LiveStep } from '@cooking-assistant/core';
+import { genericKitchen, paceOf, type CookMode, type LiveStep } from '@cooking-assistant/core';
 import example from '../data/example-cook.json';
 import type { Env } from '../env.ts';
 import { newMealId } from '../meals/plans.ts';
@@ -49,11 +49,11 @@ function exampleSeed(name: string, mode: CookMode, now: string): CookSeed | unde
  * have no time, so they are marked on the plan and only recorded in the cook.
  */
 export function plannedSeed(meal: PlannedMeal, mode: CookMode): CookSeed {
-  const { plan, timeline, pins, marks, kitchenList, hotHolding, foodKinds } = meal;
+  const { plan, timeline, pins, marks, kitchenList, hotHolding, foodKinds, written } = meal;
   return {
     // Not made from the plan's id, because a cook's record is public and a plan is private.
     id: newMealId(plan),
-    ...{ plan: plan.id, pins, mode, prepOnly: false },
+    ...{ plan: plan.id, pins, mode, prepOnly: false, pace: paceOf(plan), listed: written },
     courses: plan.courses.map(({ name, serveAt }) => ({ name, serveAt: later(serveAt, 0) })),
     prep: timeline.prep.map(({ id, recipeId, text }) => {
       const marked = marks[id];

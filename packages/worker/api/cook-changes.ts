@@ -35,6 +35,9 @@ export const cookChangeRoutes = [
       actor: 'person',
     }),
   ),
+  changeRoute('POST', '/steps/:stepId/start', shapes.startStep, (cook, { param, body }) =>
+    cook.startStep({ stepId: param('stepId'), start: body.start }),
+  ),
   changeRoute('POST', '/shift', shapes.shift, async (cook, { body }) => {
     const shifted = await cook.shift({ minutes: body.minutes, actor: 'person' });
     return shifted.ok ? { ok: true, value: shifted.value.state } : shifted;

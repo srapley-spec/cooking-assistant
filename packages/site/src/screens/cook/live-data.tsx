@@ -31,6 +31,30 @@ function ByHand({ view, page }: Props) {
   );
 }
 
+/** Each oven, with how to set it where the house can be told. */
+function Ovens({ view, page }: Props) {
+  return (
+    <OvenLines
+      ovens={view.ovens}
+      under={(oven) => {
+        const control = view.ovenControls[oven];
+        return control && <SetOven oven={oven} view={control} page={page} />;
+      }}
+    />
+  );
+}
+
+/** The ovens alone, for a cook in which nothing else is measured. */
+export function OvensOnly({ view, page }: Props) {
+  if (view.ovens.length === 0) return null;
+  return (
+    <>
+      <SectionTitle>Ovens</SectionTitle>
+      <Ovens view={view} page={page} />
+    </>
+  );
+}
+
 /** Everything measured: probes, their plot, and the ovens. */
 export function LiveData({ view, page }: Props) {
   if (!view.measured) return null;
@@ -41,13 +65,7 @@ export function LiveData({ view, page }: Props) {
       <ProbeTiles probes={view.probes} />
       <ProbePlaces view={view} page={page} />
       <ByHand view={view} page={page} />
-      <OvenLines
-        ovens={view.ovens}
-        under={(oven) => {
-          const control = view.ovenControls[oven];
-          return control && <SetOven oven={oven} view={control} page={page} />;
-        }}
-      />
+      <Ovens view={view} page={page} />
     </>
   );
 }

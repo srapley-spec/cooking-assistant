@@ -164,6 +164,8 @@ When a timer ends:
 3. At home only: if no device reports having spoken within 10 seconds, the kitchen speaker says it once, over the music (section 8).
 4. A timer nobody confirms is chased: the app asks, the speaker repeats at 2 and 5 minutes then stops, and the assistant is told about unconfirmed steps first in every answer (D24).
 
+A cook of one dish is different (D800 to D806, proposed, pending Sam): nothing in it is tied to a time of day. A timer starts when the cook presses Start on it and is announced once when its time is up; nothing done by hand is announced or chased.
+
 Speaker rules: kitchen speaker only; action timers only; timers within 30 seconds of each other are merged into one announcement; a per-cook off switch; every announcement logged so the timings can be tuned. All of these numbers are configuration data.
 
 ### 4.8 Live data (D14, D15, D27)

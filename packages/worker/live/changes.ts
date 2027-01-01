@@ -5,6 +5,7 @@ import limits from '../config/limits.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
 import { moveBack, movesBetween } from './moves.ts';
+import { statusRule } from './pace.ts';
 import type { Change, LiveRecord } from './record.ts';
 import type { ReadingStore } from './readings.ts';
 import { running, type RunningCook } from './running.ts';
@@ -72,7 +73,7 @@ export function markStep(
   if (isSame) return remember(record, actor, change, now);
   // As it was when it was done, which can be some time ago for a mark made without signal.
   const cook = running(record, readings, time);
-  const was = existing?.was ?? placeAmong(findStep(cook, stepId), cook, time, live);
+  const was = existing?.was ?? placeAmong(findStep(cook, stepId), cook, time, statusRule(record));
   const marked = withMark(record, stepId, mark === 'undo' ? null : { mark, at: time, by, was });
   return remember(marked, actor, change, now);
 }

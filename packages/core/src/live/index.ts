@@ -1,5 +1,6 @@
 export * from './types.ts';
 export * from './step-status.ts';
+export * from './pace.ts';
 export * from './current-and-next.ts';
 export * from './alerts.ts';
 export * from './ovens.ts';

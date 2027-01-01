@@ -10,6 +10,7 @@ import { noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenControls, type OvenControlView } from './oven-control.ts';
 import { toOvenLine } from './oven-view.ts';
+import { toPaceView, type PaceView } from './pace-view.ts';
 import { toProbePlaces, type ProbePlacesView } from './probe-places.ts';
 import { toProbeTile } from './probe-view.ts';
 import {
@@ -26,6 +27,8 @@ export interface CookView {
   clock: string;
   notice: string | null;
   warnings: WarningsView;
+  /** Set for a cook at its own pace, which is drawn from this and not from the timers. */
+  own: PaceView | null;
   /** What is still to be done. */
   timers: TimerView[];
   /** The list to show: the timers, and with them what is finished if it is kept in place. */
@@ -81,6 +84,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
     clock: formatClock(cook.now),
     notice: noticeFor(live, cook, waiting),
     warnings: toWarnings(cook),
+    own: toPaceView(cook),
     timers,
     listed: wishes.finishedInPlace ? withFinishedInPlace(timers, cook) : timers,
     finished: wishes.showEarlier && !wishes.finishedInPlace ? toFinishedViews(cook) : [],

@@ -85,6 +85,11 @@ export class ApiClient {
     return this.ask('POST', path, { mark, ...(at !== undefined && { at }) });
   }
 
+  /** In a cook at its own pace: sets a timer or a roast going from now, or takes that back. */
+  startStep(cook: string, step: string, start: boolean): Promise<CookState> {
+    return this.ask('POST', `${cookPath(cook)}/steps/${encodeURIComponent(step)}/start`, { start });
+  }
+
   shift(cook: string, minutes: number): Promise<CookState> {
     return this.ask('POST', `${cookPath(cook)}/shift`, { minutes });
   }

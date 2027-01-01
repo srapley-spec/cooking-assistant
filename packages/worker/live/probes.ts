@@ -1,5 +1,7 @@
 /** Which probe is in what, and whether it has got there. */
 import {
+  awaitsStart,
+  type CookPace,
   emptiedPlaces,
   forecastArrival,
   hasArrived,
@@ -23,17 +25,21 @@ import { isAfter, later, secondsBetween } from './time.ts';
 
 export type Curves = (probe: number, since: string) => MeasuredPoint[];
 
+/** Whether a step has begun and nothing has yet said that it is over. */
+const isWatched = (step: LiveStep, marks: Marks, now: string): boolean =>
+  !step.reachedAt && !step.restReadyAt && !marks[step.id] && !isAfter(step.start, now);
+
 /** Marks every probe step that has just reached its target. Its end stops being an estimate. */
 export function noticeTargets(
   steps: LiveStep[],
   marks: Marks,
   curves: Curves,
   now: string,
+  pace?: CookPace,
 ): LiveStep[] {
   return steps.map((step) => {
     const { probes = [] } = step;
-    const waiting =
-      !step.reachedAt && !step.restReadyAt && !marks[step.id] && !isAfter(step.start, now);
+    const waiting = isWatched(step, marks, now) && !awaitsStart(step, pace);
     if (!waiting || probes.length === 0) return step;
     const reached = (probe: StepProbe) =>
       hasArrived(curves(probe.number, measuredFrom(step, probe)), probe);
@@ -144,7 +150,8 @@ export function withTargets(
   readings: { curve: Curves },
   now: string,
 ): LiveRecord {
-  const noticed = noticeTargets(steps, record.marks, (...args) => readings.curve(...args), now);
+  const curves: Curves = (...args) => readings.curve(...args);
+  const noticed = noticeTargets(steps, record.marks, curves, now, record.pace);
   return {
     ...record,
     steps: record.steps.map((step, index) => {

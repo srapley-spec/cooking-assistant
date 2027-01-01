@@ -38,6 +38,11 @@ export interface CookPage extends CookMeal {
   lastDone: Step | null;
   mark: (step: Step, as: Mark | 'undo') => void;
   giveTime: (step: string, minutes: number) => void;
+  /** In a cook at its own pace: sets a timer going now, or with false takes that back. */
+  start: (step: string, begin: boolean) => void;
+  /** What you need, on the own-pace screen: null until somebody chooses, and then as chosen. */
+  showNeeds: boolean | null;
+  toggleNeeds: (shown: boolean) => void;
   /** These answer whether it was saved, so that a form can keep what was typed. */
   addTimer: (text: string, minutes: number) => Promise<boolean>;
   read: (probe: number, value: number) => Promise<boolean>;
@@ -57,6 +62,7 @@ function useChanges({ change }: LiveCookControl) {
   return {
     giveTime: (step: string, minutes: number) =>
       change((cook) => api.changeTimer(cook, step, minutes)),
+    start: (step: string, begin: boolean) => change((cook) => api.startStep(cook, step, begin)),
     addTimer: (text: string, minutes: number) =>
       change((cook) => api.addTimer(cook, text, minutes)),
     shift: (minutes: number) => change((cook) => api.shift(cook, minutes)),
@@ -81,6 +87,7 @@ export function useCookPage(asked?: string): CookPage {
   const [openTimer, setOpenTimer] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [showEarlier, setShowEarlier] = useState(false);
+  const [showNeeds, setShowNeeds] = useState<boolean | null>(null);
   const [finishedInPlace, keepFinishedInPlace] = useKept(
     cookConfig.finishedInPlaceKey,
     keepsFinished,
@@ -106,6 +113,8 @@ export function useCookPage(asked?: string): CookPage {
     openTimer,
     toggleTimer: (id) => setOpenTimer((open) => (open === id ? null : id)),
     select: setSelected,
+    showNeeds,
+    toggleNeeds: setShowNeeds,
     showEarlier,
     toggleEarlier: () => setShowEarlier((shown) => !shown),
     finishedInPlace,

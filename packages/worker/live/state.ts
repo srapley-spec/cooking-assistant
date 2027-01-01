@@ -20,6 +20,7 @@ import { probeNumbers } from './assign-probes.ts';
 import { cookAlerts, isForeseen } from './cook-alerts.ts';
 import { isOpen } from './announcements.ts';
 import { OVENS } from './house.ts';
+import { isOwnPace, plannedOrder, statusRule } from './pace.ts';
 import { hasControls, ovenControl } from './oven-orders.ts';
 import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
@@ -41,19 +42,20 @@ export function isDegraded({ mode, heardAt }: LiveRecord, now: string): boolean 
 function cookSteps(cook: RunningCook, now: string): CookStep[] {
   const { record, times, steps } = cook;
   const changes = new Map(record.changes.map((change) => [change.stepId, change.id]));
-  return inTimeOrder(
-    steps.map((step) => {
-      const marked = record.marks[step.id];
-      const changeId = changes.get(step.id);
-      return {
-        ...step,
-        status: statusAmong(step, cook, now, live),
-        estimated: times.estimated.has(step.id),
-        ...(marked && { marked }),
-        ...(changeId && { changedBy: 'assistant' as const, changeId }),
-      };
-    }),
-  );
+  const rule = statusRule(record);
+  const all = steps.map((step): CookStep => {
+    const marked = record.marks[step.id];
+    const changeId = changes.get(step.id);
+    return {
+      ...step,
+      status: statusAmong(step, cook, now, rule),
+      estimated: times.estimated.has(step.id),
+      ...(marked && { marked }),
+      ...(changeId && { changedBy: 'assistant' as const, changeId }),
+    };
+  });
+  // At the cook's own pace a step keeps its place, so that nothing moves under a finger.
+  return isOwnPace(record) ? plannedOrder(all, record) : inTimeOrder(all);
 }
 
 function ovenState(
@@ -98,7 +100,9 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const steps = cookSteps(cook, now);
   const degraded = isDegraded(record, now);
   const probes = probeStates(cook, readings, now);
-  const sooner = soonerMinutes(cook, { steps, probes, now });
+  // With nothing to be ready together with, nothing is late and nothing clashes.
+  const byClock = !isOwnPace(record);
+  const sooner = byClock ? soonerMinutes(cook, { steps, probes, now }) : 0;
   // An oven can be set, or have been, while the house reports nothing.
   const checksOvens = record.mode === 'home' && (!degraded || hasControls(record, now));
   return {
@@ -111,9 +115,9 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     now,
     courses: record.courses,
     shiftMinutes: record.shiftMinutes,
-    behindMinutes: times.behindMinutes,
+    behindMinutes: byClock ? times.behindMinutes : 0,
     ...(sooner > 0 && { soonerMinutes: sooner }),
-    problems: times.problems,
+    problems: byClock ? times.problems : [],
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
     probes,
@@ -124,7 +128,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     speaker: { on: record.speakerOn },
     changes: record.changes.map(({ id, stepId, text, at }) => ({ id, stepId, text, at })),
     rules: {
-      overdueAfterMinutes: live.overdueAfterMinutes,
+      ...statusRule(record),
       hotHolding: record.hotHolding && { minimum: record.hotHolding.minimum },
       alerts: { title: wording.alertTitle, mergeWindowSeconds: timings.mergeWindowSeconds },
     },

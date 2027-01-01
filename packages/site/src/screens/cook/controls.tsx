@@ -15,7 +15,7 @@ interface Props {
   page: CookPage;
 }
 
-function Speaker({ view, page }: Props) {
+export function Speaker({ view, page }: Props) {
   if (view.speakerOn === null) return null;
   return (
     <Card>
@@ -34,7 +34,7 @@ function Speaker({ view, page }: Props) {
   );
 }
 
-function Finish({ page }: { page: CookPage }) {
+export function Finish({ page }: { page: CookPage }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (

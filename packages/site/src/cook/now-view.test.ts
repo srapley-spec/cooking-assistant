@@ -111,8 +111,13 @@ test('a timer that has not begun shows when to begin it, not when it ends', () =
 test('an old state is never shown as if it were live', () => {
   expect(stepsOf(live({}, 'lost')).notice).toContain('Not connected since');
   expect(stepsOf(live({}, 'connecting')).notice).toContain('may have changed');
-  expect(stepsOf(live({ degraded: true })).notice).toContain('by hand');
+  const roast = step({ kind: 'probe', probes: [{ number: 1, label: 'Joint', target: 48 }] });
+  expect(stepsOf(live({ degraded: true, steps: [roast] })).notice).toContain('by hand');
   expect(stepsOf(live({})).notice).toBeNull();
+});
+
+test('a kitchen that says nothing is worth no warning where nothing is cooked to a temperature', () => {
+  expect(stepsOf(live({ degraded: true, steps: [step({})] })).notice).toBeNull();
 });
 
 const forecast = { eta: '2027-01-03T14:20:00Z', ratePerMinute: 1, confidence: 'high' } as const;
@@ -148,4 +153,17 @@ test('every way of having no steps has its own words', () => {
   expect(none('lost')).toMatchObject({ text: expect.stringContaining('Trying again') as string });
   expect(toNowView(live({ finished: true }))).toMatchObject({ kind: 'message' });
   expect(stepsOf(live({ steps: [step({ status: 'done' })] })).quiet).toContain('finished');
+});
+
+test('at the cook’s own pace the step in hand has no time of day, and a running timer is not it', () => {
+  const rules = { ...live({}).cook?.rules, pace: 'own' } as CookState['rules'];
+  const begun = { startedAt: '2027-01-03T14:00:00Z', timeSet: true as const };
+  const simmer = step({ id: 'simmer', kind: 'fixed', status: 'under-way', ...begun });
+  const serve = step({ id: 'serve', status: 'not-started', text: 'Serve' });
+  const view = stepsOf(live({ rules, steps: [simmer, serve] }));
+  expect(view.current).toMatchObject({ id: 'serve', clock: '', away: 'When you are ready' });
+  expect(view.next).toBeNull();
+  const waiting = stepsOf(live({ rules, steps: [simmer] }));
+  expect(waiting.current).toBeNull();
+  expect(waiting.quiet).toBe('Nothing to do until a timer ends.');
 });
