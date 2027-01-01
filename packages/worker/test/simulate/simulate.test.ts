@@ -6,27 +6,14 @@
  * only while the Worker under test does not cook one dish at the cook's own pace.
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import known from '../../../../tests/simulate/known-failures.json';
 import { checks, judge } from './checks.ts';
 import { expectations } from './expectations.ts';
+import { knownFor } from './known.ts';
 import { meals, STARTS_AT } from './meals.ts';
 import { cookThrough } from './pretend-cook.ts';
 import { isOwnPace } from './transcript.ts';
 
 const LIMIT_MS = 60_000;
-interface Known {
-  meal: string;
-  expectation: string;
-  /** Set when a way of cooking mends it: the line holds only for cooks that do not go that way. */
-  until?: string;
-}
-const failures: Known[] = known.failures;
-/** What a meal is known to fail, for a cook that went at its own pace or by the clock. */
-const knownFor = (meal: string, atOwnPace: boolean) =>
-  failures
-    .filter((failure) => failure.meal === meal && !(atOwnPace && failure.until === 'own-pace'))
-    .map(({ expectation }) => expectation);
-
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(STARTS_AT) });
 });

@@ -2,7 +2,7 @@
 
 **Asked for**: Sam, 1 Jan 2027: it is not realistic to cook a meal before every change, so there has to be a way to simulate recipes, with clear tests to compare against. The kinds of meal the app should handle: baking, a roast dinner with one meat or two, a curry, a stir fry and a purée for a baby.
 
-**Status**: the simulation, both lists of tests and the check on every pull request are built. Not built: the same cooks watched on the real screen in a browser, and questions put to the real assistant. Everything here is **Proposed** by Claude (`docs/decisions/simulated-cooks.md`).
+**Status**: the simulation, both lists of tests and the check on every pull request are built. Not built: the same cooks watched on the real screen in a browser. Asking the real assistant is `real-assistant-checks.md`. Everything here is **Proposed** by Claude (`docs/decisions/simulated-cooks.md`).
 
 ## What is simulated
 
@@ -99,6 +99,6 @@ A line marked `"until": "own-pace"` is one that the cook at its own pace (F65) m
 ## Not built, and what it would take
 
 - **The real screen.** The simulation reads what every screen is told, not what a screen draws from it. A step whose instruction is on the server and never on the screen would pass. The next piece is to replay a simulated cook's states into the real Cook screen in a browser and read the page.
-- **The real assistant.** Every test here and elsewhere uses a stand-in model. Holding what the real model writes against the rules above needs a model key in the checks, which is Sam's to enter, and is a workflow change, which is Sam's to merge.
+- **The real assistant.** Built since, in `real-assistant-checks.md`: it waits for a key and a workflow merge, both Sam's.
 - **One dish at its own pace.** When F65 is on `main` the pretend cook has to press Start on a timer. Until then it only follows the timetable.
 - **Nothing here tastes anything.** A simulated cook says the app can be followed. It cannot say the cake is good.
