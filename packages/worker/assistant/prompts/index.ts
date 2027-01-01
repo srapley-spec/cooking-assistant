@@ -6,8 +6,10 @@ import capture from './capture.json';
 import changeDraft from './change-draft.json';
 import changeRecipe from './change-recipe.json';
 import common from './common.json';
+import cupboard from './cupboard.json';
 import debrief from './debrief.json';
 import equipment from './equipment.json';
+import fromCupboard from './from-cupboard.json';
 import ideas from './ideas.json';
 import invent from './invent.json';
 import jobs from './jobs.json';
@@ -23,6 +25,8 @@ const changing = [
   ...changeRecipe,
   ...swaps,
   ...equipment,
+  ...cupboard,
+  ...fromCupboard,
   ...jobs,
   ...prep,
   ...amounts,
@@ -32,14 +36,23 @@ const changing = [
 const written = (own: string[]) => [...own, ...common].join('\n');
 
 export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
-  adjust: written(adjust),
-  'ask-step': written(askStep),
+  adjust: written([...adjust, ...cupboard, ...fromCupboard]),
+  'ask-step': written([...askStep, ...cupboard]),
   'change-draft': written([...changeDraft, ...changing]),
   'change-recipe': written(changing),
   capture: written([...capture, ...equipment, ...jobs, ...prep, ...amounts, ...madeFree]),
   debrief: written(debrief),
-  ideas: written(ideas),
-  invent: written([...invent, ...equipment, ...jobs, ...prep, ...amounts, ...madeFree]),
+  ideas: written([...ideas, ...cupboard]),
+  invent: written([
+    ...invent,
+    ...equipment,
+    ...cupboard,
+    ...fromCupboard,
+    ...jobs,
+    ...prep,
+    ...amounts,
+    ...madeFree,
+  ]),
   'list-freezer': written(listFreezer),
   preference: written(preference),
 };

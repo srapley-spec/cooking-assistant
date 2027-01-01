@@ -1,8 +1,9 @@
-/** What was seen in the cupboard that may do for a line of shopping, for a person to go and look. */
+/** What was seen in the cupboard: all of it, or what may do for a line of shopping. */
 import words from '../data/cupboard-words.json' with { type: 'json' };
 import plain from '../data/plain-words.json' with { type: 'json' };
 import { checksFor, type FrozenCheck } from '../freezer/needs.ts';
 import type { Eating } from '../people/needs.ts';
+import { omit } from '../lookup.ts';
 import { says, saysOnly } from '../people/words.ts';
 import type { Cupboard, CupboardItem } from '../types.ts';
 
@@ -53,13 +54,16 @@ function isFor({ item, unit = '', amounts }: Asked, thing: CupboardItem): boolea
   );
 }
 
+/** A year is over once the year is, and a month once the month is. */
+const isOver = (dateOnLid: string | undefined, today: string): boolean =>
+  dateOnLid !== undefined && dateOnLid < today.slice(0, dateOnLid.length);
+
 function toThing({ name, brand, pack, count, dateOnLid, note }: CupboardItem, today: string) {
   const many = count !== undefined && count > 1 && `${count} of them`;
   return {
     text: [name, brand, pack, many].filter(Boolean).join(', '),
     ...(dateOnLid !== undefined && { dateOnLid }),
-    // A year is over once the year is, and a month once the month is.
-    isDatePast: dateOnLid !== undefined && dateOnLid < today.slice(0, dateOnLid.length),
+    isDatePast: isOver(dateOnLid, today),
     ...(note !== undefined && { note }),
   };
 }
@@ -70,6 +74,29 @@ function checksOn({ name, alsoCalled = [], note }: CupboardItem, meals: readonly
   const isRuledOut = others.some((text) => checksFor({ id: name, name: text }, meals) === null);
   return isRuledOut ? null : checksFor({ id: name, name }, meals);
 }
+
+export interface CupboardList {
+  /** The day somebody last looked. */
+  seenOn: string;
+  things: (Omit<CupboardItem, 'kind' | 'unconfirmed'> & { isDatePast: boolean })[];
+}
+
+/**
+ * All of it, for suggesting or writing something to cook. What nobody is sure of is left out, and
+ * so is what its names or its note say somebody cannot have. The rest is still not checked.
+ */
+export const cupboardList = (
+  { checkedOn, items }: Cupboard,
+  { today, meals = [] }: Known,
+): CupboardList => ({
+  seenOn: checkedOn,
+  things: items
+    .filter((item) => item.unconfirmed === undefined && checksOn(item, meals) !== null)
+    .map((item) => ({
+      ...omit(item, ['kind', 'unconfirmed']),
+      isDatePast: isOver(item.dateOnLid, today),
+    })),
+});
 
 /** Everything that may do, or null. What its names or its note say somebody cannot have is left out. */
 export function cupboardFor(

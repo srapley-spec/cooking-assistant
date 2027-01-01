@@ -2,9 +2,10 @@
 import type { DraftContent } from '@cooking-assistant/core';
 import * as z from 'zod';
 import { openDraft } from '../../proposals/change-draft.ts';
-import { getHousehold } from '../../store/household.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
+import { cupboardAtHome } from '../cupboard.ts';
+import { whoIsEating } from '../eating.ts';
 import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
@@ -25,7 +26,8 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
   const { draft: id, revision, ...content } = context;
   const draft = await openDraft(env, id, { revision, content });
   const recipes = [draft.before.recipe, ...draft.before.parts];
-  const { household } = await getHousehold(env);
+  const eating = await whoIsEating(env, undefined);
+  const { household } = eating;
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
 
   const { good, answer } = await askModel(env, model, {
@@ -35,6 +37,7 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       recipes,
       recipeFormat: RECIPE_FORMAT,
       ...(await equipmentAtHome(env)),
+      ...(await cupboardAtHome(env, eating)),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,
