@@ -1,6 +1,7 @@
 /** The same recipe as plain text, for an assistant or anything else that reads from a link. */
 import type { MethodStage } from '../components/method-list.tsx';
 import type { Flag } from '../components/status-flag.tsx';
+import { toEquipmentView } from '../recipe/equipment-view.ts';
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
 
 const heading = (title: string): string => `\n${title.toUpperCase()}\n`;
@@ -40,7 +41,7 @@ export function toText(view: RecipeViewModel): string {
     ...view.allergens.map(({ flag, detail }) => `${flag.text}. ${detail}`),
     ...view.allergens.flatMap(({ way }) => (way ? [`${way.flag.text}: see the end.`] : [])),
     view.contains,
-    ...listed('What to cook it with', view.equipment),
+    ...listed('Equipment you need', toEquipmentView(view.equipment, null).listed),
     ...listed(
       'Choices',
       view.choices.map(({ label, options }) => {

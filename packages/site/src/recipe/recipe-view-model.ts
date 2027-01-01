@@ -11,9 +11,10 @@ import {
 import type { IngredientGroup } from '../components/ingredient-list.tsx';
 import type { MethodStage, MethodStep } from '../components/method-list.tsx';
 import { certaintyFlag } from '../format/certainty.ts';
-import { formatHeat, formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
+import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { neededFor, type Needed } from './equipment-view.ts';
 import { toAllergenTags, type AllergenTag } from './allergen-view.ts';
 import { recipePath } from '../routes.ts';
 
@@ -32,8 +33,8 @@ export interface RecipeViewModel extends RecipeSection {
   /** The assistant wrote it, rather than reading it somewhere. */
   madeUp: boolean;
   facts: string[];
-  /** What it is cooked with, and each way that is set: "Main oven: 180°C fan". */
-  equipment: string[];
+  /** What it is cooked with, its parts included. */
+  equipment: Needed[];
   /** Said of every recipe, checked or not. */
   allergens: AllergenTag[];
   contains: string | undefined;
@@ -105,26 +106,6 @@ const toMethodStep = (recipe: Recipe, step: Step): MethodStep => ({
   flag: certaintyFlag(step.status),
 });
 
-/** In the order it is needed, its parts first. What the recipe only lists comes after that. */
-function equipmentOf(recipes: Recipe[]): string[] {
-  const settings = new Map<string, Set<string>>();
-  const settingsOf = (id: string) => {
-    const known = settings.get(id) ?? new Set<string>();
-    settings.set(id, known);
-    return known;
-  };
-  for (const { equipment, setting } of recipes.flatMap(({ steps }) => steps)) {
-    if (!equipment) continue;
-    const known = settingsOf(equipment);
-    const heat = setting && (formatHeat(setting) || setting.note);
-    if (heat) known.add(heat);
-  }
-  recipes.flatMap(({ equipment = [] }) => equipment).forEach(settingsOf);
-  return [...settings].map(([id, known]) =>
-    [readable(id), [...known].join(', then ')].filter(Boolean).join(': '),
-  );
-}
-
 /** Steps under their stages, in method order. Steps before or between stages stand on their own. */
 function groupSteps(recipe: Recipe): MethodStage[] {
   const stages: (MethodStage & { id: string | undefined })[] = [];
@@ -195,7 +176,7 @@ export function toRecipeView(
     summary: recipe.summary,
     madeUp: isMadeUp(recipe),
     facts: [`Serves ${recipe.serves}`, ...otherDiets(recipe).map(readable)],
-    equipment: equipmentOf([...inside, recipe]),
+    equipment: neededFor([...inside, recipe]),
     allergens: toAllergenTags(recipe, recipes),
     contains: contains.length > 0 ? `Contains ${inWords(contains)}.` : undefined,
     choices: [recipe, ...inside].flatMap((one) =>
