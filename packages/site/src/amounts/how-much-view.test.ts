@@ -58,7 +58,9 @@ test('a loaf starts from its bananas as written, and the flour can be picked ins
 });
 
 test.each(['', '0', 'some', '-2'])('"%s" is no amount', (quantity) => {
-  expect(answerOf({ by: 'ingredient', ingredient: 'bananas', quantity, people: 2 })).toBeNull();
+  const question = ask(saved('loaf').plan);
+  const picked = { by: 'ingredient' as const, ingredient: 'bananas', quantity, people: 2 };
+  expect(answerOf(question, picked)).toBeNull();
 });
 
 test('what is typed is what the whole dish follows, and what the meal keeps', () => {
@@ -92,4 +94,20 @@ test('where people were named, a number does not replace them', () => {
 test('food with a safe temperature can be sized here too, without the table to check it by', () => {
   const meal = saved('chicken', { headCount: 3 });
   expect(resultOf(meal.plan, library.recipes)?.uses).toBe('That is 0.9kg chicken.');
+});
+
+test('half the batches start from half of any ingredient, and the answer says its unit', () => {
+  const fry = timer('fry', 5, { repeat: { times: 4 } });
+  const cakes = { ...loaf, id: 'cakes', steps: [fry] };
+  const all = { cakes };
+  const { plan } = saved('cakes', {
+    adaptations: [{ recipe: 'cakes', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' }],
+  });
+  const question = howMuchToAsk(plan, all);
+  if (!question) throw new Error('there is something to ask');
+  const flour = withIngredient(question, pickedFirst(question, 4), 'flour');
+  expect(pickedFirst(question, 4).quantity).toBe('2.5');
+  expect(answerOf(question, flour)).toEqual({
+    ...{ by: 'ingredient', ingredient: 'flour', quantity: 150, unit: 'g' },
+  });
 });

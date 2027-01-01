@@ -278,15 +278,16 @@ test('a change made while the model was thinking is not written over', async () 
   expect((await read(id)).recipe.name).toBe('New cookies');
 });
 
-test('how much it was asked to make is told each time, and stays when a change is put back', async () => {
-  const howMuch = { by: 'ingredient' as const, item: 'bananas', quantity: 5 };
-  const source = { text: 'Cookies.', images: [] };
-  const made = { recipe: cookies, parts: [], flags: [], source, howMuch, isExample: false };
-  const id = await addDraft(env, made);
-  const model = answering(...swap);
+test('a change that leaves out what to cook in is sent back once, and then marked', async () => {
+  const id = await added();
+  const bake = { id: 'bake', text: 'Bake the cookies.', kind: 'fixed', minutes: 12 };
+  const model = answering(change('steps/bake', bake));
   await ask(model, id);
-  expect(toldTo(model).facts).toMatchObject({ howMuch });
-  expect((await read(id)).howMuch).toEqual(howMuch);
-  expect(await putBack(id)).toBe(204);
-  expect((await read(id)).howMuch).toEqual(howMuch);
+  expect(model.asked).toHaveLength(2);
+  expect((await read(id)).flags).toEqual([
+    {
+      path: 'recipe/steps/bake',
+      text: 'This does not say which of your equipment to use.',
+    },
+  ]);
 });

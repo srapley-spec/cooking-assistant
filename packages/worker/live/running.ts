@@ -6,6 +6,7 @@ import {
   type ProbeReadings,
 } from '@cooking-assistant/core';
 import type { ReadingStore } from './readings.ts';
+import { isOwnPace, ownTimes } from './pace.ts';
 import type { LiveRecord } from './record.ts';
 
 export interface RunningCook {
@@ -26,7 +27,9 @@ export function running(
   // Once a cook has ended, nothing in it moves any more.
   const at = record.finishedAt ?? now;
   const readings: ProbeReadings = (probe, since) => store.thinned(probe, since, at);
-  const times = cookTimes(record, readings, at);
+  const times = isOwnPace(record)
+    ? ownTimes(record, readings, at)
+    : cookTimes(record, readings, at);
   const asIf = (other: LiveRecord) => running(other, store, now);
   return { record, times, steps: times.steps, marks: record.marks, asIf };
 }

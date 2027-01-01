@@ -17,6 +17,18 @@ import {
 } from '@cooking-assistant/core';
 import { MINUTE, spell } from '../live/time.ts';
 
+/**
+ * What comes next. At the cook's own pace that has no time: it is whenever the cook gets to it,
+ * which for what waits on a running timer is after that.
+ */
+function nextToDo({ steps, now, rules }: CookState): string[] {
+  const { current, next } = currentAndNext(steps, rules.pace);
+  if (rules.pace !== 'own') return next ? [`Next: ${next.text}, ${fromNow(next.start, now)}.`] : [];
+  const waiting = steps.find(({ status }) => status === 'not-started');
+  const step = current?.status === 'not-started' ? current : (next ?? waiting);
+  return step ? [`Next, when the cook is ready: ${step.text}.`] : [];
+}
+
 export function fromNow(time: string, now: string): string {
   const minutes = Math.round((Date.parse(time) - Date.parse(now)) / MINUTE);
   if (minutes === 0) return 'now';
@@ -72,7 +84,6 @@ export function describeCook(state: CookState): string {
     .map(find)
     .filter((step) => step !== undefined)
     .map((step) => `Not confirmed: ${step.text}, due ${fromNow(attentionAt(step), now)}.`);
-  const { next } = currentAndNext(steps);
   return [
     ...(state.finished ? ['This cook has ended.'] : []),
     ...unconfirmed,
@@ -82,7 +93,7 @@ export function describeCook(state: CookState): string {
     ...steps
       .filter(({ status }) => status === 'under-way')
       .map((step) => `Under way: ${step.text}, ${ending(step, now)}.`),
-    ...(next ? [`Next: ${next.text}, ${fromNow(next.start, now)}.`] : []),
+    ...nextToDo(state),
     ...state.probes.map((probe) => describeProbe(probe, now)),
     ...state.ovens.flatMap(describeOven),
     ...state.ovens

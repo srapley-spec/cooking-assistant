@@ -3,6 +3,8 @@ import { env } from 'cloudflare:workers';
 import type { Draft, HowMuchWanted, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipes } from '../../../tests/fixtures/index.ts';
+import { addDraft } from '../store/drafts.ts';
+import { answering, ask, cookies, swap } from '../test/drafts.ts';
 import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
 import { privateClient, type PrivateClient } from '../test/private.ts';
 import { runJob } from './run.ts';
@@ -21,6 +23,7 @@ const leekBake: Recipe = {
   ingredients: bake.ingredients.map((one) => (one.id === 'leeks' ? { ...one, quantity: 5 } : one)),
 };
 const answerWith = (recipe: Recipe) => ({ recipe, parts: [], flags: [], foodsUsed: [] });
+const read = (id: string) => client.get<Draft>('GET', `/drafts/${id}`);
 const fiveLeeks: HowMuchWanted = { by: 'ingredient', item: 'leeks', quantity: 5 };
 
 async function written(model: ScriptedModel, howMuch: HowMuchWanted): Promise<Draft> {
@@ -50,4 +53,17 @@ test('a recipe made for so many people serves that many', async () => {
   const draft = await written(model, { by: 'people', people: 2 });
   expect(draft.recipe.serves).toBe(2);
   expect(toldTo(model, 0).facts).toMatchObject({ howMuch: { by: 'people', people: 2 } });
+});
+
+test('how much it was asked to make is told each time, and stays when a change is put back', async () => {
+  const howMuch = { by: 'ingredient' as const, item: 'bananas', quantity: 5 };
+  const source = { text: 'Cookies.', images: [] };
+  const made = { recipe: cookies, parts: [], flags: [], source, howMuch, isExample: false };
+  const id = await addDraft(env, made);
+  const model = answering(...swap);
+  await ask(model, id);
+  expect(toldTo(model).facts).toMatchObject({ howMuch });
+  expect((await read(id)).howMuch).toEqual(howMuch);
+  expect((await client.ask('POST', `/drafts/${id}/put-back`)).status).toBe(204);
+  expect((await read(id)).howMuch).toEqual(howMuch);
 });

@@ -217,3 +217,18 @@ test('a probe moved in from hotter food says nothing about how this food began',
   expect(roasts(steps)[0]).toMatchObject({ minutes: 80, probes: [{ from: 5 }, { from: 50 }] });
   expect(roasts(cooked.steps)).toEqual([]);
 });
+
+test("at the cook's own pace only a step somebody started is timed, and from when they did", async () => {
+  const { start } = await birdGoesIn();
+  await bothRead(start, 80, 76);
+  const cooked = await history();
+  const about = (recipe: string) => ({ date: '2031-01-05', recipe });
+  const roasts = (over: object) =>
+    measuredIn(
+      { ...cooked, pace: 'own', steps: cooked.steps.map((step) => ({ ...step, ...over })) },
+      about,
+    ).filter(({ step }) => step.startsWith('Roast'));
+  // Nobody pressed Start, so its planned start says nothing about the oven.
+  expect(roasts({})).toEqual([]);
+  expect(roasts({ startedAt: start })).toMatchObject([{ startedBy: 'person' }]);
+});

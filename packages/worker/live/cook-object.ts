@@ -7,7 +7,6 @@ import {
   type ProbeCurves,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
-import { nudgeHouse } from '../adapters/house.ts';
 import type { Env } from '../env.ts';
 import { tellPlan } from '../meals/prep.ts';
 import { endCook, moveCook } from '../store/cooks.ts';
@@ -18,9 +17,11 @@ import * as change from './changes.ts';
 import { Connections } from './connections.ts';
 import { speakerQueue } from './dispatch.ts';
 import { cookHistory, curvesOf } from './history.ts';
+import { tellHouse } from './house.ts';
 import { Intake } from './intake.ts';
 import { Lookout } from './lookout.ts';
 import { outcome, type Outcome } from './outcome.ts';
+import { startStep, type StartRequest } from './pace.ts';
 import * as orders from './oven-orders.ts';
 import * as prep from './prep.ts';
 import { ReadingStore, type Reading } from './readings.ts';
@@ -64,7 +65,7 @@ export class CookObject extends DurableObject<Env> {
       if (this.#records.find()) throw new ApiError('conflict', 'This cook has already started.');
       const record = newRecord(seed, now());
       await this.#save(record);
-      this.#tellHouse(record);
+      tellHouse(this.ctx, this.env, record);
       return this.#state(record);
     });
   }
@@ -94,7 +95,7 @@ export class CookObject extends DurableObject<Env> {
       // Read again, because something may have been marked meanwhile.
       const record = prep.joinMeal(this.#records.running(), seed, now());
       const state = await this.#apply(record);
-      this.#tellHouse(record);
+      tellHouse(this.ctx, this.env, record);
       return state;
     });
   }
@@ -113,6 +114,11 @@ export class CookObject extends DurableObject<Env> {
       const { record, timer } = change.addTimer(this.#records.running(), request, now());
       return { state: await this.#apply(record), timer };
     });
+  }
+
+  /** At the cook's own pace: somebody says that a timer or a roast has begun, or takes that back. */
+  startStep(request: StartRequest): Promise<Outcome<CookState>> {
+    return this.#change((record) => startStep(record, request, now()));
   }
 
   changeTimer(request: change.TimerChange): Promise<Outcome<CookState>> {
@@ -270,13 +276,8 @@ export class CookObject extends DurableObject<Env> {
     if (record.finishedAt) return this.#state(record);
     const state = await this.#apply({ ...record, finishedAt: now() });
     this.#connections.closeAll();
-    this.#tellHouse(record);
+    tellHouse(this.ctx, this.env, record);
     return state;
-  }
-
-  /** So that the house starts, or stops, sending readings. */
-  #tellHouse({ mode }: LiveRecord) {
-    if (mode === 'home') this.ctx.waitUntil(nudgeHouse(this.env));
   }
 
   #change(work: (record: LiveRecord) => LiveRecord): Promise<Outcome<CookState>> {

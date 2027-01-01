@@ -1,5 +1,6 @@
 /** How much of a dish to make, while it is being picked: what was typed, and what it comes to. */
 import {
+  fromKey,
   previewIngredients,
   type HowMuch,
   type HowMuchQuestion,
@@ -25,10 +26,13 @@ export interface Picked {
   people: number;
 }
 
+const keyOf = ({ keys }: HowMuchQuestion, id: string): KeyIngredient | undefined =>
+  keys.find((key) => key.id === id);
+
 /** What is picked already when it is asked: what was said before, or else what is likely. */
-export function pickedFirst({ keys, likely, answer }: HowMuchQuestion, people: number): Picked {
-  const from = answer ?? likely;
-  const [first] = keys;
+export function pickedFirst(question: HowMuchQuestion, people: number): Picked {
+  const from = question.answer ?? question.likely;
+  const [first] = question.keys;
   const key =
     from.by === 'ingredient' ? from : { ingredient: first?.id, quantity: first?.quantity };
   return {
@@ -38,10 +42,7 @@ export function pickedFirst({ keys, likely, answer }: HowMuchQuestion, people: n
   };
 }
 
-const keyOf = ({ keys }: HowMuchQuestion, id: string): KeyIngredient | undefined =>
-  keys.find((key) => key.id === id);
-
-/** Going by something else starts from as much of it as the recipe says. */
+/** Going by something else starts from as much of it as this meal uses if nobody says. */
 export const withIngredient = (
   question: HowMuchQuestion,
   picked: Picked,
@@ -52,10 +53,12 @@ export const withIngredient = (
 });
 
 /** Null while what is typed is no amount. */
-export function answerOf({ by, ingredient, quantity }: Picked): HowMuch | null {
+export function answerOf(question: HowMuchQuestion, picked: Picked): HowMuch | null {
+  const { by, ingredient, quantity } = picked;
   if (by === 'people') return { by };
+  const key = keyOf(question, ingredient);
   const amount = parseNumber(quantity);
-  return amount === null || amount <= 0 ? null : { by, ingredient, quantity: amount };
+  return key && amount !== null && amount > 0 ? fromKey({ ...key, quantity: amount }) : null;
 }
 
 /** What a person said about how much of one dish to make. */
@@ -66,9 +69,9 @@ export interface Size {
   people?: number | undefined;
 }
 
-export function sizeOf({ recipe }: HowMuchQuestion, picked: Picked, people?: number): Size | null {
-  const answer = answerOf(picked);
-  return answer && { dish: recipe.id, answer, people };
+export function sizeOf(question: HowMuchQuestion, picked: Picked, people?: number): Size | null {
+  const answer = answerOf(question, picked);
+  return answer && { dish: question.recipe.id, answer, people };
 }
 
 const withAnswer = <T extends Pick<Plan, 'amounts'>>(plan: T, { dish, answer }: Size): T => ({

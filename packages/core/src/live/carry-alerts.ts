@@ -16,7 +16,8 @@ export function carryAlerts(state: CookState, steps: CookStep[], marks: Marks): 
   const isWanted = (alert: Alert) =>
     heard.has(alert.id) || (isAhead(alert) ? !alert.unpredictable : alert.chaseText !== null);
 
-  const fromSteps = pendingAlerts(steps, marks, state.rules.alerts)
+  const timings = { ...state.rules.alerts, pace: state.rules.pace };
+  const fromSteps = pendingAlerts(steps, marks, timings)
     .filter(isWanted)
     .map(({ id, text, at, stepIds }): AlertState => {
       return { id, text, due: at, stepIds, spokenBy: heard.get(id)?.spokenBy ?? null };
@@ -24,7 +25,7 @@ export function carryAlerts(state: CookState, steps: CookStep[], marks: Marks): 
 
   // The Worker also asks for temperatures to be checked. Only it knows when, so those stay as sent.
   const known = new Set(
-    pendingAlerts(state.steps, marksOn(state.steps), state.rules.alerts).map(({ id }) => id),
+    pendingAlerts(state.steps, marksOn(state.steps), timings).map(({ id }) => id),
   );
   const checks = state.alerts.filter(
     ({ id, stepIds }) => !known.has(id) && stepIds.some((step) => !marks[step]),

@@ -58,3 +58,11 @@
     overflow-y: auto;
   }
 }
+
+.own-pace__needs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+  list-style: disc;
+}

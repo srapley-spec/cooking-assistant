@@ -1,8 +1,9 @@
+import { awaitsStart } from './pace.ts';
 import { attentionAt, isWaitingForProbe } from './step-status.ts';
 import { startsAlone } from '../timeline/hand-over.ts';
 import { followingOn } from '../timeline/jobs.ts';
 import type { AlertTimings } from '../types.ts';
-import type { LiveStep, Marks } from './types.ts';
+import type { CookPace, LiveStep, Marks } from './types.ts';
 import { isHeldUp } from './waiting.ts';
 
 const SECOND = 1000;
@@ -37,10 +38,11 @@ interface Moment {
   confirmable: boolean;
 }
 
-function momentsOf(step: LiveStep, steps: readonly LiveStep[]): Moment[] {
+function momentsOf(step: LiveStep, steps: readonly LiveStep[], pace?: CookPace): Moment[] {
   const moments: Moment[] = [];
-  // A timer someone added has no recipe, and they know that they have just started it.
-  if (step.recipeId !== null && startsAlone(step, steps)) {
+  // A timer someone added has no recipe, and they know that they have just started it. So does
+  // anybody who started one at their own pace.
+  if (pace !== 'own' && step.recipeId !== null && startsAlone(step, steps)) {
     moments.push({ step, at: step.start, sentence: step.text, confirmable: false });
   }
   if (!isWaitingForProbe(step)) {
@@ -74,11 +76,15 @@ function joinSentences(moments: Moment[]): string {
 export function pendingAlerts(
   steps: LiveStep[],
   marks: Marks,
-  timings: Pick<AlertTimings, 'mergeWindowSeconds'>,
+  timings: Pick<AlertTimings, 'mergeWindowSeconds'> & { pace?: CookPace | undefined },
 ): Alert[] {
+  const { pace } = timings;
+  // At the cook's own pace only what somebody has started is announced: when its time is up.
+  const isAnnounced = (step: LiveStep) =>
+    pace === 'own' ? !awaitsStart(step, pace) : !isHeldUp(step, steps, marks);
   const moments = steps
-    .filter((step) => !isHeldUp(step, steps, marks))
-    .flatMap((step) => momentsOf(step, steps))
+    .filter(isAnnounced)
+    .flatMap((step) => momentsOf(step, steps, pace))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || nameOf(a).localeCompare(nameOf(b)));
 
   const groups: { at: string; moments: Moment[] }[] = [];

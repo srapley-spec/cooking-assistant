@@ -14,6 +14,7 @@ import {
 import timings from '../config/alerts.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
+import { alertRule, isNotBegun } from './pace.ts';
 import type { ReadingStore } from './readings.ts';
 import type { RunningCook } from './running.ts';
 import { isAfter, later, MINUTE, SECOND, spell } from './time.ts';
@@ -102,6 +103,7 @@ function checkAlerts(cook: RunningCook, readings: ReadingStore): Alert[] {
   const { record, times, steps, marks } = cook;
   return steps
     .filter((step) => isWaitingForProbe(step) && !marks[step.id] && !isHeldUp(step, steps, marks))
+    .filter((step) => !isNotBegun(step, record))
     .map((step) => {
       // Not when a forecast says: it is for when the readings stop.
       const looks = lookAt(step, readings);
@@ -118,7 +120,8 @@ function checkAlerts(cook: RunningCook, readings: ReadingStore): Alert[] {
 
 export function cookAlerts(cook: RunningCook, readings: ReadingStore): Alert[] {
   if (cook.record.finishedAt) return [];
-  return [...pendingAlerts(cook.steps, cook.marks, timings), ...checkAlerts(cook, readings)].sort(
+  const fromSteps = pendingAlerts(cook.steps, cook.marks, alertRule(cook.record));
+  return [...fromSteps, ...checkAlerts(cook, readings)].sort(
     (a, b) => Date.parse(a.at) - Date.parse(b.at),
   );
 }

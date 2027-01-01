@@ -26,6 +26,7 @@ export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './
 export type { Notice } from './meal/notices.ts';
 export { hasFixedAmounts } from './meal/fixed-amounts.ts';
 export {
+  fromKey,
   howMuchToAsk,
   keyIngredients,
   type HowMuch,

@@ -7,6 +7,7 @@ import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
 import { cupboardAtHome } from '../cupboard.ts';
 import { whoIsEating } from '../eating.ts';
+import { newGaps } from '../draft-flags.ts';
 import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { withNamesHidden, withPlainIds } from '../names-in-draft.ts';
@@ -37,6 +38,7 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
   const draft = await openDraft(env, id, { revision, content: withPlainIds(content, hide) });
   if (model.isExample && !draft.isExample) throw noAssistant();
   const recipes = [draft.before.recipe, ...draft.before.parts];
+  const home = await equipmentAtHome(env);
 
   const { good, answer } = await askModel(env, model, {
     job: 'change-draft',
@@ -46,7 +48,7 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       recipes: withNamesHidden(recipes, hide),
       recipeFormat: RECIPE_FORMAT,
       ...howMuchFacts(draft.howMuch, hide),
-      ...(await equipmentAtHome(env)),
+      ...home,
       ...(await cupboardAtHome(env, eating)),
       feedback: await feedbackAbout(env, recipes, household),
     },
@@ -55,7 +57,10 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
       const named = repeatedIn(given);
       if (named.length > 0) return { ok: false, errors: named };
       const judged = draft.judge(given.changes, model.isExample);
-      return judged.ok ? { ok: true, value: { good: judged.value, answer: given.answer } } : judged;
+      if (!judged.ok) return judged;
+      const good = judged.value;
+      const better = newGaps({ before: draft.before, after: good.after }, home);
+      return { ok: true, value: { good, answer: given.answer }, better };
     },
   });
 
