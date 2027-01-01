@@ -3,7 +3,7 @@ import { recipe, served, timer } from '../../../../tests/fixtures/invent.ts';
 import { shoppingList } from '../shopping/shopping-list.ts';
 import type { Recipe } from '../types.ts';
 import { planIngredients } from './ingredients.ts';
-import { isMadeWhole } from './whole.ts';
+import { hasFixedAmounts } from './fixed-amounts.ts';
 
 const cake = (more: Partial<Recipe> = {}): Recipe =>
   recipe('cake', [timer('bake', 50, { equipment: 'cake-tin', uses: ['eggs', 'flour'] })], {
@@ -32,8 +32,8 @@ test('a cake for ten is still a whole cake when two are eating, in the plan, the
   expect(steps[0]?.ingredients).toMatchObject([{ quantity: 3 }, { quantity: 300 }]);
   expect(notices).toMatchObject([
     {
-      kind: 'made-whole',
-      message: 'cake is made whole, so its amounts are for 10, and 2 are eating.',
+      kind: 'fixed-amounts',
+      message: 'cake keeps its amounts as written, for 10, and 2 are eating.',
     },
   ]);
   const shop = shoppingList(forTwo(cake()), { cake: cake() });
@@ -47,10 +47,10 @@ test('a whole cake does not grow either: the plan says that it is short', () => 
   expect(served([cake()], { headCount: 10 }).notices).toEqual([]);
 });
 
-test('what the recipe says about being whole wins over the tin it names', () => {
-  expect(quantities(cake({ madeWhole: false }))).toEqual([1, 60]);
-  const trifle = recipe('trifle', [timer('chill', 60)], { madeWhole: true });
-  expect(isMadeWhole(trifle)).toBe(true);
+test('what the recipe says about its amounts wins over the tin it names', () => {
+  expect(quantities(cake({ fixedAmounts: false }))).toEqual([1, 60]);
+  const trifle = recipe('trifle', [timer('chill', 60)], { fixedAmounts: true });
+  expect(hasFixedAmounts(trifle)).toBe(true);
 });
 
 test.each([
@@ -58,9 +58,9 @@ test.each([
   ['Press the crumbs into a Springform tin.', true],
   ['Put the joint in the roasting tin.', false],
   ['Open the tin of tomatoes.', false],
-])('"%s" means made whole: %s', (text, whole) => {
-  expect(isMadeWhole(recipe('r', [timer('one', 5, { text })]))).toBe(whole);
-  expect(isMadeWhole(recipe('r', [timer('one', 5, { detail: [text] })]))).toBe(whole);
+])('"%s" means the amounts are fixed: %s', (text, whole) => {
+  expect(hasFixedAmounts(recipe('r', [timer('one', 5, { text })]))).toBe(whole);
+  expect(hasFixedAmounts(recipe('r', [timer('one', 5, { detail: [text] })]))).toBe(whole);
 });
 
 test('an egg is never cut, and never rounded away', () => {

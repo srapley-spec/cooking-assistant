@@ -1,7 +1,7 @@
 import type { Ingredient, Recipe } from '../types.ts';
 import { applies, chosenOptions, type ChosenOption, type Selection } from './choose.ts';
 import { countedIn } from './eaters.ts';
-import { inWholes, isMadeWhole, isUncut } from './whole.ts';
+import { inWholes, hasFixedAmounts, isUncut } from './fixed-amounts.ts';
 
 const batchesIn = (recipe: Recipe): number | undefined =>
   recipe.steps.find(({ repeat }) => repeat)?.repeat?.times;
@@ -12,11 +12,11 @@ const batchFactor = (written: Recipe, adapted: Recipe) =>
 
 /**
  * How many people the recipe feeds at this meal. The number having it, except that a recipe made in
- * batches feeds what its batches make, and one made whole feeds what it was written for: changing
+ * batches feeds what its batches make, and one with fixed amounts feeds what it was written for: changing
  * that is a person's decision.
  */
 export function feeds(written: Recipe, adapted: Recipe, headCount: number): number {
-  if (batchesIn(written) === undefined && !isMadeWhole(adapted)) return headCount;
+  if (batchesIn(written) === undefined && !hasFixedAmounts(adapted)) return headCount;
   return adapted.serves * batchFactor(written, adapted);
 }
 

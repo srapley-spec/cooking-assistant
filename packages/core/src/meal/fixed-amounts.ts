@@ -14,10 +14,11 @@ const namesATin = ({ steps }: Recipe): boolean => {
 };
 
 /**
- * Whether it is made in one piece, in a tin and a time that suit only the amounts as written. What
- * the recipe says wins. If it says nothing, a tin that shapes the food is enough.
+ * Whether its amounts stay as written however many are eating: it is made in one piece, or somebody
+ * said how much to use. What the recipe says wins. If it says nothing, a tin that shapes the food
+ * is enough, because the tin and the time suit only the amounts as written.
  */
-export const isMadeWhole = (recipe: Recipe): boolean => recipe.madeWhole ?? namesATin(recipe);
+export const hasFixedAmounts = (recipe: Recipe): boolean => recipe.fixedAmounts ?? namesATin(recipe);
 
 /** Counted, and used whole: two halves of an egg cannot go to two people's shares. */
 export const isUncut = ({ item, unit }: Ingredient): boolean =>

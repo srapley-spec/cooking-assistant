@@ -738,7 +738,7 @@ export interface Recipe {
   /**
    * True if it is made in one piece or one dish that the amounts have to fit, such as a cake, a loaf, a tray bake or a trifle. Its amounts then stay as written however many are eating. False if they can follow the number eating. Left out, a tin that shapes the food, such as a cake tin, means true.
    */
-  madeWhole?: boolean;
+  fixedAmounts?: boolean;
   /**
    * Human-readable summary only. The planner uses step durations.
    */

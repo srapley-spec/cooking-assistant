@@ -5,13 +5,13 @@ import { applies, type Chosen } from './choose.ts';
 import type { ServedRecipe } from './eaters.ts';
 import { goAheadOfChecks } from './safety.ts';
 import { feeds } from './scale.ts';
-import { isMadeWhole } from './whole.ts';
+import { hasFixedAmounts } from './fixed-amounts.ts';
 
 export interface Notice {
   kind:
     | 'choice-assumed'
     | 'too-few-portions'
-    | 'made-whole'
+    | 'fixed-amounts'
     | 'nobody-having'
     | 'part-not-awaited'
     | 'check-not-awaited';
@@ -54,12 +54,12 @@ const tooFew: Finder = ({ written, recipe, uses }) => {
   return [{ kind: 'too-few-portions', message }];
 };
 
-const madeWhole: Finder = ({ written, recipe, uses }) => {
+const fixedAmounts: Finder = ({ written, recipe, uses }) => {
   const eating = Math.max(0, ...uses.map(({ headCount }) => headCount));
   const fed = feeds(written, recipe, eating);
-  if (eating === 0 || fed <= eating || !isMadeWhole(recipe)) return [];
-  const message = `${recipe.name} is made whole, so its amounts are for ${fed}, and ${eating} are eating.`;
-  return [{ kind: 'made-whole', message }];
+  if (eating === 0 || fed <= eating || !hasFixedAmounts(recipe)) return [];
+  const message = `${recipe.name} keeps its amounts as written, for ${fed}, and ${eating} are eating.`;
+  return [{ kind: 'fixed-amounts', message }];
 };
 
 /** A part with no times of its own, that nothing waits for, ends at serving whatever it is for. */
@@ -87,7 +87,7 @@ const FINDERS: readonly Finder[] = [
   assumed,
   nobodyHaving,
   tooFew,
-  madeWhole,
+  fixedAmounts,
   partNotAwaited,
   checkNotAwaited,
 ];

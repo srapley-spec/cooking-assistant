@@ -31,8 +31,8 @@ test('every job that writes a recipe is told to write its prep as steps', () => 
   }
 });
 
-test('every job that writes a recipe is told to say whether it is made whole', () => {
+test('every job that writes a recipe is told to say whether its amounts are fixed', () => {
   for (const job of ['invent', 'capture', 'change-recipe'] as const) {
-    expect(PROMPTS[job]).toContain('Set `madeWhole` in every recipe');
+    expect(PROMPTS[job]).toContain('Set `fixedAmounts` in every recipe');
   }
 });
