@@ -1,5 +1,5 @@
 {
-  "$comment": "What is made or used whole, whoever is eating. `tins` are words in a step or in its equipment that say the food takes the shape of a tin, for a recipe that does not say itself whether it is made whole. `uncut` are things that are counted and not cut.",
+  "$comment": "What is made or used whole. `tins` are words in a step or in its equipment that say the food takes the shape of a tin, for a recipe that does not say itself whether its amounts are fixed. `uncut` are things that are counted and not cut.",
   "tins": [
     "cake tin",
     "loaf tin",
