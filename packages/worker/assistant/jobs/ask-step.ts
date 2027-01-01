@@ -1,13 +1,22 @@
 /** Answers a question about one step. It changes nothing. */
-import { forReadingOut, type AssistantJobs, type RecipeMap } from '@cooking-assistant/core';
+import {
+  forReadingOut,
+  whoCounts,
+  type AssistantJobs,
+  type RecipeMap,
+  type SavedPlan,
+} from '@cooking-assistant/core';
 import * as z from 'zod';
 import { ApiError } from '../../api/api-error.ts';
 import { cookedMeal } from '../../cooks/meal.ts';
 import { library } from '../../data/library.ts';
+import { requirePlan } from '../../meals/plans.ts';
 import { recipesForMeal } from '../../proposals/judge.ts';
-import { tableFor } from '../../proposals/table.ts';
+import { getHousehold } from '../../store/household.ts';
+import { getPlan } from '../../store/plans.ts';
 import { askModel } from '../ask.ts';
-import { equipmentAtHome, equipmentFor } from '../facts.ts';
+import { cupboardAtHome } from '../cupboard.ts';
+import { equipmentAtHome, equipmentFor, needsWithoutNames } from '../facts.ts';
 import type { Job, JobInput } from '../job.ts';
 
 const answerShape = z.object({ answer: z.string().trim().min(1) });
@@ -22,26 +31,42 @@ function findStep(planned: string, recipes: RecipeMap) {
   return { recipe, step };
 }
 
-async function mealNow({ env, context }: JobInput<AssistantJobs['ask-step']>) {
+type Input = JobInput<AssistantJobs['ask-step']>;
+
+/** The meal the step is in, and who was picked for it. An example cook has no meal. */
+async function savedMeal({ env, context }: Input): Promise<SavedPlan | null> {
+  if ('plan' in context) return requirePlan(env, context.plan);
+  const { plan } = await cookedMeal(env, context.cook);
+  return plan && getPlan(env, plan.id);
+}
+
+/** The equipment and the cupboard are those of the kitchen it is cooked in. */
+async function mealNow(input: Input) {
+  const { env } = input;
   const { recipes } = await library(env);
-  const plan =
-    'plan' in context
-      ? (await tableFor(env, context.plan)).saved.plan
-      : (await cookedMeal(env, context.cook)).plan;
+  const saved = await savedMeal(input);
+  const { household } = await getHousehold(env);
+  const coming = household ? whoCounts(household, saved?.coming) : undefined;
+  const isAtHome = !saved || saved.plan.kitchen === 'home';
   return {
-    recipes: plan ? recipesForMeal(plan, recipes) : recipes,
-    equipment: plan ? await equipmentFor(env, plan) : (await equipmentAtHome(env)).equipment,
+    recipes: saved ? recipesForMeal(saved.plan, recipes) : recipes,
+    facts: {
+      equipment: saved
+        ? await equipmentFor(env, saved.plan)
+        : (await equipmentAtHome(env)).equipment,
+      ...(isAtHome && (await cupboardAtHome(env, { household, coming }))),
+      ...needsWithoutNames(household, coming),
+    },
   };
 }
 
 export const askStep: Job<AssistantJobs['ask-step']> = async (input) => {
-  const { recipes, equipment } = await mealNow(input);
+  const { recipes, facts } = await mealNow(input);
   const { recipe, step } = findStep(input.context.step, recipes);
-  const facts = { recipe: forReadingOut(recipe, recipes), step, equipment };
   const answer = await askModel(input.env, input.model, {
     job: 'ask-step',
     text: input.text,
-    facts,
+    facts: { recipe: forReadingOut(recipe, recipes), step, ...facts },
     shape: answerShape,
     judge: (given) => ({ ok: true, value: given.answer }),
   });
