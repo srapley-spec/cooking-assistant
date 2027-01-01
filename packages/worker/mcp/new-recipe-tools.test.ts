@@ -1,7 +1,15 @@
 /** Writing a new recipe with an assistant of one's own, and sending it to the app. */
-import { MADE_UP, type Draft, type Household, type Kitchen } from '@cooking-assistant/core';
+import { env } from 'cloudflare:workers';
+import {
+  MADE_UP,
+  type Draft,
+  type Household,
+  type Kitchen,
+  type Recipe,
+} from '@cooking-assistant/core';
 import { beforeEach, expect, test } from 'vitest';
 import { rulesForNew } from '../assistant/prompts/index.ts';
+import { addDraft } from '../store/drafts.ts';
 import { change } from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { household, kitchen } from '../test/private.ts';
@@ -155,17 +163,68 @@ test('only whoever is eating counts, by the names the chat was given', async () 
   expect((await send(withCelery)).result.isError).toBeFalsy();
 });
 
-test('a later change that brings in what somebody cannot have says who, until it is mended', async () => {
-  await putPeople({ needs: [{ id: 'n', who: 'robin', label: 'Need', avoid: ['celery'] }] });
-  await send();
+const swapCarrots = (id: string, item: string, revision: number, recipe = tray.id) =>
+  tell('change_draft', {
+    ...{ id, revision, asked: 'Swap it.' },
+    changes: [change('ingredients/carrots/item', item, recipe)],
+  });
+
+test.each([
+  ['somebody who lives here', { eatsHere: true }, {}],
+  ['a guest it was made for', { eatsHere: false }, { eating: ['Robin'] }],
+])('a change that %s cannot have says so, in place of what it left out', async (_, here, over) => {
+  const people = household.people.map((one) => (one.id === 'robin' ? { ...one, ...here } : one));
+  await putPeople({ people, needs: visiting.needs });
+  await send(tray, over);
   const { id } = await draft();
-  const swap = (item: string, revision: number) =>
-    tell('change_draft', {
-      ...{ id, revision, asked: 'Swap it.' },
-      changes: [change('ingredients/carrots/item', item, tray.id)],
-    });
-  expect(wordsOf(await swap('celery', 0))).toMatch(/Not for everybody: .*Robin can’t have celery/);
-  expect(wordsOf(await swap('parsnips', 1))).not.toContain('Not for everybody');
+  const wrong = wordsOf(await swapCarrots(id, 'celery', 0));
+  expect(wrong).toMatch(/Not for everybody: .*Robin can’t have celery/);
+  expect(wrong).not.toContain('Made to be');
+  await client.ask('POST', `/drafts/${id}/put-back`);
+  await swapCarrots(id, 'celery', 2);
+  const mended = wordsOf(await swapCarrots(id, 'parsnips', 3));
+  expect(mended).toContain('Made to be: no celery');
+  expect(mended).not.toContain('Not for everybody');
+});
+
+test('what is in a part counts too', async () => {
+  await putPeople({ needs: visiting.needs });
+  const dish = {
+    ...{ v: 1, id: 'dish', name: 'Dish', serves: 2, contains: [], diet: [], fixedAmounts: false },
+    ...{ parts: [{ recipe: tray.id }], ingredients: [] },
+    steps: [{ id: 'serve', text: 'Serve it.', kind: 'action' }],
+  };
+  const said = await send(dish, { parts: [tray] });
+  expect(said.result.isError, wordsOf(said)).toBeFalsy();
+  const { id } = await draft();
+  expect(wordsOf(await swapCarrots(id, 'celery', 0))).toContain('Robin can’t have celery');
+});
+
+test('a draft that was read from somewhere was made for nobody, so it says nothing', async () => {
+  await putPeople({ needs: visiting.needs });
+  const source = { title: 'A book invented for tests' };
+  const id = await addDraft(env, {
+    ...{ recipe: { ...tray, source } as Recipe, parts: [], flags: [], isExample: false },
+    source: { images: [] },
+  });
+  expect(wordsOf(await swapCarrots(id, 'celery', 0))).not.toContain('Not for everybody');
+});
+
+test('a name cannot go in a saved recipe, which is public', async () => {
+  await putPeople();
+  const { recipe, path } = change('summary', '');
+  const value = 'Without celery, for Robin.';
+  const set = [change(path, value)];
+  for (const [name, args] of [
+    ['change_recipe', { recipe, changes: set }],
+    ['propose_change', { recipe, path, after: value, reason: 'As asked.' }],
+  ] as const) {
+    const said = await tell(name, args);
+    expect(said.result.isError, name).toBe(true);
+    expect(wordsOf(said)).toContain('uses a name that is in People');
+  }
+  const { proposals } = await client.get<{ proposals: object[] }>('GET', '/proposals');
+  expect(proposals).toEqual([]);
 });
 
 interface Told {
@@ -180,6 +239,7 @@ test('the rules come with what they are about, and with who cannot have what', a
     [...rule.matchAll(/`facts\.(\w+)`/g)].map(([, one]) => one),
   );
   expect(Object.keys(facts)).toEqual(expect.arrayContaining([...new Set(about)]));
+  expect(rules.join()).not.toContain('person-1');
   expect(facts).toMatchObject({ mustAvoid: [] });
   const robin = { name: 'Robin', usuallyEats: false, cannotHave: ['celery'], hasToBe: [] };
   expect(facts['people']).toContainEqual(robin);

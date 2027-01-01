@@ -45,5 +45,7 @@ export const invent: Job<Discussed> = async (input) => {
     },
   });
   const source = { text, images: [] };
-  return { draft: { id: await addDraft(env, { ...draft, source, isExample: model.isExample }) } };
+  const { coming } = context;
+  const kept = { ...draft, source, isExample: model.isExample, eating: coming };
+  return { draft: { id: await addDraft(env, kept) } };
 };

@@ -18,7 +18,7 @@ import { getHousehold } from '../store/household.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
 import { HOW_TO_CHANGE, pageAt, recipeChanges, recipeId } from './change-shape.ts';
 import { describeFood, describeFound, describeSet } from './describe.ts';
-import { peopleAtHome } from './people.ts';
+import { peopleAtHome, refuseNames } from './people.ts';
 
 function offerChanges(server: McpServer, { env }: Caller) {
   offer(server, 'change_recipe', {
@@ -35,6 +35,10 @@ function offerChanges(server: McpServer, { env }: Caller) {
     }),
     annotations: CHANGES,
     async run({ recipe, changes }) {
+      await refuseNames(
+        env,
+        changes.map(({ value }) => value),
+      );
       const judged = judgeTogether(changes, {
         ...{ recipe, books: await library(env) },
         origin: { from: 'voice' },

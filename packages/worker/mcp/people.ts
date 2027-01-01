@@ -1,6 +1,9 @@
 /** Who eats at home and what each of them cannot have, for a chat: it is told by name (D784). */
 import { usuallyEats, type Coming, type Household } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
+import { NOBODY, pseudonyms } from '../assistant/pseudonyms.ts';
+import type { Env } from '../env.ts';
+import { getHousehold } from '../store/household.ts';
 
 export interface Eater {
   name: string;
@@ -50,4 +53,17 @@ export function comingFrom(household: Household | null, names: string[]): Coming
     throw new ApiError('invalid', 'Nothing was sent to the app.', [{ path: 'eating', message }]);
   }
   return { ids: [...new Set(found.flatMap((one) => one?.id ?? []))], others: 0 };
+}
+
+/** Saved recipes are public, so a change to one that says who it is for is sent back. */
+export async function refuseNames(env: Env, values: unknown[]): Promise<void> {
+  const { hide } = pseudonyms((await getHousehold(env)).household ?? NOBODY);
+  const errors = values.flatMap((value, index) => {
+    const words = JSON.stringify(value);
+    const message = 'this uses a name that is in People. Leave out who it is for, and why';
+    return hide(words) === words ? [] : [{ path: `changes/${index}`, message }];
+  });
+  if (errors.length > 0) {
+    throw new ApiError('invalid', 'Nothing was sent, because saved recipes are public.', errors);
+  }
 }

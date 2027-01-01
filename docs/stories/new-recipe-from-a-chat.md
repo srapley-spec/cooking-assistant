@@ -1,6 +1,6 @@
 # Story: write a new recipe in Claude or ChatGPT
 
-Feature F73. Sam, 1 Jan 2027: "Can I also just talk to Claude or ChatGPT and tell it what I've got and what I want to do? It then creates the recipe, and then it then pushes that into the app as a recipe that I can follow."
+Feature F78. Sam, 1 Jan 2027: "Can I also just talk to Claude or ChatGPT and tell it what I've got and what I want to do? It then creates the recipe, and then it then pushes that into the app as a recipe that I can follow."
 
 Status: built. Changing a recipe from a chat is in `talk-a-recipe-over.md`.
 

@@ -11,6 +11,7 @@ import {
   type AllergenFinding,
   type BrokenNeed,
   type Coming,
+  type Draft,
   type Household,
   type NeedKind,
   type Problem,
@@ -37,6 +38,15 @@ export interface Eating {
 export async function whoIsEating(env: Env, coming: Coming | undefined): Promise<Eating> {
   const { household } = coming ? await checkedComing(env, coming) : await getHousehold(env);
   return { household, coming: household ? whoCounts(household, coming) : undefined };
+}
+
+/** Who a draft was made for, now: somebody may have been taken off the list since. */
+export async function whoItIsFor(env: Env, { eating }: Pick<Draft, 'eating'>): Promise<Eating> {
+  const { household } = await getHousehold(env);
+  if (!household) return { household, coming: undefined };
+  const listed = [...household.people, ...household.groups].map(({ id }) => id);
+  const ids = eating?.ids.filter((id) => listed.includes(id)) ?? [];
+  return { household, coming: whoCounts(household, { ids, others: eating?.others ?? 0 }) };
 }
 
 /** Undefined when nobody is known to be eating. */

@@ -17,9 +17,9 @@ import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
 import { judgeChanges, type valueChanges } from '../assistant/changes.ts';
 import { flagsAfter } from '../assistant/draft-flags.ts';
-import { whoIsEating } from '../assistant/eating.ts';
+import { whoItIsFor } from '../assistant/eating.ts';
 import { equipmentAtHome } from '../assistant/facts.ts';
-import { saysWhoCannot, unsuited } from '../assistant/made-to-be.ts';
+import { isAboutNeeds, needsAfter } from '../assistant/made-to-be.ts';
 import { everythingIn } from '../assistant/made-up.ts';
 import { namesSomebody } from '../assistant/names-somebody.ts';
 import { inDraft } from '../assistant/new-recipes.ts';
@@ -148,17 +148,17 @@ export async function openDraft(
       }
     },
     async keep({ changes, after }, talk) {
-      const eating = await whoIsEating(env, undefined);
+      const eating = await whoItIsFor(env, stored);
       const { household } = eating;
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
       const known = { foodSafety: books.foodSafety, home: await equipmentAtHome(env) };
       const marked = flagsAfter(stored.flags, { before: stored, after }, known);
-      // A recipe made up for this household is held to what people cannot have after every change.
-      const forUs = after.recipe.source.title === MADE_UP;
-      const cannot = forUs ? unsuited(everythingIn(after, books.recipes), eating) : [];
-      const kept = marked.filter((flag) => isNew(flag) && !saysWhoCannot(flag));
-      const flags = [...cannot, ...kept, ...names];
+      // Only one made up here was made for anybody, so only it is held to what they cannot have.
+      const isForUs = after.recipe.source.title === MADE_UP;
+      const needs = isForUs ? needsAfter(everythingIn(after, books.recipes), eating) : [];
+      const kept = marked.filter((flag) => isNew(flag) && !isAboutNeeds(flag));
+      const flags = [...needs, ...kept, ...names];
       const changed = { asked: talk.asked, changes: changes.map(inWords) };
       const from = { revision: stored.revision, before };
       if (!(await storeChange(env, id, from, { ...after, flags, changed, said: asSaid(talk) }))) {

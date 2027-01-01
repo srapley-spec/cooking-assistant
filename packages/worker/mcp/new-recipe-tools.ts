@@ -43,10 +43,11 @@ const asItIs = (words: string): string => words;
 async function homeOf(env: Env, names: string[] = []) {
   const books = await library(env);
   const { household } = await getHousehold(env);
-  const eating = await whoIsEating(env, comingFrom(household, names));
+  const coming = comingFrom(household, names);
+  const eating = await whoIsEating(env, coming);
   const kitchen = await equipmentAtHome(env);
   const needs = needsWithoutNames(eating.household, eating.coming);
-  return { books, eating, needs, kitchen, tastes: tastesOf(eating, books.recipes, asItIs) };
+  return { books, coming, eating, needs, kitchen, tastes: tastesOf(eating, books.recipes, asItIs) };
 }
 
 async function whatToKnow(env: Env) {
@@ -114,7 +115,7 @@ async function create(env: Env, { asked, howMuch, eating, ...answer }: z.infer<t
   const { value, better = [] } = judged;
   const flags = [...leftOut(home.needs), ...value.flags];
   const id = await addDraft(env, {
-    ...{ ...value, flags, isExample: false },
+    ...{ ...value, flags, isExample: false, eating: home.coming },
     source: { text: asked, images: [] },
   });
   const draft = await getDraft(env, id);

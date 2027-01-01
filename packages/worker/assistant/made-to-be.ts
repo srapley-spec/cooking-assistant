@@ -1,8 +1,9 @@
 /** What a new recipe says about what people eating cannot have: on the draft, never in the recipe. */
 import type { DraftFlag, Recipe } from '@cooking-assistant/core';
 import { whoCannotHaveIt, type Eating } from './eating.ts';
-import type { needsWithoutNames } from './facts.ts';
+import { needsWithoutNames } from './facts.ts';
 
+const MADE_TO_BE = 'Made to be: ';
 const NOT_FOR_ALL = 'Not for everybody: ';
 
 /** The draft is private, and the recipe is not. */
@@ -12,12 +13,18 @@ export function leftOut({
 }: ReturnType<typeof needsWithoutNames>): DraftFlag[] {
   const wanted = [...mustAvoid.map((term) => `no ${term}`), ...mustSuit];
   if (wanted.length === 0) return [];
-  const text = `Made to be: ${wanted.join(', ')}. Only the words of the recipe were checked, so check the packets too.`;
+  const text = `${MADE_TO_BE}${wanted.join(', ')}. Only the words of the recipe were checked, so check the packets too.`;
   return [{ path: 'name', text }];
 }
 
-/** Who cannot have it, once it has been changed. */
-export const unsuited = (recipes: Recipe[], eating: Eating): DraftFlag[] =>
-  whoCannotHaveIt(recipes, eating).map((why) => ({ path: 'name', text: `${NOT_FOR_ALL}${why}` }));
+/** What to say of it once it has been changed: who cannot have it now, or what it still leaves out. */
+export function needsAfter(recipes: Recipe[], eating: Eating): DraftFlag[] {
+  const cannot = whoCannotHaveIt(recipes, eating);
+  return cannot.length > 0
+    ? cannot.map((why) => ({ path: 'name', text: `${NOT_FOR_ALL}${why}` }))
+    : leftOut(needsWithoutNames(eating.household, eating.coming));
+}
 
-export const saysWhoCannot = ({ text }: DraftFlag): boolean => text.startsWith(NOT_FOR_ALL);
+/** Whether a flag is one of these, which a change can make untrue. */
+export const isAboutNeeds = ({ text }: DraftFlag): boolean =>
+  text.startsWith(MADE_TO_BE) || text.startsWith(NOT_FOR_ALL);

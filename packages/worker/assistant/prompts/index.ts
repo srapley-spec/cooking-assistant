@@ -62,6 +62,7 @@ export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
 /** What a rule is about that only the app's own assistant is given. */
 const needsMore = (rule: string, facts: readonly string[]): boolean =>
   rule.includes('`saidBefore`') ||
+  rule.includes('person-1') ||
   [...rule.matchAll(/`facts\.(\w+)`/g)].some(([, name = '']) => !facts.includes(name));
 
 /** How to write a new recipe, for somebody else's assistant: only the rules on what it is given. */
