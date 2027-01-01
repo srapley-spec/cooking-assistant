@@ -86,6 +86,10 @@ The rules read words, so they can be wrong both ways: "roughly a third of the cu
 
 The check fails on anything new, and on a mend that leaves its line in the list, so the list can only get shorter.
 
+A line marked `"until": "own-pace"` is one that the cook at its own pace (F65) mends. It is held to fail while the Worker cooks one dish by the clock, and to pass once it cooks it at the cook's own pace, so neither pull request has to wait for the other. The pretend cook already knows that way of cooking: it takes the steps in the order listed, presses Start on a timer when it comes to it, and says a timer is over only after it pressed Start. Tried against the F65 branch, every such line passes. What is left there is `no-kitchen-warning`: the Cook screen stops showing the warning where nothing is cooked to a temperature, but the Worker still says it to every screen, and this simulation reads the Worker. Once F65 is on `main`, the marked lines come out.
+
+`hands-not-doubled` is asked of nothing at the cook's own pace, where hand steps have no times. No meal here yet has several dishes and one cook, which is where the fault stays.
+
 ## Done means
 
 - `packages/worker/test/simulate/simulate.test.ts` cooks all five meals on every pull request that touches the Worker or core, and fails on any expectation that is not a known failure.

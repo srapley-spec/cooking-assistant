@@ -1,6 +1,6 @@
 /** What a simulated cook has to show about amounts and the order of steps. */
 import type { CookStep } from '@cooking-assistant/core';
-import { written, type Check, type Transcript } from './transcript.ts';
+import { inShownOrder, isOwnPace, written, type Check, type Transcript } from './transcript.ts';
 
 const TOLERANCE = 0.01;
 const HALF = 0.5;
@@ -44,10 +44,8 @@ export const amountsFollowEaters: Check = (transcript) =>
     })
     .map(({ shown }) => shown);
 
-const byStart = (a: CookStep, b: CookStep) => a.start.localeCompare(b.start);
-
 export const writtenOrder: Check = (transcript) => {
-  const planned = transcript.first.steps.toSorted(byStart).map(({ id }) => id);
+  const planned = inShownOrder(transcript.first).map(({ id }) => id);
   const inRecipe = transcript.recipes.flatMap(({ id, steps }) =>
     steps.map((step) => `${id}/${step.id}`),
   );
@@ -95,6 +93,8 @@ function busiest(steps: CookStep[]): CookStep[] {
 }
 
 export const handsNotDoubled: Check = ({ first, meal }) => {
+  // At the cook's own pace nothing done by hand is given a time, so nothing can be doubled.
+  if (isOwnPace(first)) return [];
   const atOnce = busiest(first.steps.filter(({ kind }) => kind === 'action'));
   return atOnce.length > meal.cooking
     ? [

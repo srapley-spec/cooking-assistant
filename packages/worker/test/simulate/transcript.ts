@@ -1,5 +1,5 @@
 /** What a simulated cook saw and did, minute by minute. Every check reads one of these. */
-import type { AlertState, CookState, Recipe } from '@cooking-assistant/core';
+import type { AlertState, CookState, CookStep, Recipe } from '@cooking-assistant/core';
 import type { Meal } from './meals.ts';
 
 export interface Moment {
@@ -26,6 +26,19 @@ export interface Transcript {
 
 /** A check: what is wrong, one sentence each. Nothing wrong is an empty list. */
 export type Check = (transcript: Transcript) => string[];
+
+/**
+ * Whether the cook goes at the cook's own pace: nothing is timed until somebody begins it. Read
+ * loosely, so that this holds on a Worker from before there was such a thing.
+ */
+export const isOwnPace = ({ rules }: CookState): boolean =>
+  (rules as { pace?: string }).pace === 'own';
+
+const byStart = (a: CookStep, b: CookStep) => a.start.localeCompare(b.start);
+
+/** The steps in the order a cook meets them: as listed at their own pace, else by the clock. */
+export const inShownOrder = (state: CookState): CookStep[] =>
+  isOwnPace(state) ? state.steps : state.steps.toSorted(byStart);
 
 export const last = ({ moments, first }: Transcript): CookState => moments.at(-1)?.state ?? first;
 

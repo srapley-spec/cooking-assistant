@@ -41,6 +41,7 @@ const state = (steps: CookStep[], over: Partial<CookState> = {}) =>
     unconfirmed: [],
     alerts: [],
     degraded: false,
+    rules: {},
     now: at(0),
     ...over,
   }) as unknown as CookState;
@@ -88,6 +89,17 @@ test('a step that has lost its method or its end text is caught', () => {
   expect(lost({})).toEqual([]);
   expect(lost({ method: [] })).toHaveLength(1);
   expect(lost({ endText: 'Something else.' })).toHaveLength(1);
+});
+
+test("at the cook's own pace the order is the one listed, and hand steps have no times", () => {
+  const ownPace = { rules: { pace: 'own' } } as unknown as Partial<CookState>;
+  const listed = state([step('heat', { start: at(3) }), step('mix', { start: at(1) })], ownPace);
+  expect(wrong('written-order', { first: listed })).toEqual([]);
+  const swapped = state([step('mix'), step('heat')], ownPace);
+  expect(wrong('written-order', { first: swapped })).toHaveLength(1);
+  expect(
+    wrong('hands-not-doubled', { first: state([step('heat'), step('chop')], ownPace) }),
+  ).toEqual([]);
 });
 
 test('more hand steps at once than people cooking is caught', () => {
