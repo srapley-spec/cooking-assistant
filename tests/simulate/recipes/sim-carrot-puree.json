@@ -8,6 +8,7 @@
     "note": "Not a real recipe. Do not cook from this."
   },
   "serves": 6,
+  "fixedAmounts": true,
   "typeOfMeal": [
     "Baby meals"
   ],

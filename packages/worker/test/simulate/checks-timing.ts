@@ -69,6 +69,20 @@ export const timerWaits: Check = ({ moments }) => {
   return [...found.values()];
 };
 
+/** Whether an alert naming this step sounded once its time was up. */
+const wasTold = (id: string, { moments }: Transcript): boolean =>
+  moments.some(({ state, sounded }) => {
+    const step = state.steps.find((one) => one.id === id);
+    const isUp = step !== undefined && step.end <= state.now;
+    return isUp && sounded.some(({ stepIds }) => stepIds.includes(id));
+  });
+
+export const timerEndTold: Check = (transcript) =>
+  transcript.first.steps
+    .filter(({ kind }) => kind === 'fixed' || kind === 'hold')
+    .filter(({ id }) => !wasTold(id, transcript))
+    .map(({ text }) => `Nothing told the cook that "${text}" had ended`);
+
 export const timersRunFull: Check = (transcript) => {
   const marked = markedAt(transcript);
   return transcript.first.steps

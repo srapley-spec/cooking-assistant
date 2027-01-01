@@ -3,11 +3,6 @@
   "failures": [
     {
       "meal": "bake",
-      "expectation": "amounts-kept",
-      "waitsFor": "Amounts kept as written for a cake or a batch (pull request 160), which is not on main yet; then these recipes need fixedAmounts"
-    },
-    {
-      "meal": "bake",
       "expectation": "written-order",
       "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
     },
@@ -78,11 +73,6 @@
     },
     {
       "meal": "puree",
-      "expectation": "amounts-kept",
-      "waitsFor": "Amounts kept as written for a cake or a batch (pull request 160), which is not on main yet; then these recipes need fixedAmounts"
-    },
-    {
-      "meal": "puree",
       "expectation": "no-kitchen-warning",
       "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
     },
@@ -90,6 +80,16 @@
       "meal": "puree",
       "expectation": "alerts-for-timers-only",
       "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "bake",
+      "expectation": "hands-not-doubled",
+      "waitsFor": "Hand steps planned one after another. Nobody has built it: the timeline only warns (too-many-hands)"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "hands-not-doubled",
+      "waitsFor": "Hand steps planned one after another. Nobody has built it: the timeline only warns (too-many-hands)"
     }
   ]
 }

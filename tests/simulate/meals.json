@@ -8,6 +8,7 @@
       "says": "A cake that serves 10, with 2 people eating, and a cook half as fast again as the recipe allows",
       "dishes": ["sim-apple-loaf"],
       "eating": 2,
+      "cooking": 1,
       "eatAfterMinutes": 150,
       "pace": 1.5
     },
@@ -17,6 +18,7 @@
       "says": "A roast with two meats in two ovens, and potatoes, for 6, in ovens a tenth faster than planned",
       "dishes": ["sim-roast-bird", "sim-roast-joint", "sim-roast-potatoes"],
       "eating": 6,
+      "cooking": 2,
       "eatAfterMinutes": 240,
       "pace": 1,
       "ovenSpeed": 0.9
@@ -27,6 +29,7 @@
       "says": "A curry for 4 with rice, cooked for 2, by a cook a fifth slower than the recipe allows",
       "dishes": ["sim-curry"],
       "eating": 2,
+      "cooking": 1,
       "eatAfterMinutes": 90,
       "pace": 1.2
     },
@@ -36,15 +39,17 @@
       "says": "A stir fry for 2, where nothing may wait once the pan is hot",
       "dishes": ["sim-stir-fry"],
       "eating": 2,
+      "cooking": 1,
       "eatAfterMinutes": 45,
       "pace": 1
     },
     {
       "id": "puree",
       "kind": "puree",
-      "says": "A purée for a baby, made in a batch of 6 portions whoever is eating",
+      "says": "A pur\u00e9e for a baby, made in a batch of 6 portions whoever is eating",
       "dishes": ["sim-carrot-puree"],
       "eating": 3,
+      "cooking": 1,
       "eatAfterMinutes": 75,
       "pace": 1
     }

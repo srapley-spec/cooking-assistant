@@ -14,10 +14,10 @@ export interface Started {
   state: () => Promise<CookState>;
 }
 
-function planFor({ dishes, eating, eatAfterMinutes }: Meal) {
+function planFor({ dishes, eating, cooking, eatAfterMinutes }: Meal) {
   const serveAt = new Date(Date.parse(STARTS_AT) + eatAfterMinutes * MINUTE).toISOString();
   return {
-    ...{ v: 1, date: STARTS_AT.slice(0, 10), kitchen: 'home', headCount: eating },
+    ...{ v: 1, date: STARTS_AT.slice(0, 10), kitchen: 'home', headCount: eating, cooks: cooking },
     courses: [{ id: 'main', name: 'Main', serveAt, dishes }],
   };
 }

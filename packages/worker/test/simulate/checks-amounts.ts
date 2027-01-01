@@ -6,32 +6,40 @@ const TOLERANCE = 0.01;
 const HALF = 0.5;
 const isNear = (one: number, other: number) => Math.abs(one - other) <= TOLERANCE * other;
 
-/** Every amount a step shows, beside the amount its recipe gives for the whole dish. */
+/**
+ * Every amount a step should show, beside what it does show: each ingredient the recipe's step
+ * uses that has an amount, whether or not the cook was given it.
+ */
 function amounts(transcript: Transcript) {
-  return transcript.first.steps.flatMap((step) =>
-    (step.ingredients ?? []).flatMap(({ id, item, quantity, unit }) => {
-      const { recipe } = written(transcript, step.id);
-      const ingredient = recipe?.ingredients.find((one) => one.id === id);
+  return transcript.first.steps.flatMap((step) => {
+    const { recipe, step: asWrittenStep } = written(transcript, step.id);
+    if (!recipe) return [];
+    return (asWrittenStep?.uses ?? []).flatMap((id) => {
+      const ingredient = recipe.ingredients.find((one) => one.id === id);
       const asWritten = ingredient?.quantity;
-      if (quantity === undefined || asWritten === undefined || !recipe) return [];
+      if (!ingredient || asWritten === undefined) return [];
+      const { quantity } = step.ingredients?.find((one) => one.id === id) ?? {};
+      const unit = ingredient.unit ?? '';
       // What the recipe says never changes with the number of people is held to what is written.
-      const serves = ingredient?.scales === false ? transcript.meal.eating : recipe.serves;
-      const shown = `${item}: ${quantity}${unit ?? ''} on "${step.text}", written ${asWritten}${unit ?? ''}`;
-      return [{ quantity, asWritten, unit, serves, shown }];
-    }),
-  );
+      const serves = ingredient.scales === false ? transcript.meal.eating : recipe.serves;
+      const shows = quantity === undefined ? 'no amount' : `${quantity}${unit}`;
+      const shown = `${ingredient.item}: ${shows} on "${step.text}", written ${asWritten}${unit}`;
+      return [{ quantity, asWritten, isCounted: ingredient.unit === undefined, serves, shown }];
+    });
+  });
 }
 
 export const amountsKept: Check = (transcript) =>
   amounts(transcript)
-    .filter(({ quantity, asWritten }) => !isNear(quantity, asWritten))
+    .filter(({ quantity, asWritten }) => quantity === undefined || !isNear(quantity, asWritten))
     .map(({ shown }) => shown);
 
 export const amountsFollowEaters: Check = (transcript) =>
   amounts(transcript)
-    .filter(({ quantity, asWritten, unit, serves }) => {
+    .filter(({ quantity, asWritten, isCounted, serves }) => {
+      if (quantity === undefined) return true;
       const scaled = (asWritten * transcript.meal.eating) / serves;
-      const isOddCount = unit === undefined && !Number.isInteger(quantity / HALF);
+      const isOddCount = isCounted && !Number.isInteger(quantity / HALF);
       return !isNear(quantity, scaled) || isOddCount;
     })
     .map(({ shown }) => shown);
@@ -65,3 +73,32 @@ export const ovenSetting: Check = (transcript) =>
       carried?.mode === setting?.mode && carried?.temperature === setting?.temperature;
     return setting && !isCarried ? [`"${step.text}" has lost its oven setting`] : [];
   });
+
+export const instructionsCarried: Check = (transcript) =>
+  transcript.first.steps.flatMap((step) => {
+    const { detail = [], endText } = written(transcript, step.id).step ?? {};
+    const lost = detail.filter((line) => !step.method?.includes(line));
+    return [
+      ...lost.map((line) => `"${step.text}" has lost "${line}"`),
+      ...(endText === step.endText
+        ? []
+        : [`"${step.text}" has lost what its timer says at the end`]),
+    ];
+  });
+
+/** The largest number of these steps going on at one moment, with the steps. */
+function busiest(steps: CookStep[]): CookStep[] {
+  const groups = steps.map(({ start }) =>
+    steps.filter((other) => other.start <= start && start < other.end),
+  );
+  return groups.toSorted((a, b) => b.length - a.length)[0] ?? [];
+}
+
+export const handsNotDoubled: Check = ({ first, meal }) => {
+  const atOnce = busiest(first.steps.filter(({ kind }) => kind === 'action'));
+  return atOnce.length > meal.cooking
+    ? [
+        `${atOnce.length} at once with ${meal.cooking} cooking: "${atOnce.map(({ text }) => text).join('", "')}"`,
+      ]
+    : [];
+};

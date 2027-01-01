@@ -9,18 +9,29 @@ const at = (minute: number) => new Date(Date.UTC(2031, 0, 5, 9, minute)).toISOSt
 const meal: Meal = {
   ...{ id: 'm', kind: 'k', says: '', dishes: ['dish'] },
   eating: 2,
+  cooking: 1,
   eatAfterMinutes: 30,
   pace: 1,
 };
 const recipe = {
   ...{ id: 'dish', serves: 4 },
   ingredients: [{ id: 'eggs', item: 'Eggs', quantity: 4 }],
-  steps: [{ id: 'heat', setting: { mode: 'fan', temperature: 180 } }, { id: 'mix' }],
+  steps: [
+    { id: 'heat', setting: { mode: 'fan', temperature: 180 } },
+    { id: 'mix', uses: ['eggs'], detail: ['Fold gently.'], endText: 'Mixed.' },
+  ],
 } as unknown as Recipe;
 
 const minutes = (length: number) => ({ planned: length, min: length, max: length });
+/** What the cook's copy of the recipe's mixing step has to carry. */
+const carried = {
+  ingredients: [{ id: 'eggs', item: 'Eggs', quantity: 2 }],
+  method: ['Fold gently.'],
+  endText: 'Mixed.',
+};
 const step = (id: string, over: Partial<CookStep> = {}): CookStep => ({
   ...{ id: `dish/${id}`, recipeId: 'dish', text: id, kind: 'action', status: 'done' },
+  ...(id === 'mix' ? carried : {}),
   ...{ start: at(0), end: at(5), changed: false, estimated: false },
   ...over,
 });
@@ -63,6 +74,44 @@ test('amounts are held to what is written, or to the number eating', () => {
   expect(wrong('amounts-kept', shows(2))).toHaveLength(1);
   expect(wrong('amounts-follow-eaters', shows(2))).toEqual([]);
   expect(wrong('amounts-follow-eaters', shows(4))).toHaveLength(1);
+  const missing = { first: state([step('mix', { ingredients: [{ id: 'eggs', item: 'Eggs' }] })]) };
+  const dropped = { first: state([step('mix', { ingredients: [] })]) };
+  for (const id of ['amounts-kept', 'amounts-follow-eaters']) {
+    expect(wrong(id, missing), id).toHaveLength(1);
+    expect(wrong(id, dropped), id).toHaveLength(1);
+  }
+});
+
+test('a step that has lost its method or its end text is caught', () => {
+  const lost = (over: Partial<CookStep>) =>
+    wrong('instructions-carried', { first: state([step('mix', over)]) });
+  expect(lost({})).toEqual([]);
+  expect(lost({ method: [] })).toHaveLength(1);
+  expect(lost({ endText: 'Something else.' })).toHaveLength(1);
+});
+
+test('more hand steps at once than people cooking is caught', () => {
+  const together = state([step('heat'), step('chop')]);
+  expect(wrong('hands-not-doubled', { first: together })).toHaveLength(1);
+  expect(wrong('hands-not-doubled', { first: together, meal: { ...meal, cooking: 2 } })).toEqual(
+    [],
+  );
+  const inTurn = state([step('heat'), step('chop', { start: at(5), end: at(10) })]);
+  expect(wrong('hands-not-doubled', { first: inTurn })).toEqual([]);
+  const timer = state([step('heat'), step('chop', { kind: 'fixed' })]);
+  expect(wrong('hands-not-doubled', { first: timer })).toEqual([]);
+});
+
+test('a timer that ends without a word is caught', () => {
+  const bake = step('bake', { kind: 'fixed', end: at(20) });
+  const first = state([bake]);
+  const after = (sounded: Moment['sounded'], now = at(20)) =>
+    moment(20, { state: state([bake], { now }), sounded });
+  expect(wrong('timer-end-told', { first, moments: [after([])] })).toHaveLength(1);
+  expect(wrong('timer-end-told', { first, moments: [after([alert('dish/bake')])] })).toEqual([]);
+  // An alert as the timer starts is not word of its end.
+  const early = after([alert('dish/bake')], at(1));
+  expect(wrong('timer-end-told', { first, moments: [early, after([])] })).toHaveLength(1);
 });
 
 test('the order of one dish and the needs of a step are held to the recipe', () => {

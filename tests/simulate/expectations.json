@@ -4,22 +4,33 @@
     {
       "id": "amounts-kept",
       "kinds": ["bake", "puree"],
-      "says": "A cake or a batch is made at the amounts written, whoever is eating."
+      "says": "A cake or a batch is made at the amounts written, whoever is eating, and every amount its step uses is shown."
     },
     {
       "id": "amounts-follow-eaters",
       "kinds": ["roast", "curry", "stir-fry"],
-      "says": "Amounts follow the number eating, and nothing counted is cut to less than a half."
+      "says": "Amounts follow the number eating, nothing counted is cut to less than a half, and every amount a step uses is shown."
     },
     {
       "id": "written-order",
       "dishes": "one",
       "says": "One dish is cooked in the order its recipe is written."
     },
-    { "id": "needs-first", "says": "No step is planned before a step it needs has ended." },
+    {
+      "id": "needs-first",
+      "says": "No step is planned before a step it needs has ended."
+    },
     {
       "id": "oven-setting",
       "says": "Every step that uses an oven carries its mode and its temperature."
+    },
+    {
+      "id": "instructions-carried",
+      "says": "Every step carries its recipe's method lines and what its timer says at the end."
+    },
+    {
+      "id": "hands-not-doubled",
+      "says": "No more steps done by hand are planned at once than there are people cooking."
     },
     {
       "id": "no-kitchen-warning",
@@ -35,7 +46,14 @@
       "id": "alert-said-once",
       "says": "No step is alerted more than twice, once as it starts and once as it ends."
     },
-    { "id": "timer-waits", "says": "A timer never runs while a step it needs is still to do." },
+    {
+      "id": "timer-end-told",
+      "says": "The cook is told when every timer ends, in the minute it ends."
+    },
+    {
+      "id": "timer-waits",
+      "says": "A timer never runs while a step it needs is still to do."
+    },
     {
       "id": "timers-run-full",
       "says": "Every timer runs its written length from when the cook was ready for it."

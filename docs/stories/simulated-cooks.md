@@ -1,6 +1,6 @@
-# Simulated cooks: every kind of meal, cooked before a release
+# Simulated cooks: five kinds of meal, cooked before a release
 
-**Asked for**: Sam, 1 Jan 2027: it is not realistic to cook a meal before every change, so there has to be a way to simulate recipes, for what the household really cooks (baking, roast dinners sometimes with two meats, curry, stir fry, puréed food for a baby), with clear tests to compare against.
+**Asked for**: Sam, 1 Jan 2027: it is not realistic to cook a meal before every change, so there has to be a way to simulate recipes, with clear tests to compare against. The kinds of meal the app should handle: baking, a roast dinner with one meat or two, a curry, a stir fry and a purée for a baby.
 
 **Status**: the simulation, both lists of tests and the check on every pull request are built. Not built: the same cooks watched on the real screen in a browser, and questions put to the real assistant. Everything here is **Proposed** by Claude (`docs/decisions/simulated-cooks.md`).
 
@@ -16,6 +16,8 @@
 | A stir fry | Everything cut and mixed first. Nothing may wait once the pan is hot |
 | A purée for a baby | A batch of 6 portions whoever is eating. Nothing added, cooled quickly, kept in portions |
 
+Each meal says how many people are cooking: one, or two for the roast.
+
 Each is cooked through the real Worker (the real routes, the real cook object, the real alerts) with three stand-ins:
 
 - **A pretend clock**, moved on a minute at a time, so a 50 minute bake takes a fraction of a second.
@@ -28,11 +30,14 @@ Each is cooked through the real Worker (the real routes, the real cook object, t
 
 | Id | Must be true | Asked of |
 |---|---|---|
-| `amounts-kept` | A cake or a batch is made at the amounts written, whoever is eating | Bake, purée |
-| `amounts-follow-eaters` | Amounts follow the number eating, and nothing counted is cut to less than a half | Roast, curry, stir fry |
+| `amounts-kept` | A cake or a batch is made at the amounts written, whoever is eating, and every amount its step uses is shown | Bake, purée |
+| `amounts-follow-eaters` | Amounts follow the number eating, nothing counted is cut to less than a half, and every amount a step uses is shown | Roast, curry, stir fry |
 | `written-order` | One dish is cooked in the order its recipe is written | One dish |
 | `needs-first` | No step is planned before a step it needs has ended | All |
 | `oven-setting` | Every step that uses an oven carries its mode and its temperature | All |
+| `instructions-carried` | Every step carries its recipe's method lines and what its timer says at the end | All |
+| `hands-not-doubled` | No more steps done by hand are planned at once than there are people cooking | All |
+| `timer-end-told` | The cook is told when every timer ends, in the minute it ends | All |
 | `no-kitchen-warning` | A meal with no probe in it never says the kitchen has gone quiet | No probe |
 | `alerts-for-timers-only` | One dish alerts only when a timer ends, never for a step done by hand | One dish |
 | `alert-said-once` | No step is alerted more than twice, once as it starts and once as it ends | All |
@@ -67,15 +72,17 @@ The rules read words, so they can be wrong both ways: "roughly a third of the cu
 
 ## What fails today
 
-`tests/simulate/known-failures.json`, as first run on 1 Jan 2027. The roast passes everything. The other four fail 18 expectations between them, and every one is a fault a person met in a real cook that day:
+`tests/simulate/known-failures.json`, as first run on `main`, before amounts as written (D790) had merged. The roast passed everything then. The other four failed 18 expectations between them:
 
-| Meal | Fails | Waits for |
+| Meal | Failed | Waits for |
 |---|---|---|
-| Bake | `amounts-kept` (0.6 of an egg) | Amounts as written for a cake (D790) |
+| Bake | `amounts-kept` (0.6 of an egg) | Amounts as written (D790). Mended since, and gone from the list |
 | Bake | `written-order` (the tin lined after the wet mix), `alerts-for-timers-only` and `alert-said-once` (12 alerts for hand steps, one step alerted 5 times), `timer-waits` (the bake shown as running before the tin was filled), `no-kitchen-warning` | One dish at the cook's own pace (F65) |
 | Curry | `alerts-for-timers-only`, `timer-waits`, `no-kitchen-warning` | F65 |
-| Stir fry | `hot-pan-never-waits` and `timer-waits` (12 minutes of knife work planned into 6, so the pan was on with the chicken still to slice), `written-order`, `alerts-for-timers-only`, `alert-said-once`, `no-kitchen-warning` | F65 |
-| Purée | `amounts-kept`, `alerts-for-timers-only`, `no-kitchen-warning` | D790, F65 |
+| Stir fry | `hot-pan-never-waits` and `timer-waits` (the pan was on with the chicken still to slice), `written-order`, `alerts-for-timers-only`, `alert-said-once`, `no-kitchen-warning` | F65 |
+| Purée | `amounts-kept` | D790. Mended since, with `fixedAmounts` on the recipe |
+| Purée | `alerts-for-timers-only`, `no-kitchen-warning` | F65 |
+| Bake, stir fry | `hands-not-doubled` (three hand steps planned at the same minutes for one cook) | Hand steps planned one after another, which nobody has built. The timeline only warns (`too-many-hands`, `docs/timeline.md` step 8) |
 
 The check fails on anything new, and on a mend that leaves its line in the list, so the list can only get shorter.
 

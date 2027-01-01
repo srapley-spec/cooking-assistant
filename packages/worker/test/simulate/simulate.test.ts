@@ -1,5 +1,5 @@
 /**
- * Cooks each kind of meal the household cooks through the real Worker, with a pretend clock, a
+ * Cooks five kinds of meal the app should handle through the real Worker, with a pretend clock, a
  * pretend cook and a pretend house, and holds what happened against tests/simulate/expectations.json.
  * What is known to fail is listed in tests/simulate/known-failures.json, with why: a new failure
  * fails here, and so does a mend that leaves its line in that list.

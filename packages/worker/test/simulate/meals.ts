@@ -4,12 +4,14 @@ import list from '../../../../tests/simulate/meals.json';
 
 export interface Meal {
   id: string;
-  /** Which of the kinds of meal the household cooks this stands for. */
+  /** The kind of meal it stands for, which decides what is asked of it. */
   kind: string;
   says: string;
   dishes: string[];
   eating: number;
   eatAfterMinutes: number;
+  /** How many people are cooking. */
+  cooking: number;
   /** How long the pretend cook takes over a step done by hand, as a multiple of what the recipe allows. */
   pace: number;
   /** How long food takes to reach its temperature, as a multiple of what was planned. Default 1. */
