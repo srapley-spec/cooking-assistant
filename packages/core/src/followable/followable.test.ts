@@ -70,6 +70,9 @@ test('food cooked to a temperature is rested', () => {
   const rest = step({ id: 'rest', kind: 'hold', minutes: 20, endText: 'Carve.' });
   expect(broken({ steps: [roast] })).toEqual(['rest-after-probe']);
   expect(broken({ steps: [roast, rest] })).toEqual([]);
+  const lift = step({ id: 'lift', after: ['roast'] });
+  expect(broken({ steps: [roast, lift, { ...rest, after: ['lift'] }] })).toEqual([]);
+  expect(broken({ steps: [roast, { ...rest, after: [] }] })).toEqual(['rest-after-probe']);
 });
 
 test('a meal for a baby has nothing added, is cooled, and says how to keep it', () => {
@@ -80,6 +83,8 @@ test('a meal for a baby has nothing added, is cooled, and says how to keep it', 
   });
   expect(forBaby({})).toEqual(['baby-cooled', 'baby-kept']);
   expect(forBaby({ steps: [cooled] })).toEqual([]);
+  const cold = step({ text: 'Leave to go completely cold, then keep it in the fridge' });
+  expect(forBaby({ steps: [cold] })).toEqual([]);
   const added = [
     { id: 'salt', item: 'Fine salt' },
     { id: 'honey', item: 'Honey' },

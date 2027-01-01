@@ -73,12 +73,21 @@ const everyIngredientUsed: Rule = ({ ingredients, steps }) => {
     .map(({ id }) => ({ path: `ingredients/${id}`, message: 'No step says it uses this.' }));
 };
 
+/** The steps that wait for this one, straight after it or through others. */
+function following(recipe: Recipe, index: number): Step[] {
+  const reached = new Set([recipe.steps[index]?.id]);
+  return recipe.steps.slice(index + 1).filter((step, offset) => {
+    const previous = recipe.steps[index + offset]?.id;
+    const waitsFor = step.after ?? (previous === undefined ? [] : [previous]);
+    const follows = waitsFor.some((id) => reached.has(id));
+    if (follows) reached.add(step.id);
+    return follows;
+  });
+}
+
 const restAfterProbe: Rule = (recipe) =>
   eachStep(recipe, (step, index) => {
-    const next = recipe.steps[index + 1];
-    const isRested = recipe.steps.some(
-      (other) => other.kind === 'hold' && (other.after?.includes(step.id) ?? other === next),
-    );
+    const isRested = following(recipe, index).some(({ kind }) => kind === 'hold');
     return (
       step.kind === 'probe' && !isRested && 'Is cooked to a temperature with no rest after it.'
     );
