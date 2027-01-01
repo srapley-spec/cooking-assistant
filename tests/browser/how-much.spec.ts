@@ -1,16 +1,16 @@
 /** How much a dish makes is asked before it is cooked: for the people eating, or from what there is. */
 import type { Plan, PlanTimeline } from '@cooking-assistant/core';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { timelineOf } from '../fixtures/invent.ts';
 import { TOKEN } from './invented-cook.ts';
-import { inventWeek, SOUP } from './invented-week.ts';
+import { inventWeek, LUNCH, SOUP } from './invented-week.ts';
 import { expectSoundScreen } from './screen.ts';
 
 test.use({ timezoneId: 'Europe/London' });
 test.skip(({ viewport }) => viewport?.height === 640, 'The kitchen wall shows only the cook.');
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const have = (page: Page, label = 'How many you have') => page.getByLabel(label);
+const have = (page: Page | Locator, label = 'How many you have') => page.getByLabel(label);
 
 /** A week whose meals are timed by the same code as the Worker's. */
 async function open(page: Page, address: string, change: (plan: Plan) => void = () => undefined) {
@@ -96,4 +96,29 @@ test('the shopping list asks too, and is made again from the answer', async ({ p
   await button(page, 'Make this much').click();
   await expect(button(page, 'Next: start the cook')).toBeEnabled();
   expect(week.plans.find(({ id }) => id === SOUP)?.amounts).toBeDefined();
+});
+
+test('a meal of several dishes is asked once, and one dish can go by what there is', async ({
+  page,
+}) => {
+  const week = await open(page, `/plan/?id=${LUNCH}`);
+  const start = button(page, 'Skip shopping: start the cook');
+  await expect(start).toBeDisabled();
+  await expect(button(page, 'Make this much')).toHaveCount(1);
+  const soup = page.getByRole('group', { name: 'Example soup' });
+  await expect(soup).toHaveCount(0);
+  await page.getByLabel('Make a dish from what I have instead').selectOption('Example soup');
+  await expectSoundScreen(page);
+  await have(soup).fill('');
+  await expect(button(page, 'Make this much')).toBeDisabled();
+  await have(soup).fill('6');
+  await expect(soup.getByText(/^That is 6 leeks/)).toBeVisible();
+  await button(page, 'Make this much').click();
+  await expect(page.getByText(/^Made for the .* eating\.$/)).toBeVisible();
+  await expect(page.getByText('Example soup: made from 6 leeks.')).toBeVisible();
+  await expect(start).toBeEnabled();
+  await expectSoundScreen(page);
+  const { amounts = {} } = week.plans.find(({ id }) => id === LUNCH) ?? {};
+  expect(amounts['example-soup']).toEqual({ by: 'ingredient', ingredient: 'leeks', quantity: 6 });
+  expect(Object.keys(amounts).length).toBeGreaterThan(1);
 });

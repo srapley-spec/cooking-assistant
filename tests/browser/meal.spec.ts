@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './invented-cook.ts';
 import { CONFLICT, inventStore, mealChanges, PLAN } from './invented-store.ts';
 import { inventWeek } from './invented-week.ts';
-import { expectSoundScreen } from './screen.ts';
+import { agreeHowMuch, expectSoundScreen } from './screen.ts';
 
 const MENU = '/menu/?id=example-lunch';
 /** The first step of what is done beforehand for the puddings. */
@@ -111,6 +111,8 @@ test('what is done beforehand starts with one tap, and says why when it cannot',
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   const start = page.getByRole('button', { name: 'Start with timers: Example batch puddings' });
+  await agreeHowMuch(page);
+  await expect(start).toBeEnabled();
   const refusal = 'A cook is already in progress.';
   home.refuseWith = {
     status: 409,
@@ -231,6 +233,7 @@ test('shopping can be skipped, and any step opened from any other', async ({ pag
   await steps.getByRole('link', { name: 'Shop' }).click();
   await expect(page).toHaveURL(`/shop/?id=${PLAN}`);
   await steps.getByRole('link', { name: 'Plan' }).click();
+  await agreeHowMuch(page);
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
   await expect(page).toHaveURL(`/cook/?id=${PLAN}`);
   expect(home.changes.at(-1)).toBe('POST /cooks');
@@ -241,6 +244,8 @@ test('a second cook cannot be started over the first, and it says why', async ({
   await page.goto(`/plan/?id=${PLAN}`);
   await signIn(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eat at 13:30');
+  await agreeHowMuch(page);
+  await expect(page.getByText(/^Made for the/)).toBeVisible();
   home.refuseWith = CONFLICT;
   await page.getByRole('button', { name: 'Skip shopping: start the cook' }).click();
   await expect(page.getByText('Something is already being cooked.')).toBeVisible();
@@ -255,6 +260,7 @@ for (const [what, button] of [
     home.plan = { ...home.plan, kitchen: 'away' };
     await page.goto(`/plan/?id=${PLAN}`);
     await signIn(page);
+    await agreeHowMuch(page);
     await page.getByRole('button', { name: button }).click();
     await expect.poll(() => home.cookedIn).toBe('away');
   });

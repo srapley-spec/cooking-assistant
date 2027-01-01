@@ -67,15 +67,14 @@ export interface HowMuchQuestion {
   answer: HowMuch | undefined;
 }
 
-/**
- * What to ask before this meal is cooked. Null for a meal of several dishes, which is made for the
- * people coming, and for a dish with no amount to change.
- */
-export function howMuchToAsk(plan: Plan, written: RecipeMap): HowMuchQuestion | null {
-  const [dish, another] = plan.courses.flatMap(({ dishes }) => dishes);
-  if (dish === undefined || another !== undefined) return null;
-  const resolution = resolveRecipe(dish, adaptRecipes(written, plan.adaptations ?? []).recipes);
-  if (!resolution.ok) return null;
+/** What to ask about one dish of a meal. Nothing, for a dish with no amount to change. */
+function askAbout(
+  dish: string,
+  plan: Plan,
+  { written, adapted }: Record<'written' | 'adapted', RecipeMap>,
+): HowMuchQuestion[] {
+  const resolution = resolveRecipe(dish, adapted);
+  if (!resolution.ok) return [];
   const { resolved } = resolution;
   const { recipe, parts } = resolved;
   const inside = parts.flatMap(flatten).map((part) => part.recipe);
@@ -86,10 +85,18 @@ export function howMuchToAsk(plan: Plan, written: RecipeMap): HowMuchQuestion | 
     atSize(key, isSized ? usual / recipe.serves : 1),
   );
   const [key] = keys;
-  if (!key) return null;
-  return {
-    ...{ recipe, keys },
-    likely: isSized ? fromKey(key) : { by: 'people' },
-    answer: portionsAsked(recipe, asked, plan.headCount) === undefined ? undefined : asked,
-  };
+  if (!key) return [];
+  const likely: HowMuch = isSized ? fromKey(key) : { by: 'people' };
+  const canFollow = portionsAsked(recipe, asked, plan.headCount) !== undefined;
+  return [{ recipe, keys, likely, answer: canFollow ? asked : undefined }];
+}
+
+export const dishesOf = ({ courses }: Pick<Plan, 'courses'>): string[] => [
+  ...new Set(courses.flatMap(({ dishes }) => dishes)),
+];
+
+/** What to ask before this meal is cooked, by dish. Empty when no amount in it can change. */
+export function howMuchToAsk(plan: Plan, written: RecipeMap): HowMuchQuestion[] {
+  const { recipes: adapted } = adaptRecipes(written, plan.adaptations ?? []);
+  return dishesOf(plan).flatMap((dish) => askAbout(dish, plan, { written, adapted }));
 }

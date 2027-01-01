@@ -94,14 +94,13 @@ test('asked again, the same meal is timed from now, and who is coming is kept', 
 });
 
 const SIX_LEEKS: Size = {
-  dish: 'example-soup',
-  answer: { by: 'ingredient', ingredient: 'leeks', quantity: 6 },
+  answers: { ['example-soup']: { by: 'ingredient', ingredient: 'leeks', quantity: 6 } },
 };
 
 test('how much to make is kept with the meal, new or there already', async () => {
   const { api, plans } = keeper();
   await cook(api, NOW, { ...SIX_LEEKS, people: 3 });
-  const amounts = { 'example-soup': SIX_LEEKS.answer };
+  const amounts = SIX_LEEKS.answers;
   expect(plans.get('made')?.plan).toMatchObject({ headCount: 3, amounts });
 
   const again = keeper([listed(soupPlan())]);

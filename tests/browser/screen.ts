@@ -19,3 +19,7 @@ export async function expectSoundScreen(page: Page): Promise<void> {
     expect(violations, `accessibility in ${colorScheme}`).toEqual([]);
   }
 }
+
+/** Agrees to the likely amounts, which comes before anything can be started. */
+export const agreeHowMuch = (page: Page): Promise<void> =>
+  page.getByRole('button', { name: 'Make this much' }).click();

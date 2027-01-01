@@ -27,6 +27,7 @@ export type { Notice } from './meal/notices.ts';
 export { hasFixedAmounts } from './meal/fixed-amounts.ts';
 export {
   fromKey,
+  dishesOf,
   howMuchToAsk,
   keyIngredients,
   type HowMuch,

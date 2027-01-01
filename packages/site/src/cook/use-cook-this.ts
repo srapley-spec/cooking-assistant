@@ -53,7 +53,7 @@ function usePickedSize(recipe: Recipe, { recipes }: Catalogue) {
     ...toSizedPlan(source, draft, recipes, { size }),
     id: NOT_SAVED,
   });
-  const question = howMuchToAsk(planWith(), recipes);
+  const [question] = howMuchToAsk(planWith(), recipes);
   if (!question) return { howMuch: null, size: undefined };
   const picked = edited ?? pickedFirst(question, draft.headCount);
   // A number nobody touched says nothing about a meal that is on today already.
