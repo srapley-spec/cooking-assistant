@@ -1,11 +1,10 @@
 import { Card } from '../../components/card.tsx';
 import { ExactRecord } from '../../components/exact-record.tsx';
-import { Section } from '../../components/layout.tsx';
+import { Folded } from '../../components/folded.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
 import { Switch } from '../../components/switch.tsx';
-import { SectionTitle } from '../../components/text.tsx';
 import type { DebriefKnown } from '../../debrief/use-debrief-page.ts';
 import { usePublish, type Publish as PublishPage } from '../../debrief/use-publish.ts';
 
@@ -66,13 +65,15 @@ const ALREADY: Record<Exclude<DebriefKnown['publishing'], 'ready'>, string> = {
   published: 'This cook has been published.',
 };
 
-/** A cook becomes public only here, after a person has seen what that means. */
+/**
+ * A cook becomes public only here, after a person has seen what that means. Keeping a cook never
+ * needs it, so it is folded away.
+ */
 export function Publish(props: PublishProps) {
   const { publishing } = props.known;
   return (
-    <Section>
-      <SectionTitle>Make it public</SectionTitle>
+    <Folded title="Make it public">
       {publishing === 'ready' ? <NotPublished {...props} /> : <p>{ALREADY[publishing]}</p>}
-    </Section>
+    </Folded>
   );
 }

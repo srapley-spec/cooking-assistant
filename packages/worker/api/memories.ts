@@ -1,7 +1,13 @@
 /** What people thought of a meal, and its photos: hearts, feedback, the debrief and publishing. */
 import type { HeartPerson, PublishChoice } from '@cooking-assistant/core';
 import { cookedMeal, requireTarget } from '../cooks/meal.ts';
-import { debriefOf, previewRecord, publishCook, unpublishedCooks } from '../cooks/publish.ts';
+import {
+  debriefOf,
+  previewRecord,
+  publishCook,
+  savedCooks,
+  unpublishedCooks,
+} from '../cooks/publish.ts';
 import config from '../config/assistant.json';
 import { cleanPhoto } from '../photos/jpeg.ts';
 import { addFeedback, allFeedback, feedbackOn } from '../store/feedback.ts';
@@ -137,6 +143,12 @@ const recordRoutes = [
     path: '/cooks/unpublished',
     access: 'device',
     handle: async ({ env }) => json({ cooks: await unpublishedCooks(env) }),
+  }),
+  route({
+    method: 'GET',
+    path: '/cooks/saved',
+    access: 'device',
+    handle: async ({ env }) => json({ cooks: await savedCooks(env) }),
   }),
   route({
     method: 'GET',

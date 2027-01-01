@@ -40,6 +40,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | A picture on every recipe | `stories/dish-pictures.md` |
 | Prep in every recipe, and getting it done early | `stories/prep.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
+| Ending a cook: save it or delete it | `stories/ending-a-cook.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |
