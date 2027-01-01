@@ -9,7 +9,7 @@ import {
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { ApiError } from '../api/api-error.ts';
 import { errorResponse } from '../api/respond.ts';
-import limits from '../config/limits.json';
+import assistant from '../config/assistant.json';
 import voice from '../config/voice.json';
 import type { Env } from '../env.ts';
 import { authorize, type AssistantAccess } from './authorize.ts';
@@ -26,7 +26,8 @@ const tools: ExportedHandler<Env> & Required<Pick<ExportedHandler<Env>, 'fetch'>
     const { auth, props } = ctx as unknown as OAuthResourceContext<AssistantAccess>;
     if (!auth.scope.includes(voice.scope)) return insufficientScope(auth, [voice.scope]);
     const handler = createMcpHandler(() => voiceServer({ env, person: props.person }), {
-      maxRequestBodySize: limits.maxBodyBytes,
+      // As much as a photo sent from the app may be.
+      maxRequestBodySize: assistant.maxBodyBytes,
       onerror: (error) => console.warn('Voice connector', error.name),
     });
     return handler.fetch(request);

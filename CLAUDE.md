@@ -16,11 +16,11 @@ A recipe and cooking app for two people: a static site with all the screens, a C
 
 - **It is public.** Never commit any make or model of equipment, a plan for a future meal, a cook in progress, any person's preferences or dietary needs, a child's name, photos of people, anything about the household's routines, network or security, or any secret. Check every file you add against this list before pushing. The kitchen equipment list, its settings and how it cooks are here on Sam's instruction, in `packages/worker/config/home-kitchen.json`, without makes and models (D506): keep it there.
 - **Control no appliance but the two ovens, and those only when a person presses the button that says what will be sent** (Sam, 1 Jan 2027, D720): never by itself, never from a step beginning, never from an AI. **Never call into Home Assistant**, other than the one empty webhook request described in `docs/interfaces.md`: it comes for orders. Never try an order on a real oven without Sam's go-ahead. Home Assistant automations are not built here.
-- **Nothing from an AI is saved without a person confirming it** (the exceptions, for spoken requests during a live cook and for whose picture is whose, are in spec section 2, rule 5).
+- **Nothing from an AI is saved without a person confirming it** (the exceptions, for spoken requests during a live cook, for whose picture is whose, and for a photo of the food and ending a cook, are in spec section 2, rule 5).
 - **The Swift frame holds no screens and no recipe logic.** If the web screens can do it, they do.
 - **Never register or use a self-hosted runner.** GitHub's hosted runners only.
 - **Split by job, reuse, no hard-coded specifics** (spec section 2, rule 9).
-- **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service. One exception, Sam's (D850, D851): the `real-assistant` workflow asks the real model, on `main` only, and never spends more than $5 a month (`docs/stories/real-assistant-checks.md`). It is not one of the checks.
+- **Tests never read real data** (`recipes/`, `menus/`, `cooks/`, `photos/`) and never touch a real device, list or paid service. One exception, Sam's (D870, D871): the `real-assistant` workflow asks the real model, on `main` only, and never spends more than $5 a month (`docs/stories/real-assistant-checks.md`). It is not one of the checks.
 - A statement in the spec marked **Proposed** may be wrong. If you find it is, say so in the pull request and record the change in `docs/decisions/`. A statement marked **Decided** is Sam's and is changed only by him.
 
 ## Working here

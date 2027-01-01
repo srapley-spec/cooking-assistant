@@ -24,7 +24,7 @@ const household: Household = {
   notMade: 0,
   proposedChanges: 0,
   hearts: NO_HEARTS,
-  unpublished: [],
+  saved: [],
   incomplete: false,
 };
 /** A moment on a day counted from the example cook. */
@@ -47,36 +47,35 @@ test('nothing in progress is nothing, and a cook under way comes before a finish
   expect(home({ cook: 'x' }, 1).private.carryOn?.title).toBe('A meal is under way');
 });
 
-test('the last meal can be talked over for two days', () => {
-  expect(home({}, 2).private.carryOn).toMatchObject({
-    title: menu.name,
-    action: { href: `/debrief/?id=${cook.id}` },
-  });
-  expect(home({}, 3).private.carryOn).toBeNull();
+test('a meal that has ended is never offered as something to carry on with', () => {
+  const saved = [{ id: 'new', date: cook.date, finishedAt: `${cook.date}T13:00:00.000Z` }];
+  for (const days of [0, 1, 2]) expect(home({ saved }, days).private.carryOn).toBeNull();
+  const titles = home({ saved }, 1).private.waiting.map(({ title }) => title);
+  expect(titles).not.toContain('Meals with no record yet');
 });
 
-test('a meal that has just ended is offered before the last one with a record', () => {
-  const ended = (id: string, days: number, name?: string) => ({
-    ...{ id, finishedAt: new Date(daysAfterCook(days)).toISOString() },
+test('a saved meal is among those cooked recently, newest first, and one with a record is there once', () => {
+  const on = (id: string, date: string, name?: string) => ({
+    ...{ id, date, finishedAt: `${date}T13:00:00.000Z` },
     ...(name && { name }),
   });
-  const unpublished = [ended('new', 1, 'Example lunch'), ended('older', -9)];
-  const { carryOn, waiting } = home({ unpublished }, 1).private;
-  expect(carryOn).toMatchObject({
-    title: 'Example lunch',
-    action: { href: '/debrief/?id=new' },
-  });
-  // It stays reachable after it has left "Carry on".
-  expect(home({ unpublished }, 30).private.carryOn).toBeNull();
-  expect(waiting).toContainEqual({
-    ...{ href: '/debrief/?id=new', title: 'Meals with no record yet', end: '2' },
-  });
-  const older = home({ unpublished: [ended('older', -9)] }, 1).private.carryOn;
-  expect(older?.action.href).toBe(`/debrief/?id=${cook.id}`);
+  const after = new Date(daysAfterCook(1)).toISOString().slice(0, 10);
+  const before = new Date(daysAfterCook(-9)).toISOString().slice(0, 10);
+  const saved = [on('new', after, 'Example supper'), on(cook.id, cook.date), on('older', before)];
+  const { recent } = home({ saved });
+  expect(recent.map(({ href }) => href)).toEqual([
+    '/debrief/?id=new',
+    `/debrief/?id=${cook.id}`,
+    '/debrief/?id=older',
+  ]);
+  expect(recent[0]).toMatchObject({ title: 'Example supper', detail: 'Saved' });
+  expect(recent[1]?.detail).not.toBe('Saved');
+  expect(recent[2]?.title).toBe('A meal');
 });
 
-test('a meal dated later than today is not offered as if it had been eaten', () => {
-  expect(home({}, -1).private.carryOn).toBeNull();
+test('a device that is not signed in sees only the meals with a public record', () => {
+  const view = toHomeView(catalogue, null, daysAfterCook(1));
+  expect(view.recent.map(({ href }) => href)).toEqual([`/debrief/?id=${cook.id}`]);
 });
 
 test('a plan is named by itself, then its menu, then what is in it', () => {

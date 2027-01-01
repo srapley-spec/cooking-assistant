@@ -1,5 +1,5 @@
 import { AssistantCard } from '../../components/assistant-card.tsx';
-import { LinkButton } from '../../components/button.tsx';
+import { Button, LinkButton } from '../../components/button.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
 import { Section, SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
@@ -7,6 +7,7 @@ import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { SaidCard } from '../../components/said-card.tsx';
+import { StatusFlag } from '../../components/status-flag.tsx';
 import { Caption, SectionTitle } from '../../components/text.tsx';
 import type { DebriefKnown, DebriefPage } from '../../debrief/use-debrief-page.ts';
 import { useQuickThings } from '../../debrief/use-quick-things.ts';
@@ -82,12 +83,40 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
           <Said said={view.said} />
           <Gaps cook={cook.id} gaps={view.gaps} by={quick.by} reload={refresh} />
           <Publish known={known} saves={saves} onPublished={refresh} />
-          <LinkButton kind="primary" href={ROUTES.home}>
-            Done: back to Home
-          </LinkButton>
+          {known.publishing === 'ready' && (
+            <>
+              <Notice>{page.removeProblem}</Notice>
+              <Button onPress={page.remove} disabled={page.removing}>
+                Delete this cook
+              </Button>
+            </>
+          )}
         </>
       }
     />
+  );
+}
+
+const ADD_LATER =
+  'Add anything you want to remember, now or whenever you like. None of it is needed.';
+const NOT_ENDED = 'The quick things are here. The real debrief is a conversation.';
+
+/** A cook that has ended is already kept, so the first thing offered is to leave. */
+function Saved({ known: { cook, view } }: { known: DebriefKnown }) {
+  return (
+    <>
+      {cook.finished && (
+        <div>
+          <StatusFlag tone="done" text="Saved" />
+        </div>
+      )}
+      <p>{`${view.title}, ${view.day}. ${cook.finished ? ADD_LATER : NOT_ENDED}`}</p>
+      {cook.finished && (
+        <LinkButton kind="primary" href={ROUTES.home}>
+          Done
+        </LinkButton>
+      )}
+    </>
   );
 }
 
@@ -98,7 +127,7 @@ export function DebriefScreen({ page }: { page: DebriefPage }) {
       <LoadedView state={page.debrief.state}>
         {(known) => (
           <>
-            <p>{`${known.view.title}, ${known.view.day}. The quick things are here. The real debrief is a conversation.`}</p>
+            <Saved known={known} />
             <Everything known={known} page={page} />
           </>
         )}

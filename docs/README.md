@@ -40,6 +40,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | A picture on every recipe | `stories/dish-pictures.md` |
 | Prep in every recipe, and getting it done early | `stories/prep.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
+| Ending a cook: save it or delete it | `stories/ending-a-cook.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
 | The real model asked to write each kind of meal, its cap on spending, and what Sam has to set up | `stories/real-assistant-checks.md` |
 | Every kind of meal cooked by a pretend cook, and the tests it is held against | `stories/simulated-cooks.md` and [`../tests/simulate/`](../tests/simulate/README.md) |

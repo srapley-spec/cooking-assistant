@@ -5,8 +5,10 @@ import {
   type DraftFlag,
   type DraftSummary,
   type JpegImage,
+  type Said,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
+import config from '../config/assistant.json';
 import type { Env } from '../env.ts';
 
 /** What the draft was read from, so a person can check one against the other. */
@@ -36,6 +38,8 @@ type Written = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 type Kept = Written & {
   revision?: number;
   notes?: string;
+  /** What was said about it, oldest first. It goes when the draft does. */
+  said?: Said[];
   changed?: DraftChanged;
   before?: Written;
 };
@@ -98,7 +102,7 @@ export async function getDraft(env: Env, id: string) {
     .bind(id)
     .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
-  const { recipe, parts, revision = 0, notes, changed } = JSON.parse(row.content) as Kept;
+  const { recipe, parts, revision = 0, notes, said, changed } = JSON.parse(row.content) as Kept;
   const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
@@ -106,7 +110,8 @@ export async function getDraft(env: Env, id: string) {
     ...(notes && { notes }),
     ...(images.length > 0 && { image: images[0], images }),
   };
-  return { ...summaryOf(row), revision, recipe, parts, source, ...(changed && { changed }) };
+  const talk = { ...(said && { said }), ...(changed && { changed }) };
+  return { ...summaryOf(row), revision, recipe, parts, source, ...talk };
 }
 
 /** `revision` is what the caller last saw. Without one, whatever is there now will do. */
@@ -117,12 +122,16 @@ export function requireRevision(draft: { revision: number }, revision: number | 
   throw new ApiError('conflict', message, [{ path: 'revision', message: 'is not the latest' }]);
 }
 
+/** The newest of it, so that a long talk never costs more and more to carry on. */
+const withSaid = (said: Said[] | undefined, more: Said[]): Said[] =>
+  [...(said ?? []), ...more].slice(-config.maxDraftSaid);
+
 /** Answers whether it was written: not if the draft has gone, or changed since it was read. */
 async function rewrite(
   env: Env,
   id: string,
   to: (kept: Kept) => Kept | null,
-  revision?: number,
+  { revision, isNew = true }: { revision?: number; isNew?: boolean } = {},
 ): Promise<boolean> {
   const row = await env.DB.prepare('SELECT content FROM drafts WHERE id = ?')
     .bind(id)
@@ -136,7 +145,7 @@ async function rewrite(
   const { meta } = await env.DB.prepare(
     'UPDATE drafts SET content = ? WHERE id = ? AND content = ?',
   )
-    .bind(JSON.stringify({ ...kept, revision: now + 1 }), id, row.content)
+    .bind(JSON.stringify({ ...kept, revision: isNew ? now + 1 : now }), id, row.content)
     .run();
   return meta.changes > 0;
 }
@@ -150,7 +159,7 @@ export const changeDraft = (
   env: Env,
   id: string,
   from: { revision: number; before: DraftContent },
-  after: Written & { changed: DraftChanged },
+  { said, ...after }: Written & { changed: DraftChanged; said: Said[] },
 ): Promise<boolean> =>
   rewrite(
     env,
@@ -159,14 +168,27 @@ export const changeDraft = (
       ...kept,
       ...after,
       ...unchecked(after),
+      said: withSaid(kept.said, said),
       before: { ...unchecked(from.before), flags: kept.flags },
     }),
-    from.revision,
+    { revision: from.revision },
   );
 
+/** Keeps something that was said and changed nothing, so the draft on a screen is still the latest. */
+export const addSaid = (env: Env, id: string, said: Said[]): Promise<boolean> =>
+  rewrite(env, id, (kept) => ({ ...kept, said: withSaid(kept.said, said) }), { isNew: false });
+
+const TOOK_BACK: Said = { by: 'person', text: 'I put your last change back as it was.' };
+
 /** Takes the last change back. Answers false when there is no draft, or nothing to take back. */
-export const putDraftBack = (env: Env, id: string): Promise<boolean> =>
-  rewrite(env, id, ({ before, notes }) => (before ? { ...before, ...(notes && { notes }) } : null));
+export const putDraftBack = (env: Env, id: string, revision: number): Promise<boolean> =>
+  rewrite(
+    env,
+    id,
+    ({ before, notes, said }) =>
+      before ? { ...before, ...(notes && { notes }), said: withSaid(said, [TOOK_BACK]) } : null,
+    { revision },
+  );
 
 /** Removes a draft that was confirmed or rejected, and with it what it was read from. */
 export async function removeDraft(env: Env, id: string): Promise<boolean> {

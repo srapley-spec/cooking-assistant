@@ -1,48 +1,31 @@
 /** Changing a draft before it is saved: "I have plain flour but no self-raising". */
 import { env } from 'cloudflare:workers';
-import type { Draft, DraftFlag, Recipe } from '@cooking-assistant/core';
+import type { Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
-import { addDraft, removeDraft } from '../store/drafts.ts';
+import { removeDraft } from '../store/drafts.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
-import { scriptedModel, toldTo, type ScriptedModel } from '../test/model.ts';
+import {
+  ASKED,
+  ID,
+  SAID_BACK,
+  added,
+  answering,
+  ask,
+  change,
+  cookies,
+  swap,
+  asked,
+} from '../test/drafts.ts';
+import { toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
-import { runJob } from './run.ts';
 
-const ASKED = 'I have plain flour and strong white flour but no self raising.';
-const ID = 'new-cookies';
-const cookies: Recipe = {
-  ...{ v: 1, id: ID, name: 'New cookies', serves: 4, source: { title: 'Invented for tests' } },
-  contains: ['gluten', 'wheat'],
-  ingredients: [
-    { id: 'chips', item: 'chocolate chips', quantity: 75, unit: 'g' },
-    { id: 'flour', item: 'self-raising flour', quantity: 150, unit: 'g' },
-  ],
-  steps: [
-    { id: 'mix', text: 'Mix in the self-raising flour.', kind: 'action', uses: ['flour'] },
-    { id: 'shape', text: 'Shape into balls.', kind: 'action' },
-  ],
-};
 /** As it was after the sentence went in as an ingredient. */
 const mistyped: Recipe = {
   ...cookies,
   ingredients: [...cookies.ingredients, { id: 'i-have-plain-flour', item: ASKED }],
 };
-
-const change = (path: string, value: object | string | number | null, recipe = ID) => ({
-  ...{ recipe, path, value },
-  reason: 'There is no self-raising flour.',
-});
-const swap = [
-  change('ingredients/flour/item', 'plain flour'),
-  change('ingredients/baking-powder', {
-    ...{ id: 'baking-powder', item: 'baking powder' },
-    ...{ quantity: 2, unit: 'tsp' },
-  }),
-  change('steps/mix/text', 'Mix in the plain flour and baking powder.'),
-  change('steps/mix/uses', ['flour', 'baking-powder']),
-];
 
 let client: CookedClient;
 beforeEach(async () => {
@@ -50,36 +33,13 @@ beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
-const source = { text: 'Cookies.', notes: 'Chewy.', images: [] };
-const added = (recipe = cookies, flags: DraftFlag[] = [], parts: Recipe[] = []) =>
-  addDraft(env, { ...{ recipe, parts, flags, source }, isExample: false });
 const read = (id: string) => client.get<Draft>('GET', `/drafts/${id}`);
 const putBack = async (id: string) => (await client.ask('POST', `/drafts/${id}/put-back`)).status;
-
-/** `recipe` is the draft as it stands on the screen. */
-const ask = (
-  model: ScriptedModel,
-  draft: string,
-  {
-    recipe = cookies,
-    parts = [] as Recipe[],
-    text = ASKED,
-    revision = undefined as number | undefined,
-  } = {},
-) =>
-  runJob(
-    env,
-    model,
-    { job: 'change-draft', text, context: { draft, revision, recipe, parts } },
-    'sam',
-  );
-/** The same answer twice: once more after it is refused. */
-const answering = (...changes: object[]) => scriptedModel({ changes }, { changes });
 
 test('an ingredient nobody has is swapped in the draft, with what it needs and the method', async () => {
   const id = await added();
   const model = answering(...swap);
-  expect(await ask(model, id)).toEqual({ draft: { id } });
+  expect(await ask(model, id)).toEqual({ draft: { id }, answer: SAID_BACK });
   expect(toldTo(model)).toMatchObject({ person: ASKED, facts: { recipes: [{ id: ID }] } });
   const draft = await read(id);
   expect(draft.recipe.ingredients.map(({ item }) => item)).toEqual([
@@ -145,14 +105,6 @@ test('what was marked stays on its own line, and goes with a line that goes', as
       text: 'No step says when to do this: finely chopped.',
     },
   ]);
-});
-
-test('with nothing to change the draft is left alone and the answer says why', async () => {
-  const id = await added();
-  const before = await read(id);
-  const answer = 'Nothing you have would do.';
-  expect(await ask(scriptedModel({ changes: [], answer }), id)).toEqual({ answer });
-  expect(await read(id)).toEqual(before);
 });
 
 test('a part of the draft can be changed, and no other recipe', async () => {
@@ -233,17 +185,70 @@ test('a name from People is hidden from the model and pointed out in the draft',
   const draft = await read(id);
   expect(draft.flags.filter(({ text }) => text.includes('name that is in People'))).toHaveLength(1);
   expect(draft.changed?.asked).toContain('Robin');
+
+  const again = answering(change('name', 'Plain cookies'));
+  await ask(again, id, { text: 'Call them plain.' });
+  expect(JSON.stringify(toldTo(again))).not.toContain('Robin');
 });
 
 test('changes worked out somewhere else are judged and kept the same way', async () => {
   const id = await added();
-  const asked = { asked: ASKED, changes: swap, revision: 0 };
-  const draft = await applyToDraft(env, id, asked);
+  const given = { asked: ASKED, changes: swap, revision: 0 };
+  const draft = await applyToDraft(env, id, given);
   expect(draft).toMatchObject({ revision: 1, changed: { asked: ASKED, changes: { length: 4 } } });
+  expect(draft.said).toEqual([asked(ASKED)]);
   expect(await read(id)).toMatchObject(draft);
   const unsafe = { asked: ASKED, changes: [change('contains', [])] };
   await expect(applyToDraft(env, id, unsafe)).rejects.toMatchObject({ code: 'invalid' });
-  await expect(applyToDraft(env, 'gone', asked)).rejects.toMatchObject({ code: 'not-found' });
+  await expect(applyToDraft(env, 'gone', given)).rejects.toMatchObject({ code: 'not-found' });
+});
+
+test('a name typed as an ingredient is hidden from the model too, and so is the id it makes', async () => {
+  await client.ask('PUT', '/private/people', { revision: 0, household });
+  const id = await added();
+  const typed = { id: 'robin-has-no-self-raising', item: 'Robin has no self-raising' };
+  const recipe = {
+    ...cookies,
+    summary: 'First mix.\nRobin likes it.',
+    ingredients: [...cookies.ingredients, typed],
+  };
+  const model = answering(change('ingredients/added-1', null), ...swap);
+  await ask(model, id, { recipe });
+  expect(JSON.stringify(toldTo(model)).toLowerCase()).not.toContain('robin');
+  expect((await read(id)).recipe.ingredients.map((one) => one.id)).toEqual([
+    'chips',
+    'flour',
+    'baking-powder',
+  ]);
+});
+
+test('the fixed example never goes into a draft that could be saved', async () => {
+  const id = await added();
+  const before = await read(id);
+  const model = { ...answering(...swap), isExample: true };
+  await expect(ask(model, id)).rejects.toMatchObject({ code: 'invalid' });
+  expect(await read(id)).toEqual(before);
+});
+
+test('it no longer says gluten-free once a change puts gluten in', async () => {
+  const claimed: Recipe = {
+    ...cookies,
+    ...{ contains: [], diet: ['gluten-free', 'vegetarian'] },
+    ingredients: [{ id: 'flour', item: 'gluten-free flour', quantity: 150, unit: 'g' }],
+  };
+  const id = await added(claimed);
+  await ask(answering(change('ingredients/flour/item', 'plain flour')), id, { recipe: claimed });
+  expect((await read(id)).recipe.diet).toEqual(['vegetarian']);
+});
+
+test('a change this page never showed is not taken back from it', async () => {
+  const id = await added();
+  await applyToDraft(env, id, { asked: ASKED, changes: swap });
+  await applyToDraft(env, id, { asked: 'Rename it.', changes: [change('name', 'Theirs')] });
+  const back = (revision: number) => client.ask('POST', `/drafts/${id}/put-back`, { revision });
+  expect((await back(1)).status).toBe(409);
+  expect((await read(id)).recipe.name).toBe('Theirs');
+  expect((await back(2)).status).toBe(204);
 });
 
 test('a draft changed somewhere else since is neither changed nor saved over', async () => {

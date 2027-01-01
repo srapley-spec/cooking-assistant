@@ -31,7 +31,7 @@ export async function activeCook(env: Env): Promise<NewCook | null> {
 /** The cook in progress, or else the meal started last. One that was only prep is no meal. */
 export async function latestCook(env: Env): Promise<CookRow | null> {
   return env.DB.prepare(
-    `SELECT id, mode FROM cooks WHERE status <> 'prepared'
+    `SELECT id, mode FROM cooks WHERE status <> 'prepared' AND deleted_at IS NULL
      ORDER BY status = 'active' DESC, created_at DESC, rowid DESC LIMIT 1`,
   ).first<CookRow>();
 }
@@ -52,7 +52,7 @@ export async function cookStatus(env: Env, id: string): Promise<CookStatus | nul
 /** The cook in progress for a plan, or else the last time the meal was cooked. */
 export async function cookOfPlan(env: Env, plan: string): Promise<CookStatus | null> {
   return env.DB.prepare(
-    `SELECT id, plan, status FROM cooks WHERE plan = ? AND status <> 'prepared'
+    `SELECT id, plan, status FROM cooks WHERE plan = ? AND status <> 'prepared' AND deleted_at IS NULL
      ORDER BY status = 'active' DESC, created_at DESC, rowid DESC LIMIT 1`,
   )
     .bind(plan)
@@ -62,7 +62,7 @@ export async function cookOfPlan(env: Env, plan: string): Promise<CookStatus | n
 /** The same for every plan that has one, by plan. */
 export async function cooksOfPlans(env: Env): Promise<Map<string, CookStatus>> {
   const { results } = await env.DB.prepare(
-    `SELECT id, plan, status FROM cooks WHERE plan IS NOT NULL AND status <> 'prepared'
+    `SELECT id, plan, status FROM cooks WHERE plan IS NOT NULL AND status <> 'prepared' AND deleted_at IS NULL
      ORDER BY status = 'active', created_at, rowid`,
   ).all<CookStatus & { plan: string }>();
   // The last one written for a plan is the one that counts.
@@ -93,6 +93,34 @@ export async function moveCook(env: Env, id: string, mode: CookMode) {
 
 export async function forgetCook(env: Env, id: string) {
   await env.DB.prepare('DELETE FROM cooks WHERE id = ?').bind(id).run();
+}
+
+/** Whether somebody deleted it. One that never existed was not deleted. */
+export async function isDeleted(env: Env, id: string): Promise<boolean> {
+  const row = await env.DB.prepare('SELECT 1 FROM cooks WHERE id = ? AND deleted_at IS NOT NULL')
+    .bind(id)
+    .first();
+  return row !== null;
+}
+
+/** Hides a cook that has ended from everything. False if it is still going, or already hidden. */
+export async function deleteCook(env: Env, id: string, now = Date.now()): Promise<boolean> {
+  const { meta } = await env.DB.prepare(
+    "UPDATE cooks SET deleted_at = ? WHERE id = ? AND status <> 'active' AND deleted_at IS NULL",
+  )
+    .bind(now, id)
+    .run();
+  return meta.changes > 0;
+}
+
+/** Puts a deleted cook back as it was. False if it was not deleted. */
+export async function restoreCook(env: Env, id: string): Promise<boolean> {
+  const { meta } = await env.DB.prepare(
+    'UPDATE cooks SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL',
+  )
+    .bind(id)
+    .run();
+  return meta.changes > 0;
 }
 
 /** The object that runs one cook. */

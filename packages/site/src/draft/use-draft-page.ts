@@ -9,6 +9,7 @@ import {
   type Problem,
   type Recipe,
   type RecipeMap,
+  type Said,
 } from '@cooking-assistant/core';
 import {
   useCallback,
@@ -88,6 +89,10 @@ export interface DraftEditor {
   problem: string | null;
   /** What the assistant last changed when asked to. */
   changed: DraftChanged | undefined;
+  /** What has been said about it, oldest first. */
+  said: Said[];
+  /** Shows what was said when nothing was changed, and leaves what was typed in the draft alone. */
+  hear: (said: Said[]) => void;
   /** Which change of it this is, so that one made elsewhere since is not written over. */
   revision: number | undefined;
   /** Shows a newer draft in place of this one and of whatever was typed in it. */
@@ -112,6 +117,9 @@ const puttingInAndOut = (
   },
 });
 
+/** One list, so that a page can tell when it is another. */
+const NOTHING_SAID: Said[] = [];
+
 const contentOf = ({ recipe, parts }: Draft): DraftContent => ({ recipe, parts });
 const isFiled = (recipe: Recipe): boolean =>
   Object.values(filingOf(recipe)).some((names) => names.length > 0);
@@ -131,7 +139,7 @@ function useEdited(
 export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
   const { api } = useServices();
   const [content, setContent] = useState<DraftContent>(() => contentOf(draft));
-  const [{ flags, changed, revision }, setStored] = useState(draft);
+  const [{ flags, changed, revision, said = NOTHING_SAID }, setStored] = useState(draft);
   const [typed, setTyped] = useState<TypedFields>({});
   const [refused, setRefused] = useState<Problem[]>([]);
   const [cooked, setCooked] = useState(false);
@@ -181,7 +189,8 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
         finish({ kind: 'thrown-away' });
       }),
     ...{ saving, problem },
-    ...{ changed, revision },
+    ...{ changed, revision, said },
+    hear: (all) => setStored((was) => ({ ...was, said: all })),
     take: (newer) => {
       setContent(contentOf(newer));
       setStored(newer);

@@ -24,6 +24,8 @@ export interface LiveCookControl {
    * it was saved.
    */
   change: (work: (cook: string) => Promise<CookState>) => Promise<boolean>;
+  /** A change after which there is no cook to show, such as deleting it. Answers whether it was done. */
+  leave: (work: (cook: string) => Promise<void>) => Promise<boolean>;
   start: (plan: string, mode: CookMode) => void;
 }
 
@@ -143,6 +145,7 @@ export function useLiveCook(): LiveCookControl {
     },
     change: async (work) =>
       cook !== null && save(async () => connection.accept(await work(cook.id))),
+    leave: async (work) => cook !== null && save(() => work(cook.id)),
     start: (plan, mode) =>
       void save(async () => {
         await api.startCook(plan, mode);

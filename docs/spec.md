@@ -26,7 +26,7 @@ The first real content is Christmas dinner 2026 (`docs/christmas-dinner-2026.md`
 2. **Public cook records carry counts, not names**: "soft for five, crunchy for four" (Proposed).
 3. **The app sets an oven only when a person presses the button that says what will be sent** (Sam, 1 Jan 2027, D720). It never does so by itself, when a step begins, or for an AI. It controls no other appliance.
 4. **Nothing outside the house calls into Home Assistant with content.** The only inbound path is one webhook that carries nothing (section 8). No Home Assistant token ever leaves the house.
-5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are two exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The other is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed).
+5. **Nothing from an AI is saved without a person confirming it.** Every AI result that would change a stored recipe, menu, plan, preference or record is a proposal with accept and reject (D41, D33). There are three exceptions. Telling a voice assistant whose picture is whose is itself the yes, so the pictures go in at once; it only fills in missing ones, and each can be changed in the app (D424). The second is what the cook asks for aloud during a live cook: starting or changing a timer, marking a step, moving the schedule. Those apply at once, are shown as made by the assistant, and can be undone with one tap (Proposed). The third is closing a cook: a person who tells an assistant to add their own photo of the food, or to end the cook, has said yes to exactly that, so it is done at once and nothing is made public (D850, D851).
 6. **Food-safety temperatures and all arithmetic come from the app and the recipe data, never from an AI** (D30).
 7. **Recipes are stored rewritten in our own words with a link to the source.** The original text is not stored (D5).
 8. **Photos are of food only.** The add-photo step says so.
@@ -178,6 +178,7 @@ Starting a cook asks "Home" or "Somewhere else". Somewhere else: a generic kitch
 
 - **In the app, for text.** Adjusting a meal, adding a recipe, changing a saved recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
 - **By voice, while cooking.** Sam's or Laura's own Claude or ChatGPT app in voice mode, connected to the Worker's MCP server (section 7). Reached through one hand-off card that always says: where you are going, what the assistant already has, what you come back to (D36). Anything it changed stays marked until confirmed.
+- **Talking a recipe over in a chat.** The same connector, typed or spoken, with nothing cooking: Claude or ChatGPT finds a saved recipe, sees what is in the cupboard and freezer, and sends its changes back as one set. They wait on that recipe's "Change this recipe" page for one yes (D780).
 
 Every step can be completed without either assistant. With no assistant, the app builds a mechanical timeline and flags clashes.
 
@@ -250,7 +251,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, what each took of spare food, what each is keeping in the freezer, and what somebody looked for in the cupboard and has to buy.
 - `spare_food`: food in the house that no meal needs, by item and amount.
 - `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
-- Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
+- Live cook state, and every cook that has ended and was kept (D731). A kept cook becomes a public cook record, with counts and no names, only if somebody publishes it. A deleted one is hidden (D734).
 - `devices`: signed-in devices, for revoking.
 
 ## 7. Interfaces (all Proposed)

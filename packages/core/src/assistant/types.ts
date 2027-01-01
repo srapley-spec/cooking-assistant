@@ -144,6 +144,8 @@ export interface DraftChanged {
 export interface Draft extends Versioned, DraftSummary, DraftContent {
   /** Goes up each time it is changed here, so that a change made elsewhere is noticed. */
   revision?: number;
+  /** What has been said about it since it was written, oldest first. */
+  said?: Said[];
   /** Until it is put back. */
   changed?: DraftChanged;
   /** `images` holds every photo, in reading order. `image` is the first of them. */
@@ -216,6 +218,16 @@ export interface UnpublishedCook {
   id: string;
   /** Missing when neither its plan nor its menu has one. */
   name?: string;
+  finishedAt: string;
+}
+
+/** A meal that was cooked and kept. It is private, whether or not it also has a public record. */
+export interface SavedCook {
+  id: string;
+  /** Missing when neither its plan nor its menu has one. */
+  name?: string;
+  /** The day of the meal. */
+  date: string;
   finishedAt: string;
 }
 
