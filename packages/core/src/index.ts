@@ -23,6 +23,7 @@ export type { StepIngredient } from './meal/step-ingredients.ts';
 export { withoutIngredient } from './meal/without-ingredient.ts';
 export { flatten, resolveRecipe, type Resolution, type ResolvedRecipe } from './meal/resolve.ts';
 export type { Notice } from './meal/notices.ts';
+export { hasFixedAmounts } from './meal/fixed-amounts.ts';
 export { omit } from './lookup.ts';
 export * from './minutes.ts';
 export { comingProblems, eatersOf } from './people/eaters.ts';

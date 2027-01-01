@@ -1,15 +1,16 @@
 /** What a person should know about a plan that does not stop it. */
-import { lookup } from '../lookup.ts';
-import type { Recipe, RecipeMap } from '../types.ts';
+import type { Recipe } from '../types.ts';
 import { applies, type Chosen } from './choose.ts';
 import type { ServedRecipe } from './eaters.ts';
 import { goAheadOfChecks } from './safety.ts';
-import { feeds } from './scale.ts';
+import { flatten } from './resolve.ts';
+import { hasFixedAmounts } from './fixed-amounts.ts';
 
 export interface Notice {
   kind:
     | 'choice-assumed'
     | 'too-few-portions'
+    | 'fixed-amounts'
     | 'nobody-having'
     | 'part-not-awaited'
     | 'check-not-awaited';
@@ -44,12 +45,31 @@ const nobodyHaving: Finder = ({ recipe, uses }) =>
         },
       ];
 
-const tooFew: Finder = ({ written, recipe, uses }) => {
-  const eating = Math.max(0, ...uses.map(({ headCount }) => headCount));
-  const fed = feeds(written, recipe, eating);
-  if (fed >= eating) return [];
-  const message = `${recipe.name} makes enough for ${fed}, and ${eating} are eating.`;
+/** The place where most of it is wanted. */
+const mostWanted = (uses: readonly ServedRecipe[]): ServedRecipe | undefined =>
+  uses.toSorted((one, other) => other.wanted - one.wanted)[0];
+
+const tooFew: Finder = ({ recipe, uses }) => {
+  const most = mostWanted(uses);
+  if (!most || most.makes >= most.wanted) return [];
+  const { headCount, makes, wanted } = most;
+  const need = wanted === headCount ? `${headCount} are eating` : `${Math.ceil(wanted)} are needed`;
+  const message = `${recipe.name} makes enough for ${makes}, and ${need}.`;
   return [{ kind: 'too-few-portions', message }];
+};
+
+const fixedAmounts: Finder = ({ recipe, uses }) => {
+  const most = mostWanted(uses);
+  if (!most || most.makes <= most.wanted) return [];
+  if (
+    !hasFixedAmounts(
+      recipe,
+      most.parts.flatMap(flatten).map((part) => part.recipe),
+    )
+  )
+    return [];
+  const message = `${recipe.name} keeps its amounts as written, for ${most.makes}, and ${most.headCount} are eating.`;
+  return [{ kind: 'fixed-amounts', message }];
 };
 
 /** A part with no times of its own, that nothing waits for, ends at serving whatever it is for. */
@@ -73,13 +93,16 @@ const checkNotAwaited: Finder = ({ written, recipe }) =>
     message: `${recipe.name}: “${step.text}” no longer waits for the temperature check in “${check.text}”.`,
   }));
 
-const FINDERS: readonly Finder[] = [assumed, nobodyHaving, tooFew, partNotAwaited, checkNotAwaited];
+const FINDERS: readonly Finder[] = [
+  assumed,
+  nobodyHaving,
+  tooFew,
+  fixedAmounts,
+  partNotAwaited,
+  checkNotAwaited,
+];
 
 export const noticesFor = (used: readonly Used[]): Notice[] =>
   used.flatMap((one) =>
     FINDERS.flatMap((find) => find(one)).map((found) => ({ ...found, recipeId: one.recipe.id })),
   );
-
-/** The recipe as written, for comparing with how this meal has it. */
-export const asWritten = (recipe: Recipe, written: RecipeMap): Recipe =>
-  lookup(written, recipe.id) ?? recipe;

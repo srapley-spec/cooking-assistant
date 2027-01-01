@@ -732,9 +732,13 @@ export interface Recipe {
    */
   untested?: true;
   /**
-   * What the quantities as written make. A plan scales from this.
+   * What the quantities as written make. A plan scales from this, unless its amounts are fixed.
    */
   serves: number;
+  /**
+   * True if its amounts stay as written however many are eating: it is made in one piece or one dish they have to fit, such as a cake, a loaf, a tray bake or a trifle, or somebody asked for it to use a certain amount, such as 5 bananas. False if they can follow the number eating. Left out, a tin that shapes the food, such as a cake tin, means true.
+   */
+  fixedAmounts?: boolean;
   /**
    * Human-readable summary only. The planner uses step durations.
    */

@@ -9,8 +9,12 @@ import type { Model, ModelRequest } from './model.ts';
 import { NotStarted } from './not-started.ts';
 import { PROMPTS } from './prompts/index.ts';
 
-/** What came of checking an answer: something to use, or what is wrong with it. */
-export type Judged<T> = { ok: true; value: T } | { ok: false; errors: Problem[] };
+/**
+ * What came of checking an answer: something to use, or what is wrong with it. `better` is what
+ * would improve an answer that can be used: worth asking for once more, and never worth losing it.
+ */
+export type Judged<T> =
+  { ok: true; value: T; better?: Problem[] } | { ok: false; errors: Problem[] };
 
 export interface Question<Shape extends z.ZodType, T> {
   job: AssistantJob;
@@ -28,12 +32,19 @@ export interface Question<Shape extends z.ZodType, T> {
 
 type Asked = Pick<Question<z.ZodType, unknown>, 'text' | 'said' | 'facts'>;
 
-const asInput = ({ text, said = [], facts }: Asked, errors: Problem[]) =>
+/** Why it is asked again. The answer itself is there only if it is worth mending. */
+interface Again {
+  errors: Problem[];
+  answer?: unknown;
+}
+
+const asInput = ({ text, said = [], facts }: Asked, { errors, answer }: Again) =>
   JSON.stringify({
     facts,
     ...(said.length > 0 && { saidBefore: said }),
     person: text,
     ...(errors.length > 0 && { lastAnswerWasRefusedBecause: errors }),
+    ...(answer !== undefined && { lastAnswer: answer }),
   });
 
 /** More than it can come to, so that the cap holds. */
@@ -92,21 +103,40 @@ export async function askModel<Shape extends z.ZodType, T>(
   { job, images = [], shape, judge, ...asked }: Question<Shape, T>,
 ): Promise<T> {
   const answerSchema = z.toJSONSchema(shape, { unrepresentable: 'any' });
-  let errors: Problem[] = [];
-  for (let attempt = 0; attempt < config.maxAttempts; attempt += 1) {
+  const askOnce = async (again: Again) => {
     const answer = await send(env, model, {
       job,
       instructions: PROMPTS[job],
-      input: asInput(asked, errors),
+      input: asInput(asked, again),
       images,
       answerSchema,
       ...roomFor(job),
     });
     const fitted = fits(shape, answer);
-    const judged = fitted.ok ? await judge(fitted.value) : fitted;
-    if (judged.ok) return judged.value;
-    ({ errors } = judged);
+    return { answer, judged: fitted.ok ? await judge(fitted.value) : fitted };
+  };
+
+  let again: Again = { errors: [] };
+  let usable: { value: T } | undefined;
+  for (let attempt = 0; attempt < config.maxAttempts; attempt += 1) {
+    let given: Awaited<ReturnType<typeof askOnce>>;
+    try {
+      given = await askOnce(again);
+    } catch (thrown) {
+      if (usable) return usable.value;
+      throw thrown;
+    }
+    const { answer, judged } = given;
+    if (judged.ok) {
+      const { value, better = [] } = judged;
+      if (better.length === 0) return value;
+      usable = { value };
+      again = { errors: better, answer };
+    } else {
+      again = { errors: judged.errors };
+    }
   }
-  console.warn('The model gave no usable answer', job, errors.length);
+  if (usable) return usable.value;
+  console.warn('The model gave no usable answer', job, again.errors.length);
   throw new ApiError('unavailable', 'The assistant’s answer could not be used. Try again.');
 }

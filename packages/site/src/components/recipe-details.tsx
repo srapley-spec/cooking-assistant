@@ -1,6 +1,8 @@
+import type { ComponentChildren } from 'preact';
 import type { RecipeSection, RecipeViewModel } from '../recipe/recipe-view-model.ts';
 import { AllergenFootnotes, AllergenTags } from './allergen-tags.tsx';
 import { Card } from './card.tsx';
+import { EquipmentNeeded } from './equipment-needed.tsx';
 import { IngredientList } from './ingredient-list.tsx';
 import { MethodList } from './method-list.tsx';
 import './recipe-details.css';
@@ -82,8 +84,14 @@ function Source({ source }: Pick<RecipeViewModel, 'source'>) {
   );
 }
 
+interface RecipeDetailsProps {
+  recipe: RecipeViewModel;
+  /** Drawn in place of the equipment, by a page that a script fills in later. */
+  equipment?: ComponentChildren;
+}
+
 /** Everything about one recipe, below its title. The app and the generated page both draw this. */
-export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
+export function RecipeDetails({ recipe, equipment }: RecipeDetailsProps) {
   return (
     <div class="recipe">
       {recipe.summary && <p>{recipe.summary}</p>}
@@ -96,6 +104,7 @@ export function RecipeDetails({ recipe }: { recipe: RecipeViewModel }) {
         </Card>
       )}
       <Choices choices={recipe.choices} />
+      {equipment ?? <EquipmentNeeded needed={recipe.equipment} />}
       <IngredientsAndMethod {...recipe} />
       {recipe.parts.map((part) => (
         <Part key={part.id} part={part} />
