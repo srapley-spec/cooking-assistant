@@ -8,7 +8,21 @@ export interface Slot {
 }
 
 /** What decides whether steps can share a piece of equipment. */
-export type Booked = Pick<TimelineStep, 'id' | 'equipment' | 'setting'>;
+export type Booked = Pick<TimelineStep, 'id' | 'equipment' | 'setting'> &
+  Partial<Pick<TimelineStep, 'kind'>>;
+
+/** Something done by hand takes one of the people cooking for as long as it lasts. */
+const byHand = ({ kind }: Booked): boolean => kind === 'action';
+
+/** The most of these slots going on at any one moment of `slot`. */
+function busiest(slot: Slot, others: readonly Slot[]): number {
+  const moments = [slot.start, ...others.map(({ start }) => start)];
+  return Math.max(
+    ...moments.map(
+      (moment) => others.filter(({ start, end }) => start <= moment && moment < end).length,
+    ),
+  );
+}
 
 const overlap = (one: Slot, other: Slot) => one.start < other.end && other.start < one.end;
 
@@ -17,9 +31,12 @@ export class Bookings {
   readonly #slots = new Map<string, Slot>();
   readonly #nodes = new Map<string, Booked>();
   readonly #kitchen: Kitchen;
+  readonly #hands: number;
 
-  constructor(kitchen: Kitchen) {
+  /** `hands` is how many people are cooking. Left out, steps done by hand are never held apart. */
+  constructor(kitchen: Kitchen, hands = Infinity) {
     this.#kitchen = kitchen;
+    this.#hands = hands;
   }
 
   slot(id: string): Slot | undefined {
@@ -49,17 +66,22 @@ export class Bookings {
     });
   }
 
-  /** Whether the step's equipment has room for it at that time. */
+  /** Whether somebody is free to do it at that time, if it is done by hand. */
+  #hasHands(node: Booked, slot: Slot, ignoring: ReadonlySet<string>): boolean {
+    if (!byHand(node) || this.#hands === Infinity) return true;
+    const others = [...this.#nodes.values()]
+      .filter((other) => byHand(other) && other.id !== node.id && !ignoring.has(other.id))
+      .flatMap((other) => this.#slots.get(other.id) ?? [])
+      .filter((booked) => overlap(slot, booked));
+    return busiest(slot, others) < this.#hands;
+  }
+
+  /** Whether the step's equipment has room for it at that time, and somebody is free to do it. */
   hasRoom(node: Booked, slot: Slot, ignoring: ReadonlySet<string> = new Set()): boolean {
+    if (!this.#hasHands(node, slot, ignoring)) return false;
     if (node.equipment === undefined) return true;
     const sharing = this.#sharing(node, slot, ignoring).map(({ booked }) => booked);
-    const moments = [slot.start, ...sharing.map(({ start }) => start)];
-    const busiest = Math.max(
-      ...moments.map(
-        (moment) => sharing.filter(({ start, end }) => start <= moment && moment < end).length,
-      ),
-    );
-    return busiest < capacityOf(this.#kitchen, node.equipment);
+    return busiest(slot, sharing) < capacityOf(this.#kitchen, node.equipment);
   }
 
   /** Whether everything sharing the equipment at that time wants the same of it. */
@@ -75,7 +97,10 @@ export class Bookings {
     return this.hasRoom(node, slot, ignoring) && this.settingFits(node, slot, ignoring);
   }
 
-  /** The latest the step can run, ending no later than `limit`, with room on its equipment. */
+  /**
+   * The latest the step can run, ending no later than `limit`, with room on its equipment and
+   * somebody free to do it.
+   */
   latest(node: Booked, limit: number, length: number): Slot {
     const ends = [...this.#slots.values()].map(({ start }) => start).filter((at) => at < limit);
     for (const end of [limit, ...ends.sort((a, b) => b - a)]) {
