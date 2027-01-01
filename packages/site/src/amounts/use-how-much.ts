@@ -22,7 +22,9 @@ export interface HowMuchPick {
   question: HowMuchQuestion;
   picked: Picked;
   pick: (picked: Picked) => void;
-  /** Null while what is typed is no amount, or the meal does not work. */
+  /** Nothing can be made of what is typed. */
+  isUnclear: boolean;
+  /** Null while it is unclear, or if the dish cannot be worked out here. */
   result: HowMuchResult | null;
   /** Where to change who is coming, when people were named rather than counted. */
   namedHref: string | null;
@@ -68,7 +70,7 @@ export function useHowMuch(
   const size = sizeOf(question, picked, picked.people);
   const sized = size && resized(saved, catalogue, size);
   return {
-    ...{ question, picked, pick },
+    ...{ question, picked, pick, isUnclear: size === null },
     result: sized && resultOf(sized, catalogue.recipes),
     namedHref: whereNamed(saved),
     said: edited ? null : answerInWords(question, saved.plan),

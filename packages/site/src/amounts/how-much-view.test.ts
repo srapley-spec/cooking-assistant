@@ -24,7 +24,17 @@ const greens = recipe('greens', [timer('steam', 5)], {
   ...{ serves: 4, choices: [{ id: 'how', label: 'How', split: true, options }] },
   ingredients: [{ id: 'beans', item: 'beans', quantity: 400, unit: 'g' }],
 });
-const library = { recipes: { loaf, greens }, menus: {} };
+const chicken = recipe(
+  'chicken',
+  [
+    timer('roast', 60, {
+      kind: 'probe',
+      probes: [{ place: 'thigh', food: 'poultry', target: 75 }],
+    }),
+  ],
+  { ingredients: [{ id: 'bird', item: 'chicken', quantity: 1.8, unit: 'kg' }] },
+);
+const library = { recipes: { loaf, greens, chicken }, menus: {} };
 
 const saved = (dish: string, more: Partial<Plan> = {}): SavedPlan => ({
   ...{ revision: 3, coming: null },
@@ -77,4 +87,9 @@ test('where people were named, a number does not replace them', () => {
   const meal = { ...saved('greens'), coming: { ids: ['one'], others: 3 } };
   const size = { dish: 'greens', answer: { by: 'people' as const }, people: 9 };
   expect(resized(meal, library, size).headCount).toBe(4);
+});
+
+test('food with a safe temperature can be sized here too, without the table to check it by', () => {
+  const meal = saved('chicken', { headCount: 3 });
+  expect(resultOf(meal.plan, library.recipes)?.uses).toBe('That is 0.9kg chicken.');
 });

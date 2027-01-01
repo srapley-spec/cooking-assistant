@@ -3,7 +3,13 @@ import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
 import type { ServedRecipe } from './eaters.ts';
 import type { Notice } from './notices.ts';
-import { prepareMeal, type Meal, type MealOptions } from './meal.ts';
+import {
+  prepareMeal,
+  uncheckedMeal,
+  type Meal,
+  type MealOptions,
+  type PreparedMeal,
+} from './meal.ts';
 import { flatten } from './resolve.ts';
 import { scaleIngredients, type ScaledIngredient } from './scale.ts';
 
@@ -43,14 +49,24 @@ const ingredientsOf = (meal: Meal) =>
     ),
   );
 
+const resultFrom = (prepared: PreparedMeal): IngredientsResult => {
+  if (!prepared.ok) return prepared;
+  const { meal } = prepared;
+  return { ok: true, ingredients: ingredientsOf(meal), notices: meal.notices };
+};
+
+/**
+ * The same amounts for a screen to show while they are being chosen. It does not say that the meal
+ * can be cooked: `planIngredients` with the food-safety table does.
+ */
+export const previewIngredients = (plan: Plan, recipes: RecipeMap): IngredientsResult =>
+  resultFrom(uncheckedMeal(plan, recipes));
+
 /** Everything the meal needs, dish by dish, scaled to the people eating. */
 export function planIngredients(
   plan: Plan,
   recipes: RecipeMap,
   options: MealOptions = {},
 ): IngredientsResult {
-  const prepared = prepareMeal(plan, recipes, options);
-  if (!prepared.ok) return prepared;
-  const { meal } = prepared;
-  return { ok: true, ingredients: ingredientsOf(meal), notices: meal.notices };
+  return resultFrom(prepareMeal(plan, recipes, options));
 }

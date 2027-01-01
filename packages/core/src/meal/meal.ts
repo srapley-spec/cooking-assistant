@@ -71,15 +71,10 @@ function serve(plan: Plan, dishes: ResolvedDish[], written: RecipeMap): Omit<Mea
   return { dishes: served, selections, notices };
 }
 
-export function prepareMeal(
-  plan: Plan,
-  written: RecipeMap,
-  options: MealOptions = {},
-): PreparedMeal {
-  const problems = validatePlan(plan, { ...options, recipes: written }).errors;
-  if (problems.length > 0) return { ok: false, errors: problems };
-  const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
+type DishesFound = { ok: true; dishes: ResolvedDish[] } | Failed;
 
+function dishesOf(plan: Plan, written: RecipeMap): DishesFound {
+  const { recipes } = adaptRecipes(written, plan.adaptations ?? []);
   const dishes: ResolvedDish[] = [];
   for (const course of plan.courses) {
     for (const id of course.dishes) {
@@ -88,6 +83,28 @@ export function prepareMeal(
       dishes.push({ course, resolved: resolution.resolved });
     }
   }
+  return { ok: true, dishes };
+}
+
+/**
+ * The meal without checking that it is safe to cook or can be saved. Only for showing amounts: a
+ * screen has no food-safety table, and whatever it saves is checked by the Worker.
+ */
+export function uncheckedMeal(plan: Plan, written: RecipeMap): PreparedMeal {
+  const found = dishesOf(plan, written);
+  return found.ok ? { ok: true, meal: { plan, ...serve(plan, found.dishes, written) } } : found;
+}
+
+export function prepareMeal(
+  plan: Plan,
+  written: RecipeMap,
+  options: MealOptions = {},
+): PreparedMeal {
+  const problems = validatePlan(plan, { ...options, recipes: written }).errors;
+  if (problems.length > 0) return { ok: false, errors: problems };
+  const found = dishesOf(plan, written);
+  if (!found.ok) return found;
+  const { dishes } = found;
   const unusable = recipeProblems(dishes, options);
   if (unusable.length > 0) return { ok: false, errors: unusable };
   return { ok: true, meal: { plan, ...serve(plan, dishes, written) } };

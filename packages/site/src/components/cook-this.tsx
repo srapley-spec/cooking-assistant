@@ -13,6 +13,9 @@ import { Notice } from './notice.tsx';
 import { Caption } from './text.tsx';
 import { UndoStrip } from './undo-strip.tsx';
 
+/** What was typed as the amount is no amount, so there is nothing to cook yet. */
+const isUnclear = ({ howMuch }: CookThisPage): boolean => howMuch?.isUnclear ?? false;
+
 function PutOnDay({ page }: { page: CookThisPage }) {
   const { done, undo, chooseHref } = page;
   return (
@@ -22,7 +25,7 @@ function PutOnDay({ page }: { page: CookThisPage }) {
         options={page.days}
         selected={page.justPutOn}
         onSelect={page.putOn}
-        disabled={page.saving || page.isUnclear}
+        disabled={page.saving || isUnclear(page)}
       />
       <UndoStrip undo={done && undo ? { text: done, back: undo } : null} disabled={page.saving} />
       {chooseHref && (
@@ -40,7 +43,7 @@ function When({ recipe, catalogue }: { recipe: Recipe; catalogue: Catalogue }) {
   return (
     <Card label={`When to cook ${recipe.name}`}>
       {page.howMuch && <AskHowMuch page={page.howMuch} />}
-      <Button kind="primary" disabled={page.saving || page.isUnclear} onPress={page.now}>
+      <Button kind="primary" disabled={page.saving || isUnclear(page)} onPress={page.now}>
         Cook it now
       </Button>
       <Caption>

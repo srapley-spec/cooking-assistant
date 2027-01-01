@@ -1,6 +1,6 @@
 /** How much of a dish to make, while it is being picked: what was typed, and what it comes to. */
 import {
-  planIngredients,
+  previewIngredients,
   type HowMuch,
   type HowMuchQuestion,
   type KeyIngredient,
@@ -116,7 +116,7 @@ export interface HowMuchResult {
 
 /** Worked out by the same code as the steps and the shopping, so it is what they will say. */
 export function resultOf(plan: Plan, recipes: RecipeMap): HowMuchResult | null {
-  const worked = planIngredients(plan, recipes);
+  const worked = previewIngredients(plan, recipes);
   if (!worked.ok) return null;
   const lines = worked.ingredients
     .filter(({ quantity }) => quantity !== undefined)

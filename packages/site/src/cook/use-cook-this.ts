@@ -28,8 +28,6 @@ export interface CookThisPage {
   saving: boolean;
   /** How much to make. Null for a recipe with no amount to change. */
   howMuch: HowMuchPick | null;
-  /** What was typed as the amount is no amount. */
-  isUnclear: boolean;
   problem: string | null;
   /** Opens the cook, timed from now, for somebody to look at and start. */
   now: () => void;
@@ -56,14 +54,14 @@ function usePickedSize(recipe: Recipe, { recipes }: Catalogue) {
     id: NOT_SAVED,
   });
   const question = howMuchToAsk(planWith(), recipes);
-  if (!question) return { howMuch: null, size: undefined, isUnclear: false };
+  if (!question) return { howMuch: null, size: undefined };
   const picked = edited ?? pickedFirst(question, draft.headCount);
   // A number nobody touched says nothing about a meal that is on today already.
   const people = picked.people === draft.headCount ? undefined : picked.people;
   const size = sizeOf(question, picked, people) ?? undefined;
   const result = size ? resultOf(planWith(size), recipes) : null;
-  const howMuch = { question, picked, pick: setEdited, result, namedHref: null };
-  return { howMuch, size, isUnclear: result === null };
+  const shown = { result, isUnclear: size === undefined, namedHref: null };
+  return { howMuch: { question, picked, pick: setEdited, ...shown }, size };
 }
 
 const nothingToReload = () => undefined;
@@ -73,7 +71,7 @@ export function useCookThis(recipe: Recipe, catalogue: Catalogue): CookThisPage 
   const today = useToday();
   const changes = useMealChanges(today, nothingToReload);
   const opening = useSaving();
-  const { howMuch, size, isUnclear } = usePickedSize(recipe, catalogue);
+  const { howMuch, size } = usePickedSize(recipe, catalogue);
   const [lastDay, setLastDay] = useState<string | null>(null);
   const justPutOn = changes.added && lastDay;
   const putOn = async (date: string) => {
@@ -87,7 +85,7 @@ export function useCookThis(recipe: Recipe, catalogue: Catalogue): CookThisPage 
       return { id, label: dayChip(id, today) };
     }),
     saving: changes.saving || opening.saving,
-    ...{ howMuch, isUnclear },
+    howMuch,
     problem: opening.problem ?? changes.problem,
     now: () =>
       void opening.run(async () => {

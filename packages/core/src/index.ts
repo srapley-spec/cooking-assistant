@@ -18,7 +18,7 @@ export { default as genericKitchen } from './generic-kitchen.ts';
 export { adaptRecipes, type Adapted } from './meal/adapt.ts';
 export { newId } from './ids.ts';
 export { asNewRecipe } from './meal/copy.ts';
-export { planIngredients } from './meal/ingredients.ts';
+export { planIngredients, previewIngredients } from './meal/ingredients.ts';
 export type { IngredientsResult, PlannedIngredient, ScaledIngredient } from './meal/ingredients.ts';
 export type { StepIngredient } from './meal/step-ingredients.ts';
 export { withoutIngredient } from './meal/without-ingredient.ts';

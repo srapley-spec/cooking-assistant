@@ -58,7 +58,7 @@ function FromIngredient({ page: { question, picked, pick } }: { page: HowMuchPic
 
 /** The question with its likely answer picked, and every amount that answer comes to. */
 export function AskHowMuch({ page }: { page: HowMuchPick }) {
-  const { picked, pick, result } = page;
+  const { picked, pick, result, isUnclear } = page;
   return (
     <>
       <Choices
@@ -68,7 +68,13 @@ export function AskHowMuch({ page }: { page: HowMuchPick }) {
         onSelect={(by) => pick({ ...picked, by })}
       />
       {picked.by === 'people' ? <ForPeople page={page} /> : <FromIngredient page={page} />}
-      <p aria-live="polite">{result ? result.uses : 'Type an amount to see what it makes.'}</p>
+      <p aria-live="polite">
+        {result
+          ? result.uses
+          : isUnclear
+            ? 'Type an amount to see what it makes.'
+            : 'The amounts will be on the next screen.'}
+      </p>
       <Messages title="Worth knowing" tone="planned" lines={result?.warnings ?? []} />
     </>
   );
@@ -92,7 +98,7 @@ export function HowMuch({ page, saving }: { page: HowMuchPage | null; saving: bo
   return (
     <Card label="How much to make">
       <AskHowMuch page={page} />
-      <Button kind="primary" disabled={saving || !result} onPress={page.confirm}>
+      <Button kind="primary" disabled={saving || page.isUnclear} onPress={page.confirm}>
         Make this much
       </Button>
     </Card>
