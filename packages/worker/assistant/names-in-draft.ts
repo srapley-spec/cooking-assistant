@@ -33,4 +33,7 @@ export const withPlainIds = ({ recipe, parts }: DraftContent, hide: Hide): Draft
 
 /** What a model is shown of it. The draft itself keeps the names. */
 export const withNamesHidden = (recipes: Recipe[], hide: Hide): Recipe[] =>
-  JSON.parse(hide(JSON.stringify(recipes))) as Recipe[];
+  // Each text by itself: in JSON a new line is a letter, which would run into the name after it.
+  JSON.parse(JSON.stringify(recipes), (_, value: unknown) =>
+    typeof value === 'string' ? hide(value) : value,
+  ) as Recipe[];

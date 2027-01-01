@@ -6,6 +6,7 @@ import {
   withoutUntrueClaims,
   withWaysThatWork,
   type Recipe,
+  type RecipeMap,
   type Draft,
   type DraftContent,
   type Said,
@@ -73,12 +74,13 @@ function withDraft(books: Library, { recipe, parts }: DraftContent): Library {
 }
 
 /** What can no longer be said of it is left out, such as that it is gluten-free. */
-const onlyTrue = (recipe: Recipe): Recipe => withWaysThatWork(withoutUntrueClaims(recipe));
+const onlyTrue = (recipe: Recipe, recipes: RecipeMap): Recipe =>
+  withWaysThatWork(withoutUntrueClaims(recipe, recipes));
 
 /** The same draft after the changes. */
 const contentIn = ({ recipes }: Library, { recipe, parts }: DraftContent): DraftContent => ({
-  recipe: onlyTrue(recipes[recipe.id] ?? recipe),
-  parts: parts.map((part) => onlyTrue(recipes[part.id] ?? part)),
+  recipe: onlyTrue(recipes[recipe.id] ?? recipe, recipes),
+  parts: parts.map((part) => onlyTrue(recipes[part.id] ?? part, recipes)),
 });
 
 function judgeAll(before: DraftContent, books: Library, changes: Changes, isExample: boolean) {
@@ -138,7 +140,10 @@ export async function openDraft(
     judge: (changes, isExample = false) => judgeAll(before, books, changes, isExample),
     said: stored.said ?? [],
     async keepSaid(talk) {
-      if (!(await addSaid(env, id, asSaid(talk)))) throw gone();
+      // It changed at the same moment, so it is added to what is there now, unless nothing is.
+      while (!(await addSaid(env, id, asSaid(talk)))) {
+        if (!(await getDraft(env, id))) throw gone();
+      }
     },
     async keep({ changes, after }, talk) {
       const { household } = await getHousehold(env);

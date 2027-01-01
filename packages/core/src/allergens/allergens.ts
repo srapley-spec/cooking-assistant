@@ -234,9 +234,13 @@ export function allergenInDish(
 export const allergenFor = (term: string): Allergen | undefined =>
   ALLERGENS.find(({ name, free }) => isSame(term, free) || names(term, name));
 
-/** Takes "gluten-free" off a recipe that has gluten in it, as after a change of flour. */
-export function withoutUntrueClaims(recipe: Recipe): Recipe {
-  const untrue = ALLERGENS.filter((one) => allergenInRecipe(recipe, one).status === 'contains');
+/** Takes "gluten-free" off a recipe with gluten in it or in its parts, as after a change of flour. */
+export function withoutUntrueClaims(recipe: Recipe, recipes: RecipeMap): Recipe {
+  const untrue = ALLERGENS.filter((one) =>
+    [allergenInRecipe(recipe, one), allergenInDish(recipe, recipes, one)].some(
+      ({ status }) => status === 'contains',
+    ),
+  );
   const { diet = [], ...rest } = recipe;
   const left = diet.filter((entry) => !untrue.some(({ free }) => isSame(entry, free)));
   if (left.length === diet.length) return recipe;

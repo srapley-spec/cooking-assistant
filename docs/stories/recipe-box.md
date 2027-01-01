@@ -6,7 +6,7 @@ Status: partly built. This page is what was found in the built app on 29 Dec 202
 
 ## Changing it before it is saved
 
-Features F56 and F61, decisions D730 to D735. Under every draft, above Save, there is a conversation: ask about the recipe or say what to change, as often as it takes. The ingredients and the method are changed in the draft, with what changed last listed and a button to put it back. Tested against a scripted stand-in for the model, not the real one. Each message starts from the draft as it then is, and the assistant is given the newest 20 messages before it.
+Features F56 and F62, decisions D730 to D735. Under every draft, above Save, there is a conversation: ask about the recipe or say what to change, as often as it takes. The ingredients and the method are changed in the draft, with what changed last listed and a button to put it back. Tested against a scripted stand-in for the model, not the real one. Each message starts from the draft as it then is, and the assistant is given the newest 20 messages before it.
 
 ## Done when
 

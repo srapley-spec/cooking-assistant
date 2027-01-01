@@ -63,3 +63,11 @@ test('a long talk keeps only the newest of it', async () => {
   expect(said[0]).toEqual(asked('Ask 2'));
   expect(said.at(-1)).toEqual(replied('Answer 11'));
 });
+
+test('two answers that arrive at the same moment are both kept', async () => {
+  const id = await added();
+  const say = (text: string) =>
+    ask(scriptedModel({ changes: [], answer: `${text}!` }), id, { text });
+  await Promise.all([say('One'), say('Two'), say('Three')]);
+  expect((await read(id)).said).toHaveLength(6);
+});

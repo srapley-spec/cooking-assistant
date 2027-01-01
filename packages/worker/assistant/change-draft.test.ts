@@ -207,7 +207,11 @@ test('a name typed as an ingredient is hidden from the model too, and so is the 
   await client.ask('PUT', '/private/people', { revision: 0, household });
   const id = await added();
   const typed = { id: 'robin-has-no-self-raising', item: 'Robin has no self-raising' };
-  const recipe = { ...cookies, ingredients: [...cookies.ingredients, typed] };
+  const recipe = {
+    ...cookies,
+    summary: 'First mix.\nRobin likes it.',
+    ingredients: [...cookies.ingredients, typed],
+  };
   const model = answering(change('ingredients/added-1', null), ...swap);
   await ask(model, id, { recipe });
   expect(JSON.stringify(toldTo(model)).toLowerCase()).not.toContain('robin');
