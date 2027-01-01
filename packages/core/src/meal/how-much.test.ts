@@ -161,14 +161,14 @@ test('with half the batches, the likely answer is what they take, and agreeing w
   expect(made(all, bananas(5), { adaptations }).notices.join()).toContain('bigger');
 });
 
-test('a third of the batches offers an amount that can be weighed, and agreeing is no change', () => {
+test('two of three batches offer an amount that can be weighed, and agreeing is no change', () => {
   const butter = { id: 'butter', item: 'butter', quantity: 200, unit: 'g' };
   const fry = timer('fry', 5, { repeat: { times: 3 } });
   const all = { loaf: loaf({ ingredients: [butter], steps: [fry] }) };
   const adaptations = [
-    { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 1, reason: 'Fewer.' },
+    { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' },
   ];
   const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
-  expect(likely).toMatchObject({ quantity: 66.67, unit: 'g' });
+  expect(likely).toMatchObject({ quantity: 133.3, unit: 'g' });
   expect(made(all, likely, { adaptations }).notices.join()).not.toContain('than it was written');
 });
