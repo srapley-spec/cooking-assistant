@@ -1,0 +1,6 @@
+# Decisions: changing a recipe in a chat
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D780 | A chat in Claude or ChatGPT sends its changes to a saved recipe as one set, which waits on that recipe's own "Change this recipe" page for one yes. It takes the place of the set that was waiting there, whoever asked for it. `propose_change` stays, for one change that came out of a cook. | Sam asked for it on 1 Jan 2027. Sent one at a time, a swap leaves the recipe wrong until the last change is accepted, and each needs its own yes. Writing straight to the recipe would break the rule that nothing from an AI is saved without a person confirming it (spec section 2, rule 5), and a saved recipe is public. It costs opening the app once. | That a chat can do it is Sam's; how is proposed by Claude | Nothing |
+| D781 | A chat can read the cupboard and freezer lists, and is not told what anybody cannot eat. | Sam wants to talk through what is in the cupboard. What somebody cannot eat is about a person's health, and the chat belongs to another company. The chat is told never to call food safe for somebody, and the app warns about a new food before it is accepted. | Proposed by Claude | Nothing |

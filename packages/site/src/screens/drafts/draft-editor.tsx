@@ -2,7 +2,6 @@ import type { Categories, Draft, RecipeMap } from '@cooking-assistant/core';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AddIngredient } from '../../components/add-ingredient.tsx';
 import { AllergenChecks } from '../../components/allergen-checks.tsx';
-import { AskForChange } from '../../components/ask-for-change.tsx';
 import { Button } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
@@ -14,6 +13,7 @@ import { Notice } from '../../components/notice.tsx';
 import { ReadablePhotos } from '../../components/readable-photos.tsx';
 import { Rows } from '../../components/rows.tsx';
 import { SureButton } from '../../components/sure-button.tsx';
+import { TalkItOver } from '../../components/talk-it-over.tsx';
 import { Caption, Label, SectionTitle } from '../../components/text.tsx';
 import { toDraftCard } from '../../draft/draft-card-view.ts';
 import { toDraftSource, type DraftRecipe, type DraftSource } from '../../draft/draft-view.ts';
@@ -245,7 +245,7 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
       }
       second={
         <>
-          <AskForChange change={change} />
+          <Button onPress={change.goToTalk}>Ask about it or change something</Button>
           <Held held={change.busy}>
             {card && !editing ? (
               <DraftCard
@@ -262,6 +262,9 @@ export function CheckDraft({ draft, categories, saved, finish }: CheckDraftProps
                 ask={change.conversation.ask}
               />
             )}
+          </Held>
+          <TalkItOver change={change} />
+          <Held held={change.busy}>
             <Decide editor={editor} source={source} editing={editing} />
           </Held>
         </>

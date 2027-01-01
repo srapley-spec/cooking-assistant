@@ -1,6 +1,5 @@
-import { useState } from 'preact/hooks';
 import { AloudSwitch } from '../../components/aloud-switch.tsx';
-import { Button, LinkButton } from '../../components/button.tsx';
+import { LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { NewTimer } from '../../components/new-timer.tsx';
 import { RunningLate } from '../../components/running-late.tsx';
@@ -9,6 +8,7 @@ import { Caption, CardTitle } from '../../components/text.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 import { ROUTES } from '../../routes.ts';
+import { Finish } from './finish.tsx';
 
 interface Props {
   view: CookView;
@@ -34,29 +34,6 @@ export function Speaker({ view, page }: Props) {
   );
 }
 
-export function Finish({ page }: { page: CookPage }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <Button cook onPress={() => setAsking(true)}>
-        Finish the cook
-      </Button>
-    );
-  }
-  return (
-    <Card>
-      <CardTitle>Finish the cook?</CardTitle>
-      <Caption>Every timer and alert stops. This cannot be undone.</Caption>
-      <Button kind="primary" cook disabled={page.saving} onPress={page.finish}>
-        Finish now
-      </Button>
-      <Button cook onPress={() => setAsking(false)}>
-        Keep cooking
-      </Button>
-    </Card>
-  );
-}
-
 /** What changes the whole cook, not one step of it. */
 export function Controls({ view, page }: Props) {
   return (
@@ -73,7 +50,7 @@ export function Controls({ view, page }: Props) {
       <LinkButton cook href={ROUTES.now}>
         Show only the current step
       </LinkButton>
-      <Finish page={page} />
+      <Finish page={page} isMeal={view.isMeal} />
     </>
   );
 }

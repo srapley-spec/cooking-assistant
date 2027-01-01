@@ -6,6 +6,7 @@ import {
   type PublishChoice,
   type PublishRequest,
   type RecordPreview,
+  type SavedCook,
   type UnpublishedCook,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
@@ -16,7 +17,12 @@ import { asFile, save } from '../data/save.ts';
 import type { Env } from '../env.ts';
 import { feedbackOnCook } from '../store/feedback.ts';
 import { getImage, photosOfCook } from '../store/photos.ts';
-import { finishedAndUnpublished, isPublished, markPublished } from '../store/published-cooks.ts';
+import {
+  finishedAndUnpublished,
+  isPublished,
+  keptCooks,
+  markPublished,
+} from '../store/published-cooks.ts';
 import { cookedHere, cookedMeal, nameOf } from './meal.ts';
 import { cookRecord, photoFile } from './record.ts';
 
@@ -77,6 +83,15 @@ export async function unpublishedCooks(env: Env): Promise<UnpublishedCook[]> {
   return (await finishedAndUnpublished(env)).map(({ id, finishedAt, plan }) => {
     const name = nameOf(plan, menus);
     return { id, finishedAt, ...(name && { name }) };
+  });
+}
+
+/** The meals that were cooked and kept, for the household's own history. */
+export async function savedCooks(env: Env): Promise<SavedCook[]> {
+  const { menus } = await copiedLibrary(env);
+  return (await keptCooks(env)).map(({ id, finishedAt, plan }) => {
+    const name = nameOf(plan, menus);
+    return { id, date: plan?.date ?? finishedAt.slice(0, 10), finishedAt, ...(name && { name }) };
   });
 }
 

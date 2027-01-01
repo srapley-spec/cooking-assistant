@@ -23,7 +23,7 @@ const ANSWERS: Record<string, object> = {
   '/hearts': recorded('hearts-list-with-people'),
   // Nothing saved since the site was built.
   '/library': { v: 1, recipes: {}, menus: {} },
-  '/cooks/unpublished': recorded('cooks-unpublished'),
+  '/cooks/saved': recorded('cooks-saved'),
 };
 
 /** Read from the build, because fetching it through the page can outlive a test that has ended. */

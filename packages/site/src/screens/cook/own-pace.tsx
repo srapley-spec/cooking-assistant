@@ -14,7 +14,8 @@ import type { CookView } from '../../cook/cook-view.ts';
 import type { PaceView } from '../../cook/pace-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 import { count } from '../../format/words.ts';
-import { Finish, Speaker } from './controls.tsx';
+import { Speaker } from './controls.tsx';
+import { Finish } from './finish.tsx';
 import { LiveData, OvensOnly } from './live-data.tsx';
 import { Messages } from './messages.tsx';
 
@@ -141,7 +142,7 @@ export function OwnPace({ view, own, page }: Props) {
         <AloudSwitch {...page.aloud} />
       </Card>
       <Speaker view={view} page={page} />
-      <Finish page={page} />
+      <Finish page={page} isMeal={view.isMeal} />
     </Page>
   );
 }

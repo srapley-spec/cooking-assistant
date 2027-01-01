@@ -10,7 +10,6 @@ import * as said from '../api/assistant-shapes.ts';
 import { PEOPLE, text } from '../api/shapes.ts';
 import limits from '../config/limits.json';
 import wording from '../config/wording.json';
-import { cookedMeal } from '../cooks/meal.ts';
 import { giveFacesNow, inWords } from '../proposals/faces.ts';
 import { propose } from '../proposals/propose.ts';
 import { showProposals } from '../proposals/show.ts';
@@ -18,6 +17,7 @@ import { proposeTaste } from '../proposals/tastes.ts';
 import type { FeedbackChange, RecipeChange } from '../proposals/types.ts';
 import { latestCook } from '../store/cooks.ts';
 import { CHANGES, offer, say, type Caller } from './answer.ts';
+import { cookOf } from './cook-of.ts';
 import { describeProposal } from './describe.ts';
 
 const from = 'voice';
@@ -74,13 +74,6 @@ async function cookTalkedAbout({ env }: Caller): Promise<string> {
   return cook.id;
 }
 
-/** The cook a change to a recipe came out of, if that recipe was in it. */
-async function cookOf({ env }: Caller, recipe: string): Promise<string | undefined> {
-  const cook = await latestCook(env);
-  if (!cook) return undefined;
-  return (await cookedMeal(env, cook.id)).recipeIds.includes(recipe) ? cook.id : undefined;
-}
-
 function offerTaste(server: McpServer, { env }: Caller) {
   offer(server, 'suggest_taste', {
     title: 'Suggest how someone likes their food',
@@ -106,7 +99,8 @@ export function offerSavingTools(server: McpServer, caller: Caller) {
     title: 'Suggest a change to a recipe',
     description:
       'Suggests one change to a saved recipe, for next time. It changes nothing by itself: a ' +
-      'person accepts or rejects it in the app. Read the recipe with get_recipe first.',
+      'person accepts or rejects it in the app. Read the recipe with get_recipe first. Use ' +
+      'change_recipe instead for more than one change, or to add or swap an ingredient.',
     inputSchema: recipeChange,
     annotations: CHANGES,
     async run({ recipe, path, after, reason }) {

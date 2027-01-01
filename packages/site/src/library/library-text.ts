@@ -6,13 +6,14 @@ import {
   type Menu,
   type Plan,
   type Recipe,
+  type SavedCook,
 } from '@cooking-assistant/core';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import { recipeLinks } from '../catalogue/stored-now.ts';
 import type { TileProps } from '../components/shelf.tsx';
 import { formatClock, formatDay } from '../format/time.ts';
 import { count, inWords } from '../format/words.ts';
-import { ROUTES, withQuery } from '../routes.ts';
+import { cookedPath, ROUTES, withQuery } from '../routes.ts';
 import { cookedHere } from './cooked-here.ts';
 import { lookOf } from './dish-look.ts';
 
@@ -77,9 +78,17 @@ export function cookTile(cook: CookRecord, library: Library): TileProps {
   const served = cook.courses.find(({ servedAt }) => servedAt)?.servedAt;
   const people = count(cook.headCount, 'person', 'people');
   return {
-    href: withQuery(ROUTES.debrief, { id: cook.id }),
+    href: cookedPath(cook.id),
     kind: formatDate(cook.date),
     title: mealName(cook, [], library),
     detail: served ? `Served at ${formatClock(served)} to ${people}` : `For ${people}`,
   };
 }
+
+/** A meal the household cooked and kept, which has no public record to say more. */
+export const savedCookTile = ({ id, name, date }: SavedCook): TileProps => ({
+  href: cookedPath(id),
+  kind: formatDate(date),
+  title: name ?? 'A meal',
+  detail: 'Saved',
+});

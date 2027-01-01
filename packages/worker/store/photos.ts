@@ -55,10 +55,11 @@ export const addressesOf = (id: string) => ({
   small: `${addressOf(id)}?size=small`,
 });
 
-/** Every photo of a dish as a whole, by recipe, newest first. */
+/** Every photo of a dish as a whole, by recipe, newest first. One from a deleted cook is left out. */
 export async function photosOfDishes(env: Env): Promise<DishPhotos> {
   const { results } = await env.DB.prepare(
     `SELECT target, id FROM photos WHERE level = 'recipe'
+       AND (cook IS NULL OR cook NOT IN (SELECT id FROM cooks WHERE deleted_at IS NOT NULL))
      ORDER BY target, created_at DESC, rowid DESC`,
   ).all<{ target: string; id: string }>();
   const byRecipe = Map.groupBy(results, ({ target }) => target);

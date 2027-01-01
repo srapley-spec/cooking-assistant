@@ -1,11 +1,11 @@
 /** What Home needs to know about this household, gathered from several requests at once. */
-import type { Face, HeartList, Plan, UnpublishedCook } from '@cooking-assistant/core';
+import type { Face, HeartList, Plan, SavedCook } from '@cooking-assistant/core';
 import {
   getDeviceOwner,
   getDrafts,
   getHeartList,
   getProposals,
-  getUnpublishedCooks,
+  getSavedCooks,
 } from './assistant.ts';
 import { NO_HEARTS } from '../household/heart-views.ts';
 import { getUnfinished } from './work.ts';
@@ -27,8 +27,8 @@ export interface Household {
   notMade: number;
   proposedChanges: number;
   hearts: HeartList;
-  /** Finished, with no public record yet. Newest first. */
-  unpublished: UnpublishedCook[];
+  /** Meals cooked and kept, whether or not they have a public record. Newest first. */
+  saved: SavedCook[];
   /** Something could not be fetched, so an empty list may not mean there is nothing. */
   incomplete: boolean;
 }
@@ -42,14 +42,14 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
       return missing;
     });
 
-  const [owner, cook, plans, drafts, proposals, hearts, unpublished, work] = await Promise.all([
+  const [owner, cook, plans, drafts, proposals, hearts, saved, work] = await Promise.all([
     orElse(getDeviceOwner(api), null),
     orElse(api.activeCook(), null),
     orElse(getPlans(api), []),
     orElse(getDrafts(api), []),
     orElse(getProposals(api), []),
     orElse(getHeartList(api), NO_HEARTS),
-    orElse(getUnpublishedCooks(api), []),
+    orElse(getSavedCooks(api), []),
     orElse(getUnfinished(api), []),
   ]);
   return {
@@ -62,7 +62,7 @@ export async function getHousehold(api: ApiClient): Promise<Household> {
     notMade: work.filter(({ state }) => state === 'failed').length,
     proposedChanges: proposals.filter(({ status }) => status === 'waiting').length,
     hearts,
-    unpublished,
+    saved,
     incomplete,
   };
 }

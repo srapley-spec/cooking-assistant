@@ -108,6 +108,9 @@ export const together = z.object({
 /** The same, saved as a new recipe that starts from `recipe`. */
 export const asNew = together.extend({ recipe: id, name: z.string().trim().min(1).max(120) });
 
+/** The revision the screen shows, so that a change it never showed is not taken back. */
+export const putBack = z.object({ revision: z.int().nonnegative().optional() });
+
 export const draft = z.object({
   recipe: document,
   parts: z.array(document).max(50).default([]),

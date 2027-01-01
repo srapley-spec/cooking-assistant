@@ -180,6 +180,7 @@ Starting a cook asks "Home" or "Somewhere else". Somewhere else: a generic kitch
 
 - **In the app, for text.** Adjusting a meal, adding a recipe, changing a saved recipe, turning a debrief into proposals, capturing a preference, asking about a step. Shown as one card pattern on the screen the user is on.
 - **By voice, while cooking.** Sam's or Laura's own Claude or ChatGPT app in voice mode, connected to the Worker's MCP server (section 7). Reached through one hand-off card that always says: where you are going, what the assistant already has, what you come back to (D36). Anything it changed stays marked until confirmed.
+- **Talking a recipe over in a chat.** The same connector, typed or spoken, with nothing cooking: Claude or ChatGPT finds a saved recipe, sees what is in the cupboard and freezer, and sends its changes back as one set. They wait on that recipe's "Change this recipe" page for one yes (D780).
 
 Every step can be completed without either assistant. With no assistant, the app builds a mechanical timeline and flags clashes.
 
@@ -252,7 +253,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, what each took of spare food, what each is keeping in the freezer, and what somebody looked for in the cupboard and has to buy.
 - `spare_food`: food in the house that no meal needs, by item and amount.
 - `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
-- Live cook state. When a cook is finished it becomes a public cook record, with counts and no names.
+- Live cook state, and every cook that has ended and was kept (D731). A kept cook becomes a public cook record, with counts and no names, only if somebody publishes it. A deleted one is hidden (D734).
 - `devices`: signed-in devices, for revoking.
 
 ## 7. Interfaces (all Proposed)
