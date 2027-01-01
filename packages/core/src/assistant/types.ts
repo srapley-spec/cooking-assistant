@@ -154,6 +154,8 @@ export interface Draft extends Versioned, DraftSummary, DraftContent {
   howMuch?: HowMuchWanted;
   /** Until it is put back. */
   changed?: DraftChanged;
+  /** Who it was made for, when somebody said. Otherwise it is whoever usually eats here. */
+  eating?: Coming;
   /** `images` holds every photo, in reading order. `image` is the first of them. */
   source?: {
     link?: string;

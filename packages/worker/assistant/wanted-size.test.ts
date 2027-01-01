@@ -36,8 +36,8 @@ test('a recipe that does not use what the person has is sent back until it does'
   const model = scriptedModel(answerWith(bake), answerWith(leekBake));
   const draft = await written(model, fiveLeeks);
   expect(toldTo(model, 1).lastAnswerWasRefusedBecause?.map(({ path }) => path)).toEqual([
-    'keyIngredient',
-    'fixedAmounts',
+    'recipe/keyIngredient',
+    'recipe/fixedAmounts',
   ]);
   // It is kept with the draft, for whoever talks it over next.
   expect(draft).toMatchObject({ howMuch: fiveLeeks, recipe: { keyIngredient: 'leeks' } });

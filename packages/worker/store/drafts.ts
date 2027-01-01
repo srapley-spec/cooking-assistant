@@ -1,5 +1,6 @@
 import {
   withoutChecks,
+  type Coming,
   type DraftChanged,
   type DraftContent,
   type DraftFlag,
@@ -26,6 +27,8 @@ export interface NewDraft extends DraftContent {
   source: DraftSource;
   howMuch?: HowMuchWanted | undefined;
   isExample: boolean;
+  /** Who it was made for, when somebody said. */
+  eating?: Coming | undefined;
 }
 
 interface Row {
@@ -42,6 +45,8 @@ type Kept = Written & {
   notes?: string;
   /** How much the person said it should make. It stays through every change. */
   howMuch?: HowMuchWanted;
+  /** Who it was made for. It stays too. */
+  eating?: Coming | undefined;
   /** What was said about it, oldest first. It goes when the draft does. */
   said?: Said[];
   changed?: DraftChanged;
@@ -56,8 +61,9 @@ const unchecked = ({ recipe, parts }: DraftContent): DraftContent => ({
 /** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
-  const { flags, source, howMuch, isExample } = draft;
-  const content = JSON.stringify({ ...unchecked(draft), flags, notes: source.notes, howMuch });
+  const { flags, source, isExample, eating, howMuch } = draft;
+  const asked = { eating, howMuch };
+  const content = JSON.stringify({ ...unchecked(draft), flags, notes: source.notes, ...asked });
   const addPhoto = env.DB.prepare(
     'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',
   );
@@ -98,6 +104,14 @@ async function photosOf(env: Env, id: string): Promise<JpegImage[]> {
   return results;
 }
 
+/** What was asked for and said, without what nobody said. */
+const talkOf = ({ howMuch, said, changed, eating }: Kept) => ({
+  ...(howMuch && { howMuch }),
+  ...(said && { said }),
+  ...(changed && { changed }),
+  ...(eating && { eating }),
+});
+
 export async function getDraft(env: Env, id: string) {
   const row = await env.DB.prepare(
     `SELECT id, created_at AS createdAt, example, content, link, text
@@ -107,7 +121,7 @@ export async function getDraft(env: Env, id: string) {
     .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
   const kept = JSON.parse(row.content) as Kept;
-  const { recipe, parts, revision = 0, notes, howMuch, said, changed } = kept;
+  const { recipe, parts, revision = 0, notes } = kept;
   const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
@@ -115,12 +129,7 @@ export async function getDraft(env: Env, id: string) {
     ...(notes && { notes }),
     ...(images.length > 0 && { image: images[0], images }),
   };
-  const talk = {
-    ...(howMuch && { howMuch }),
-    ...(said && { said }),
-    ...(changed && { changed }),
-  };
-  return { ...summaryOf(row), revision, recipe, parts, source, ...talk };
+  return { ...summaryOf(row), revision, recipe, parts, source, ...talkOf(kept) };
 }
 
 /** `revision` is what the caller last saw. Without one, whatever is there now will do. */
@@ -167,7 +176,7 @@ async function rewrite(
 export const changeDraft = (
   env: Env,
   id: string,
-  from: { revision: number; before: DraftContent; flags?: DraftFlag[] | undefined },
+  from: { revision: number; before: DraftContent },
   { said, ...after }: Written & { changed: DraftChanged; said: Said[] },
 ): Promise<boolean> =>
   rewrite(
@@ -178,7 +187,7 @@ export const changeDraft = (
       ...after,
       ...unchecked(after),
       said: withSaid(kept.said, said),
-      before: { ...unchecked(from.before), flags: from.flags ?? kept.flags },
+      before: { ...unchecked(from.before), flags: kept.flags },
     }),
     { revision: from.revision },
   );
@@ -194,11 +203,12 @@ export const putDraftBack = (env: Env, id: string, revision: number): Promise<bo
   rewrite(
     env,
     id,
-    ({ before, notes, howMuch, said }) =>
+    ({ before, notes, eating, howMuch, said }) =>
       before
         ? {
             ...before,
             ...(notes && { notes }),
+            eating,
             ...(howMuch && { howMuch }),
             said: withSaid(said, [TOOK_BACK]),
           }

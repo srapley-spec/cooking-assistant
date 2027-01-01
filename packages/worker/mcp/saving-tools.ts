@@ -19,6 +19,7 @@ import { latestCook } from '../store/cooks.ts';
 import { CHANGES, offer, say, type Caller } from './answer.ts';
 import { cookOf } from './cook-of.ts';
 import { describeProposal } from './describe.ts';
+import { refuseNames } from './people.ts';
 
 const from = 'voice';
 const id = z.string().min(1).max(200);
@@ -104,6 +105,7 @@ export function offerSavingTools(server: McpServer, caller: Caller) {
     inputSchema: recipeChange,
     annotations: CHANGES,
     async run({ recipe, path, after, reason }) {
+      await refuseNames(env, [after]);
       const cook = await cookOf(caller, recipe);
       return wait(env, { kind: 'recipe', recipe, path, value: after, cook }, reason);
     },
