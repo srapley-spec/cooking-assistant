@@ -4,6 +4,7 @@ import * as z from 'zod';
 import config from '../../config/assistant.json';
 import { library, type Library } from '../../data/library.ts';
 import { askModel } from '../ask.ts';
+import { cupboardAtHome } from '../cupboard.ts';
 import {
   brokenNeeds,
   howMany,
@@ -105,6 +106,7 @@ export const ideas: Job<Discussed> = async ({ env, model, text, context }) => {
       ...(await pastMeals(env, books, hide)),
       existingRecipes: offered(books, eating),
       ...(await equipmentAtHome(env)),
+      ...(await cupboardAtHome(env, eating)),
     },
     shape: answerShape,
     judge(given) {

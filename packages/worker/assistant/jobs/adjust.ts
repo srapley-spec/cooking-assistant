@@ -8,6 +8,7 @@ import { tableFor } from '../../proposals/table.ts';
 import { addProposals } from '../../store/proposals.ts';
 import { askModel } from '../ask.ts';
 import { judgeChanges, valueChanges } from '../changes.ts';
+import { cupboardAtHome } from '../cupboard.ts';
 import {
   equipmentFor,
   feedbackAbout,
@@ -25,6 +26,7 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
   const table = await tableFor(env, context.plan);
   const { household, saved } = table;
   const { plan } = saved;
+  const coming = household ? whoCounts(household, saved.coming) : undefined;
   const recipes = mealRecipes(plan, books.recipes);
   const { proposals, answer } = await askModel(env, model, {
     job: 'adjust',
@@ -34,7 +36,8 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
       recipes,
       recipeFormat: RECIPE_FORMAT,
       equipment: await equipmentFor(env, plan),
-      ...needsWithoutNames(household, household ? whoCounts(household, saved.coming) : undefined),
+      ...(plan.kitchen === 'home' && (await cupboardAtHome(env, { household, coming }))),
+      ...needsWithoutNames(household, coming),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,

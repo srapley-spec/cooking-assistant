@@ -10,9 +10,10 @@ import {
   withParts,
 } from '../../proposals/recipe-changes.ts';
 import { showProposals } from '../../proposals/show.ts';
-import { getHousehold } from '../../store/household.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
+import { cupboardAtHome } from '../cupboard.ts';
+import { whoIsEating } from '../eating.ts';
 import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
@@ -25,7 +26,8 @@ export const changeRecipe: Job<{ recipe: string }> = async ({ env, model, text, 
   const inside = new Set(recipes.map(({ id }) => id));
   const uses = usedIn(books);
   const earlier = await suggestedFor(env, context.recipe);
-  const { household } = await getHousehold(env);
+  const eating = await whoIsEating(env, undefined);
+  const { household } = eating;
   const { proposals, answer } = await askModel(env, model, {
     job: 'change-recipe',
     text,
@@ -35,6 +37,7 @@ export const changeRecipe: Job<{ recipe: string }> = async ({ env, model, text, 
       suggested: earlier.flatMap(whatWasSuggested),
       recipeFormat: RECIPE_FORMAT,
       ...(await equipmentAtHome(env)),
+      ...(await cupboardAtHome(env, eating)),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,
