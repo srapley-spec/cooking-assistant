@@ -22,6 +22,8 @@ export const NO_KIND = 'none';
 /** Somewhere a probe can go. */
 interface Place {
   stepId: string;
+  /** What its step says to do. */
+  text: string;
   /** Null for a part of the food that nothing is measuring or was meant to. */
   label: string | null;
   /** The probe there now. */
@@ -29,6 +31,8 @@ interface Place {
   /** What to suggest for a new part. */
   target: number | null;
   food: string;
+  /** When its step begins, if it has not yet. */
+  begins: string | null;
 }
 
 export interface ProbeRow {
@@ -58,14 +62,16 @@ const optionId = (stepId: string, label: string | null) => JSON.stringify([stepI
 const probeAt = (step: CookStep, label: string): number | null =>
   step.probes?.find((probe) => probe.label === label)?.number ?? null;
 
+const beginsAt = ({ status, start }: CookStep) => (status === 'not-started' ? start : null);
+
 const knownPlaces = (step: CookStep): Place[] =>
   placesOf(step).map(({ label, target }) => ({
-    ...{ stepId: step.id, label, target },
-    ...{ number: probeAt(step, label), food: NO_KIND },
+    ...{ stepId: step.id, text: step.text, label, target },
+    ...{ number: probeAt(step, label), food: NO_KIND, begins: beginsAt(step) },
   }));
 
 const newPlace = (step: CookStep, kinds: FoodKind[]): Place => ({
-  ...{ stepId: step.id, label: null, number: null },
+  ...{ stepId: step.id, text: step.text, label: null, number: null, begins: beginsAt(step) },
   target: placesOf(step)[0]?.target ?? null,
   food: kinds.find(({ id }) => step.foods?.includes(id))?.id ?? NO_KIND,
 });
@@ -148,6 +154,18 @@ export function safetyText(rule: FoodKind | undefined): string | null {
   if (rule?.minimum === undefined) return null;
   const stay = rule.hold ? ` for ${count(rule.hold.minutes, 'minute')}` : '';
   return `Safe from ${formatTemperature(rule.minimum)}${stay}.`;
+}
+
+/** Where the plan has this probe going already, so there is nothing to change until then. */
+export function laterText(view: ProbePlacesView, { number, chosen }: ProbeRow, picked: string) {
+  const place = view.places[picked];
+  if (picked === chosen || place?.number !== number || place.begins === null) return null;
+  const when = `Probe ${number} goes on to this at about ${formatClock(place.begins)}.`;
+  const first = view.places[chosen];
+  // What begins later can wait for the first, so only finishing with that is sure to pass it on.
+  return first?.begins === null
+    ? `${when} If it is in already, mark “${first.text}” as done.`
+    : when;
 }
 
 /** What happens to another probe that is there already. */

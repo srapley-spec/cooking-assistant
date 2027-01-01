@@ -2,6 +2,7 @@ import type { ProbePut } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
 import { parseNumber } from '../format/parse.ts';
 import {
+  laterText,
   NO_KIND,
   probePut,
   safetyText,
@@ -26,10 +27,17 @@ export interface PlaceForm {
   pick: (id: string) => void;
   /** Null unless a new part was picked. */
   part: NewPart | null;
-  swap: string | null;
+  /** What happens to another probe, or why there is nothing to save. */
+  note: string | null;
   /** Undefined while there is nothing to save. */
   put: ProbePut | null | undefined;
 }
+
+const noteFor = (...choice: Parameters<typeof laterText>) =>
+  laterText(...choice) ?? swapText(...choice);
+
+const isChange = (view: ProbePlacesView, row: ProbeRow, picked: string) =>
+  picked !== row.chosen && laterText(view, row, picked) === null;
 
 export function usePlaceForm(view: ProbePlacesView, row: ProbeRow): PlaceForm {
   const [picked, pick] = useState(row.chosen);
@@ -45,7 +53,7 @@ export function usePlaceForm(view: ProbePlacesView, row: ProbeRow): PlaceForm {
     ...{ picked, pick },
     part:
       place?.label === null ? { label, setLabel, target, setTarget, kind, setKind, safety } : null,
-    swap: swapText(view, row, picked),
-    put: picked === row.chosen ? undefined : put,
+    note: noteFor(view, row, picked),
+    put: isChange(view, row, picked) ? put : undefined,
   };
 }

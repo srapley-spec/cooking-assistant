@@ -1,7 +1,9 @@
 import type { CookState } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
 import agreed from '../../../../tests/contracts/i2/cooks-put-probe.json' with { type: 'json' };
+import { formatClock } from '../format/time.ts';
 import {
+  laterText,
   NO_KIND,
   NOWHERE,
   probePut,
@@ -145,4 +147,22 @@ test('a part a person took the probe out of has to be checked by hand', () => {
   const roast = toTimerViews(changed).find(({ row }) => row.id === ROAST);
   expect(roast?.row.detail).toContain('Example roast, centre: Probe 1');
   expect(roast?.row.detail).toContain('Example roast, thigh: Target 65°C. Check by hand.');
+});
+
+test('choosing the food a probe goes on to later says when, as there is nothing to change yet', () => {
+  const steps = cook.steps.map((step) =>
+    step.id === 'example-vegetables/steam'
+      ? { ...step, probes: [{ number: 1, label: 'Example potato', target: 95 }] }
+      : step,
+  );
+  const view = look({ ...cook, steps });
+  const [first, , third] = view.rows;
+  if (!first || !third) throw new Error('no rows');
+  const potato = optionFor(view, 'Example potato');
+  const start = steps.find(({ id }) => id === 'example-vegetables/steam')?.start ?? '';
+  expect(laterText(view, first, potato)).toBe(
+    `Probe 1 goes on to this at about ${formatClock(start)}. If it is in already, mark “Roast until the probe reaches target” as done.`,
+  );
+  expect(laterText(view, first, first.chosen)).toBeNull();
+  expect(laterText(view, third, potato)).toBeNull();
 });

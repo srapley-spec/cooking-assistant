@@ -57,7 +57,7 @@ function PlaceForm({ view, row, page, onSaved }: FormProps) {
         onSelect={form.pick}
       />
       {form.part && <NewPartFields part={form.part} kinds={view.kinds} />}
-      {form.swap && <Caption>{form.swap}</Caption>}
+      {form.note && <Caption>{form.note}</Caption>}
       <SubmitButton cook disabled={page.saving || form.put === undefined}>
         Save
       </SubmitButton>
