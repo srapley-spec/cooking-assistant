@@ -297,8 +297,11 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 |---|---|---|
 | `get_cook_state` | none (the active cook) | the cook state above as short text first, unconfirmed steps listed first, then the JSON |
 | `get_probe_history` | `probe` | `{ curves, forecast }`: the readings, as `GET /cooks/:id/curves` gives them, and the forecast from the cook state |
-| `get_recipe` | `id` | the recipe as it is written, without any change made for one meal. In place of `checkedFree` and `checkedFoods`, and of claims in `diet` about an allergen, it has `allergens[]`: `{ id, name, status, foods, isClaimed, parts }` for the whole dish |
+| `get_recipe` | `id` | the recipe as it is written, without any change made for one meal. In place of `checkedFree` and `checkedFoods`, and of claims in `diet` about an allergen, it has `allergens[]`: `{ id, name, status, foods, isClaimed, parts }` for the whole dish. `suggested[]` is the set of changes sent for it that nobody has answered, if there is one |
 | `get_kitchen` | none | the equipment list, and what it did at earlier meals |
+| `find_recipes` | `text?` | `{ recipes: [{ id, name, ingredients }] }`: the saved recipes, or those whose name, ingredients or source mention `text`, the last added first |
+| `get_food_at_home` | none | `{ cupboard, freezer }`: the cupboard list as it is stored, or null, and the things in the freezer, as `GET /private/freezer` gives them |
+| `change_recipe` | `recipe`, `changes: [{ recipe, path, value, reason }]` | `{ proposals, page }`: every change to one saved recipe and its parts as one set (D780), waiting for a person, and the address where they accept it. At most 20. All are refused if one is. It takes the place of the set that was waiting, from a chat or from the app |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
 | `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
@@ -311,9 +314,9 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 
 No tool confirms a draft or proposal, deletes anything, reads a secret, or reaches the house. Each tool calls the same core function and store as the matching I2 endpoint (`get_recipe` has none, because recipes are public files). The four tools that change the live cook (`start_timer`, `change_timer`, `shift_schedule`, `mark_step`) apply at once, because the cook asked aloud; the change is marked `changedBy: "assistant"`, shown on every screen, and can be undone with one tap (spec section 2, rule 5). A schedule move is about no one step, so in the state's `changes` its `stepId` is null, and undoing it takes the same amount off every step and course it moved, except a step that has been marked, or anything made later that has begun since. A person marking or changing the same step takes the change over, and nothing is left to confirm.
 
-`save_note`, `save_feedback`, `suggest_taste` and `propose_change` save nothing: each leaves a proposal (`GET /proposals`, `from: "voice"`). Notes and feedback are about the cook in progress, or the last one. Who is speaking comes from the sign-in.
+`save_note`, `save_feedback`, `suggest_taste`, `propose_change` and `change_recipe` save nothing: each leaves a proposal (`GET /proposals`, `from: "voice"`). Notes and feedback are about the cook in progress, or the last one. Who is speaking comes from the sign-in.
 
-`get_kitchen` returns private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
+`get_kitchen` and `get_food_at_home` return private data to the person's own assistant; that is the point of it, and the sign-in is what protects it.
 
 Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`, a plain-text page of the same state. The key is random, made per cook, shown only to a signed-in device, and stops working when the cook is finished. The page contains step text and temperatures and no private data. Build this only if T5 fails.
 

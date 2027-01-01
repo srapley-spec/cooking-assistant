@@ -97,12 +97,10 @@ function judgeAll(before: DraftContent, books: Library, changes: Changes, isExam
     }
     return judged;
   };
-  const judged = judgeChanges(
-    changes,
-    judgeOne,
-    (change) => ({ kind: 'recipe', ...change }),
+  const judged = judgeChanges(changes, judgeOne, (change) => ({ kind: 'recipe', ...change }), {
+    from: 'app',
     isExample,
-  );
+  });
   if (!judged.ok) return judged;
   return { ok: true as const, value: { changes: judged.value, after: contentIn(now, before) } };
 }

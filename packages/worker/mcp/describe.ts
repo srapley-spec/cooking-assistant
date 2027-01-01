@@ -7,6 +7,8 @@ import {
   type AllergenAnswer,
   type CookState,
   type CookStep,
+  type Cupboard,
+  type FrozenThing,
   type Kitchen,
   type OvenState,
   type ProbeCurve,
@@ -102,9 +104,37 @@ export function describeMark({ text, marked }: CookStep): string {
   return marked ? `Marked ${marked.mark}: ${text}.` : `Not marked: ${text}.`;
 }
 
-export function describeProposal({ title, before, after }: Proposal): string {
+function describeChange({ title, before, after }: Proposal): string {
   const change = [before && `now ${before}`, after ? `would be ${after}` : 'would be removed'];
-  return `Waiting for a yes in the app. ${title}: ${change.filter(Boolean).join(', ')}.`;
+  return `${title}: ${change.filter(Boolean).join(', ')}.`;
+}
+
+export const describeProposal = (proposal: Proposal): string =>
+  `Waiting for a yes in the app. ${describeChange(proposal)}`;
+
+/** What a set would change, what to check before saying yes, and where to say it. */
+export function describeSet(proposals: Proposal[], page: string): string {
+  const cautions = new Set(proposals.flatMap((proposal) => proposal.cautions ?? []));
+  return [
+    `In the app, and not saved until somebody says yes there: ${page}`,
+    ...proposals.map(describeChange),
+    ...cautions,
+  ].join('\n');
+}
+
+export function describeFound(recipes: readonly { id: string; name: string }[]): string {
+  if (recipes.length === 0) return 'No saved recipe matches. Ask without text to see them all.';
+  return recipes.map(({ id, name }) => `${name} (${id})`).join('\n');
+}
+
+export function describeFood(cupboard: Cupboard | null, frozen: readonly FrozenThing[]): string {
+  const names = (things: readonly { name: string }[]) => things.map(({ name }) => name).join(', ');
+  return [
+    cupboard
+      ? `In the cupboard when somebody looked on ${cupboard.checkedOn}: ${names(cupboard.items)}.`
+      : 'There is no list of what is in the cupboard.',
+    frozen.length > 0 ? `In the freezer: ${names(frozen)}.` : 'Nothing is listed in the freezer.',
+  ].join('\n');
 }
 
 function describeAllergen({ name, status, foods, canBeMadeWithout = [] }: AllergenAnswer): string {
