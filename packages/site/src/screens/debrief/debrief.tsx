@@ -1,19 +1,20 @@
 import { AssistantCard } from '../../components/assistant-card.tsx';
 import { Button, LinkButton } from '../../components/button.tsx';
 import { HandOffCard } from '../../components/hand-off-card.tsx';
-import { Section, SideBySide } from '../../components/layout.tsx';
+import { SideBySide } from '../../components/layout.tsx';
 import { LoadedView } from '../../components/loaded-view.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Page } from '../../components/page.tsx';
 import { ProposalsFrom } from '../../components/proposals-from.tsx';
 import { SaidCard } from '../../components/said-card.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
-import { Caption, SectionTitle } from '../../components/text.tsx';
+import { Caption } from '../../components/text.tsx';
 import type { DebriefKnown, DebriefPage } from '../../debrief/use-debrief-page.ts';
 import { useQuickThings } from '../../debrief/use-quick-things.ts';
 import { ROUTES } from '../../routes.ts';
 import { FirstTime } from './first-time.tsx';
 import { Gaps } from './gaps.tsx';
+import { Part, PartsFolded, holding } from './part.tsx';
 import { Publish } from './publish.tsx';
 import { QuickThings } from './quick-things.tsx';
 
@@ -22,8 +23,7 @@ const NONE_YET =
 
 function TalkItOver({ page }: { page: DebriefPage }) {
   return (
-    <Section>
-      <SectionTitle>Talk it over</SectionTitle>
+    <Part title="Talk it over">
       <AssistantCard
         {...page.conversation}
         title="Tell it how the meal went"
@@ -36,19 +36,37 @@ function TalkItOver({ page }: { page: DebriefPage }) {
         has="the recipes and the record of this cook."
         comesBackTo="this screen, with what it saved to accept or reject."
       />
-    </Section>
+    </Part>
+  );
+}
+
+/** What an assistant proposed is waiting for a yes or a no, so it is the one part that opens itself. */
+function FromConversation({ proposals }: Pick<DebriefPage, 'proposals'>) {
+  const { state } = proposals.loading;
+  const all = state.kind === 'ready' ? state.value : [];
+  const waiting = all.filter(({ status }) => status === 'waiting').length;
+  return (
+    <Part
+      title="From your conversation"
+      holds={holding(waiting, 'to decide', 'to decide')}
+      waiting={waiting > 0}
+    >
+      <ProposalsFrom proposals={proposals} empty={NONE_YET} />
+      <Caption>
+        An accepted change is saved to the recipe with its reason, so next time shows why.
+      </Caption>
+    </Part>
   );
 }
 
 function Said({ said }: Pick<DebriefKnown['view'], 'said'>) {
   return (
-    <Section>
-      <SectionTitle>What you said</SectionTitle>
+    <Part title="What you said" holds={holding(said.length, 'line')}>
       {said.length === 0 && <p>Nothing saved yet.</p>}
       {said.map((one) => (
         <SaidCard key={one.id} {...one} />
       ))}
-    </Section>
+    </Part>
   );
 }
 
@@ -73,13 +91,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
       }
       second={
         <>
-          <Section>
-            <SectionTitle>From your conversation</SectionTitle>
-            <ProposalsFrom proposals={page.proposals} empty={NONE_YET} />
-            <Caption>
-              An accepted change is saved to the recipe with its reason, so next time shows why.
-            </Caption>
-          </Section>
+          <FromConversation proposals={page.proposals} />
           <Said said={view.said} />
           <Gaps cook={cook.id} gaps={view.gaps} by={quick.by} reload={refresh} />
           <Publish known={known} saves={saves} onPublished={refresh} />
@@ -98,7 +110,7 @@ function Everything({ known, page }: { known: DebriefKnown; page: DebriefPage })
 }
 
 const ADD_LATER =
-  'Add anything you want to remember, now or whenever you like. None of it is needed.';
+  'Nothing more is needed. Open a row below to add or change something, now or whenever you like.';
 const NOT_ENDED = 'The quick things are here. The real debrief is a conversation.';
 
 /** A cook that has ended is already kept, so the first thing offered is to leave. */
@@ -126,10 +138,10 @@ export function DebriefScreen({ page }: { page: DebriefPage }) {
       <Notice>{page.debrief.problem}</Notice>
       <LoadedView state={page.debrief.state}>
         {(known) => (
-          <>
+          <PartsFolded.Provider value={known.cook.finished}>
             <Saved known={known} />
             <Everything known={known} page={page} />
-          </>
+          </PartsFolded.Provider>
         )}
       </LoadedView>
     </Page>

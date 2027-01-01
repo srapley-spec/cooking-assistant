@@ -22,7 +22,7 @@ Eight taps and three decisions: "Finish the cook", "Finish now" under a warning,
 
 ## Not in this story
 
-- The meal's page is still the page that was "After the meal", with its sections in the same order. Redrawing it as a few rows, as in the drawing shown to Sam, is not done.
+- The meal's page keeps every part it had, each as one row to open (D738 to D740). To answer a gap, whoever is answering is still chosen under "Quick things", which is now another row to open first.
 - The page "This cook has finished" is still what the Cook stage of a meal shows once it is over.
 - A deleted cook is hidden, not removed from the store (D734).
 - Last time's temperature curve and the learning of oven timings still read what they read before.
