@@ -2,23 +2,21 @@
  * What lets a chat change a recipe nobody has saved yet. It changes at once, can be put back in the
  * app, and is saved only by a person there.
  */
-import { forReadingOut, type Draft } from '@cooking-assistant/core';
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import { text } from '../api/shapes.ts';
 import config from '../config/assistant.json';
-import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { saysWhatToAvoid } from '../assistant/made-to-be.ts';
 import { withNamesHidden, withPlainMarks } from '../assistant/names-in-draft.ts';
 import type { Pseudonyms } from '../assistant/pseudonyms.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
 import { getDraft } from '../store/drafts.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
-import { HOW_TO_CHANGE, pageAt, recipeChanges, recipeId } from './change-shape.ts';
+import { HOW_TO_CHANGE, recipeChanges, recipeId } from './change-shape.ts';
 import { describeDraft } from './describe.ts';
 import { namesToHide } from './hidden-names.ts';
+import { tellDraft, type ToldDraft } from './tell-draft.ts';
 
 async function draftWith(env: Env, id: string) {
   const draft = await getDraft(env, id);
@@ -26,30 +24,7 @@ async function draftWith(env: Env, id: string) {
   return draft;
 }
 
-/**
- * The photos it was read from, what was typed with them and what was said about it stay in the
- * app: people say there who a recipe is for and what they cannot eat.
- */
-async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms) {
-  const { id, revision, example, changed, recipe: asKept, parts: partsKept, flags: marks } = draft;
-  const kept = withPlainMarks({ recipe: asKept, parts: partsKept, flags: marks }, hide);
-  const { recipe, parts, flags } = withNamesHidden(kept, hide);
-  const { recipes: saved } = await library(env);
-  const all = {
-    ...saved,
-    ...Object.fromEntries([recipe, ...parts].map((one) => [one.id, one])),
-  };
-  const read = {
-    ...{ id, revision },
-    ...(example && { example }),
-    flags: flags.filter((flag) => !saysWhatToAvoid(flag)),
-    ...(changed && { changed: withNamesHidden(changed.changes, hide) }),
-    recipe: forReadingOut(recipe, all),
-    parts: parts.map((part) => forReadingOut(part, all)),
-    page: pageAt(env, '/drafts/', { id }),
-  };
-  return say(describeDraft(read), read);
-}
+const answer = (read: ToldDraft) => say(describeDraft(read), read);
 
 type Wanted = Omit<Parameters<typeof applyToDraft>[2], 'content' | 'flags'>;
 
@@ -81,7 +56,7 @@ export function offerDraftTools(server: McpServer, { env }: Caller) {
     inputSchema: z.object({ id: recipeId }),
     annotations: READS,
     async run({ id }) {
-      return tellDraft(env, await draftWith(env, id), await namesToHide(env));
+      return answer(await tellDraft(env, await draftWith(env, id), await namesToHide(env)));
     },
   });
   offer(server, 'change_draft', {
@@ -104,7 +79,7 @@ export function offerDraftTools(server: McpServer, { env }: Caller) {
     annotations: CHANGES,
     async run({ id, ...wanted }) {
       const names = await namesToHide(env);
-      return tellDraft(env, await changeIt(env, id, wanted, names), names);
+      return answer(await tellDraft(env, await changeIt(env, id, wanted, names), names));
     },
   });
 }

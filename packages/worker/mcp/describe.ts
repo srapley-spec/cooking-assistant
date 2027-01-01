@@ -15,6 +15,7 @@ import {
   type OvenState,
   type ProbeCurve,
   type ProbeState,
+  type Problem,
   type Proposal,
   type Recipe,
 } from '@cooking-assistant/core';
@@ -171,6 +172,15 @@ export function describeDraft({ recipe, example, flags, changed, page }: ReadDra
     ...flags.map(({ text }) => `To check: ${text}`),
   ].join('\n');
 }
+
+/** `better` is what would improve it, for the chat to put right. */
+export const describeNew = (draft: ReadDraft, better: readonly Problem[]): string =>
+  [
+    describeDraft(draft),
+    'Tell them to read what the app marks on it before they cook it: not all of that is told here.',
+    ...(better.length > 0 ? ['Put these right now, in one set, with change_draft:'] : []),
+    ...better.map(({ path, message }) => `${path}: ${message}.`),
+  ].join('\n');
 
 export function describeFood(cupboard: Cupboard | null, frozen: readonly FrozenThing[]): string {
   const names = (things: readonly { name: string }[]) => things.map(({ name }) => name).join(', ');

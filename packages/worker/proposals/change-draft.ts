@@ -3,6 +3,7 @@
  * app, or one they talk to by voice. Nothing here saves a recipe.
  */
 import {
+  MADE_UP,
   withoutUntrueClaims,
   withWaysThatWork,
   type Recipe,
@@ -17,14 +18,16 @@ import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
 import { judgeChanges, type valueChanges } from '../assistant/changes.ts';
 import { flagsAfter } from '../assistant/draft-flags.ts';
+import { whoIsEating } from '../assistant/eating.ts';
 import { equipmentAtHome } from '../assistant/facts.ts';
+import { saysWhoCannot, unsuited } from '../assistant/made-to-be.ts';
+import { everythingIn } from '../assistant/made-up.ts';
 import { namesSomebody } from '../assistant/names-somebody.ts';
 import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeProblems } from '../data/documents.ts';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { addSaid, changeDraft as storeChange, getDraft, requireRevision } from '../store/drafts.ts';
-import { getHousehold } from '../store/household.ts';
 import type { NewProposal } from '../store/proposals.ts';
 import { inTurn } from './judge.ts';
 import type { ValueChange } from './types.ts';
@@ -148,7 +151,8 @@ export async function openDraft(
       }
     },
     async keep({ changes, after }, talk) {
-      const { household } = await getHousehold(env);
+      const eating = await whoIsEating(env, undefined);
+      const { household } = eating;
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
       const known = { foodSafety: books.foodSafety, home: await equipmentAtHome(env) };
@@ -157,7 +161,11 @@ export async function openDraft(
         { before: marks ? before : stored, after },
         known,
       );
-      const flags = [...marked.filter(isNew), ...names];
+      // A recipe made up for this household is held to what people cannot have after every change.
+      const forUs = after.recipe.source.title === MADE_UP;
+      const cannot = forUs ? unsuited(everythingIn(after, books.recipes), eating) : [];
+      const kept = marked.filter((flag) => isNew(flag) && !saysWhoCannot(flag));
+      const flags = [...cannot, ...kept, ...names];
       const changed = { asked: talk.asked, changes: changes.map(inWords) };
       const from = { revision: stored.revision, before, flags: marks };
       if (!(await storeChange(env, id, from, { ...after, flags, changed, said: asSaid(talk) }))) {
