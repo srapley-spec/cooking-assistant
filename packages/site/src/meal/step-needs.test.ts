@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { newNeeds, stepNeeds } from './step-needs.ts';
+import { newNeeds, stepNeeds, wholeNeeds } from './step-needs.ts';
 
 const leaves = { id: 'leaves', item: 'dried leaves', quantity: 2 };
 const water = {
@@ -36,4 +36,13 @@ test('a list leaves out what an earlier step had out already', () => {
 test('a cook that began before steps carried amounts says none', () => {
   expect(stepNeeds({})).toEqual([]);
   expect(newNeeds({})).toEqual([]);
+});
+
+test("a step's own share reads as a share, and is nothing more to get out", () => {
+  const chocolate = { id: 'chocolate', item: 'chocolate', unit: 'g' };
+  const whole = { ...chocolate, quantity: 150, shared: true as const };
+  const share = { ...chocolate, quantity: 100, part: true as const };
+  expect(newNeeds({ ingredients: [share] })).toEqual(['100g of the chocolate']);
+  expect(wholeNeeds({ ingredients: [whole] })).toEqual(['150g chocolate, in all']);
+  expect(wholeNeeds({ ingredients: [share] })).toEqual([]);
 });

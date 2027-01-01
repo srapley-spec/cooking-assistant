@@ -125,3 +125,15 @@ test('fewer batches for this meal need less, and the step says so', () => {
     { ...milk, quantity: 300, batches: 2 },
   ]);
 });
+
+test('a step that takes part of something says its own share, scaled with the rest', () => {
+  const [chop, fold, top] = chain('chop', 'fold', 'top');
+  if (!chop || !fold || !top) throw new Error('no steps');
+  const steps = [chop, { ...fold, takes: { milk: 400 } }, { ...top, takes: { milk: 200 } }];
+  const dish = recipe('d', steps, { ingredients: [milk] });
+  const timeline = served([dish], { headCount: 3 });
+  // The whole of it is still a total, where it is got out. Each share is that step's alone.
+  expect(used(timeline, '/chop')).toEqual([{ ...milk, quantity: 300, shared: true }]);
+  expect(used(timeline, '/fold')).toEqual([{ ...milk, quantity: 200, part: true }]);
+  expect(used(timeline, '/top')).toEqual([{ ...milk, quantity: 100, part: true }]);
+});

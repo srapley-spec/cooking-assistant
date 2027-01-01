@@ -324,6 +324,26 @@
       "to": true,
       "at": "steps/5/anchor/only",
       "says": "the day before"
+    },
+    {
+      "name": "a step that takes more of something than there is",
+      "recipe": "example-roast",
+      "set": "steps/0/takes",
+      "to": {
+        "bird": 3.5
+      },
+      "at": "steps/0/takes",
+      "says": "take more"
+    },
+    {
+      "name": "a share of something the step does not use",
+      "recipe": "example-roast",
+      "set": "steps/0/takes",
+      "to": {
+        "stock": 1
+      },
+      "at": "steps/0/takes",
+      "says": "is not in this step's uses"
     }
   ]
 }

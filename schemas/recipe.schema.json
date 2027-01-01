@@ -519,6 +519,14 @@
             },
             "description": "Ingredient ids used in this step."
           },
+          "takes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "description": "How much of an ingredient this step itself takes, by ingredient id and in the ingredient's own unit, where the step takes only part of it: 100 of 150g of chocolate. Each id is also in `uses`. Left out where a step takes all of what it uses."
+          },
           "sears": {
             "type": "array",
             "minItems": 1,

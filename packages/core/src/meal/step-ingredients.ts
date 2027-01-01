@@ -15,6 +15,8 @@ export interface StepIngredient {
   batches?: number;
   /** Other steps use it too. The quantity is for all of them together, not for this one. */
   shared?: true;
+  /** Only part of what the recipe has of it: this step's own share, which is no total. */
+  part?: true;
   /** An earlier step of the same dish took the same amount, so it is likely out already. */
   again?: true;
 }
@@ -25,6 +27,8 @@ interface Used {
 }
 
 interface Using {
+  /** How much of each ingredient the recipe is written with, which a step's own share is part of. */
+  written?: Readonly<Record<string, number | undefined>>;
   options: readonly ChosenOption[];
   /** Every step of the recipe that is done at this meal. */
   all: readonly Used[];
@@ -49,18 +53,35 @@ function sharingOf(id: string, all: readonly Used[]): Pick<StepIngredient, 'shar
   return { ...(isShared && { shared: true }), ...(batches !== undefined && { batches }) };
 }
 
+/**
+ * A step's own share of what is at this meal: the same part of it as of what the recipe is written
+ * with, so that 100 of 150g is two thirds of whatever the meal needs.
+ */
+function takenOf(
+  { takes = {} }: Pick<Step, 'takes'>,
+  { id, quantity }: { id: string; quantity?: number | undefined },
+  written: Using['written'] = {},
+): number | undefined {
+  const [taken, whole] = [takes[id], written[id]];
+  if (taken === undefined || quantity === undefined || !whole) return undefined;
+  return (quantity * taken) / whole;
+}
+
 /** `scaled` is everything the step's recipe needs at this meal. */
 export function stepIngredients(
-  { uses = [] }: Pick<Step, 'uses'>,
+  step: Pick<Step, 'uses' | 'takes'>,
   scaled: readonly ScaledIngredient[],
-  { options, all }: Using,
+  { options, all, written }: Using,
 ): StepIngredient[] {
+  const { uses = [] } = step;
   return scaled
     .filter(({ id }) => uses.includes(id))
     .map((ingredient) => {
       const { id, item, unit, amount } = ingredient;
       const share = shareFor(ingredient, options);
-      const quantity = share?.quantity ?? ingredient.quantity;
+      const among = share?.quantity ?? ingredient.quantity;
+      const taken = takenOf(step, { id, quantity: among }, written);
+      const quantity = taken ?? among;
       // A share is only for the steps of the people who chose that option.
       const sharers = share
         ? all.filter(({ step }) => step.when?.[share.choiceId] === share.optionId)
@@ -70,7 +91,8 @@ export function stepIngredients(
         ...(quantity !== undefined && { quantity }),
         ...(unit !== undefined && { unit }),
         ...(amount !== undefined && { amount }),
-        ...sharingOf(id, sharers),
+        // Its own share is for this step alone, so it is no total of anything.
+        ...(taken === undefined ? sharingOf(id, sharers) : { part: true as const }),
       };
     });
 }

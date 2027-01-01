@@ -15,7 +15,7 @@ import { formatMinutes } from '../format/measures.ts';
 import { formatClock } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import { headingsFor } from '../meal/in-jobs.ts';
-import { newNeeds } from '../meal/step-needs.ts';
+import { newNeeds, wholeNeeds } from '../meal/step-needs.ts';
 import { readByHand } from './by-hand.ts';
 import { isFinishedWith, stepTags } from './step-view.ts';
 import { dishOf, probeDetail } from './timer-view.ts';
@@ -23,6 +23,8 @@ import { dishOf, probeDetail } from './timer-view.ts';
 const MINUTE = 60_000;
 
 export interface PaceView {
+  /** Which cook this is, for asking about one of its steps. */
+  cook: string;
   /** Everything the steps take, in the order they take it. */
   needs: string[];
   steps: PaceStepView[];
@@ -139,7 +141,8 @@ export function toPaceView(cook: CookState): PaceView | null {
   const { current: next } = currentAndNext(steps, 'own');
   const finished = steps.filter(isFinishedWith).length;
   return {
-    needs: [...new Set(steps.flatMap(newNeeds))],
+    cook: cook.id,
+    needs: [...new Set(steps.flatMap(wholeNeeds))],
     steps: steps.map((step, index) => {
       const before = steps[index - 1];
       const isNewJob = before?.recipeId !== step.recipeId || before.topic !== step.topic;

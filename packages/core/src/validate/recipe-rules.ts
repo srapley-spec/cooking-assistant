@@ -82,6 +82,33 @@ const stepReferencesExist = eachStep((step, recipe) => {
   ];
 });
 
+/** A step's own share is of something it uses, and the shares of one thing are no more than there is. */
+const sharesAddUp: Rule = (recipe) =>
+  recipe.ingredients.flatMap(({ id, quantity }) => {
+    const takers = recipe.steps.flatMap((step, index) =>
+      step.takes?.[id] === undefined ? [] : [{ step, index, taken: step.takes[id] }],
+    );
+    const unused = takers
+      .filter(({ step }) => !step.uses?.includes(id))
+      .map(({ index }) => ({
+        path: `steps/${index}/takes`,
+        message: `"${id}" is not in this step's uses`,
+      }));
+    const [first] = takers;
+    if (!first) return unused;
+    const path = `steps/${first.index}/takes`;
+    if (quantity === undefined) {
+      return [...unused, { path, message: `"${id}" has no quantity to take a share of` }];
+    }
+    // The biggest share of each kind of step: steps for different people take the same food twice.
+    const total = takers.reduce((sum, { taken }) => sum + taken, 0);
+    const isTooMuch = takers.some(({ taken }) => taken > quantity);
+    const isOver = takers.every(({ step }) => !step.when && !step.repeat) && total > quantity;
+    return isTooMuch || isOver
+      ? [...unused, { path, message: `the steps take more "${id}" than the ${quantity} there is` }]
+      : unused;
+  });
+
 const rangesAreInOrder = eachStep((step) =>
   (['minutes', 'activeMinutes'] as const).flatMap((path) => {
     const { min, max } = duration(step[path] ?? 0);
@@ -178,6 +205,7 @@ const RULES: readonly Rule[] = [
   doesNotNameItself,
   ingredientChoicesExist,
   stepReferencesExist,
+  sharesAddUp,
   rangesAreInOrder,
   timersHaveLength,
   holdsCanBeKept,

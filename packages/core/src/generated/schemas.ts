@@ -1007,6 +1007,12 @@ export interface Recipe {
      */
     uses?: string[];
     /**
+     * How much of an ingredient this step itself takes, by ingredient id and in the ingredient's own unit, where the step takes only part of it: 100 of 150g of chocolate. Each id is also in `uses`. Left out where a step takes all of what it uses.
+     */
+    takes?: {
+      [k: string]: number;
+    };
+    /**
      * The foods this step sears all over, as keys of config/food-safety.json. A probe in a food whose rule is to be seared needs a step before it that does.
      *
      * @minItems 1
