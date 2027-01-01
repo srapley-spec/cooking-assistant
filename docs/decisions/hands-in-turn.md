@@ -1,0 +1,6 @@
+# Decisions: the people cooking are booked
+
+| Id | Decision | Why | Status | Replaces |
+|---|---|---|---|---|
+| D856 | The timeline books the people cooking as it books equipment: no more steps done by hand are planned at once than there are cooks in the plan (default 2). The step placed later is moved earlier. A row with a time of its own is placed first and never moved, and the `too-many-hands` warning stays for what such rows still leave. A step anchored to serving can be moved, and is then reported as a gap | The simulated cooks found 12 minutes of knife work planned into 6 for one cook, who then fell behind a hot pan. A warning tells the cook the plan cannot be followed and leaves them to mend it | Proposed by Claude | The part of `docs/timeline.md` method step 8 that said "reported as a warning, not moved" |
+| D857 | In a cook under way, a step that ends on time or late closes no gap the plan left. One that ends early still closes the gap after it without regard to who is free, and prep started early does not book people either | A gap in the plan can be there so that somebody is free, and marking a step on time must leave the plan as it is. Booking people while a cook is re-timed needs its own tests | Proposed by Claude | Nothing |
