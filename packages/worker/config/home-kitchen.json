@@ -26,6 +26,7 @@
     {
       "id": "small-oven",
       "label": "Small oven",
+      "alsoFor": ["microwave"],
       "modes": [
         "fan",
         "conventional",
@@ -124,6 +125,7 @@
     {
       "id": "roasting-tray",
       "label": "Roasting trays",
+      "alsoFor": ["baking-tray", "oven-tray"],
       "notes": "Two, used for potatoes and vegetables, as well as the trays that came with the ovens.",
       "capacity": 2
     },
@@ -145,6 +147,7 @@
     {
       "id": "cooling-rack",
       "label": "Wire cooling racks",
+      "alsoFor": ["wire-rack"],
       "capacity": 2
     },
     {

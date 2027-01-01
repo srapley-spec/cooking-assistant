@@ -15,6 +15,7 @@ import { cupboardAtHome } from '../cupboard.ts';
 import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
+import { kitchenGaps } from '../kitchen-fit.ts';
 import { namesSomebody } from '../names-somebody.ts';
 import {
   formatFacts,
@@ -77,6 +78,7 @@ export const invent: Job<Discussed> = async (input) => {
   const { household, coming } = eating;
   const needs = needsWithoutNames(household, coming);
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
+  const home = await equipmentAtHome(env);
   const tastes = tastesOf(eating, books.recipes, hide);
   const draft = await askModel(env, model, {
     job: 'invent',
@@ -89,7 +91,7 @@ export const invent: Job<Discussed> = async (input) => {
       tastes,
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
-      ...(await equipmentAtHome(env)),
+      ...home,
       ...(await cupboardAtHome(env, eating)),
     },
     shape: answerShape,
@@ -105,6 +107,7 @@ export const invent: Job<Discussed> = async (input) => {
         ...brokenNeeds(recipes, eating),
       ];
       if (errors.length > 0) return { ok: false, errors };
+      const gaps = kitchenGaps(read, home);
       const flags = [
         ...leftOut(needs),
         ...read.flags,
@@ -112,8 +115,9 @@ export const invent: Job<Discussed> = async (input) => {
         ...uncheckedFoods(foodsUsed, recipes, books.foodSafety),
         ...withPaths(read).flatMap(({ at, recipe }) => writtenTemperatureFlags(recipe, at)),
         ...namesSomebody(read, household),
+        ...gaps.flags,
       ];
-      return { ok: true, value: { ...read, flags } };
+      return { ok: true, value: { ...read, flags }, better: gaps.better };
     },
   });
   const source = { text, images: [] };
