@@ -3,6 +3,7 @@ import {
   askToWrite,
   type AssistantJobs,
   type AssistantReply,
+  type HowMuchWanted,
   type MealIdea,
   type Said,
 } from '@cooking-assistant/core';
@@ -29,8 +30,8 @@ export interface TalkPage {
   offer: (words: string) => void;
   setEating: (ids: string[]) => void;
   suggest: () => void;
-  /** Has a recipe written for an idea, or without one for what is in the box. */
-  write: (idea?: MealIdea) => void;
+  /** Has so much of a recipe written for an idea, or without one for what is in the box. */
+  write: (howMuch: HowMuchWanted, idea?: MealIdea) => void;
   startAgain: () => void;
 }
 
@@ -72,15 +73,14 @@ function useBox(kept: Services['talk']) {
 function invent(
   { api, kept }: { api: Services['api']; kept: Services['talk'] },
   talk: Talk,
-  text: string,
-  name: string,
+  { text, howMuch, name }: { text: string; howMuch: HowMuchWanted; name: string },
   onKept: () => void,
 ): Promise<AssistantReply> {
   const started = (work: string) => {
     kept.write({ ...talk, writing: { work, name } });
     onKept();
   };
-  const request = { job: 'invent', text, context: contextOf(talk) } as const;
+  const request = { job: 'invent', text, context: { ...contextOf(talk), howMuch } } as const;
   return askAssistant(api, request, started).finally(() => kept.write(talk));
 }
 
@@ -121,11 +121,12 @@ export function useTalk(): TalkPage {
       setDoing({ state: 'idle' });
     });
 
-  const write = (idea?: MealIdea) => {
+  const write = (howMuch: HowMuchWanted, idea?: MealIdea) => {
     const writing = { state: 'writing', asked: idea ? null : asked, idea: idea ?? null } as const;
     return run(writing, async () => {
-      const wanted = idea ? askToWrite(idea) : asked;
-      const { draft } = await invent({ api, kept }, talk, wanted, idea?.name ?? YOUR_RECIPE, () =>
+      const text = idea ? askToWrite(idea) : asked;
+      const wanted = { text, howMuch, name: idea?.name ?? YOUR_RECIPE };
+      const { draft } = await invent({ api, kept }, talk, wanted, () =>
         setDoing({ ...writing, kept: true }),
       );
       if (draft) address.go(withQuery(ROUTES.drafts, { id: draft.id }));
@@ -139,8 +140,8 @@ export function useTalk(): TalkPage {
     suggest: () => {
       if (asked !== '') void suggest();
     },
-    write: (idea) => {
-      if (idea || asked !== '') void write(idea);
+    write: (howMuch, idea) => {
+      if (idea || asked !== '') void write(howMuch, idea);
     },
     startAgain: () => {
       keep(NEW_TALK);

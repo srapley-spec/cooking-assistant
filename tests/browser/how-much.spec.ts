@@ -62,9 +62,9 @@ test('a dish made to a size starts from the recipe, and says what a change needs
   await open(page, '/recipes/example-batch-puddings');
   await button(page, 'Cook this').click();
   await expect(button(page, 'From what I have')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(/smaller than it was written/)).toHaveCount(0);
+  await expect(page.getByText(/smaller than usual/)).toHaveCount(0);
   await button(page, 'For the people eating').click();
-  await expect(page.getByText(/smaller than it was written/)).toBeVisible();
+  await expect(page.getByText(/smaller than usual/)).toBeVisible();
   await expectSoundScreen(page);
 });
 
