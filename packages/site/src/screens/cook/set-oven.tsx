@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
-import { Button, SubmitButton } from '../../components/button.tsx';
+import { Button } from '../../components/button.tsx';
 import { Field } from '../../components/field.tsx';
-import { Form } from '../../components/form.tsx';
+import { PressOnly } from '../../components/form.tsx';
 import { Select } from '../../components/select.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { Caption } from '../../components/text.tsx';
@@ -24,14 +24,14 @@ function OvenForm({ oven, view, page, onSent }: Props & { onSent: () => void }) 
     if (setting && (await page.orderOven(oven, setting))) onSent();
   };
   return (
-    <Form onSubmit={() => void send()}>
+    <PressOnly>
       <Select label="Mode" options={view.modes} selected={mode} onSelect={setMode} />
       <Field label="Temperature, °C" value={temperature} onInput={setTemperature} numeric />
       <Caption>{`${rangeText(view)} This turns the oven on. Check what is inside it first.`}</Caption>
-      <SubmitButton kind="primary" cook disabled={page.saving || !setting}>
+      <Button kind="primary" cook disabled={page.saving || !setting} onPress={() => void send()}>
         {setting ? `Set ${view.name} to ${formatHeat(setting)}` : `Set ${view.name}`}
-      </SubmitButton>
-    </Form>
+      </Button>
+    </PressOnly>
   );
 }
 
@@ -47,6 +47,7 @@ function OvenOrders({ onSent, ...props }: Props & { onSent: () => void }) {
       <Button cook disabled={page.saving} onPress={() => void stop()}>
         {`Stop ${view.name}`}
       </Button>
+      <Caption>It can take half a minute. The oven’s own button is quicker.</Caption>
     </>
   );
 }

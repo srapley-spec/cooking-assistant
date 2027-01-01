@@ -32,13 +32,13 @@ export interface OvenControlView {
 const BLOCKS: Record<OvenBlock, string> = {
   unreachable: 'It cannot be reached from home. Set it by hand.',
   'remote-off': 'Turn on remote start at the oven first.',
-  busy: 'Somebody is using its controls.',
+  busy: 'Its door is open, or it is being used.',
 };
 
 const FAILURES: Record<OrderFailure, string> = {
   ...{ unreachable: 'Not sent: the oven cannot be reached. Set it by hand.' },
   ...{ 'remote-off': 'Not done: remote start is off at the oven.' },
-  ...{ busy: 'Not done: somebody is using its controls.' },
+  ...{ busy: 'Not done: its door was open, or it was being used.' },
   ...{ refused: 'The oven did not accept that. Check it.' },
   ...{ timeout: 'The oven has not confirmed that. Go and check it.' },
   ...{ 'not-collected': 'Not sent: home did not answer. Set it by hand.' },

@@ -20,7 +20,7 @@ import { probeNumbers } from './assign-probes.ts';
 import { cookAlerts, isForeseen } from './cook-alerts.ts';
 import { isOpen } from './announcements.ts';
 import { OVENS } from './house.ts';
-import { canSendOrders, ovenControl } from './oven-orders.ts';
+import { hasControls, ovenControl } from './oven-orders.ts';
 import { probeStates } from './probes.ts';
 import type { ReadingStore } from './readings.ts';
 import type { LiveRecord } from './record.ts';
@@ -99,8 +99,8 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
   const degraded = isDegraded(record, now);
   const probes = probeStates(cook, readings, now);
   const sooner = soonerMinutes(cook, { steps, probes, now });
-  // The house can be asking for orders while it has nothing to report, as before the oven is on.
-  const checksOvens = record.mode === 'home' && (!degraded || canSendOrders(record, now));
+  // An oven can be set, or have been, while the house reports nothing.
+  const checksOvens = record.mode === 'home' && (!degraded || hasControls(record, now));
   return {
     v: CONTRACT_VERSION,
     id: record.id,

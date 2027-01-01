@@ -67,22 +67,27 @@ const reach = ({ mode, ovenLink }: LiveRecord, now: string): OvenLink['ovens'] =
     ? ovenLink.ovens
     : {};
 
-export const canSendOrders = (record: LiveRecord, now: string): boolean =>
-  Object.keys(reach(record, now)).length > 0;
-
+/** Nothing for an oven nobody can set from here, unless something was asked of it in this cook. */
 export function ovenControl(
   record: LiveRecord,
   oven: string,
   now: string,
 ): OvenControl | undefined {
-  const blocked = reach(record, now)[oven];
-  if (blocked === undefined) return undefined;
+  if (record.mode !== 'home' || !OVENS.includes(oven)) return undefined;
   const order = record.ovenOrders?.[oven];
+  const said = reach(record, now)[oven];
+  if (said === undefined && !order) return undefined;
   return {
-    ...{ modes, temperature, blocked },
+    ...{ modes, temperature },
+    // The last order stays in sight when the house goes quiet: the oven may be heating.
+    blocked: said === undefined ? 'unreachable' : said,
     order: order ? { ...order.request, id: order.id, at: order.at, ...progress(order, now) } : null,
   };
 }
+
+/** Whether any oven can be set, or has been, so that it is shown with nothing else reported. */
+export const hasControls = (record: LiveRecord, now: string): boolean =>
+  OVENS.some((oven) => ovenControl(record, oven, now) !== undefined);
 
 function check(request: OvenRequest) {
   if (request.do === 'stop') return;
@@ -96,6 +101,15 @@ const canSet = (control: OvenControl | undefined) => control?.blocked === null;
 const canStop = (control: OvenControl | undefined) =>
   control !== undefined && control.blocked !== 'unreachable';
 
+/**
+ * A set may take the place of a set still waiting here. One the house has taken may be under way,
+ * and a stop must never be lost, so nothing but a stop goes past those.
+ */
+function canReplace({ ovenOrders }: LiveRecord, oven: string): boolean {
+  const last = ovenOrders?.[oven];
+  return last?.request.do === 'set' && last.takenAt === undefined;
+}
+
 /** A person's order. Stopping is always let through to an oven that can be reached. */
 export function orderOven(
   record: LiveRecord,
@@ -107,9 +121,7 @@ export function orderOven(
   if (request.do === 'stop' ? !canStop(control) : !canSet(control)) {
     throw new ApiError('conflict', 'That oven cannot be set from here now.');
   }
-  const isTaken = record.ovenOrders?.[oven]?.takenAt !== undefined;
-  // One that the house has taken may be under way, so only a stop goes past it.
-  if (request.do === 'set' && isTaken && control?.order?.status === 'sending') {
+  if (request.do === 'set' && control?.order?.status === 'sending' && !canReplace(record, oven)) {
     throw new ApiError('conflict', 'That oven is still being set.');
   }
   const order = { id: crypto.randomUUID(), request, at: now };
@@ -144,10 +156,10 @@ function takeOrder(
   };
 }
 
-/** What became of an order. One that has been replaced since is nobody's concern any more. */
+/** What became of an order. The first answer stands. One that has been replaced since is nobody's concern any more. */
 export function settleOrder(record: LiveRecord, id: string, result: OrderResult): LiveRecord {
   const found = Object.entries(record.ovenOrders ?? {}).find(
-    ([, order]) => order.id === id && order.takenAt,
+    ([, order]) => order.id === id && order.takenAt && !order.result,
   );
   if (!found) return record;
   const [oven, order] = found;

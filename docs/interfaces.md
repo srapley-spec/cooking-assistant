@@ -354,8 +354,9 @@ While a home cook is active the house asks every 5 seconds, `POST /api/v1/ovens/
 - The house checks the oven, the mode and the temperature again for itself, then reports to `POST /api/v1/ovens/:orderId/result`: `{ "ok": true }` only once the oven itself says it is doing it, or `{ "ok": false, "why" }` with one of the words above, `refused` or `timeout`.
 - After `timeout`, or 60 seconds with no result, nobody knows what the oven did. The screen says to go and check it, and never that it did not start.
 - Modes and the range of temperatures are in `packages/worker/config/house.json`. No microwave programme is among them.
-- On the state, `ovens[].control` is `{ modes, temperature: { min, max }, blocked, order }`, and is left out once the house has not asked for 30 seconds. `order` is the last one: what was asked, `at`, `status` (`sending`, `done`, `failed`) and `why`.
-- An oven that is `remote-off` or `busy` can still be asked to stop.
+- On the state, `ovens[].control` is `{ modes, temperature: { min, max }, blocked, order }`. Once the house has not asked for 60 seconds, `blocked` is `unreachable`, and an oven nothing was asked of in this cook has no `control`. `order` is the last one: what was asked, `at`, `status` (`sending`, `done`, `failed`) and `why`.
+- An oven that is `remote-off` or `busy` can still be asked to stop. `busy` also covers an open door.
+- **The house carries out one order at a time, in the order given**, so a stop always acts after the set before it, which can take half a minute. The app ignores what is reported of an order that another has replaced. A set is refused while the house has an order for that oven, and while a stop waits.
 
 ## 5. I5: speaker fallback
 

@@ -37,6 +37,7 @@ test('an oven is set only by the button that says what will be sent', async ({ p
   await expect(page.getByRole('button', { name: 'Set small oven', exact: true })).toBeDisabled();
   await page.getByLabel('Temperature, °C').fill('200');
   await page.getByLabel('Mode').selectOption('Grill');
+  await page.getByLabel('Temperature, °C').press('Enter');
   await expectSoundScreen(page);
   expect(sentTo(worker.asked)).toEqual([]);
   await page.getByRole('button', { name: 'Set small oven to 200°C grill' }).click();
@@ -55,4 +56,25 @@ test('an oven can be stopped', async ({ page }) => {
   await expect
     .poll(() => sentTo(worker.asked))
     .toEqual([{ action: 'ovens/small-oven', body: { do: 'stop' } }]);
+});
+
+test('an order nobody confirmed stays in sight when the house goes silent, with nothing to press', async ({
+  page,
+}) => {
+  const worker = await open(page);
+  const at = inventMeal().now;
+  const order = { do: 'set', mode: 'fan', temperature: 180, id: 'o-1', at } as const;
+  const last = { ...order, status: 'failed', why: 'timeout' } as const;
+  const lost = { ...control, blocked: 'unreachable', order: last } as const;
+  worker.cook = {
+    ...inventMeal(),
+    degraded: true,
+    ovens: [
+      { ...silent, id: 'main-oven' },
+      { ...silent, id: 'small-oven', control: lost },
+    ],
+  };
+  worker.tell();
+  await expect(page.getByText('The oven has not confirmed that. Go and check it.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set or stop' })).toHaveCount(0);
 });

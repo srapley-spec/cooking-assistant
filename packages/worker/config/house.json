@@ -21,6 +21,6 @@
     "temperature": { "min": 30, "max": 250 },
     "collectWithinSeconds": 60,
     "answerWithinSeconds": 60,
-    "askedWithinSeconds": 30
+    "askedWithinSeconds": 60
   }
 }
