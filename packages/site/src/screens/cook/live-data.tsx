@@ -7,6 +7,7 @@ import { Label, SectionTitle } from '../../components/text.tsx';
 import type { CookView } from '../../cook/cook-view.ts';
 import type { CookPage } from '../../cook/use-cook-page.ts';
 import { ProbePlaces } from './probe-places.tsx';
+import { SetOven } from './set-oven.tsx';
 
 interface Props {
   view: CookView;
@@ -40,7 +41,13 @@ export function LiveData({ view, page }: Props) {
       <ProbeTiles probes={view.probes} />
       <ProbePlaces view={view} page={page} />
       <ByHand view={view} page={page} />
-      <OvenLines ovens={view.ovens} />
+      <OvenLines
+        ovens={view.ovens}
+        under={(oven) => {
+          const control = view.ovenControls[oven];
+          return control && <SetOven oven={oven} view={control} page={page} />;
+        }}
+      />
     </>
   );
 }

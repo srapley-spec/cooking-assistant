@@ -93,3 +93,20 @@ export const readings = z.object({
     .transform((items) => items.filter(isKnownKind))
     .pipe(z.array(reading)),
 });
+
+/** What a person asks an oven to do. Which modes and how hot is checked where orders are kept. */
+export const ovenRequest = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('set'), mode: text, temperature: z.number().int() }),
+  z.object({ do: z.literal('stop') }),
+]);
+const ovenBlock = z.enum(['unreachable', 'remote-off', 'busy']);
+/** The house asks for the next order, and says which ovens it could set. */
+export const ovensSaid = z.object({
+  ovens: z
+    .array(z.object({ oven: text, can: z.boolean(), why: ovenBlock.optional() }))
+    .max(limits.maxReadings),
+});
+export const orderResult = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), why: z.enum([...ovenBlock.options, 'refused', 'timeout']) }),
+]);

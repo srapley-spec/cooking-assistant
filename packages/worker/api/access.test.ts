@@ -48,8 +48,8 @@ test('only the household code, a passkey, an invite and the ticket open anything
   ]);
 });
 
-test('the house has exactly its four requests', () => {
-  expect(withAccess('house')).toHaveLength(4);
+test('the house has exactly its six requests', () => {
+  expect(withAccess('house')).toHaveLength(6);
 });
 
 test('nothing private may be cached on the way', async () => {

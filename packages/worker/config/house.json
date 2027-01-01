@@ -6,5 +6,21 @@
     "probe-4": { "kind": "probe", "number": 4 },
     "main-oven": { "kind": "oven" },
     "small-oven": { "kind": "oven" }
+  },
+  "ovenOrders": {
+    "modes": [
+      "fan",
+      "conventional",
+      "bottom heat",
+      "grill",
+      "fan grill",
+      "pizza",
+      "low temperature",
+      "keep warm"
+    ],
+    "temperature": { "min": 30, "max": 250 },
+    "collectWithinSeconds": 60,
+    "answerWithinSeconds": 60,
+    "askedWithinSeconds": 60
   }
 }

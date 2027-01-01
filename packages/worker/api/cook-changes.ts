@@ -52,6 +52,10 @@ export const cookChangeRoutes = [
   changeRoute('PUT', '/probes/:number', shapes.probeChoice, (cook, { param, body }) =>
     cook.setProbe({ number: Number(param('number')), ...body }),
   ),
+  // A signed-in device only. The voice assistant has no tool for this (D723).
+  changeRoute('POST', '/ovens/:oven', shapes.ovenRequest, (cook, { param, body }) =>
+    cook.orderOven(param('oven'), body),
+  ),
   changeRoute('POST', '/speaker', shapes.speaker, (cook, { body }) => cook.setSpeaker(body.on)),
   changeRoute('POST', '/confirm/:changeId', undefined, (cook, { param }) =>
     cook.settleChange(param('changeId'), 'confirm'),

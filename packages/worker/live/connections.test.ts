@@ -1,8 +1,8 @@
-import type { CookState } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import live from '../config/live.json';
 import { call, fakeOutside, freshStore, signIn, startCook, type Client } from '../test/app.ts';
 import { passSeconds, startClock } from '../test/clock.ts';
+import { openPage, ticketFor, type Page } from '../test/watch.ts';
 
 let client: Client;
 beforeEach(async () => {
@@ -13,34 +13,8 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-interface Page {
-  socket: WebSocket;
-  states: (CookState & { type: string })[];
-  closed: Promise<number>;
-}
-
-async function ticket(): Promise<string> {
-  const response = await client.post('/ticket');
-  return (await response.json<{ ticket: string }>()).ticket;
-}
-
-async function connect(withTicket: string): Promise<Page> {
-  const response = await call('GET', `/cooks/${client.cook}/live?ticket=${withTicket}`, {
-    headers: { Upgrade: 'websocket' },
-  });
-  expect(response.status).toBe(101);
-  const socket = response.webSocket;
-  if (!socket) throw new Error('No connection');
-  const states: Page['states'] = [];
-  socket.addEventListener('message', ({ data }) => {
-    states.push(JSON.parse(data as string) as Page['states'][number]);
-  });
-  const closed = new Promise<number>((resolve) => {
-    socket.addEventListener('close', ({ code }) => resolve(code));
-  });
-  socket.accept();
-  return { socket, states, closed };
-}
+const ticket = () => ticketFor(client);
+const connect = (withTicket: string) => openPage(client, withTicket);
 
 const settled = (page: Page, count: number) =>
   vi.waitFor(() => expect(page.states.length).toBeGreaterThanOrEqual(count));

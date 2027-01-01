@@ -33,12 +33,21 @@ export function readingsFor({ steps }: CookState, now: number): object[] {
     ]);
 }
 
+/** Does what an oven is asked to at once, as an invented oven can. */
+async function obey(house: Ask): Promise<void> {
+  const order = await house<{ id: string } | undefined>('POST', '/ovens/next', {
+    ovens: invented.ovens.map((oven) => ({ oven, can: true })),
+  });
+  if (order) await house('POST', `/ovens/${order.id}/result`, { ok: true });
+}
+
 async function report(device: Ask, house: Ask): Promise<void> {
   const active = await device<{ id: string } | undefined>('GET', '/cooks/active');
   if (!active) return;
   const cook = await device<CookState>('GET', `/cooks/${encodeURIComponent(active.id)}/state`);
   if (cook.mode !== 'home') return;
   await house('POST', '/ingest/readings', { v: 1, readings: readingsFor(cook, Date.now()) });
+  await obey(house);
 }
 
 export function runHouse(device: Ask, house: Ask): void {
