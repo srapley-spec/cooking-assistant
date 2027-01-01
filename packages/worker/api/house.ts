@@ -1,4 +1,4 @@
-/** The four requests Home Assistant may make, and nothing else (docs/interfaces.md section 4). */
+/** The six requests Home Assistant may make, and nothing else (docs/interfaces.md sections 4 and 5). */
 import wording from '../config/wording.json';
 import { unwrap } from '../live/outcome.ts';
 import { activeCook, cookObject } from '../store/cooks.ts';
@@ -50,6 +50,29 @@ export const houseRoutes = [
     async handle({ env, param }) {
       const cook = await homeCook(env);
       if (cook) unwrap(await cook.speakerSpoke(param('alertId'), wording.speakerName));
+      return noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/ovens/next',
+    access: 'house',
+    shape: shapes.ovensSaid,
+    async handle({ env, body }) {
+      const cook = await homeCook(env);
+      if (!cook) throw new ApiError('conflict', 'No cook is active at home. Stop asking.');
+      const order = unwrap(await cook.nextOvenOrder(body.ovens));
+      return order ? json(order) : noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/ovens/:orderId/result',
+    access: 'house',
+    shape: shapes.orderResult,
+    async handle({ env, param, body }) {
+      const cook = await homeCook(env);
+      if (cook) unwrap(await cook.ovenAnswered(param('orderId'), body));
       return noContent();
     },
   }),

@@ -1,5 +1,5 @@
 /** Everything the cook screen says, worked out from the live state. */
-import type { CookState, PendingChange, ProbeCurve } from '@cooking-assistant/core';
+import type { CookState, OvenState, PendingChange, ProbeCurve } from '@cooking-assistant/core';
 import type { OvenLineView } from '../components/oven-line.tsx';
 import type { ProbeTileProps } from '../components/probe-tile.tsx';
 import { formatClock } from '../format/time.ts';
@@ -8,6 +8,7 @@ import { toPlotView, type PlotView } from '../plot/plot-view.ts';
 import { readByHand } from './by-hand.ts';
 import { isMeal, noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
+import { toOvenControls, type OvenControlView } from './oven-control.ts';
 import { toOvenLine } from './oven-view.ts';
 import { toProbePlaces, type ProbePlacesView } from './probe-places.ts';
 import { toProbeTile } from './probe-view.ts';
@@ -43,6 +44,8 @@ export interface CookView {
   probePlaces: ProbePlacesView | null;
   plot: PlotView | null;
   ovens: OvenLineView[];
+  /** By oven: how it can be set from here. Empty when the house cannot be told. */
+  ovenControls: Readonly<Record<string, OvenControlView>>;
   /** Probes whose temperature a person has to type in, because nothing reports it. */
   byHand: { number: number; label: string }[];
   /** Null where there is no kitchen speaker to switch. */
@@ -62,13 +65,18 @@ interface CookParts {
 const curvesInUse = (curves: ProbeCurve[], { spareProbes = [] }: CookState): ProbeCurve[] =>
   curves.filter((curve) => !spareProbes.some(({ number }) => number === curve.number));
 
+/** One the house says nothing of is still shown if it can be set. */
+function ovensToShow({ mode, degraded, ovens }: CookState): OvenState[] {
+  if (mode === 'away') return [];
+  return degraded ? ovens.filter(({ control }) => control) : ovens;
+}
+
 function toNextAloud(timers: TimerView[]): string | null {
   const [first] = timers;
   return first ? `${first.row.away}: ${first.row.text}.` : null;
 }
 
 export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: CookParts): CookView {
-  const noReports = cook.mode === 'away' || cook.degraded;
   const timers = toTimerViews(cook);
   return {
     serving: servingText(cook),
@@ -89,7 +97,8 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
       probes: cook.probes,
       now: Date.parse(cook.now),
     }),
-    ovens: noReports ? [] : cook.ovens.map(toOvenLine),
+    ovens: ovensToShow(cook).map(toOvenLine),
+    ovenControls: toOvenControls(ovensToShow(cook)),
     byHand: readByHand(cook).map(({ number, label }) => ({ number, label })),
     speakerOn: cook.mode === 'home' ? cook.speaker.on : null,
     shifted: cook.shiftMinutes,

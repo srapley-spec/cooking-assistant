@@ -173,6 +173,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
 | `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
 | `PUT /cooks/:id/probes/:number` | `{ place: { stepId, label, target?, food? } \| null }` | state. Says what a probe is in (D700 to D705). `label` is one of the step's `places`, or a new part, which needs a `target` and, where the step has `foods`, a `food`: an id from the state's `foodKinds`, or `null` for food with no rule. `422` for a target below that food's minimum. `409` if somebody has finished the step, or for a target on a part it already has. `null` takes the probe out |
+| `POST /cooks/:id/ovens/:oven` | `{ do: "set", mode, temperature }` or `{ do: "stop" }` | state. Asks an oven to heat or to stop (section 4, "Setting an oven"). `409` if the house is not asking for orders, or the oven cannot take one |
 | `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
 | `POST /cooks/:id/speaker` | `{ on }` | state |
 | `GET /cooks/unpublished` | | `{ cooks: [{ id, name?, finishedAt }] }`, newest first: cooks that have ended and have no public record yet. An invented example, a cook whose plan was deleted, or a deleted cook, is left out |
@@ -316,7 +317,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 
 ## 4. I4: Home Assistant to Worker
 
-`POST /api/v1/ingest/readings`, `Authorization: Bearer <ingest secret>`. The ingest secret is valid for exactly four requests: this one, `GET /ingest/status`, `GET /speak/next` and `POST /speak/:alertId/spoken`. It can read nothing else and write nothing else.
+`POST /api/v1/ingest/readings`, `Authorization: Bearer <ingest secret>`. The ingest secret is valid for exactly six requests: this one, `GET /ingest/status`, `GET /speak/next`, `POST /speak/:alertId/spoken`, `POST /ovens/next` and `POST /ovens/:orderId/result`. It can read nothing else and write nothing else.
 
 ```json
 { "v": 1, "readings": [
@@ -338,6 +339,27 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
 The automation itself lives in the Home Assistant repositories and is built there under their rules.
+
+### Setting an oven (D720 to D726)
+
+While a home cook is active the house asks every 5 seconds, `POST /api/v1/ovens/next`, and says what it could set:
+
+```json
+{ "v": 1, "ovens": [
+  { "oven": "small-oven", "can": true },
+  { "oven": "main-oven", "can": false, "why": "unreachable" }
+] }
+```
+
+- `why` is `unreachable`, `remote-off` (the oven does not allow remote control or remote start) or `busy` (somebody is using its controls). An oven that is left out cannot be set from the app.
+- The answer is `204`, or one order: `{ "v": 1, "id", "oven", "do": "set", "mode": "fan", "temperature": 180, "until" }`, or the same with `"do": "stop"` and no mode or temperature. `409` means no cook is active at home: stop asking.
+- **An order is given once.** It is never repeated, even if the answer was lost, and must not be done after `until`, 60 seconds after the person pressed. A stop is given before anything else.
+- The house checks the oven, the mode and the temperature again for itself, then reports to `POST /api/v1/ovens/:orderId/result`: `{ "ok": true }` only once the oven itself says it is doing it, or `{ "ok": false, "why" }` with one of the words above, `refused` or `timeout`.
+- After `timeout`, or 60 seconds with no result, nobody knows what the oven did. The screen says to go and check it, and never that it did not start.
+- Modes and the range of temperatures are in `packages/worker/config/house.json`. No microwave programme is among them.
+- On the state, `ovens[].control` is `{ modes, temperature: { min, max }, blocked, order }`. Once the house has not asked for 60 seconds, `blocked` is `unreachable`, and an oven nothing was asked of in this cook has no `control`. `order` is the last one: what was asked, `at`, `status` (`sending`, `done`, `failed`) and `why`.
+- An oven that is `remote-off` or `busy` can still be asked to stop. `busy` also covers an open door.
+- **The house carries out one order at a time, in the order given**, so a stop always acts after the set before it, which can take half a minute. The app ignores what is reported of an order that another has replaced. A set is refused while the house has an order for that oven, and while a stop waits.
 
 ## 5. I5: speaker fallback
 
