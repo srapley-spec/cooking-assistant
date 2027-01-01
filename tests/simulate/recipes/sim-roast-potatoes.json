@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "id": "sim-roast-potatoes",
+  "name": "Simulated roast potatoes",
+  "summary": "Invented for simulated cooks. Potatoes that go into the main oven once the bird is out.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "typeOfMeal": [
+    "Sunday roast"
+  ],
+  "equipment": [
+    "main-oven",
+    "hob"
+  ],
+  "ingredients": [
+    {
+      "id": "potatoes",
+      "item": "Potatoes",
+      "quantity": 1500,
+      "unit": "g"
+    },
+    {
+      "id": "fat",
+      "item": "Dripping",
+      "quantity": 60,
+      "unit": "g"
+    }
+  ],
+  "steps": [
+    {
+      "id": "peel",
+      "text": "Peel the potatoes and cut them into even pieces",
+      "kind": "action",
+      "activeMinutes": 12,
+      "uses": [
+        "potatoes"
+      ],
+      "after": []
+    },
+    {
+      "id": "boil",
+      "text": "Boil the potatoes",
+      "kind": "fixed",
+      "minutes": 10,
+      "endText": "Drain the potatoes and shake them in the pan.",
+      "uses": [],
+      "after": [
+        "peel"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "roast",
+      "text": "Roast the potatoes in the dripping at 200°C fan",
+      "kind": "fixed",
+      "minutes": 40,
+      "endText": "The potatoes are done when they are deep golden. Take them out of the main oven.",
+      "uses": [
+        "fat"
+      ],
+      "detail": [
+        "Turn them after 20 minutes.",
+        "They are done when they are deep golden and crisp all over."
+      ],
+      "anchor": {
+        "to": "serve",
+        "offsetMinutes": 5
+      },
+      "equipment": "main-oven",
+      "setting": {
+        "mode": "fan",
+        "temperature": 200
+      }
+    }
+  ]
+}

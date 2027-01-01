@@ -34,8 +34,8 @@ export function inventedFiles(): Record<string, string> {
   return files;
 }
 
-const encode = (text: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text))).replaceAll(/.{60}/g, '$&\n');
+/** Base64 as GitHub sends it: broken into lines. */
+const inLines = (base64: string) => base64.replaceAll(/.{60}/g, '$&\n');
 
 export class FakeGitHub {
   readonly asked: string[] = [];
@@ -134,7 +134,8 @@ export class FakeGitHub {
     }
     const blob = this.blobs.get(name);
     if (kind === 'blobs' && blob !== undefined) {
-      return Response.json({ content: encode(atob(blob)), encoding: 'base64' });
+      // The blob is kept as base64 already. Encoding it again would garble every accent.
+      return Response.json({ content: inLines(blob), encoding: 'base64' });
     }
     return new Response('not found', { status: 404 });
   }
