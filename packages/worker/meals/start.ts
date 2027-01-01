@@ -50,7 +50,9 @@ export async function startPrepBlock(
   const block = withoutMarked(whole, meal.marks);
   if (block.steps.length === 0) throw new ApiError('conflict', 'All of that is already done.');
 
-  const seed = { ...plannedSeed(meal, mode), courses: [], steps: [], prepOnly: true };
+  // Prep is done against the clock of the meal it is for, however few dishes that has.
+  const planned = plannedSeed(meal, mode);
+  const seed = { ...planned, courses: [], steps: [], prepOnly: true, pace: 'clock' as const };
   const cook = running?.id ?? (await startCook(env, seed));
   unwrap(await cookObject(env, cook).startPrep({ block, meal: meal.timeline.steps }));
   return cook;

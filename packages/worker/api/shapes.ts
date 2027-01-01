@@ -30,6 +30,7 @@ export const mark = z.object({
   by: person.optional(),
   at: time.optional(),
 });
+export const startStep = z.object({ start: z.boolean() });
 export const shift = z.object({
   minutes: z.number().min(-limits.maxTimerMinutes).max(limits.maxTimerMinutes),
 });

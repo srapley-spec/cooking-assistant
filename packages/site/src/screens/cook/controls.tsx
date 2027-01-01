@@ -15,7 +15,7 @@ interface Props {
   page: CookPage;
 }
 
-function Speaker({ view, page }: Props) {
+export function Speaker({ view, page }: Props) {
   if (view.speakerOn === null) return null;
   return (
     <Card>

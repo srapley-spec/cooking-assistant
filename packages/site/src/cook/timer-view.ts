@@ -66,7 +66,7 @@ export function toChoices(step: CookStep, now: number): StepChoices {
   };
 }
 
-function probeDetail(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {
+export function probeDetail(step: CookStep, probes: ProbeState[], byHand: Set<number>): string {
   const typesIn = step.probes?.some(({ number }) => byHand.has(number));
   const uses = step.probes ?? [];
   const emptied = emptiedPlaces(step);

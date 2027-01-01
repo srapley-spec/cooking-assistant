@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import ownPace from '../../../../tests/contracts/i2/states/own-pace.json' with { type: 'json' };
 import running from '../../../../tests/contracts/i2/states/running.json' with { type: 'json' };
 import { carryOn, extendCurves } from './index.ts';
 import type { CookState, ProbeState } from './types.ts';
@@ -177,5 +178,27 @@ describe('extendCurves', () => {
     expect(moved).toEqual([
       { number: 1, label: 'Another', target: 60, readings: [{ at: at(5), value: 20 }] },
     ]);
+  });
+});
+
+describe('carryOn at the cook’s own pace', () => {
+  const own = ownPace as CookState;
+  const SERVE = 'example-soup/serve';
+  const SIMMER = 'example-soup/simmer';
+
+  test('nothing falls due by itself except a timer somebody started', () => {
+    const later = carryOn(own, at(59));
+    expect(statusOf(later, SERVE)).toBe('not-started');
+    expect(statusOf(later, 'example-soup/cool')).toBe('not-started');
+    expect(statusOf(later, SIMMER)).toBe('overdue-unconfirmed');
+    expect(statusOf(carryOn(own, at(23)), SIMMER)).toBe('under-way');
+  });
+
+  test('a mark made here moves nothing else, and the running timer keeps its time', () => {
+    const mark = { mark: 'done', at: at(40), by: 'this device' } as const;
+    const marked = carryOn(own, at(40), [{ stepId: 'example-soup/cool', mark }]);
+    const times = (cook: CookState) => cook.steps.map(({ id, start, end }) => [id, start, end]);
+    expect(times(marked)).toEqual(times(own));
+    expect(marked.alerts.map(({ stepIds }) => stepIds)).toEqual([[SIMMER]]);
   });
 });

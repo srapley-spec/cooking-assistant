@@ -29,7 +29,14 @@ function marksWith(steps: CookStep[], own: LocalMark[]): Marks {
  * Marking a step done says when it really ended, so what waits for it moves, as it does on the
  * Worker. The device has no list of the kitchen, so ovens and hobs are not checked again here.
  */
-function retimed(steps: CookStep[], marks: Marks, own: LocalMark[]): CookStep[] {
+function retimed(
+  steps: CookStep[],
+  marks: Marks,
+  own: LocalMark[],
+  { pace }: OverdueRule,
+): CookStep[] {
+  // At the cook's own pace nothing waits for anything else, so a mark moves nothing, as there.
+  if (pace === 'own') return steps;
   const others = (id: string) => omit(marks, [id]);
   return own.reduce((all, { stepId, mark }) => {
     const step = all.find(({ id }) => id === stepId);
@@ -50,7 +57,7 @@ function withPlaces(steps: CookStep[], own: LocalMark[], rule: OverdueRule): Loc
     if (!mark || !step) return { stepId, mark };
     const earlier = own.slice(0, index).filter((other) => other.stepId !== stepId);
     const marks = marksWith(steps, earlier);
-    const times = retimed(steps, marks, earlier);
+    const times = retimed(steps, marks, earlier, rule);
     const before = times.find(({ id }) => id === stepId) ?? step;
     const was = placeAmong(before, { steps: times, marks }, mark.at, rule);
     return { stepId, mark: { ...mark, was } };
@@ -61,7 +68,7 @@ function withPlaces(steps: CookStep[], own: LocalMark[], rule: OverdueRule): Loc
 export function carryOn(state: CookState, now: string, made: LocalMark[] = []): CookState {
   const own = withPlaces(state.steps, made, state.rules);
   const marks = marksWith(state.steps, own);
-  const times = retimed(state.steps, marks, own);
+  const times = retimed(state.steps, marks, own, state.rules);
   const among = { steps: times, marks };
   const steps = state.steps.map((step, index): CookStep => {
     const { start, end } = times[index] ?? step;

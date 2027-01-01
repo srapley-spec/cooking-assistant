@@ -1,4 +1,5 @@
 import {
+  writtenOrder,
   brokenNeeds,
   buildTimeline,
   defrostRows,
@@ -113,6 +114,8 @@ export interface PlannedMeal extends WorkedPlan {
   hotHolding: HoldRule | null;
   /** What a probe can be said to be in. */
   foodKinds: FoodKind[];
+  /** The timed steps in the order their recipes are written in, for a cook at its own pace. */
+  written: string[];
   /** The commit of every recipe the timeline was made from. */
   pins: Record<string, string>;
 }
@@ -134,6 +137,7 @@ export async function plannedTimeline(
     ...answer,
     plan: saved.plan,
     pins,
+    written: writtenOrder(steps, data.recipes),
     kitchenList: list,
     hotHolding,
     foodKinds: foodKindsIn(data.foodSafety),

@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import cooling from '../../../tests/contracts/i2/states/food-cooling.json';
 import degraded from '../../../tests/contracts/i2/states/degraded.json';
 import late from '../../../tests/contracts/i2/states/late.json';
+import ownPace from '../../../tests/contracts/i2/states/own-pace.json';
 import soup from '../../../tests/fixtures/recipes/example-soup.json';
 import { describeCook, describeRecipe } from './describe.ts';
 
@@ -71,4 +72,11 @@ test('a recipe that can be made without gluten is still said to contain it, and 
   expect(said).toContain('Instead of plain flour, use cornflour.');
   expect(said).toContain('The recipe lists wheat, so make sure');
   expect(said).toContain('Read the packet for: stock cube.');
+});
+
+test('at the cook’s own pace what is next has no time: it is when the cook is ready', () => {
+  const said = describeCook(ownPace as CookState);
+  expect(said).toContain('Under way: Simmer the example soup on a low heat');
+  expect(said).toContain('Next, when the cook is ready: Leave the example soup to cool a little.');
+  expect(said).not.toContain('late');
 });
