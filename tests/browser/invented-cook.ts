@@ -111,6 +111,7 @@ const placeOf = ({ id, finished }: CookState) => ({
 });
 
 export interface Asked {
+  method: string;
   path: string;
   body: Record<string, string> | null;
   signedIn: boolean;
@@ -150,8 +151,22 @@ const aboutCook = (cook: CookState, curves: ProbeCurve[]): Record<string, object
   meal: placeOf(cook),
 });
 
-function answerCook(worker: InventedWorker, { path, body, signedIn }: Asked): Answer {
+/** Deleting the cook, or putting it back. Null for anything else. */
+function answerEnding(worker: InventedWorker, method: string, path: string): Answer | null {
+  if (method === 'DELETE' && path.endsWith(`/cooks/${COOK}`)) {
+    worker.asked.push({ action: 'delete', body: null });
+    worker.cook = null;
+    return NOTHING;
+  }
+  if (!path.endsWith('/restore')) return null;
+  worker.asked.push({ action: 'restore', body: null });
+  return NOTHING;
+}
+
+function answerCook(worker: InventedWorker, { method, path, body, signedIn }: Asked): Answer {
   if (!signedIn) return REFUSED;
+  const ended = answerEnding(worker, method, path);
+  if (ended) return ended;
   if (path.endsWith('/push/register')) {
     worker.asked.push({ action: 'push/register', body });
     return NOTHING;
@@ -185,6 +200,7 @@ export async function inventWorker(page: Page): Promise<InventedWorker> {
     if (!worker.online) return route.abort();
     const request = route.request();
     const asked: Asked = {
+      method: request.method(),
       path: new URL(request.url()).pathname,
       body: request.postDataJSON() as Asked['body'],
       signedIn: request.headers()['authorization'] === `Bearer ${TOKEN}`,

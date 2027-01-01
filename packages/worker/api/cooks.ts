@@ -4,7 +4,8 @@ import { startOrJoin } from '../meals/start.ts';
 import { tryToMarkWhatWasCooked } from '../cooks/first-time.ts';
 import { publishCook } from '../cooks/publish.ts';
 import { unwrap } from '../live/outcome.ts';
-import { activeCook, cookExists, cookObject } from '../store/cooks.ts';
+import { activeCook, cookExists, cookObject, deleteCook, restoreCook } from '../store/cooks.ts';
+import { isPublished } from '../store/published-cooks.ts';
 import type { Env } from '../env.ts';
 import { ApiError } from './api-error.ts';
 import { json, noContent } from './respond.ts';
@@ -99,6 +100,36 @@ export const cookRoutes = [
       if (!cook.prepOnly) await tryToMarkWhatWasCooked(env, id);
       if (body.publish) await publishCook(env, id, body.publish);
       return json({ cook });
+    },
+  }),
+  route({
+    method: 'DELETE',
+    path: '/cooks/:id',
+    access: 'device',
+    async handle({ env, param }) {
+      const id = param('id');
+      const cook = await knownCook(env, id);
+      // Its public record would stay, and Home would still lead to it.
+      if (await isPublished(env, id)) {
+        throw new ApiError('conflict', 'This cook has a public record, so it cannot be deleted.');
+      }
+      // One still going is ended first, and nothing is marked as cooked: it is being thrown away.
+      unwrap(await cook.finish());
+      await deleteCook(env, id);
+      return noContent();
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/cooks/:id/restore',
+    access: 'device',
+    async handle({ env, param }) {
+      const id = param('id');
+      if (!(await cookExists(env, id))) throw new ApiError('not-found', 'There is no such cook.');
+      if (!(await restoreCook(env, id))) {
+        throw new ApiError('conflict', 'This cook was not deleted.');
+      }
+      return noContent();
     },
   }),
 ];

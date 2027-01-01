@@ -144,16 +144,6 @@ test('away from home, temperatures are typed in and nothing in the house is show
   await expectSoundScreen(page);
 });
 
-test('finishing asks first, then leads to saying how it went', async ({ page }) => {
-  const worker = await open(page);
-  await page.getByRole('button', { name: 'Finish the cook' }).click();
-  expect(worker.asked).toEqual([]);
-  await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText('This cook has finished.')).toBeVisible();
-  const debrief = page.getByRole('link', { name: 'Say how it went' });
-  await expect(debrief).toHaveAttribute('href', '/debrief/?id=example-cook');
-});
-
 test('a cook that is only prep has no time to eat, and ends without asking how it went', async ({
   page,
 }) => {
@@ -162,7 +152,8 @@ test('a cook that is only prep has no time to eat, and ends without asking how i
   worker.tell();
   await expect(page.getByText(/(^|· )Prep$/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish the cook' }).click();
-  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('What you ticked stays ticked on the plan.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save it' }).click();
   await expect(page.getByText('This prep has finished.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Say how it went' })).toHaveCount(0);
 });

@@ -1,5 +1,11 @@
 /** What Home shows. It stays the same length however many recipes there are. */
-import { upNext, type Idea, type Library, type Plan } from '@cooking-assistant/core';
+import {
+  upNext,
+  type Idea,
+  type Library,
+  type Plan,
+  type SavedCook,
+} from '@cooking-assistant/core';
 import type { Household } from '../api/household.ts';
 import type { Catalogue } from '../catalogue/catalogue.ts';
 import type { ActionCardProps } from '../components/action-card.tsx';
@@ -17,8 +23,9 @@ import {
   mealName,
   menuTile,
   recipeTile,
+  savedCookTile,
 } from '../library/library-text.ts';
-import { ROUTES, withQuery } from '../routes.ts';
+import { cookedPath, ROUTES, withQuery } from '../routes.ts';
 import { toMe, type Me } from '../session/me.ts';
 
 interface Chip {
@@ -30,7 +37,7 @@ interface Chip {
 export interface PrivateHome {
   me: Me;
   notice: string | null;
-  /** The one thing in progress. */
+  /** The cook under way, if there is one. Nothing that has ended is offered here. */
   carryOn: ActionCardProps | null;
   waiting: LinkRowProps[];
   planned: ActionCardProps[];
@@ -46,9 +53,6 @@ export interface HomeView {
   counts: string;
 }
 
-const MS_IN_DAY = 86_400_000;
-
-const debriefPath = (id: string) => withQuery(ROUTES.debrief, { id });
 const cookingNow = (): ActionCardProps => ({
   label: 'Cooking now',
   title: 'A meal is under way',
@@ -56,46 +60,6 @@ const cookingNow = (): ActionCardProps => ({
   action: { text: 'Open the cook', href: ROUTES.cook },
   now: true,
 });
-
-interface Finished {
-  id: string;
-  title: string;
-  /** The day it was cooked. */
-  date: string;
-  gaps: number;
-}
-
-/** The last meal cooked, whether or not its record has been made public. */
-function lastFinished(household: Household, catalogue: Catalogue): Finished | null {
-  const [waiting] = household.unpublished;
-  const [last] = catalogue.cooks;
-  const date = waiting && dateOf(Date.parse(waiting.finishedAt));
-  if (waiting && date && (!last || date >= last.date)) {
-    return { id: waiting.id, title: waiting.name ?? 'Your last meal', date, gaps: 0 };
-  }
-  if (!last) return null;
-  const title = mealName(last, [], catalogue);
-  return { id: last.id, title, date: last.date, gaps: last.gaps.length };
-}
-
-/** The last meal, while it is fresh enough to talk over. */
-function toDebrief(last: Finished | null, today: string): ActionCardProps | null {
-  if (!last) return null;
-  const days = (Date.parse(today) - Date.parse(last.date)) / MS_IN_DAY;
-  if (days < 0 || days > settings.debriefWithinDays) return null;
-  return {
-    label: 'Carry on',
-    title: last.title,
-    detail: [
-      `Cooked on ${formatDate(last.date)}.`,
-      last.gaps > 0 && `${count(last.gaps, 'detail is', 'details are')} still open.`,
-    ]
-      .filter(Boolean)
-      .join(' '),
-    action: { text: 'Talk it over', href: debriefPath(last.id) },
-    now: true,
-  };
-}
 
 const planCard = (plan: Plan, library: Library): ActionCardProps => ({
   label: `Planned · ${formatDate(plan.date)}`,
@@ -110,7 +74,6 @@ const planCard = (plan: Plan, library: Library): ActionCardProps => ({
 
 function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
   const last = cooks[0];
-  const [unpublished] = household.unpublished;
   const shown = (n: number) => (n === 0 ? 'None' : String(n));
   /** Shown only when there is some, so that a person who left the page learns what became of it. */
   const work = (title: string, n: number) =>
@@ -120,25 +83,32 @@ function toWaiting(household: Household, { cooks }: Catalogue): LinkRowProps[] {
     ...work('Could not be made', household.notMade),
     { href: ROUTES.drafts, title: 'Drafts to check', end: shown(household.draftsToCheck) },
     { href: ROUTES.proposals, title: 'Proposed changes', end: shown(household.proposedChanges) },
-    ...(unpublished
-      ? [
-          {
-            href: debriefPath(unpublished.id),
-            title: 'Meals with no record yet',
-            end: shown(household.unpublished.length),
-          },
-        ]
-      : []),
     ...(last && last.gaps.length > 0
       ? [
           {
-            href: debriefPath(last.id),
+            href: cookedPath(last.id),
             title: 'Gaps in the last cook record',
             end: shown(last.gaps.length),
           },
         ]
       : []),
   ];
+}
+
+/**
+ * Every meal cooked, newest first: the household's own saved ones, and those with a public record.
+ * One that is both is shown once, from its record, which says more.
+ */
+function toRecent(saved: SavedCook[], catalogue: Catalogue): TileProps[] {
+  const recorded = new Set(catalogue.cooks.map(({ id }) => id));
+  const dated = [
+    ...catalogue.cooks.map((cook) => ({ date: cook.date, tile: cookTile(cook, catalogue) })),
+    ...saved
+      .filter(({ id }) => !recorded.has(id))
+      .map((cook) => ({ date: cook.date, tile: savedCookTile(cook) })),
+  ];
+  // Sorting keeps the order of those on the same day.
+  return dated.sort((a, b) => b.date.localeCompare(a.date)).map(({ tile }) => tile);
 }
 
 function toFavourites({ hearts }: Household, catalogue: Catalogue): TileProps[] {
@@ -166,7 +136,7 @@ export function toHomeView(
   household: Household | null,
   now: number,
 ): HomeView {
-  const { categories, cooks } = catalogue;
+  const { categories } = catalogue;
   const today = dateOf(now);
   const { planned, ideas } = upNext({
     plans: household?.plans ?? [],
@@ -181,16 +151,13 @@ export function toHomeView(
       notice: household.incomplete
         ? 'Some of this could not be fetched, so something may be missing.'
         : null,
-      carryOn:
-        household.cook === null
-          ? toDebrief(lastFinished(household, catalogue), today)
-          : cookingNow(),
+      carryOn: household.cook === null ? null : cookingNow(),
       waiting: toWaiting(household, catalogue),
       planned: planned.slice(0, settings.plannedShown).map((plan) => planCard(plan, catalogue)),
       favourites: aFew(toFavourites(household, catalogue)),
     },
     ideas: aFew(ideas.map(ideaTile(catalogue))),
-    recent: aFew(cooks.map((cook) => cookTile(cook, catalogue))),
+    recent: aFew(toRecent(household?.saved ?? [], catalogue)),
     meals: categories.typeOfMeal.map((name) => ({
       href: recipesPath({ typeOfMeal: name }),
       label: name,

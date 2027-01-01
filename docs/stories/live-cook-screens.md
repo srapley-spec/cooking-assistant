@@ -32,7 +32,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - Decisions D130 to D133 in [decisions.md](../decisions.md).
 - On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps keep their place among them. When they are folded away instead, they come first and only the last two are shown.
 - An iPad held upright was never drawn. It has two columns, with the temperatures and controls below.
-- Finishing a cook asks once more, because it cannot be undone.
+- Finishing a cook asks once: save it or delete it (D730, [ending-a-cook.md](ending-a-cook.md)). Until 1 Jan 2027 it asked "Finish now" under a warning that it could not be undone.
 - The minutes offered for running late, and the other numbers, are in `packages/site/src/config/cook.json`.
 
 ## Not known

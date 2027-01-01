@@ -13,6 +13,7 @@ import { RowsCard } from '../../components/rows-card.tsx';
 import type { LinkRowProps } from '../../components/rows.tsx';
 import { Shelf } from '../../components/shelf.tsx';
 import { SectionTitle } from '../../components/text.tsx';
+import { UndoStrip } from '../../components/undo-strip.tsx';
 import type { HomeView, PrivateHome } from '../../home/home-view.ts';
 import type { HomePage } from '../../home/use-home-page.ts';
 import { recipesPath } from '../../library/filters.ts';
@@ -121,6 +122,13 @@ export function Home({ page }: { page: HomePage }) {
           onInput={page.setText}
         />
       </Form>
+      {/* Only on arriving from a delete, so that nothing else on Home is announced as a status. */}
+      {page.undo && (
+        <>
+          <UndoStrip undo={page.undo} disabled={page.saving} />
+          <Notice>{page.problem}</Notice>
+        </>
+      )}
       <AddRecipeLink />
       <LoadedView state={page.view}>
         {(view) => (
