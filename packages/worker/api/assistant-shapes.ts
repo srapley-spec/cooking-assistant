@@ -4,6 +4,7 @@ import {
   MAX_MESSAGES,
   MAX_RECIPE_PHOTOS,
   messagesIn,
+  type Recipe,
 } from '@cooking-assistant/core';
 import * as z from 'zod';
 import config from '../config/assistant.json';
@@ -35,8 +36,21 @@ const said = (room: number) =>
 /** `level` and `id`: the menu, course, recipe or planned step something is about. */
 export const target = z.object({ level: z.enum(['menu', 'course', 'recipe', 'step']), id });
 
+/** A draft as it stands on a screen. What is in it is checked as a recipe before it is used. */
+const recipeSent = document.transform((sent) => sent as unknown as Recipe);
+
 export const assistant = z.discriminatedUnion('job', [
   z.object({ job: z.literal('adjust'), text: words.min(1), context: z.object({ plan: id }) }),
+  z.object({
+    job: z.literal('change-draft'),
+    text: words.min(1).max(config.maxSaidLength),
+    context: z.object({
+      draft: id,
+      revision: z.int().nonnegative().optional(),
+      recipe: recipeSent,
+      parts: z.array(recipeSent).max(50).default([]),
+    }),
+  }),
   z.object({
     job: z.literal('change-recipe'),
     text: words.min(1),
@@ -97,6 +111,8 @@ export const asNew = together.extend({ recipe: id, name: z.string().trim().min(1
 export const draft = z.object({
   recipe: document,
   parts: z.array(document).max(50).default([]),
+  /** The draft as the screen last had it. Without it, one changed elsewhere since is saved over. */
+  revision: z.int().nonnegative().optional(),
   /** The person's word that they cook it already. Without it, it is saved as not cooked yet. */
   cooked: z.boolean().default(false),
 });

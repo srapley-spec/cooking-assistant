@@ -173,6 +173,7 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /cooks/:id/shift` | `{ minutes }` | state |
 | `POST /cooks/:id/readings` | `{ probe, value }` (away mode) | state |
 | `PUT /cooks/:id/probes/:number` | `{ place: { stepId, label, target?, food? } \| null }` | state. Says what a probe is in (D700 to D705). `label` is one of the step's `places`, or a new part, which needs a `target` and, where the step has `foods`, a `food`: an id from the state's `foodKinds`, or `null` for food with no rule. `422` for a target below that food's minimum. `409` if somebody has finished the step, or for a target on a part it already has. `null` takes the probe out |
+| `POST /cooks/:id/ovens/:oven` | `{ do: "set", mode, temperature }` or `{ do: "stop" }` | state. Asks an oven to heat or to stop (section 4, "Setting an oven"). `409` if the house is not asking for orders, or the oven cannot take one |
 | `POST /cooks/:id/spoken` | `{ alertId, device }` | 204 |
 | `POST /cooks/:id/speaker` | `{ on }` | state |
 | `GET /cooks/unpublished` | | `{ cooks: [{ id, name?, finishedAt }] }`, newest first: cooks that have ended and have no public record yet. An invented example, or a cook whose plan was deleted, is left out |
@@ -180,12 +181,13 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `GET /cooks/:id/record-preview?notes=&feedback=&photos=` | the same ticks as publishing, in the address | `{ record, fingerprint }`: the public record exactly as it would be committed, and what to send back to publish it, or `422` with what must not be public |
 | `POST /cooks/:id/publish` | `{ notes: bool, feedback: bool, photos: [id], fingerprint }`, from the preview | 201 `{ id, commit }`. `409` until the cook is finished, if it has no plan, or if the record is no longer what was previewed: look again first. Can be sent again: the record is replaced |
 | `POST /cooks/:id/finish` | `{ publish? }`, the same as publishing | `{ cook }`. Ends the cook, and marks as cooked, privately, every recipe with a step marked done; if that fails the cook has still ended. Ending prep alone marks nothing. With `publish` it also publishes; if that fails the cook has still ended, and can be published later. The screen shows the preview under "This will be public" first. Notes and feedback are private unless ticked; text saved by the voice assistant is never published without a tick. Times, temperatures and counts are always published |
-| `POST /assistant` | `{ job, context, text, image?, images? }` | `{ proposals[]?, draft?, answer?, ideas[]?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected. Sent with the header `Prefer: respond-async`, a job that takes minutes (`capture`, `invent`, `change-recipe`) answers `202 { work: { id } }` at once and is done in the background (D208, D209) |
+| `POST /assistant` | `{ job, context, text, image?, images? }` | `{ proposals[]?, draft?, answer?, ideas[]?, usage, example? }`; `429 cap-reached` when the monthly cap is spent. `answer` can come with `proposals`, to say why there are none. `example` is true while no model is connected. Sent with the header `Prefer: respond-async`, a job that takes minutes (`capture`, `invent`, `change-recipe`, `change-draft`) answers `202 { work: { id } }` at once and is done in the background (D208, D209) |
 | `GET /assistant/work/:id` | | `{ id, job, asked, at, state }`, where `state` is `working`, `done` with `reply` (what `POST /assistant` would have answered), or `failed` with `problem: { code, message, details? }` (what it would have refused with). `asked` is a few words of what was asked. Work that has said nothing for twenty minutes is `failed`. Kept three days |
 | `GET /assistant/work` | | `{ work[] }`: what is being done and what failed, oldest first. What was done is not listed: it waits as a draft or as proposals |
 | `DELETE /assistant/work/:id` | | 204. Forgets a piece of work, such as one that failed. It does not stop one that is being done |
 | `GET /drafts`, `GET /drafts/:id` | | `{ drafts: [{ id, kind, summary, flags[], at }] }`; one with its `recipe`, `parts` and the `source` it was read from |
-| `POST /drafts/:id/confirm` | `{ recipe, parts, cooked? }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit. The recipe and its new parts are kept, privately, as not cooked yet unless `cooked` is `true`, which a made-up recipe ignores; `422 invalid` with errors otherwise; `409` if the id is taken or the draft is a made-up example |
+| `POST /drafts/:id/confirm` | `{ recipe, parts, cooked?, revision? }`, as corrected by the person | 201 `{ id, commit }` after validation and commit, all in one commit. The recipe and its new parts are kept, privately, as not cooked yet unless `cooked` is `true`, which a made-up recipe ignores; `422 invalid` with errors otherwise; `409` if the id is taken, if the draft's `revision` is no longer the one sent, or the draft is a made-up example |
+| `POST /drafts/:id/put-back` | | 204. Takes back the last change the assistant made to the draft, and with it anything corrected by hand since. `409` if there is none |
 | `POST /drafts/:id/reject` | | 204. What the draft was read from is deleted with it, as it is on confirming |
 | `GET /proposals` | | `{ proposals: [{ id, status, kind, title, target, before, after, reason, by?, from, at }] }`: those still waiting. `by` is on feedback only: whose opinion it is, which the screen must show. `?plan=` or `?cook=` gives every one about that meal or cook, settled or not. `?recipe=` gives the changes still waiting that were asked for on that recipe, or suggested for it. `cautions[]?` is what to look at first, and the screen must show it |
 | `POST /proposals/:id/accept` or `/reject` | | 204. Accepting checks the change again: `409` if what it would change has moved on, `422` if it is no longer safe |
@@ -249,7 +251,9 @@ Each course has its own serve time (`docs/timeline.md`). Anything changed by the
 | `POST /push/register` | `{ deviceToken, environment }` | 204 |
 | `GET /cooks/active/alerts` | | `{ v, cook, alerts: [{ alertId, at, title, body, speak }] }`: the alerts still to come, in time order, for the frame. `speak` is the sentence to say, or `null`. 204 when nothing is cooking |
 
-`job` values for `/assistant`: `adjust` (context: plan id), `change-recipe` (recipe id; its proposals replace those it made before for that recipe and nobody saved), `list-freezer` (text, or up to three photos of one drawer), `capture` (a link, text or photos, and optionally `notes`: the person's own changes, up to 4,000 characters, which the model is told to work into the recipe and to flag line by line, starting `Your note:`), `invent` (text, and optionally `coming: { ids, others }`: who will eat it; and `said`: the conversation that led to it), `ideas` (the same context as `invent`), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+`job` values for `/assistant`: `adjust` (context: plan id), `change-recipe` (recipe id; its proposals replace those it made before for that recipe and nobody saved), `change-draft` (the draft's id, its `revision`, and its `recipe` and `parts` as they stand on the screen; the text is up to 4,000 characters), `list-freezer` (text, or up to three photos of one drawer), `capture` (a link, text or photos, and optionally `notes`: the person's own changes, up to 4,000 characters, which the model is told to work into the recipe and to flag line by line, starting `Your note:`), `invent` (text, and optionally `coming: { ids, others }`: who will eat it; and `said`: the conversation that led to it), `ideas` (the same context as `invent`), `debrief` (cook id), `preference` (free text), `ask-step` (cook or plan id and step id).
+
+`change-draft` puts its changes straight into the draft and answers with `draft: { id }`, and with `answer` alone when it changed nothing (D730 to D733). `GET /drafts/:id` then has `changed: { asked, changes: [{ title, before, after, reason }] }` until it is put back. Every change is judged as one to a saved recipe is. `404` when the draft has been saved or thrown away meanwhile, and `422` when what was sent is not a valid recipe.
 
 `list-freezer` answers with `frozen: [{ name, amount, kind, frozen, bestBefore, unsure, check }]`. `check` says what to look at again, or is `null`. Nothing is stored: once a person has checked it, the screen adds the place and an id and sends it to `POST /private/freezer`.
 
@@ -313,7 +317,7 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 
 ## 4. I4: Home Assistant to Worker
 
-`POST /api/v1/ingest/readings`, `Authorization: Bearer <ingest secret>`. The ingest secret is valid for exactly four requests: this one, `GET /ingest/status`, `GET /speak/next` and `POST /speak/:alertId/spoken`. It can read nothing else and write nothing else.
+`POST /api/v1/ingest/readings`, `Authorization: Bearer <ingest secret>`. The ingest secret is valid for exactly six requests: this one, `GET /ingest/status`, `GET /speak/next`, `POST /speak/:alertId/spoken`, `POST /ovens/next` and `POST /ovens/:orderId/result`. It can read nothing else and write nothing else.
 
 ```json
 { "v": 1, "readings": [
@@ -335,6 +339,27 @@ Fallback if a voice mode will not call tools: `GET /cooks/:id/state.txt?key=…`
 - No request for 2 minutes sets `degraded: true` and the cook behaves as away.
 
 The automation itself lives in the Home Assistant repositories and is built there under their rules.
+
+### Setting an oven (D720 to D726)
+
+While a home cook is active the house asks every 5 seconds, `POST /api/v1/ovens/next`, and says what it could set:
+
+```json
+{ "v": 1, "ovens": [
+  { "oven": "small-oven", "can": true },
+  { "oven": "main-oven", "can": false, "why": "unreachable" }
+] }
+```
+
+- `why` is `unreachable`, `remote-off` (the oven does not allow remote control or remote start) or `busy` (somebody is using its controls). An oven that is left out cannot be set from the app.
+- The answer is `204`, or one order: `{ "v": 1, "id", "oven", "do": "set", "mode": "fan", "temperature": 180, "until" }`, or the same with `"do": "stop"` and no mode or temperature. `409` means no cook is active at home: stop asking.
+- **An order is given once.** It is never repeated, even if the answer was lost, and must not be done after `until`, 60 seconds after the person pressed. A stop is given before anything else.
+- The house checks the oven, the mode and the temperature again for itself, then reports to `POST /api/v1/ovens/:orderId/result`: `{ "ok": true }` only once the oven itself says it is doing it, or `{ "ok": false, "why" }` with one of the words above, `refused` or `timeout`.
+- After `timeout`, or 60 seconds with no result, nobody knows what the oven did. The screen says to go and check it, and never that it did not start.
+- Modes and the range of temperatures are in `packages/worker/config/house.json`. No microwave programme is among them.
+- On the state, `ovens[].control` is `{ modes, temperature: { min, max }, blocked, order }`. Once the house has not asked for 60 seconds, `blocked` is `unreachable`, and an oven nothing was asked of in this cook has no `control`. `order` is the last one: what was asked, `at`, `status` (`sending`, `done`, `failed`) and `why`.
+- An oven that is `remote-off` or `busy` can still be asked to stop. `busy` also covers an open door.
+- **The house carries out one order at a time, in the order given**, so a stop always acts after the set before it, which can take half a minute. The app ignores what is reported of an order that another has replaced. A set is refused while the house has an order for that oven, and while a stop waits.
 
 ## 5. I5: speaker fallback
 

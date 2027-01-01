@@ -3,6 +3,7 @@ import {
   filingOf,
   type Categories,
   type Draft,
+  type DraftChanged,
   type DraftContent,
   type Filing,
   type Problem,
@@ -40,11 +41,15 @@ import {
   type Where,
 } from './edit-draft.ts';
 
+/** A name is refused as the id it makes, which means nothing to a person. */
 const PROBLEMS: ProblemWords = {
+  conflict: (said) =>
+    said.startsWith('There is already')
+      ? 'There is already a recipe with this name. Change the name and save again.'
+      : said,
   offline:
     'No answer came back, so it may have been saved. Look in Drafts to check before trying again.',
   invalid: 'It cannot be saved yet. What to put right is marked below.',
-  conflict: 'There is already a recipe with this name. Change the name and save again.',
   unavailable: 'The recipe store is not set up yet. The draft is still here.',
 };
 
@@ -81,6 +86,12 @@ export interface DraftEditor {
   throwAway: () => void;
   saving: boolean;
   problem: string | null;
+  /** What the assistant last changed when asked to. */
+  changed: DraftChanged | undefined;
+  /** Which change of it this is, so that one made elsewhere since is not written over. */
+  revision: number | undefined;
+  /** Shows a newer draft in place of this one and of whatever was typed in it. */
+  take: (newer: Draft) => void;
 }
 
 export type DraftOutcome = { kind: 'saved'; recipe: string } | { kind: 'thrown-away' };
@@ -101,27 +112,39 @@ const puttingInAndOut = (
   },
 });
 
+const contentOf = ({ recipe, parts }: Draft): DraftContent => ({ recipe, parts });
+const isFiled = (recipe: Recipe): boolean =>
+  Object.values(filingOf(recipe)).some((names) => names.length > 0);
+
+/** The draft with everything typed so far, and how it reads. */
+function useEdited(
+  content: DraftContent,
+  typed: TypedFields,
+  { flags, refused }: Pick<Draft, 'flags'> & { refused: Problem[] },
+) {
+  const edited = useMemo(() => applyTyped(content, typed), [content, typed]);
+  const view = useMemo(() => toDraftView(edited.content, flags, refused), [edited, flags, refused]);
+  return { edited, view };
+}
+
 /** Keeps what the person has changed, and saves it only when they say so. */
 export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void): DraftEditor {
   const { api } = useServices();
-  const { recipe, parts } = draft;
-  const [content, setContent] = useState<DraftContent>({ recipe, parts });
+  const [content, setContent] = useState<DraftContent>(() => contentOf(draft));
+  const [{ flags, changed, revision }, setStored] = useState(draft);
   const [typed, setTyped] = useState<TypedFields>({});
   const [refused, setRefused] = useState<Problem[]>([]);
   const [cooked, setCooked] = useState(false);
   const { saving, problem, run } = useSaving(undefined, PROBLEMS);
 
-  const edited = useMemo(() => applyTyped(content, typed), [content, typed]);
-  const view = useMemo(
-    () => toDraftView(edited.content, draft.flags, refused),
-    [edited, draft.flags, refused],
-  );
+  const { edited, view } = useEdited(content, typed, { flags, refused });
+  const wrong = Object.keys(edited.problems).length > 0;
 
   const save = () =>
     void run(async () => {
       setRefused([]);
       try {
-        const recipe = await confirmDraft(api, draft.id, { ...edited.content, cooked });
+        const recipe = await confirmDraft(api, draft.id, { ...edited.content, cooked, revision });
         finish({ kind: 'saved', recipe });
       } catch (error) {
         if (error instanceof ApiFailure) setRefused(error.details);
@@ -141,7 +164,7 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     ...puttingInAndOut(setContent, setTyped),
     filing: filingOf(edited.content.recipe),
     file: (filing) => setContent((was) => ({ ...was, recipe: filedAs(was.recipe, filing) })),
-    isFilingSuggested: Object.values(filingOf(draft.recipe)).some((names) => names.length > 0),
+    isFilingSuggested: isFiled(draft.recipe),
     declareFree: (where, allergen, on, foods) =>
       setContent((was) => checkedFor(was, where, allergen, on, foods)),
     recipeAt: (where) => recipeAt(edited.content, where),
@@ -149,16 +172,22 @@ export function useDraftEditor(draft: Draft, finish: (how: DraftOutcome) => void
     setCooked,
     save,
     refused: refused.length > 0,
-    wrong: Object.keys(edited.problems).length > 0,
+    wrong,
     example: draft.example ?? false,
-    canSave: !saving && !draft.example && Object.keys(edited.problems).length === 0,
+    canSave: !saving && !draft.example && !wrong,
     throwAway: () =>
       void run(async () => {
         await rejectDraft(api, draft.id);
         finish({ kind: 'thrown-away' });
       }),
-    saving,
-    problem,
+    ...{ saving, problem },
+    ...{ changed, revision },
+    take: (newer) => {
+      setContent(contentOf(newer));
+      setStored(newer);
+      setTyped({});
+      setRefused([]);
+    },
   };
 }
 

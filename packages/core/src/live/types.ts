@@ -173,7 +173,36 @@ export interface OvenState {
   expected: Setting | null;
   /** Null when there is nothing to compare. */
   matches: boolean | null;
+  /** How it can be set from here. Left out when the house is not asking for orders. */
+  control?: OvenControl;
 }
+
+/** Why the house cannot set an oven now: no contact, not allowed at the oven, or in use by hand. */
+export type OvenBlock = 'unreachable' | 'remote-off' | 'busy';
+
+/**
+ * Why an order came to nothing. After `timeout` nobody knows what the oven did, so somebody has
+ * to look at it. `not-collected` never left the app.
+ */
+export type OrderFailure = OvenBlock | 'refused' | 'timeout' | 'not-collected';
+
+/** What a person asks an oven to do (POST /cooks/:id/ovens/:oven). */
+export type OvenRequest = { do: 'set'; mode: string; temperature: number } | { do: 'stop' };
+
+export interface OvenControl {
+  modes: string[];
+  temperature: { min: number; max: number };
+  blocked: OvenBlock | null;
+  /** The last thing asked of it in this cook. */
+  order: OvenOrderState | null;
+}
+
+export type OvenOrderState = OvenRequest & {
+  id: string;
+  at: string;
+  status: 'sending' | 'done' | 'failed';
+  why?: OrderFailure;
+};
 
 export interface AlertState {
   id: string;

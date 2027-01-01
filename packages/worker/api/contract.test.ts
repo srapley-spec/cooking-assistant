@@ -116,6 +116,16 @@ test('speak-next answers as agreed', async () => {
   await expectKept(await send('speak-next'), 'speak-next', 'ok');
 });
 
+test('an oven is set, and the house told and heard, as agreed', async () => {
+  await expectKept(await send('ovens-next'), 'ovens-next', 'nothing');
+  const ordered = await send('cooks-set-oven', { ':oven': 'small-oven' });
+  await expectKept(ordered, 'cooks-set-oven', 'ok');
+  await expectKept(await send('ovens-next'), 'ovens-next', 'ok');
+  await expectKept(await send('ovens-result'), 'ovens-result', 'ok');
+  await client.post('/finish');
+  await expectKept(await send('ovens-next'), 'ovens-next', 'conflict');
+});
+
 test('with nothing cooking, the active cook answers as agreed', async () => {
   await client.post('/finish');
   await expectKept(await send('cooks-active'), 'cooks-active', 'nothing');

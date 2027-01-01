@@ -1,10 +1,12 @@
 import {
   withoutChecks,
+  type DraftChanged,
   type DraftContent,
   type DraftFlag,
   type DraftSummary,
   type JpegImage,
 } from '@cooking-assistant/core';
+import { ApiError } from '../api/api-error.ts';
 import type { Env } from '../env.ts';
 
 /** What the draft was read from, so a person can check one against the other. */
@@ -29,15 +31,25 @@ interface Row {
   content: string;
 }
 
-type Kept = Pick<NewDraft, 'recipe' | 'parts' | 'flags'> & { notes?: string };
+type Written = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
+/** `before` is the draft as it was until the last change, so that the change can be taken back. */
+type Kept = Written & {
+  revision?: number;
+  notes?: string;
+  changed?: DraftChanged;
+  before?: Written;
+};
+
+const unchecked = ({ recipe, parts }: DraftContent): DraftContent => ({
+  recipe: withoutChecks(recipe),
+  parts: parts.map(withoutChecks),
+});
 
 /** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
   const { flags, source, isExample } = draft;
-  const recipe = withoutChecks(draft.recipe);
-  const parts = draft.parts.map(withoutChecks);
-  const content = JSON.stringify({ recipe, parts, flags, notes: source.notes });
+  const content = JSON.stringify({ ...unchecked(draft), flags, notes: source.notes });
   const addPhoto = env.DB.prepare(
     'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',
   );
@@ -86,7 +98,7 @@ export async function getDraft(env: Env, id: string) {
     .bind(id)
     .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
-  const { recipe, parts, notes } = JSON.parse(row.content) as Kept;
+  const { recipe, parts, revision = 0, notes, changed } = JSON.parse(row.content) as Kept;
   const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
@@ -94,8 +106,67 @@ export async function getDraft(env: Env, id: string) {
     ...(notes && { notes }),
     ...(images.length > 0 && { image: images[0], images }),
   };
-  return { ...summaryOf(row), recipe, parts, source };
+  return { ...summaryOf(row), revision, recipe, parts, source, ...(changed && { changed }) };
 }
+
+/** `revision` is what the caller last saw. Without one, whatever is there now will do. */
+export function requireRevision(draft: { revision: number }, revision: number | undefined): void {
+  if (revision === undefined || revision === draft.revision) return;
+  const message =
+    'This draft has been changed somewhere else. Open it again to see it as it is now.';
+  throw new ApiError('conflict', message, [{ path: 'revision', message: 'is not the latest' }]);
+}
+
+/** Answers whether it was written: not if the draft has gone, or changed since it was read. */
+async function rewrite(
+  env: Env,
+  id: string,
+  to: (kept: Kept) => Kept | null,
+  revision?: number,
+): Promise<boolean> {
+  const row = await env.DB.prepare('SELECT content FROM drafts WHERE id = ?')
+    .bind(id)
+    .first<Pick<Row, 'content'>>();
+  if (!row) return false;
+  const was = JSON.parse(row.content) as Kept;
+  const { revision: now = 0 } = was;
+  const kept = revision === undefined || revision === now ? to(was) : null;
+  if (!kept) return false;
+  // Only over what was read, so that two changes at once never mix.
+  const { meta } = await env.DB.prepare(
+    'UPDATE drafts SET content = ? WHERE id = ? AND content = ?',
+  )
+    .bind(JSON.stringify({ ...kept, revision: now + 1 }), id, row.content)
+    .run();
+  return meta.changes > 0;
+}
+
+/**
+ * Keeps a change somebody asked for. `from.before` is the draft as it stood on their screen, which
+ * may not be how it was stored, and is what putting it back gives. Nobody has checked a changed
+ * draft for an allergen, whatever was said of it before.
+ */
+export const changeDraft = (
+  env: Env,
+  id: string,
+  from: { revision: number; before: DraftContent },
+  after: Written & { changed: DraftChanged },
+): Promise<boolean> =>
+  rewrite(
+    env,
+    id,
+    (kept) => ({
+      ...kept,
+      ...after,
+      ...unchecked(after),
+      before: { ...unchecked(from.before), flags: kept.flags },
+    }),
+    from.revision,
+  );
+
+/** Takes the last change back. Answers false when there is no draft, or nothing to take back. */
+export const putDraftBack = (env: Env, id: string): Promise<boolean> =>
+  rewrite(env, id, ({ before, notes }) => (before ? { ...before, ...(notes && { notes }) } : null));
 
 /** Removes a draft that was confirmed or rejected, and with it what it was read from. */
 export async function removeDraft(env: Env, id: string): Promise<boolean> {

@@ -12,6 +12,7 @@ import type {
   ProbeCurve,
 } from '@cooking-assistant/core';
 import type { LoggedAnnouncement } from './alert-log.ts';
+import type { OvenLink, OvenOrder } from './oven-orders.ts';
 import type { RunningCook } from './running.ts';
 
 /** A change the assistant made, with what is needed to put it back. */
@@ -91,6 +92,10 @@ export interface LiveRecord extends CookSeed {
   /** When each step was first meant to happen, kept for the record of the cook. */
   planned: PlannedTimes;
   changes: Change[];
+  /** When the house last asked for orders, and by oven, what stops it from being set. */
+  ovenLink?: OvenLink;
+  /** The last order for each oven. */
+  ovenOrders?: Record<string, OvenOrder>;
 }
 
 export function newRecord(seed: CookSeed, now: string): LiveRecord {
