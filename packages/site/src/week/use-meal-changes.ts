@@ -1,13 +1,14 @@
 /** Putting a meal on a day, moving it and taking it off. */
 import type { Library, Plan, SavedPlan } from '@cooking-assistant/core';
 import { useState } from 'preact/hooks';
+import { toSizedPlan, type Size } from '../amounts/how-much-view.ts';
 import { createPlan, removePlan, savePlan } from '../api/plans.ts';
 import { formatClock } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import { useSaving } from '../loading/use-saving.ts';
 import { movePlanTo } from '../meal/move-plan.ts';
 import { nameOf } from '../meal/name-of.ts';
-import { newDraft, toPlan } from '../menu/meal-draft.ts';
+import { newDraft } from '../menu/meal-draft.ts';
 import type { MealSource } from '../menu/meal-source.ts';
 import { useServices } from '../services.ts';
 import { dayInWords } from './day-words.ts';
@@ -22,7 +23,8 @@ export interface MealChanges {
   /** Null when it cannot be taken back. */
   undo: (() => void) | null;
   /** Each answers whether it was done. */
-  add: (source: MealSource, date: string, library: Library) => Promise<boolean>;
+  /** `size` is how much to make, when somebody has said. */
+  add: (source: MealSource, date: string, library: Library, size?: Size) => Promise<boolean>;
   move: (saved: SavedPlan, date: string, library: Library) => Promise<boolean>;
   remove: (plan: Plan, library: Library) => Promise<boolean>;
 }
@@ -31,6 +33,11 @@ interface Done {
   text: string;
   added?: string;
   undo: (() => Promise<unknown>) | null;
+}
+
+function forWhomAndWhen({ courses: [first], headCount }: Plan): string {
+  const who = `for ${count(headCount, 'person', 'people')}`;
+  return first ? `${who} at ${formatClock(first.serveAt)}` : who;
 }
 
 export function useMealChanges(today: string, reload: () => void): MealChanges {
@@ -65,14 +72,15 @@ export function useMealChanges(today: string, reload: () => void): MealChanges {
           });
         }
       : null,
-    add: (source, date, library) =>
+    add: (source, date, library, size) =>
       change(async () => {
         const draft = { ...newDraft(source, Date.now()), date };
-        const { plan } = await createPlan(api, toPlan(source, draft, library.recipes));
-        const at = plan.courses[0] ? ` at ${formatClock(plan.courses[0].serveAt)}` : '';
-        const who = count(plan.headCount, 'person', 'people');
+        const { plan } = await createPlan(
+          api,
+          toSizedPlan(source, draft, library.recipes, { size }),
+        );
         return {
-          text: `${source.name} added to ${dayInWords(date, today)}, for ${who}${at}. Change that under Choose.`,
+          text: `${source.name} added to ${dayInWords(date, today)}, ${forWhomAndWhen(plan)}. Change that under Choose.`,
           added: plan.id,
           undo: () => removePlan(api, plan.id),
         };

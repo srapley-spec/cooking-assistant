@@ -2,6 +2,7 @@ import { lookup } from '../lookup.ts';
 import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
 import type { ServedRecipe } from './eaters.ts';
+import type { Notice } from './notices.ts';
 import { prepareMeal, type Meal, type MealOptions } from './meal.ts';
 import { flatten } from './resolve.ts';
 import { scaleIngredients, type ScaledIngredient } from './scale.ts';
@@ -13,7 +14,14 @@ export interface PlannedIngredient extends ScaledIngredient {
   dishId: string;
 }
 
-export type IngredientsResult = { ok: true; ingredients: PlannedIngredient[] } | Failed;
+export type IngredientsResult =
+  | {
+      ok: true;
+      ingredients: PlannedIngredient[];
+      /** What to know about the plan, its amounts included. */
+      notices: Notice[];
+    }
+  | Failed;
 
 /** What one recipe in a dish needs at this meal. */
 export const scaledFor = (
@@ -42,5 +50,7 @@ export function planIngredients(
   options: MealOptions = {},
 ): IngredientsResult {
   const prepared = prepareMeal(plan, recipes, options);
-  return prepared.ok ? { ok: true, ingredients: ingredientsOf(prepared.meal) } : prepared;
+  if (!prepared.ok) return prepared;
+  const { meal } = prepared;
+  return { ok: true, ingredients: ingredientsOf(meal), notices: meal.notices };
 }

@@ -82,6 +82,51 @@
     "choices": {
       "$ref": "common.schema.json#/$defs/choices"
     },
+    "amounts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/id"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "by"
+            ],
+            "properties": {
+              "by": {
+                "const": "people"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "by",
+              "ingredient",
+              "quantity"
+            ],
+            "properties": {
+              "by": {
+                "const": "ingredient"
+              },
+              "ingredient": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "quantity": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "How much of it there is to use, in the recipe's own unit."
+              }
+            }
+          }
+        ]
+      },
+      "description": "What a person said about how much of a dish to make, by recipe id: enough for the people eating, or what one of its ingredients makes. Everything else in the dish follows. Left out, nobody has been asked."
+    },
     "adaptations": {
       "type": "array",
       "items": {

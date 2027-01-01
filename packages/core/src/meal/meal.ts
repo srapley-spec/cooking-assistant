@@ -1,3 +1,4 @@
+import { lookup } from '../lookup.ts';
 import { under, type Failed, type Problem } from '../problem.ts';
 import type { FoodSafety, Plan, PlannedCourse, Recipe, RecipeMap } from '../types.ts';
 import { validatePlan } from '../validate/documents.ts';
@@ -59,9 +60,11 @@ function serve(plan: Plan, dishes: ResolvedDish[], written: RecipeMap): Omit<Mea
     used.map(({ recipe, chosen }) => [recipe.id, chosen.selection]),
   );
   const everyone = { headCount: plan.headCount, wanted: plan.headCount };
-  const served = dishes.flatMap(({ course, resolved }) =>
-    serveTo(resolved, { selections, written }, everyone).map((one) => ({ course, resolved: one })),
-  );
+  const served = dishes.flatMap(({ course, resolved }) => {
+    const asked = lookup(plan.amounts ?? {}, resolved.recipe.id);
+    const dish = serveTo(resolved, { selections, written }, { ...everyone, asked });
+    return dish.map((one) => ({ course, resolved: one }));
+  });
   const uses = served.flatMap(({ resolved }) => flatten(resolved));
   const usesOf = ({ id }: Recipe) => uses.filter(({ recipe }) => recipe.id === id);
   const notices = noticesFor(used.map((one) => ({ ...one, uses: usesOf(one.recipe) })));

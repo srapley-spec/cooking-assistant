@@ -1,11 +1,12 @@
 /** Puts one dish on today, timed from now, without starting it. */
 import type { ListedPlan, Library, Recipe, SavedPlan, TimelineStep } from '@cooking-assistant/core';
+import { resized, toSizedPlan, type Size } from '../amounts/how-much-view.ts';
 import type { ApiClient } from '../api/client.ts';
 import { createPlan, getPlans, getTimeline, removePlan, savePlan } from '../api/plans.ts';
 import settings from '../config/meal.json';
 import { addDays, dateOf, timeOf } from '../format/time.ts';
 import { movePlan } from '../meal/move-plan.ts';
-import { newDraft, toPlan } from '../menu/meal-draft.ts';
+import { newDraft } from '../menu/meal-draft.ts';
 import { dishAlone, onlyDish, sourceOf } from '../menu/meal-source.ts';
 
 const MINUTE = 60_000;
@@ -16,6 +17,8 @@ export interface DishNow {
   recipe: Recipe;
   library: Library;
   now: number;
+  /** How much to make, when somebody has said. */
+  size?: Size | undefined;
 }
 
 /** When the first step begins: soon, on a time that is easy to read off a clock. */
@@ -68,11 +71,11 @@ async function alreadyToday(api: Asker, { recipe, library, now }: DishNow) {
   return next.find((_, index) => starts[index]);
 }
 
-function eatenNow({ recipe, library, now }: DishNow) {
+function eatenNow({ recipe, library, now, size }: DishNow) {
   const source = dishAlone(recipe);
   const draft = newDraft(source, now);
   const serveAt = Object.fromEntries(source.courses.map(({ id }) => [id, timeOf(now)]));
-  return toPlan(source, { ...draft, serveAt }, library.recipes);
+  return toSizedPlan(source, { ...draft, serveAt }, library.recipes, { size });
 }
 
 /** How long it takes is the Worker's to say, because only it knows the kitchen. */
@@ -85,12 +88,14 @@ async function timeFromNow(api: Asker, saved: SavedPlan, now: number): Promise<v
 
 /**
  * Answers the plan's id. Asking again uses the meal already on today rather than adding a second,
- * and a meal that is being cooked is left as it is.
+ * with the amounts asked for this time, and a meal that is being cooked is left as it is.
  */
 export async function planForNow(api: Asker, dish: DishNow): Promise<string> {
   const already = await alreadyToday(api, dish);
   if (already) {
-    if (already.cook?.state !== 'cooking') await timeFromNow(api, already, dish.now);
+    if (already.cook?.state === 'cooking') return already.plan.id;
+    const plan = dish.size ? resized(already, dish.library, dish.size) : already.plan;
+    await timeFromNow(api, { ...already, plan }, dish.now);
     return already.plan.id;
   }
   const made = await createPlan(api, eatenNow(dish));
