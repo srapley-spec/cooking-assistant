@@ -31,11 +31,13 @@ const LOOK_EVERY_MS = 4_000;
 const DOING: Record<Job, string> = {
   capture: 'Being read now',
   invent: 'Being written now',
+  'change-draft': 'The change to this draft is being worked out now',
   'change-recipe': 'The changes are being worked out now',
 };
 const WHAT: Record<Job, string> = {
   capture: 'Reading this did not work.',
   invent: 'Writing this did not work.',
+  'change-draft': 'Changing this draft did not work.',
   'change-recipe': 'Working out these changes did not work.',
 };
 

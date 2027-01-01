@@ -1,8 +1,9 @@
 /** What the assistant is told is in the cupboard at home, whenever it says what to cook with. */
 import { env } from 'cloudflare:workers';
-import type { Cupboard, SavedPlan } from '@cooking-assistant/core';
+import type { Cupboard, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
+import { addDraft } from '../store/drafts.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
 import { scriptedModel, toldTo } from '../test/model.ts';
 import { household } from '../test/private.ts';
@@ -16,10 +17,13 @@ let client: CookedClient;
 beforeEach(async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   client = await cooking();
+  const source = { text: 'Soup.', images: [] };
+  draft = await addDraft(env, { recipe: soup, parts: [], flags: [], source, isExample: false });
 });
 afterEach(() => vi.useRealTimers());
 
-const soup = { ...recipes[recipeIds.soup], id: 'new-soup', name: 'New soup' };
+let draft: string;
+const soup = { ...recipes[recipeIds.soup], id: 'new-soup', name: 'New soup' } as Recipe;
 const nothing = { changes: [], answer: 'Nothing to change.' };
 /** Made when a test runs, because a plan has no id before that. */
 const jobs: Record<string, () => [AskedJob, object]> = {
@@ -36,6 +40,10 @@ const jobs: Record<string, () => [AskedJob, object]> = {
   ],
   'change-recipe': () => [
     { job: 'change-recipe', text: 'No stock.', context: { recipe: recipeIds.soup } },
+    nothing,
+  ],
+  'change-draft': () => [
+    { job: 'change-draft', text: 'No stock.', context: { draft, recipe: soup, parts: [] } },
     nothing,
   ],
   adjust: () => [{ job: 'adjust', text: 'No stock.', context: { plan: client.plan } }, nothing],
@@ -85,21 +93,15 @@ test.each(every)('%s is told nothing with no list, or one with a mistake', async
   expect(await told(name)).not.toHaveProperty('cupboard');
 });
 
-test.each(['ideas', 'invent', 'adjust', 'ask-step', 'ask-step while cooking'])(
-  '%s is not told of what somebody eating cannot have',
-  async (name) => {
-    await client.get('PUT', '/private/people', { revision: 0, household });
-    await listOf(
-      { name: 'Celery salt', kind: 'Spices' },
-      { name: 'Example rub', kind: 'Spices', note: 'With celery.' },
-      { name: 'Honey', kind: 'Sauces' },
-    );
-    expect(await told(name)).toMatchObject({
-      cupboard: { things: [{ name: 'Honey' }] },
-      mustAvoid: ['celery'],
-    });
-  },
-);
+test.each(every)('%s is not told of what somebody eating cannot have', async (name) => {
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  await listOf(
+    { name: 'Celery salt', kind: 'Spices' },
+    { name: 'Example rub', kind: 'Spices', note: 'With celery.' },
+    { name: 'Honey', kind: 'Sauces' },
+  );
+  expect(await told(name)).toMatchObject({ cupboard: { things: [{ name: 'Honey' }] } });
+});
 
 test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
   '%s is told nothing of the cupboard at home for a meal cooked somewhere else',
@@ -111,8 +113,16 @@ test.each(['adjust', 'ask-step', 'ask-step while cooking'])(
   },
 );
 
+test.each(['ask-step', 'ask-step while cooking'])(
+  '%s is told what somebody eating cannot have',
+  async (name) => {
+    await client.get('PUT', '/private/people', { revision: 0, household });
+    expect(await told(name)).toMatchObject({ mustAvoid: ['celery'], mustSuit: ['vegetarian'] });
+  },
+);
+
 test('what is written from the cupboard never says so in a recipe, which is public', () => {
-  for (const job of ['invent', 'change-recipe', 'adjust'] as const) {
+  for (const job of ['invent', 'change-recipe', 'change-draft', 'adjust'] as const) {
     expect(PROMPTS[job]).toContain('`facts.cupboard`');
     expect(PROMPTS[job]).toContain('never say in a recipe');
   }

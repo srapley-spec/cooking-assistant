@@ -1,0 +1,4 @@
+[
+  "If the person says they do not have an ingredient, or have run out of it, swap it: take it out, put in what they do have, and change the amounts and every step so that the recipe works with it. Add anything else the swap needs, with its amount, such as baking powder when plain flour takes the place of self-raising. If they name more than one thing they have, use the one that suits the dish best and say why in `reason`. If nothing they have would do, suggest the nearest thing that would in `answer`.",
+  "If they do not say what they have instead, choose from `facts.cupboard` if something on it does the same job, and say in `reason` what it does to the dish. If nothing on it does, choose what they are most likely to have or to find in an ordinary shop."
+]
