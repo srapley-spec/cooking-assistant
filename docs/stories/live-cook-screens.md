@@ -18,7 +18,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 - With no signal the page still opens, times still count down, and marks are kept and sent later (F12). A step marked done then is not announced, here or by the locked phone.
 - An alert is announced once by a page that is open: with a sound, or in words where "Read instructions out loud" is on (F52). The Worker is told only if it was really said (F10).
 
-- A cook of one dish is one list at any width, at the cook's own pace (F65, D800 to D806): what to get out, then every step in an order that never changes, each with its own Done. A timer waits for its Start button, stays where it is while it runs, and says what to do when its time is up. Probes and the message about no readings show only where a step is cooked to a temperature. Cooked through with two real recipes before release: see "Cooked through" below.
+- A cook of one dish is one list at any width, at the cook's own pace (F65, D800 to D807): what to get out, then every step in an order that never changes, each with its own Done. A timer waits for its Start button, stays where it is while it runs, and says what to do when its time is up. Probes and the message about no readings show only where a step is cooked to a temperature. Cooked through with two real recipes before release: see "Cooked through" below.
 
 ## Not in this story
 
@@ -31,7 +31,7 @@ Item 13 of [the build](slice-1.md) and the screen side of item 16. The server si
 
 ## Choices made here, pending Sam
 
-- Decisions D800 to D806 in [one-dish-at-your-own-pace.md](../decisions/one-dish-at-your-own-pace.md): which cooks run at their own pace, and what that takes away.
+- Decisions D800 to D807 in [one-dish-at-your-own-pace.md](../decisions/one-dish-at-your-own-pace.md): which cooks run at their own pace, and what that takes away.
 - Decisions D130 to D133 in [decisions.md](../decisions.md).
 - On the iPad, unfinished steps are listed by the time shown on their row, so a joint moves down the list as its forecast slips. Finished steps keep their place among them. When they are folded away instead, they come first and only the last two are shown.
 - An iPad held upright was never drawn. It has two columns, with the temperatures and controls below.

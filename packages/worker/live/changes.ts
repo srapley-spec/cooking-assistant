@@ -5,7 +5,7 @@ import limits from '../config/limits.json';
 import live from '../config/live.json';
 import wording from '../config/wording.json';
 import { moveBack, movesBetween } from './moves.ts';
-import { statusRule } from './pace.ts';
+import { begunNow, isNotBegun, statusRule } from './pace.ts';
 import type { Change, LiveRecord } from './record.ts';
 import type { ReadingStore } from './readings.ts';
 import { running, type RunningCook } from './running.ts';
@@ -174,6 +174,8 @@ export function addTimer(
     end: later(now, minutes * MINUTE),
     kind: 'fixed',
     changed: false,
+    // Adding a timer is starting it, whoever sets the pace.
+    ...begunNow(record, now),
   };
   const change = { stepId: timer.id, text, before: { step: null } };
   return { record: remember(withStep(record, timer), actor, change, now), timer };
@@ -196,10 +198,12 @@ export function changeTimer(
     throw new ApiError('invalid', 'Only a timer can be given a new time.');
   }
   if (record.marks[timerId]) throw new ApiError('conflict', 'That timer is already finished.');
-  const { start } = steps.find(({ id }) => id === timerId) ?? step;
+  // At the cook's own pace, giving a waiting timer a time is starting it: it must ring.
+  const begun = isNotBegun(step, record) ? begunNow(record, now) : {};
+  const { start } = { ...(steps.find(({ id }) => id === timerId) ?? step), ...begun };
   if (isAfter(start, now)) throw new ApiError('conflict', 'That timer has not started.');
   const changed = withStep(record, {
-    ...{ ...step, start, timeSet: true },
+    ...{ ...step, ...begun, start, timeSet: true },
     end: later(now, minutes * MINUTE),
   });
   return remember(changed, actor, { stepId: timerId, text: step.text, before: { step } }, now);

@@ -1,7 +1,7 @@
 /** A cook of one dish on the Worker: it starts nothing, moves nothing and says nothing by itself. */
 import { genericKitchen, type LiveStep } from '@cooking-assistant/core';
 import { expect, test } from 'vitest';
-import { markStep } from './changes.ts';
+import { addTimer, changeTimer, markStep, settleChange } from './changes.ts';
 import { cookAlerts } from './cook-alerts.ts';
 import { startStep } from './pace.ts';
 import { newRecord, type CookSeed, type LiveRecord } from './record.ts';
@@ -147,4 +147,49 @@ test('the list follows the recipe as written where the cook has that, with a new
   expect(order(written)).toEqual(listed);
   const timer = step('timer-1', [1, 6], { kind: 'fixed', recipeId: null });
   expect(order({ ...written, steps: [...written.steps, timer] })).toEqual(['timer-1', ...listed]);
+});
+
+test('a timer somebody adds runs from then and rings, and undoing it takes it away', () => {
+  const { record, timer } = addTimer(cake, { text: 'Tea', minutes: 5, actor: 'assistant' }, at(1));
+  expect(stepOf(record, timer.id, 2)).toMatchObject({ status: 'under-way', end: at(6) });
+  expect(statuses(record, 6)[timer.id]).toBe('due');
+  const alerts = cookAlerts(live(record, 2), readings as never);
+  expect(alerts.map(({ at: time, stepIds }) => [time, stepIds])).toEqual([[at(6), [timer.id]]]);
+  const [change] = record.changes;
+  const undone = settleChange(live(record, 3), change?.id ?? '', 'undo', at(3));
+  expect(undone.steps.map(({ id }) => id)).toEqual(cake.steps.map(({ id }) => id));
+});
+
+test('giving a time to a timer nobody has started starts it, so that it rings', () => {
+  const change = { timerId: 'bake', minutes: 20, actor: 'assistant' as const };
+  // Well after the time the plan had for it, which is no start at the cook's own pace.
+  const changed = changeTimer(live(cake, 100), change, at(100));
+  expect(stepOf(changed, 'bake', 101)).toMatchObject({
+    ...{ status: 'under-way', start: at(100), end: at(120), startedAt: at(100) },
+  });
+  const alerts = cookAlerts(live(changed, 101), readings as never);
+  expect(alerts.map(({ at: time, stepIds }) => [time, stepIds])).toEqual([[at(120), ['bake']]]);
+  const undone = settleChange(live(changed, 102), changed.changes[0]?.id ?? '', 'undo', at(102));
+  expect(statuses(undone, 103).bake).toBe('not-started');
+});
+
+test('a new time for a timer that is running leaves when it began', () => {
+  const change = { timerId: 'bake', minutes: 20, actor: 'person' as const };
+  const changed = changeTimer(live(start(cake, 'bake', 40), 50), change, at(50));
+  expect(stepOf(changed, 'bake', 51)).toMatchObject({ startedAt: at(40), end: at(70) });
+});
+
+test('skipping the searing of food that counts on it is still said, as by the clock', () => {
+  const sear = step('sear', [0, 5], { recipeId: 'beef', sears: ['beef'] });
+  const joint = { ...roast, after: ['sear'], foods: ['beef'] };
+  const beef = newRecord(seed([sear, joint, carve]), NOW);
+  expect(state(beef, 1).problems).toEqual([]);
+  const skipped = markStep(
+    beef,
+    { stepId: 'sear', mark: 'skipped', by: 'sam', actor: 'person' },
+    { now: at(1), readings },
+  );
+  expect(state(skipped, 2).problems).toMatchObject([
+    { kind: 'not-seared', stepIds: ['sear', 'roast'] },
+  ]);
 });

@@ -1,5 +1,6 @@
 /** What the equipment at home really did, learned from every meal cooked in the app. */
 import {
+  awaitsStart,
   measuredFrom,
   planIngredients,
   type LiveStep,
@@ -70,7 +71,11 @@ const inSeconds = (time: string): number => Math.floor(Date.parse(time) / SECOND
  * A step begins when it was planned to, unless somebody marked one it waits for as done and that
  * is what let it begin. The probes cannot say: the middle of a joint stays cold long after it is in.
  */
-const startOf = ({ start, after = [] }: LiveStep, { marks }: CookHistory): Measured['startedBy'] =>
+const startOf = (
+  { start, startedAt, after = [] }: LiveStep,
+  { marks }: CookHistory,
+): Measured['startedBy'] =>
+  startedAt !== undefined ||
   after.some((id) => marks[id]?.mark === 'done' && inSeconds(marks[id].at) === inSeconds(start))
     ? 'person'
     : 'plan';
@@ -107,6 +112,8 @@ export const measuredIn = (history: CookHistory, about: About): Measured[] =>
     const planned = history.planned[id];
     const until = endOf(step, history);
     if (!recipeId || !equipment || !planned || !until) return [];
+    // At the cook's own pace nobody knows when a step began unless somebody started it.
+    if (awaitsStart(step, history.pace)) return [];
     const minutes = minutesBetween(start, until);
     const startedBy = startOf(step, history);
     if (minutes <= 0 || mayHaveBegunEarlier(step, history, startedBy)) return [];

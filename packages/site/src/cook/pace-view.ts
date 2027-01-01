@@ -5,6 +5,7 @@
 import {
   currentAndNext,
   isWaitingForProbe,
+  usesProbe,
   type CookState,
   type CookStep,
 } from '@cooking-assistant/core';
@@ -151,6 +152,6 @@ export function toPaceView(cook: CookState): PaceView | null {
     }),
     progress: `${finished} of ${steps.length} done`,
     untouched: steps.every(({ status }) => status === 'not-started'),
-    usesProbes: steps.some(isWaitingForProbe),
+    usesProbes: steps.some(usesProbe),
   };
 }

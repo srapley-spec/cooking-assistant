@@ -1,5 +1,5 @@
 /** What to say when there is no cook to show, or when what is shown might be wrong. */
-import { isWaitingForProbe, type CookState } from '@cooking-assistant/core';
+import { usesProbe, type CookState } from '@cooking-assistant/core';
 import { formatClock } from '../format/time.ts';
 import { count } from '../format/words.ts';
 import type { LiveCook } from '../live/cook-connection.ts';
@@ -35,7 +35,7 @@ export function noticeFor(
     return `Not connected since ${formatClock(heardAt)}. Timers carry on here, but steps may have changed.${waitingText(waiting)}`;
   }
   // Where nothing is cooked to a temperature there is none to check, so nothing to say.
-  const hasTemperatures = cook.steps.some(isWaitingForProbe);
+  const hasTemperatures = cook.steps.some(usesProbe);
   return cook.degraded && hasTemperatures
     ? 'No readings from the kitchen. Check temperatures by hand.'
     : null;

@@ -167,3 +167,14 @@ test('at the cook’s own pace the step in hand has no time of day, and a runnin
   expect(waiting.current).toBeNull();
   expect(waiting.quiet).toBe('Nothing to do until a timer ends.');
 });
+
+test('the warning stays while a joint that reached its temperature is rested with its probe in', () => {
+  const probes = [{ number: 1, label: 'Joint', target: 48 }];
+  const marked = { mark: 'done', at: '2027-01-03T13:30:00Z', by: 'sam' } as const;
+  const reachedAt = '2027-01-03T13:00:00Z';
+  const reached = step({ kind: 'probe', probes, status: 'done', reachedAt, marked });
+  const rest = step({ id: 'rest', kind: 'hold', probes, status: 'under-way' });
+  expect(stepsOf(live({ degraded: true, steps: [reached, rest] })).notice).toContain('by hand');
+  const over = { ...rest, status: 'done' as const, marked };
+  expect(stepsOf(live({ degraded: true, steps: [reached, over] })).notice).toBeNull();
+});

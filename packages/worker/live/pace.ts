@@ -3,6 +3,7 @@ import {
   awaitsStart,
   cookTimes,
   jobsOf,
+  notSeared,
   omit,
   runsByItself,
   type CookTimes,
@@ -33,6 +34,10 @@ export const alertRule = ({ pace = 'clock' }: Paced) => ({ ...timings, pace });
 /** Whether nothing about a step may happen yet, because nobody has begun it. */
 export const isNotBegun = (step: LiveStep, record: Paced): boolean =>
   awaitsStart(step, record.pace);
+
+/** What marks a step as begun now, where a cook at its own pace needs it said. */
+export const begunNow = (record: Paced, now: string): { start?: string; startedAt?: string } =>
+  isOwnPace(record) ? { start: now, startedAt: now } : {};
 
 /**
  * The order a cook at its own pace is listed in, which never changes whatever is started or
@@ -75,7 +80,8 @@ export function ownTimes(record: LiveRecord, readings: ProbeReadings, now: strin
       alone.flatMap((times) => Object.entries(times?.unprompted ?? {})),
     ),
     behindMinutes: 0,
-    problems: [],
+    // Nothing clashes where nothing is timed together, but food still has to be safe.
+    problems: notSeared(record.steps, record.marks),
   };
 }
 

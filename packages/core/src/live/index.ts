@@ -12,5 +12,5 @@ export * from './probe-places.ts';
 export * from './cook-times.ts';
 export * from './spare-time.ts';
 export type { ProbeReadings } from './probe-step.ts';
-export { problemName, type PlannedTimes } from './problems.ts';
+export { notSeared, problemName, type PlannedTimes } from './problems.ts';
 export * from './carry-alerts.ts';

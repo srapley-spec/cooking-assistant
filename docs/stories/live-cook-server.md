@@ -15,7 +15,7 @@ Build items 3, 6 (the pushed part), 7 and 8 of `slice-1.md`. Status: built, awai
 - A probe's finish is forecast, and the rest of the meal is re-timed around it and around what people mark (F8). The state says how late the meal is and what no longer works.
 - Food resting or kept warm is watched against the lowest temperature allowed, and a drop is shown with its reason (N5).
 
-- A cook started from a plan of one dish is at its own pace (`pace: own`, D800): no step falls due, is late or is announced until somebody starts it with `POST /cooks/:id/steps/:stepId/start`, each step is timed by itself so that a mark moves nothing else, and `steps[]` is in the order the recipe is written in (`writtenOrder` in core), which never changes. The example cook, a meal of several dishes, prep done beforehand, and a cook begun before this change all keep to the clock.
+- A cook started from a plan of one dish is at its own pace (`pace: own`, D800): no step falls due, is late or is announced until somebody starts it with `POST /cooks/:id/steps/:stepId/start`, each step is timed by itself so that a mark moves nothing else, and `steps[]` is in the order the recipe is written in (`writtenOrder` in core), which never changes. The example cook, a meal of several dishes, prep done beforehand, and a cook begun before this change all keep to the clock. An added timer begins at once, and a new time for a timer nobody started starts it (D807). The only problem such a cook reports is food that relies on a searing somebody skipped. A step nobody started is left out of the timings learned about the ovens. A meal joined to prep already under way keeps the clock.
 
 ## Not in this story
 

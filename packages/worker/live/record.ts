@@ -129,9 +129,10 @@ export function lastingPart({ record, steps }: RunningCook) {
   // Prep that was started has times, so it is among the steps.
   const timed = new Set(steps.map(({ id }) => id));
   const prep = record.prep.filter(({ id }) => !timed.has(id));
-  const { courses, shiftMinutes, marks, planned } = record;
+  const { courses, shiftMinutes, marks, planned, pace } = record;
   return {
     ...{ id, plan, pins, mode, startedAt, finishedAt },
+    ...(pace !== undefined && { pace }),
     ...{ courses, prep, shiftMinutes, steps, marks, planned },
   };
 }

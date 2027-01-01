@@ -12,6 +12,13 @@ export function isWaitingForProbe(step: LiveStep): boolean {
   return step.kind === 'probe' && step.reachedAt === undefined;
 }
 
+/** Whether a probe is in this step's food, for as long as the step is not over: a rest is watched too. */
+export const usesProbe = ({
+  probes = [],
+  status,
+}: Pick<LiveStep, 'probes'> & { status?: string }): boolean =>
+  probes.length > 0 && status !== 'done' && status !== 'skipped';
+
 export function stepStatus(
   step: LiveStep,
   now: string,

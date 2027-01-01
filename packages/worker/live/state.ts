@@ -117,7 +117,7 @@ export function buildState(cook: RunningCook, stores: Stores, now: string): Cook
     shiftMinutes: record.shiftMinutes,
     behindMinutes: byClock ? times.behindMinutes : 0,
     ...(sooner > 0 && { soonerMinutes: sooner }),
-    problems: byClock ? times.problems : [],
+    problems: times.problems,
     unconfirmed: steps.filter((step) => step.status === 'overdue-unconfirmed').map(({ id }) => id),
     steps,
     probes,
