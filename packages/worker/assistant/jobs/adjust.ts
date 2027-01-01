@@ -43,7 +43,7 @@ export const adjust: Job<{ plan: string }> = async ({ env, model, text, context 
         given.changes,
         (change) => judgeMealChange(change, books, table),
         (change) => ({ kind: 'meal', plan: context.plan, ...change }),
-        model.isExample,
+        { from: 'app', isExample: model.isExample },
       );
       return judged.ok
         ? { ok: true, value: { proposals: judged.value, answer: given.answer } }
