@@ -1,8 +1,7 @@
 /** Talking over a recipe that has not been saved yet, with an assistant of one's own. */
 import { env } from 'cloudflare:workers';
 import type { Draft, Recipe } from '@cooking-assistant/core';
-import { beforeEach, describe, expect, test } from 'vitest';
-import { leftOut } from '../assistant/made-to-be.ts';
+import { beforeEach, expect, test } from 'vitest';
 import { addDraft } from '../store/drafts.ts';
 import { change as changeIn } from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
@@ -122,83 +121,12 @@ test('an example is said to be one', async () => {
   expect(JSON.parse(wordsOf(await tell('get_draft', { id }), 1))).not.toHaveProperty('example');
 });
 
-const NEED = 'Kit has coeliac disease, so make it without gluten.';
-const MARK = 'Check how much.';
-const about: Recipe = {
-  ...cookies,
-  name: 'Cookies for Kit',
-  ingredients: [
-    ...cookies.ingredients,
-    { id: 'kit-has-no-sugar', item: 'sugar, as Kit has none', quantity: 20, unit: 'g' },
-  ],
-};
-const kitless = (said: Awaited<ReturnType<typeof tell>>) => {
-  const all = JSON.stringify(said);
-  expect(all).not.toMatch(/\bkit\b/i);
-  expect(all).not.toContain('coeliac');
-  expect(all).not.toContain('kit-has');
-  return said;
-};
-
-describe('with people listed', () => {
-  const named = () => stored().then(({ recipe }) => recipe);
-
-  beforeEach(async () => {
-    await client.ask('PUT', '/private/people', { revision: 0, household });
-    id = await addDraft(env, {
-      ...{ recipe: about, parts: [], isExample: false },
-      flags: [
-        { path: 'name', text: 'Is this for Kit?' },
-        ...leftOut({ mustAvoid: ['coeliac'], mustSuit: [] }),
-        { path: 'ingredients/kit-has-no-sugar/quantity', text: MARK },
-      ],
-      source: { text: NEED, images: [] },
-    });
-  });
-
-  test('a chat is told no name, nor what was said about anybody', async () => {
-    await send({ asked: NEED, answer: 'Kit can have this one.' });
-    expect(await stored()).toMatchObject({ revision: 1, changed: { asked: NEED } });
-    kitless(await tell('find_recipes', { text: 'zzz' }));
-    const read = JSON.parse(wordsOf(kitless(await tell('get_draft', { id })), 1)) as object;
-    expect(read).toMatchObject({ changed: [{ after: 'plain flour' }, {}] });
-    expect(read).not.toHaveProperty('said');
-  });
-
-  test('nor by what a change or a refusal answers, and the draft keeps the name', async () => {
-    const done = await send({ asked: NEED, changes: [change('name', 'Biscuits for Kit')] });
-    expect(done.result.isError, wordsOf(done)).toBeFalsy();
-    kitless(done);
-    expect(await named()).toMatchObject({ name: 'Biscuits for Kit' });
-    const refused = await send({ revision: 1, changes: [change('diet', ['vegan'])] });
-    expect(refused.result.isError).toBe(true);
-    kitless(refused);
-  });
-
-  test('an ingredient is changed under the id the chat was shown', async () => {
-    const ofDraft = (said: Awaited<ReturnType<typeof tell>>) =>
-      JSON.parse(wordsOf(kitless(said), 1)) as Draft;
-    const read = ofDraft(await tell('get_draft', { id }));
-    const shown = read.recipe.ingredients[1]?.id ?? '';
-    const mark = { path: `ingredients/${shown}/quantity`, text: MARK };
-    expect(read.flags).toContainEqual(mark);
-    const said = await send({ changes: [change(`ingredients/${shown}/item`, 'honey')] });
-    expect(said.result.isError, wordsOf(said)).toBeFalsy();
-    expect((await named()).ingredients[1]).toMatchObject({ item: 'honey' });
-    const { flags } = ofDraft(said);
-    expect(flags).toContainEqual({ ...mark, path: expect.stringContaining(mark.path) as string });
-    await client.ask('POST', `/drafts/${id}/put-back`);
-    expect(ofDraft(await tell('get_draft', { id })).flags).toContainEqual(mark);
-  });
-
-  test.each<[string, object]>([
-    ['a change', { changes: [change('name', 'Cookies for person-1')] }],
-    ['what was asked', { asked: 'Make it for person-1.' }],
-    ['the answer', { answer: 'Done for person-1.' }],
-  ])('a made-up id in %s is refused', async (_, over) => {
-    const said = await send(over);
-    expect(said.result.isError).toBe(true);
-    expect(wordsOf(said)).toContain('says person-1');
-    expect(await stored()).toMatchObject({ revision: 0, recipe: { name: 'Cookies for Kit' } });
-  });
+test('a chat is told what was said and who it is for, as it is kept in the app', async () => {
+  await client.ask('PUT', '/private/people', { revision: 0, household });
+  const asked = 'Robin cannot have celery.';
+  const done = await send({ asked, changes: [change('name', 'Cookies for Robin')] });
+  const read = JSON.parse(wordsOf(done, 1)) as Draft;
+  expect(read).toMatchObject({ changed: { asked }, said: [{ by: 'person', text: asked }] });
+  // Saved recipes are public, so the name is pointed out.
+  expect(wordsOf(done)).toContain('To check: This uses a name that is in People.');
 });

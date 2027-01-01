@@ -9,7 +9,9 @@ import {
   whoCounts,
   type Allergen,
   type AllergenFinding,
+  type BrokenNeed,
   type Coming,
+  type Draft,
   type Household,
   type NeedKind,
   type Problem,
@@ -36,6 +38,15 @@ export interface Eating {
 export async function whoIsEating(env: Env, coming: Coming | undefined): Promise<Eating> {
   const { household } = coming ? await checkedComing(env, coming) : await getHousehold(env);
   return { household, coming: household ? whoCounts(household, coming) : undefined };
+}
+
+/** Who a draft was made for, now: somebody may have been taken off the list since. */
+export async function whoItIsFor(env: Env, { eating }: Pick<Draft, 'eating'>): Promise<Eating> {
+  const { household } = await getHousehold(env);
+  if (!household) return { household, coming: undefined };
+  const listed = [...household.people, ...household.groups].map(({ id }) => id);
+  const ids = eating?.ids.filter((id) => listed.includes(id)) ?? [];
+  return { household, coming: whoCounts(household, { ids, others: eating?.others ?? 0 }) };
 }
 
 /** Undefined when nobody is known to be eating. */
@@ -72,17 +83,32 @@ function whyRefused(kind: NeedKind, allergen: Allergen, { foods }: AllergenFindi
   return `it has to be ${allergen.free}, and to list that in diet. A recipe there was already that does not list it cannot be used`;
 }
 
-/** The words go back to the model, so they never say whose need it is. */
-export function brokenNeeds(recipes: Recipe[], { household, coming }: Eating): Problem[] {
+interface NotMet {
+  need: BrokenNeed;
+  /** Only for an allergen the app keeps track of. */
+  about?: { allergen: Allergen; found: AllergenFinding };
+}
+
+/** Each need these recipes break, with what was found of an allergen. */
+function needsNotMet(recipes: Recipe[], { household, coming }: Eating): NotMet[] {
   if (!household) return [];
-  return needsBrokenBy(recipes, { household, coming }).flatMap(({ recipeId, kind, term }) => {
-    const path = `recipes/${recipeId}`;
-    const allergen = allergenFor(term);
-    const recipe = recipes.find(({ id }) => id === recipeId);
-    if (!allergen || !recipe) return [{ path, message: WHY[kind](term) }];
+  return needsBrokenBy(recipes, { household, coming }).flatMap((need) => {
+    const allergen = allergenFor(need.term);
+    const recipe = recipes.find(({ id }) => id === need.recipeId);
+    if (!allergen || !recipe) return [{ need }];
     const found = allergenInRecipe(recipe, allergen);
-    return isLeftToAPerson(kind, found)
-      ? []
-      : [{ path, message: whyRefused(kind, allergen, found) }];
+    return isLeftToAPerson(need.kind, found) ? [] : [{ need, about: { allergen, found } }];
   });
 }
+
+/** The words go back to the model, so they never say whose need it is. */
+export const brokenNeeds = (recipes: Recipe[], eating: Eating): Problem[] =>
+  needsNotMet(recipes, eating).map(({ need: { recipeId, kind, term }, about }) => ({
+    path: `recipes/${recipeId}`,
+    message: about ? whyRefused(kind, about.allergen, about.found) : WHY[kind](term),
+  }));
+
+/** The same, for the app's own screens only: it says who. */
+export const whoCannotHaveIt = (recipes: Recipe[], eating: Eating): string[] => [
+  ...new Set(needsNotMet(recipes, eating).map(({ need }) => need.message)),
+];
