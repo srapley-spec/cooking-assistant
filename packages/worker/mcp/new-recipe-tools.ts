@@ -6,7 +6,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import { text } from '../api/shapes.ts';
-import { cupboardAtHome } from '../assistant/cupboard.ts';
+import { foodAtHome } from '../assistant/cupboard.ts';
 import { brokenNeeds, howMany, whoIsEating } from '../assistant/eating.ts';
 import { equipmentAtHome, needsWithoutNames } from '../assistant/facts.ts';
 import { leftOut } from '../assistant/made-to-be.ts';
@@ -63,7 +63,7 @@ async function whatToKnow(env: Env) {
     ...(await pastMeals(env, books, asItIs)),
     foods: books.foodSafety?.foods ?? {},
     ...kitchen,
-    ...(await cupboardAtHome(env, eating)),
+    ...(await foodAtHome(env, eating)),
     freezer,
   };
 }

@@ -3,7 +3,7 @@ import type { HowMuchWanted } from '@cooking-assistant/core';
 import { library } from '../../data/library.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel } from '../ask.ts';
-import { cupboardAtHome } from '../cupboard.ts';
+import { foodAtHome } from '../cupboard.ts';
 import { brokenNeeds, howMany, whoIsEating, type Discussed } from '../eating.ts';
 import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import type { Job } from '../job.ts';
@@ -42,7 +42,7 @@ export const invent: Job<Asked> = async (input) => {
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
       ...kitchen,
-      ...(await cupboardAtHome(env, eating)),
+      ...(await foodAtHome(env, eating, hide)),
     },
     shape: madeUpRecipes,
     judge(answer) {

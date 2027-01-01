@@ -88,12 +88,18 @@ function takenOf(
     (one) => one.step.takes?.[id] !== undefined && sameWhen(one.step.when, doing.step.when),
   );
   const at = takers.findIndex((one) => isSame(one, doing));
-  const before = takers.slice(0, Math.max(0, at)).reduce((sum, one) => sum + partOf(one, id), 0);
-  const upTo = (part: number): number => {
-    if (part >= ALL) return quantity;
-    return whole ? Math.round(quantity * part) : measurable(quantity * part);
-  };
-  return measurable(upTo(before + partOf(doing, id)) - upTo(before));
+  const earlier = takers.slice(0, Math.max(0, at));
+  const before = earlier.reduce((sum, one) => sum + partOf(one, id), 0);
+  const upTo = before + partOf(doing, id);
+  // Counted things are cut from the running total, so that no egg is lost or made between shares.
+  if (whole) {
+    const eggs = (part: number) => (part >= ALL ? quantity : Math.round(quantity * part));
+    return eggs(upTo) - eggs(before);
+  }
+  // Anything else is its own round amount, and the share that finishes it takes what is left.
+  const amount = (one: Used) => measurable(quantity * partOf(one, id));
+  if (upTo < ALL) return amount(doing);
+  return measurable(quantity - earlier.reduce((sum, one) => sum + amount(one), 0));
 }
 
 /** How an amount is said, whoever it is for. */
