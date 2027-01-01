@@ -55,13 +55,6 @@ export function comingFrom(household: Household | null, names: string[]): Coming
   return { ids: [...new Set(found.flatMap((one) => one?.id ?? []))], others: 0 };
 }
 
-/** Every piece of text in a value as it was written, with the names of its fields. */
-function textIn(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
-  if (typeof value !== 'object' || value === null) return [];
-  return Object.entries(value).flatMap(([key, inside]) => [key, ...textIn(inside)]);
-}
-
 /**
  * Saved recipes are public, so a change to one that says who it is for is sent back. One that only
  * takes something out can go ahead, or a name already there could not be removed.
@@ -70,13 +63,10 @@ export async function refuseNames(
   env: Env,
   changes: { path: string; value: unknown }[],
 ): Promise<void> {
-  const { hide } = pseudonyms((await getHousehold(env)).household ?? NOBODY);
-  // An id, such as "cake-for-robin", is public too. A name can have a hyphen of its own.
-  const hasName = (text: string) =>
-    [text, text.replaceAll('-', ' ')].some((words) => hide(words) !== words);
+  const { usedIn } = pseudonyms((await getHousehold(env)).household ?? NOBODY);
   const errors = changes.flatMap(({ path, value }, index) => {
     const message = 'this uses a name that is in People. Leave out who it is for, and why';
-    const named = value !== null && [path, ...textIn(value)].some(hasName);
+    const named = value !== null && usedIn([path, value]);
     return named ? [{ path: `changes/${index}`, message }] : [];
   });
   if (errors.length > 0) {

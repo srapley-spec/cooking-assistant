@@ -130,3 +130,12 @@ test('a chat is told what was said and who it is for, as it is kept in the app',
   // Saved recipes are public, so the name is pointed out.
   expect(wordsOf(done)).toContain('To check: This uses a name that is in People.');
 });
+
+test.each([
+  ['after a line break', 'summary', 'Stir well.\nRobin likes it.'],
+  ['in an id', 'ingredients/salt-for-robin', { id: 'salt-for-robin', item: 'salt' }],
+])('a name %s is pointed out too', async (_, path, value) => {
+  await client.ask('PUT', '/private/people', { revision: 0, household });
+  const done = await send({ changes: [change(path, value)] });
+  expect(wordsOf(done)).toContain('To check: This uses a name that is in People.');
+});

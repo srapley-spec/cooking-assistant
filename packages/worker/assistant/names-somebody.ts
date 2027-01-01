@@ -7,9 +7,8 @@ const NAMES_SOMEBODY =
   'This uses a name that is in People. Saved recipes are public, so take it out if it is about them.';
 
 export function namesSomebody(content: DraftContent, household: Household | null): DraftFlag[] {
-  const { hide } = pseudonyms(household ?? NOBODY);
+  const { usedIn } = pseudonyms(household ?? NOBODY);
   return withPaths(content)
-    .map(({ at, recipe }) => ({ at, text: JSON.stringify(recipe) }))
-    .filter(({ text }) => hide(text) !== text)
+    .filter(({ recipe }) => usedIn(recipe))
     .map(({ at }) => ({ path: `${at}name`, text: NAMES_SOMEBODY }));
 }
