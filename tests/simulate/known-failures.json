@@ -20,6 +20,11 @@
       "meal": "puree",
       "expectation": "no-kitchen-warning",
       "waitsFor": "The Worker still tells every screen that the kitchen has gone quiet. Whether a person is shown it is decided on the screen, which the replay in a browser will read"
+    },
+    {
+      "meal": "curry-timer-added",
+      "expectation": "no-kitchen-warning",
+      "waitsFor": "The Worker still tells every screen that the kitchen has gone quiet. Whether a person is shown it is decided on the screen, which the replay in a browser will read"
     }
   ]
 }

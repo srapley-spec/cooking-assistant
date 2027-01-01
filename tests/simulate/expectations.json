@@ -74,6 +74,16 @@
       "says": "Each meat rests for its written time before the step after it is done."
     },
     {
+      "id": "added-timer-rings",
+      "addsTimer": true,
+      "says": "A timer the cook adds runs its length from when it was added, and the cook is told once, in the minute it ends."
+    },
+    {
+      "id": "skipped-sear-warned",
+      "skips": true,
+      "says": "When the cook skips searing food that is only safe seared, the app says so in that minute and until it is seared, and not after."
+    },
+    {
       "id": "on-time",
       "keepsUp": true,
       "says": "With a cook who keeps up, the last step is done within 10 minutes of the time to eat."

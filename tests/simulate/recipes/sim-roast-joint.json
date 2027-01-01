@@ -39,7 +39,10 @@
         "fat"
       ],
       "after": [],
-      "equipment": "hob"
+      "equipment": "hob",
+      "sears": [
+        "example-whole-joint"
+      ]
     },
     {
       "id": "heat",
@@ -67,7 +70,8 @@
         {
           "place": "middle of the joint",
           "target": 52,
-          "safeMinimum": 52
+          "safeMinimum": 52,
+          "food": "example-whole-joint"
         }
       ],
       "endText": "The joint is at 52°C. Take it out of the small oven.",

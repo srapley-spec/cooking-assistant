@@ -16,6 +16,10 @@ export interface Meal {
   pace: number;
   /** How long food takes to reach its temperature, as a multiple of what was planned. Default 1. */
   ovenSpeed?: number;
+  /** A timer of their own that the pretend cook adds, and the minute of the cook they add it in. */
+  addsTimer?: { atMinute: number; text: string; minutes: number };
+  /** Steps the pretend cook skips when they come to them, until the app says that is a problem. */
+  skips?: string[];
 }
 
 /**

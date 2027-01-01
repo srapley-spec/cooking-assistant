@@ -63,6 +63,32 @@
       "cooking": 1,
       "eatAfterMinutes": 75,
       "pace": 1
+    },
+    {
+      "id": "curry-timer-added",
+      "kind": "curry",
+      "says": "A curry where the cook adds a timer of their own part way through",
+      "dishes": ["sim-curry"],
+      "eating": 4,
+      "cooking": 1,
+      "eatAfterMinutes": 90,
+      "pace": 1,
+      "addsTimer": {
+        "atMinute": 10,
+        "text": "Look at the rice",
+        "minutes": 7
+      }
+    },
+    {
+      "id": "joint-sear-skipped",
+      "kind": "roast",
+      "says": "A joint cooked to a low temperature, where the cook skips the sear, is told, and then sears it",
+      "dishes": ["sim-roast-joint"],
+      "eating": 6,
+      "cooking": 1,
+      "eatAfterMinutes": 180,
+      "pace": 1,
+      "skips": ["sim-roast-joint/sear"]
     }
   ]
 }

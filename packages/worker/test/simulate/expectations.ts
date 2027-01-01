@@ -14,6 +14,10 @@ export interface Expectation {
   probes?: boolean;
   /** Only meals whose pretend cook is as fast as the recipe allows. */
   keepsUp?: boolean;
+  /** Only meals whose pretend cook adds a timer of their own. */
+  addsTimer?: boolean;
+  /** Only meals whose pretend cook skips a step. */
+  skips?: boolean;
 }
 
 export const expectations: Expectation[] = list.expectations;
@@ -23,14 +27,16 @@ const hasProbe = ({ recipes }: Transcript) =>
 
 const keepsUp = ({ pace }: Meal) => pace <= 1;
 
+/** Each way an expectation can be asked of only some meals: whether this meal is one of them. */
+const asked: ((expectation: Expectation, transcript: Transcript) => boolean)[] = [
+  ({ kinds }, { meal }) => kinds?.includes(meal.kind) ?? true,
+  ({ dishes }, { meal }) => dishes === undefined || meal.dishes.length === 1,
+  ({ probes }, transcript) => probes === undefined || probes === hasProbe(transcript),
+  ({ keepsUp: only }, { meal }) => only === undefined || keepsUp(meal),
+  ({ addsTimer }, { meal }) => addsTimer === undefined || meal.addsTimer !== undefined,
+  ({ skips }, { meal }) => skips === undefined || (meal.skips ?? []).length > 0,
+];
+
 /** Whether this is asked of this meal. */
-export function applies(expectation: Expectation, transcript: Transcript): boolean {
-  const { meal } = transcript;
-  const { kinds, dishes, probes, keepsUp: onlyKeepingUp } = expectation;
-  return (
-    (kinds?.includes(meal.kind) ?? true) &&
-    (dishes === undefined || meal.dishes.length === 1) &&
-    (probes === undefined || probes === hasProbe(transcript)) &&
-    (onlyKeepingUp === undefined || keepsUp(meal))
-  );
-}
+export const applies = (expectation: Expectation, transcript: Transcript): boolean =>
+  asked.every((isAsked) => isAsked(expectation, transcript));
