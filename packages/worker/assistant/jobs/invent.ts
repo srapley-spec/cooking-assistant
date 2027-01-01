@@ -11,6 +11,7 @@ import * as z from 'zod';
 import { library } from '../../data/library.ts';
 import { addDraft } from '../../store/drafts.ts';
 import { askModel } from '../ask.ts';
+import { cupboardAtHome } from '../cupboard.ts';
 import { equipmentAtHome, needsWithoutNames } from '../facts.ts';
 import { brokenNeeds, howMany, whoIsEating, withParts, type Discussed } from '../eating.ts';
 import type { Job } from '../job.ts';
@@ -91,6 +92,7 @@ export const invent: Job<Discussed> = async (input) => {
       ...(await pastMeals(env, books, hide)),
       foods: books.foodSafety?.foods ?? {},
       ...home,
+      ...(await cupboardAtHome(env, eating)),
     },
     shape: answerShape,
     judge({ foodsUsed, ...answer }) {

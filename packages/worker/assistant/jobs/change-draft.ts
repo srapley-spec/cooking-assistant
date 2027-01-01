@@ -1,21 +1,28 @@
-/** Changes a draft that is waiting to be saved: "I have plain flour but no self-raising". */
+/** Talks over a draft that is waiting to be saved, and changes it: "I have no self-raising flour". */
 import type { DraftContent } from '@cooking-assistant/core';
 import * as z from 'zod';
+import { ApiError } from '../../api/api-error.ts';
 import { openDraft } from '../../proposals/change-draft.ts';
-import { getHousehold } from '../../store/household.ts';
 import { askModel } from '../ask.ts';
 import { valueChanges } from '../changes.ts';
+import { cupboardAtHome } from '../cupboard.ts';
+import { whoIsEating } from '../eating.ts';
 import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
+import { withNamesHidden, withPlainIds } from '../names-in-draft.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
 
-const answerShape = z.object({ changes: valueChanges, answer: z.string().optional() });
+const answerShape = z.object({ changes: valueChanges, answer: z.string().trim().min(1) });
 
 interface Context extends DraftContent {
   draft: string;
   revision?: number | undefined;
 }
+
+/** The fixed example must never end up in a recipe that can be saved. */
+const noAssistant = () =>
+  new ApiError('invalid', 'No assistant is connected to the app yet, so nothing was changed.');
 
 /**
  * The draft is sent as it stands on the screen, with whatever was corrected by hand. What comes
@@ -23,18 +30,22 @@ interface Context extends DraftContent {
  */
 export const changeDraft: Job<Context> = async ({ env, model, text, context }) => {
   const { draft: id, revision, ...content } = context;
-  const draft = await openDraft(env, id, { revision, content });
-  const recipes = [draft.before.recipe, ...draft.before.parts];
-  const { household } = await getHousehold(env);
+  const eating = await whoIsEating(env, undefined);
+  const { household } = eating;
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
+  const draft = await openDraft(env, id, { revision, content: withPlainIds(content, hide) });
+  if (model.isExample && !draft.isExample) throw noAssistant();
+  const recipes = [draft.before.recipe, ...draft.before.parts];
 
   const { good, answer } = await askModel(env, model, {
     job: 'change-draft',
     text: hide(text),
+    said: draft.said.map((one) => ({ ...one, text: hide(one.text) })),
     facts: {
-      recipes,
+      recipes: withNamesHidden(recipes, hide),
       recipeFormat: RECIPE_FORMAT,
       ...(await equipmentAtHome(env)),
+      ...(await cupboardAtHome(env, eating)),
       feedback: await feedbackAbout(env, recipes, household),
     },
     shape: answerShape,
@@ -46,8 +57,11 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
     },
   });
 
-  const words = answer && { answer };
-  if (good.changes.length === 0) return { ...words };
-  await draft.keep(good, text);
-  return { draft: { id }, ...words };
+  const talk = { asked: text, answer };
+  if (good.changes.length === 0) {
+    await draft.keepSaid(talk);
+    return { answer };
+  }
+  await draft.keep(good, talk);
+  return { draft: { id }, answer };
 };

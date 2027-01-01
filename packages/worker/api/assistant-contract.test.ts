@@ -104,8 +104,11 @@ test('a draft changed by the assistant answers as agreed, and can be put back', 
   const change = (id: string) =>
     client.ask('POST', path, { ...(body as object), context: { ...context, draft: id } });
   await expectKept(await send('drafts-put-back', draft), 'drafts-put-back', 'conflict');
-  await expectKept(await change(draft), 'assistant-change-draft', 'ok');
+  const changed = await change(draft);
+  await expectKept(changed.clone(), 'assistant-change-draft', 'ok');
+  await expectKept(changed, 'assistant-talk-draft-over', 'ok');
   await expectKept(await send('drafts-with-change', draft), 'drafts-with-change', 'ok');
+  await expectKept(await send('drafts-with-talk', draft), 'drafts-with-talk', 'ok');
   await expectKept(await send('drafts-put-back', draft), 'drafts-put-back', 'ok');
   await expectKept(await change('gone'), 'assistant-change-draft', 'not-found');
 });

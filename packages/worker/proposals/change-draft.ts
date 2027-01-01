@@ -2,7 +2,15 @@
  * The one way a draft is changed for a person, whoever worked the changes out: the assistant in the
  * app, or one they talk to by voice. Nothing here saves a recipe.
  */
-import { withWaysThatWork, type Draft, type DraftContent } from '@cooking-assistant/core';
+import {
+  withoutUntrueClaims,
+  withWaysThatWork,
+  type Recipe,
+  type RecipeMap,
+  type Draft,
+  type DraftContent,
+  type Said,
+} from '@cooking-assistant/core';
 import type * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import type { Judged } from '../assistant/ask.ts';
@@ -13,7 +21,7 @@ import { inDraft } from '../assistant/new-recipes.ts';
 import { recipeProblems } from '../data/documents.ts';
 import { library, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { changeDraft as storeChange, getDraft, requireRevision } from '../store/drafts.ts';
+import { addSaid, changeDraft as storeChange, getDraft, requireRevision } from '../store/drafts.ts';
 import { getHousehold } from '../store/household.ts';
 import type { NewProposal } from '../store/proposals.ts';
 import { inTurn } from './judge.ts';
@@ -28,12 +36,25 @@ export interface GoodChanges {
 }
 
 export interface OpenedDraft {
+  /** Made up, because no model was connected when it was written. */
+  isExample: boolean;
   /** What the changes start from. */
   before: DraftContent;
   /** All of them, or everything that is wrong with any of them. Stores nothing. */
   judge: (changes: Changes, isExample?: boolean) => Judged<GoodChanges>;
-  /** Puts them in the draft. `asked` is what the person said. */
-  keep: (good: GoodChanges, asked: string) => Promise<void>;
+  /** Puts them in the draft, with what was said. */
+  keep: (good: GoodChanges, talk: Exchange) => Promise<void>;
+  /** What was said before, oldest first. */
+  said: Said[];
+  /** Keeps what was said when nothing was changed. */
+  keepSaid: (talk: Exchange) => Promise<void>;
+}
+
+export interface Exchange {
+  /** What the person said. */
+  asked: string;
+  /** What the assistant said back. */
+  answer?: string | undefined;
 }
 
 interface Start {
@@ -52,10 +73,14 @@ function withDraft(books: Library, { recipe, parts }: DraftContent): Library {
   return { ...books, recipes: { ...books.recipes, ...sent } };
 }
 
-/** The same draft after the changes. A footnote they made untrue is left out. */
+/** What can no longer be said of it is left out, such as that it is gluten-free. */
+const onlyTrue = (recipe: Recipe, recipes: RecipeMap): Recipe =>
+  withWaysThatWork(withoutUntrueClaims(recipe, recipes));
+
+/** The same draft after the changes. */
 const contentIn = ({ recipes }: Library, { recipe, parts }: DraftContent): DraftContent => ({
-  recipe: withWaysThatWork(recipes[recipe.id] ?? recipe),
-  parts: parts.map((part) => withWaysThatWork(recipes[part.id] ?? part)),
+  recipe: onlyTrue(recipes[recipe.id] ?? recipe, recipes),
+  parts: parts.map((part) => onlyTrue(recipes[part.id] ?? part, recipes)),
 });
 
 function judgeAll(before: DraftContent, books: Library, changes: Changes, isExample: boolean) {
@@ -88,6 +113,11 @@ const inWords = ({ shown: { title, before, after }, reason }: NewProposal) => ({
   reason,
 });
 
+const asSaid = ({ asked, answer }: Exchange): Said[] => [
+  { by: 'person', text: asked },
+  ...(answer ? [{ by: 'assistant' as const, text: answer }] : []),
+];
+
 /** Gets a draft ready to be changed, or says why it cannot be. */
 export async function openDraft(
   env: Env,
@@ -105,17 +135,25 @@ export async function openDraft(
     throw new ApiError('invalid', 'Something in the draft has to be put right first.', errors);
   }
   return {
+    isExample: stored.example ?? false,
     before,
     judge: (changes, isExample = false) => judgeAll(before, books, changes, isExample),
-    async keep({ changes, after }, asked) {
+    said: stored.said ?? [],
+    async keepSaid(talk) {
+      // It changed at the same moment, so it is added to what is there now, unless nothing is.
+      while (!(await addSaid(env, id, asSaid(talk)))) {
+        if (!(await getDraft(env, id))) throw gone();
+      }
+    },
+    async keep({ changes, after }, talk) {
       const { household } = await getHousehold(env);
       const names = namesSomebody(after, household);
       const isNew = ({ text }: { text: string }) => names.every((one) => one.text !== text);
       const marked = flagsAfter(stored.flags, { before: stored, after }, books.foodSafety);
       const flags = [...marked.filter(isNew), ...names];
-      const changed = { asked, changes: changes.map(inWords) };
+      const changed = { asked: talk.asked, changes: changes.map(inWords) };
       const from = { revision: stored.revision, before };
-      if (!(await storeChange(env, id, from, { ...after, flags, changed }))) {
+      if (!(await storeChange(env, id, from, { ...after, flags, changed, said: asSaid(talk) }))) {
         if (!(await getDraft(env, id))) throw gone();
         requireRevision({ revision: stored.revision + 1 }, stored.revision);
       }
@@ -127,14 +165,14 @@ export async function openDraft(
 export async function applyToDraft(
   env: Env,
   id: string,
-  { asked, changes, revision }: { asked: string; changes: Changes } & Pick<Start, 'revision'>,
+  { changes, revision, ...talk }: Exchange & { changes: Changes } & Pick<Start, 'revision'>,
 ): Promise<Omit<Draft, 'v'>> {
   const opened = await openDraft(env, id, { revision });
   const judged = opened.judge(changes);
   if (!judged.ok) {
     throw new ApiError('invalid', 'This change is not safe or does not fit.', judged.errors);
   }
-  await opened.keep(judged.value, asked);
+  await opened.keep(judged.value, talk);
   const draft = await getDraft(env, id);
   if (!draft) throw gone();
   return draft;

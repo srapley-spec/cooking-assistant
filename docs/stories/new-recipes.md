@@ -20,6 +20,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 10. A recipe there is already is offered only if it suits them. No idea, in its name, its line or what it uses, breaks what the people eating cannot have.
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
 12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D520, D521).
+13. Ideas and new recipes know what was seen in the cupboard, without being told. Asked what else a dish needs, the answer names what is on the list and what is not (F59, D760 to D763).
 
 ## Order of work
 
@@ -30,6 +31,8 @@ Status: the server side is built and tested against a scripted stand-in for the 
 
 ## Known limits
 
+- The cupboard list is what was seen on one day. Nothing is taken off it when it is used up, and fresh food is not on it.
+- What is in the cupboard is not checked against what an answer in words says about it. Ideas and recipes are still held to the needs of whoever is eating.
 - How people like their food is kept only for choices that a saved recipe offers, such as crunchy or soft vegetables. A liking of another sort cannot be entered yet.
 - Names in past feedback are hidden only if the person or group is listed.
 - The sentence above the ideas is not checked against what somebody cannot have, because "I have left the celery out" is a fair thing to say. The ideas are, and so is any recipe written from them. An idea that says it is "without celery" is refused, which is the safe way round.
