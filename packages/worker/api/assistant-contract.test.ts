@@ -97,6 +97,19 @@ test('drafts answer as agreed', async () => {
   await expectKept(await send('drafts-reject', second), 'drafts-reject', 'ok');
 });
 
+test('a draft changed by the assistant answers as agreed, and can be put back', async () => {
+  const draft = await newDraft(true);
+  const { path, body } = contract('assistant-change-draft').request;
+  const { context } = body as { context: object };
+  const change = (id: string) =>
+    client.ask('POST', path, { ...(body as object), context: { ...context, draft: id } });
+  await expectKept(await send('drafts-put-back', draft), 'drafts-put-back', 'conflict');
+  await expectKept(await change(draft), 'assistant-change-draft', 'ok');
+  await expectKept(await send('drafts-with-change', draft), 'drafts-with-change', 'ok');
+  await expectKept(await send('drafts-put-back', draft), 'drafts-put-back', 'ok');
+  await expectKept(await change('gone'), 'assistant-change-draft', 'not-found');
+});
+
 test('proposals answer as agreed', async () => {
   const [first, second, third] = [await newProposal(), await newProposal(25), await newProposal()];
   await expectKept(await send('proposals-list'), 'proposals-list', 'ok');
@@ -208,7 +221,14 @@ test('saving recipes and menus answers as agreed', async () => {
 });
 
 const aboutOneThing = [
-  ...['drafts-read', 'drafts-confirm', 'drafts-reject', 'proposals-accept', 'proposals-reject'],
+  ...[
+    'drafts-read',
+    'drafts-confirm',
+    'drafts-reject',
+    'drafts-put-back',
+    'proposals-accept',
+    'proposals-reject',
+  ],
   ...['photos-read', 'photos-remove', 'cooks-debrief', 'cooks-record-preview', 'cooks-publish'],
 ];
 test.each(aboutOneThing)('%s about nothing answers as agreed', async (name) => {

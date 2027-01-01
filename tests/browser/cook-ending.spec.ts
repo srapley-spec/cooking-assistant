@@ -33,7 +33,10 @@ test('finishing is one question, and saving opens the meal as saved', async ({ p
   await expectSoundScreen(page);
   await page.getByRole('button', { name: 'Save it' }).click();
   await page.waitForURL('**/debrief/?id=example-cook');
-  expect(worker.asked).toEqual([{ action: 'finish', body: {} }]);
+  // Saving asks for one thing. What follows it is the meal's page reading what it shows.
+  expect(worker.asked[0]).toEqual({ action: 'finish', body: {} });
+  expect(worker.asked.filter(({ body }) => body !== null)).toHaveLength(1);
+  expect(worker.asked.map(({ action }) => action)).not.toContain('delete');
 });
 
 test('deleting at the end takes the cook out, and Home offers to put it back', async ({ page }) => {

@@ -20,6 +20,8 @@ export interface JpegImage {
 /** What each job needs to know besides the person's words. */
 export interface AssistantJobs {
   adjust: { plan: string };
+  /** The draft as it stands on the screen, with what was corrected by hand. */
+  'change-draft': { draft: string; revision?: number | undefined } & DraftContent;
   'change-recipe': { recipe: string };
   /** `notes` is what the person wants changed or remembered, to be worked into the recipe. */
   capture: { link?: string; notes?: string };
@@ -132,7 +134,18 @@ export interface DraftContent {
   parts: Recipe[];
 }
 
+/** What the assistant last changed in a draft because a person asked. */
+export interface DraftChanged {
+  /** The person's own words. */
+  asked: string;
+  changes: Pick<Proposal, 'title' | 'before' | 'after' | 'reason'>[];
+}
+
 export interface Draft extends Versioned, DraftSummary, DraftContent {
+  /** Goes up each time it is changed here, so that a change made elsewhere is noticed. */
+  revision?: number;
+  /** Until it is put back. */
+  changed?: DraftChanged;
   /** `images` holds every photo, in reading order. `image` is the first of them. */
   source?: {
     link?: string;

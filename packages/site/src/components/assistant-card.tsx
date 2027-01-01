@@ -18,6 +18,8 @@ export interface AssistantCardProps {
   send: () => void;
   again: () => void;
   exchange: Exchange;
+  /** Said while waiting, once the Worker will do it whatever the page does. */
+  kept?: string;
   /** More to send with the words, such as a photo. */
   children?: ComponentChildren;
   /** What to do about the reply, such as opening the draft it made. */

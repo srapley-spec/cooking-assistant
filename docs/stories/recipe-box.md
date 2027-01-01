@@ -4,6 +4,10 @@ Spec section 4.0, feature F24. Laura's requirement, through Sam, 29 Dec 2026: ta
 
 Status: partly built. This page is what was found in the built app on 29 Dec 2026 and what is left. No real model had been connected when it was checked, so reading a real photo or a real page had never been tried.
 
+## Changing it before it is saved
+
+Feature F56, decisions D730 to D733. A draft has one button, "Swap or change something": say what to change, and the ingredients and the method are changed in the draft, with what changed listed and a button to put it back. Tested against a scripted stand-in for the model, not the real one. Each request starts from the draft as it then is, and the assistant does not remember the ones before it.
+
 ## Done when
 
 Points 2, 5 and 10's search by source, and the suggesting and adding in point 7, are Proposed (spec section 4.0). The rest is what Sam said or chose.

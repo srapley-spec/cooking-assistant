@@ -86,7 +86,7 @@ export async function confirmDraft(
   api: Asker,
   id: string,
   /** `cooked` is the person's word that they cook it already. */
-  draft: DraftContent & { cooked: boolean },
+  draft: DraftContent & { cooked: boolean; revision?: number | undefined },
 ): Promise<string> {
   const saved = await api.ask<{ id: string }>(
     'POST',
@@ -99,6 +99,10 @@ export async function confirmDraft(
 
 export const rejectDraft = (api: Asker, id: string): Promise<void> =>
   api.ask('POST', at('drafts', id, 'reject'));
+
+/** Takes back the last change the assistant made to it. */
+export const putDraftBack = (api: Asker, id: string): Promise<void> =>
+  api.ask('POST', at('drafts', id, 'put-back'));
 
 /** What proposals are about. With neither, it is every one still waiting. */
 export interface ProposalsAbout {

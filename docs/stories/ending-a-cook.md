@@ -1,6 +1,6 @@
 # Story: ending a cook
 
-Sam, 1 Jan 2027: "The end of the cook is not intuitive at all. There's too many button presses. It's not clear what's going on. I don't really understand why I have to make a decision. Surely it's just a case of I want to delete it, I want to save it, and if I want to edit it later, I can do so." Feature F56, decisions D730 to D737 in [`decisions/ending-a-cook.md`](../decisions/ending-a-cook.md).
+Sam, 1 Jan 2027: "The end of the cook is not intuitive at all. There's too many button presses. It's not clear what's going on. I don't really understand why I have to make a decision. Surely it's just a case of I want to delete it, I want to save it, and if I want to edit it later, I can do so." Feature F57, decisions D730 to D737 in [`decisions/ending-a-cook.md`](../decisions/ending-a-cook.md).
 
 Status: built. Tested with invented meals, in Chromium only. Not tried on a real phone or with a real cook.
 
