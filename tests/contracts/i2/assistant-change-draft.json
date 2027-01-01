@@ -1,0 +1,134 @@
+{
+  "name": "assistant-change-draft",
+  "request": {
+    "method": "POST",
+    "path": "/assistant",
+    "access": "device",
+    "body": {
+      "job": "change-draft",
+      "text": "I have onions but no leeks.",
+      "context": {
+        "draft": "draft-1",
+        "recipe": {
+          "v": 1,
+          "id": "example-new-soup",
+          "name": "Example new soup",
+          "summary": "Invented. A starter with its own serve time.",
+          "source": {
+            "title": "Invented for tests",
+            "note": "Not a real recipe. Do not cook from this."
+          },
+          "serves": 4,
+          "typeOfMeal": ["Lunch"],
+          "equipment": ["hob"],
+          "ingredients": [
+            {
+              "id": "leeks",
+              "item": "leeks",
+              "quantity": 3
+            },
+            {
+              "id": "stock",
+              "item": "stock",
+              "quantity": 800,
+              "unit": "ml",
+              "pack": "500ml carton"
+            }
+          ],
+          "steps": [
+            {
+              "id": "chop",
+              "text": "Slice the leeks.",
+              "kind": "action",
+              "activeMinutes": 10,
+              "uses": ["leeks"]
+            },
+            {
+              "id": "simmer",
+              "text": "Simmer the leeks in the stock.",
+              "kind": "fixed",
+              "minutes": 20,
+              "equipment": "hob",
+              "uses": ["leeks", "stock"],
+              "endText": "Take the soup off the hob.",
+              "status": "not-recorded"
+            },
+            {
+              "id": "ladle",
+              "text": "Ladle into bowls.",
+              "kind": "action"
+            }
+          ]
+        },
+        "parts": []
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "draft": {
+          "id": "draft-1"
+        },
+        "usage": {
+          "spent": 0,
+          "cap": 0,
+          "currency": "USD"
+        },
+        "example": true
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "The body is not right."
+        }
+      }
+    },
+    "cap-reached": {
+      "status": 429,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "cap-reached",
+          "message": "This month's spending limit for the assistant is used up."
+        }
+      }
+    },
+    "unavailable": {
+      "status": 503,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unavailable",
+          "message": "The assistant is not set up yet."
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "This draft has been saved or thrown away, so it was not changed."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

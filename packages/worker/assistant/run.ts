@@ -4,6 +4,7 @@ import type { assistant } from '../api/assistant-shapes.ts';
 import type { Env } from '../env.ts';
 import { cleanPhoto } from '../photos/jpeg.ts';
 import { adjust } from './jobs/adjust.ts';
+import { changeDraft } from './jobs/change-draft.ts';
 import { changeRecipe } from './jobs/change-recipe.ts';
 import { askStep } from './jobs/ask-step.ts';
 import { capture } from './jobs/capture.ts';
@@ -12,6 +13,7 @@ import { ideas } from './jobs/ideas.ts';
 import { invent } from './jobs/invent.ts';
 import { listFreezer } from './jobs/list-freezer.ts';
 import { preference } from './jobs/preference.ts';
+import type { JobInput } from './job.ts';
 import type { Model } from './model.ts';
 
 export type AskedJob = z.infer<typeof assistant>;
@@ -31,11 +33,24 @@ interface Photos {
 const photosIn = ({ images, image }: Photos): JpegImage[] =>
   (images ?? (image ? [image] : [])).map(cleaned);
 
+/** The jobs that need nothing but the person's words or photos. */
+function runWithoutContext(
+  given: Omit<JobInput<undefined>, 'context'>,
+  asked: Extract<AskedJob, { job: 'list-freezer' | 'preference' }>,
+) {
+  const input = { ...given, context: undefined };
+  return asked.job === 'preference'
+    ? preference(input)
+    : listFreezer({ ...input, images: photosIn(asked) });
+}
+
 export async function runJob(env: Env, model: Model, asked: AskedJob, by: string) {
   const given = { env, model, by, text: asked.text };
   switch (asked.job) {
     case 'adjust':
       return adjust({ ...given, context: asked.context });
+    case 'change-draft':
+      return changeDraft({ ...given, context: asked.context });
     case 'change-recipe':
       return changeRecipe({ ...given, context: asked.context });
     case 'ask-step':
@@ -48,9 +63,7 @@ export async function runJob(env: Env, model: Model, asked: AskedJob, by: string
       return ideas({ ...given, context: asked.context });
     case 'invent':
       return invent({ ...given, context: asked.context });
-    case 'list-freezer':
-      return listFreezer({ ...given, context: undefined, images: photosIn(asked) });
-    case 'preference':
-      return preference({ ...given, context: undefined });
+    default:
+      return runWithoutContext(given, asked);
   }
 }

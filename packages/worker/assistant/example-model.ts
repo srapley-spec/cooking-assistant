@@ -14,6 +14,7 @@ import type { Model } from './model.ts';
 const ANSWERS: Readonly<Record<AssistantJob, unknown>> = {
   adjust,
   'ask-step': askStep,
+  'change-draft': changeRecipe,
   'change-recipe': changeRecipe,
   capture,
   debrief,
