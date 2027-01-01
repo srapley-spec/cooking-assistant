@@ -67,7 +67,7 @@ test('the steps take the same amounts as the shopping', () => {
 test('a loaf made smaller or bigger needs another tin and another time, and says so', () => {
   const { notices } = made({ loaf: loaf() }, people);
   expect(notices).toEqual([
-    'loaf is smaller than it was written: for about 2, not 10. Its tin or dish and its times are still the ones for 10: use a smaller one and check it early.',
+    'loaf is smaller than usual: for about 2, not 10. Its tin or dish and its times are still the ones for 10: use a smaller one and check it early.',
   ]);
   expect(made({ loaf: loaf() }, bananas(10)).notices[0]).toMatch(/is bigger .* allow longer\.$/);
   expect(made({ loaf: loaf() }, bananas(5.2)).notices).toEqual([]);
@@ -157,7 +157,7 @@ test('with half the batches, the likely answer is what they take, and agreeing w
   expect(likely).toEqual(bananas(2.5));
   const agreed = made(all, likely, { adaptations });
   expect(agreed.amounts).toEqual(usual.amounts);
-  expect(agreed.notices.join()).not.toContain('than it was written');
+  expect(agreed.notices.join()).not.toContain('than usual');
   expect(made(all, bananas(5), { adaptations }).notices.join()).toContain('bigger');
 });
 
@@ -170,5 +170,10 @@ test('two of three batches offer an amount that can be weighed, and agreeing is 
   ];
   const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
   expect(likely).toMatchObject({ quantity: 133.3, unit: 'g' });
-  expect(made(all, likely, { adaptations }).notices.join()).not.toContain('than it was written');
+  expect(made(all, likely, { adaptations }).notices.join()).not.toContain('than usual');
+});
+
+test('a small change to a dish for 2 does not say it is for 2 and not 2', () => {
+  const text = made({ loaf: loaf({ serves: 2 }) }, bananas(4)).notices.join();
+  expect(text).toContain('loaf is smaller than usual. Its tin');
 });
