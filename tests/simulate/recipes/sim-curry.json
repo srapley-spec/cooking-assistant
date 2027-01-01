@@ -1,0 +1,147 @@
+{
+  "v": 1,
+  "id": "sim-curry",
+  "name": "Simulated curry",
+  "summary": "Invented for simulated cooks. A hob curry with a long simmer, and rice timed to finish with it.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 4,
+  "typeOfMeal": [
+    "Weeknight supper"
+  ],
+  "equipment": [
+    "hob"
+  ],
+  "ingredients": [
+    {
+      "id": "onions",
+      "item": "Onions",
+      "quantity": 2
+    },
+    {
+      "id": "oil",
+      "item": "Oil",
+      "quantity": 30,
+      "unit": "ml"
+    },
+    {
+      "id": "paste",
+      "item": "Curry paste",
+      "quantity": 60,
+      "unit": "g"
+    },
+    {
+      "id": "chicken",
+      "item": "Chicken thigh, boned",
+      "quantity": 600,
+      "unit": "g"
+    },
+    {
+      "id": "tomatoes",
+      "item": "Chopped tomatoes",
+      "quantity": 400,
+      "unit": "g"
+    },
+    {
+      "id": "rice",
+      "item": "Basmati rice",
+      "quantity": 300,
+      "unit": "g"
+    },
+    {
+      "id": "water",
+      "item": "Water",
+      "quantity": 600,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "id": "chop",
+      "text": "Slice the onions and cut the chicken into pieces",
+      "kind": "action",
+      "activeMinutes": 8,
+      "uses": [
+        "onions",
+        "chicken"
+      ],
+      "after": []
+    },
+    {
+      "id": "soften",
+      "text": "Soften the onions in the oil on a medium heat",
+      "kind": "action",
+      "activeMinutes": 8,
+      "uses": [
+        "onions",
+        "oil"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "brown",
+      "text": "Stir in the curry paste, then the chicken, and brown it",
+      "kind": "action",
+      "activeMinutes": 6,
+      "uses": [
+        "paste",
+        "chicken"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "simmer",
+      "text": "Add the tomatoes and simmer with the lid off",
+      "kind": "fixed",
+      "minutes": 25,
+      "endText": "The curry has simmered. It is done when the chicken is cooked through and the sauce is thick.",
+      "uses": [
+        "tomatoes"
+      ],
+      "equipment": "hob",
+      "detail": [
+        "Stir it now and then.",
+        "It is done when the chicken has no pink in the middle and the sauce coats a spoon."
+      ]
+    },
+    {
+      "id": "rice",
+      "text": "Boil the rice in the water with the lid on",
+      "kind": "fixed",
+      "minutes": 12,
+      "endText": "Take the rice off the heat and leave the lid on.",
+      "uses": [
+        "rice",
+        "water"
+      ],
+      "after": [
+        "brown"
+      ],
+      "equipment": "hob"
+    },
+    {
+      "id": "stand",
+      "text": "Leave the rice to stand, covered",
+      "kind": "hold",
+      "minutes": 5,
+      "endText": "The rice is ready. Fluff it with a fork.",
+      "uses": [],
+      "after": [
+        "rice"
+      ]
+    },
+    {
+      "id": "serve",
+      "text": "Spoon the rice and curry into bowls",
+      "kind": "action",
+      "activeMinutes": 3,
+      "uses": [],
+      "after": [
+        "simmer",
+        "stand"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   { "schema": "schemas/common.schema.json", "shared": true },
   {
     "schema": "schemas/recipe.schema.json",
-    "valid": ["recipes/*.json", "tests/fixtures/recipes/*.json"],
+    "valid": ["recipes/*.json", "tests/fixtures/recipes/*.json", "tests/simulate/recipes/*.json"],
     "invalid": ["tests/fixtures/invalid/recipes/*.json"]
   },
   {
