@@ -68,7 +68,7 @@ async function wait(env: Caller['env'], change: RecipeChange | FeedbackChange, r
 }
 
 /** The cook in progress, or the last one, so a meal can be talked over once it has ended. */
-async function cookTalkedAbout({ env }: Caller): Promise<string> {
+export async function cookTalkedAbout({ env }: Caller): Promise<string> {
   const cook = await latestCook(env);
   if (!cook) throw new ApiError('not-found', 'Nothing has been cooked yet.');
   return cook.id;

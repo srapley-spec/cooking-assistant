@@ -69,7 +69,9 @@ test('it offers only the tools it should', async () => {
   const token = await connect();
   const { result } = await rpc(token, 'tools/list');
   expect(result.tools?.map(({ name }) => name).sort()).toEqual([
+    'add_photo',
     'change_timer',
+    'end_cook',
     'get_cook_state',
     'get_kitchen',
     'get_probe_history',
