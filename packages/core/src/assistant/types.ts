@@ -221,6 +221,16 @@ export interface UnpublishedCook {
   finishedAt: string;
 }
 
+/** A meal that was cooked and kept. It is private, whether or not it also has a public record. */
+export interface SavedCook {
+  id: string;
+  /** Missing when neither its plan nor its menu has one. */
+  name?: string;
+  /** The day of the meal. */
+  date: string;
+  finishedAt: string;
+}
+
 /** What a person agrees to make public. Times, temperatures and counts always are. */
 export interface PublishChoice {
   notes: boolean;

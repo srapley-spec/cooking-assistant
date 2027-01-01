@@ -5,7 +5,7 @@ import { copiedLibrary, type Library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { unwrap } from '../live/outcome.ts';
 import type { CookHistory } from '../live/record.ts';
-import { cookExists, cookObject } from '../store/cooks.ts';
+import { cookExists, cookObject, isDeleted } from '../store/cooks.ts';
 import { getPlan } from '../store/plans.ts';
 import { gapsOf, whatHappened, type Happened } from './record.ts';
 import { recordedCook } from './recorded.ts';
@@ -51,7 +51,8 @@ const once = (ids: string[]): string[] => [...new Set(ids)];
 const dishOf = (step: string): string => step.split('/')[0] ?? '';
 
 export async function cookedHere(env: Env, cook: string): Promise<CookedHere> {
-  if (!(await cookExists(env, cook))) throw noSuchCook();
+  // A deleted cook is as if it had never been, for the debrief, a record, publishing and marking.
+  if (!(await cookExists(env, cook)) || (await isDeleted(env, cook))) throw noSuchCook();
   const history = unwrap(await cookObject(env, cook).history());
   const saved = history.plan ? await getPlan(env, history.plan) : null;
   return { history, plan: saved?.plan ?? null };

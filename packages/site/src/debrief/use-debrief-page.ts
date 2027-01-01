@@ -8,7 +8,9 @@ import { describeProposals } from '../assistant/words.ts';
 import { membersOf } from '../household/members.ts';
 import type { ProblemWords } from '../loading/problem-text.ts';
 import { useLoaded, type Loading } from '../loading/use-loaded.ts';
+import { useSaving } from '../loading/use-saving.ts';
 import { useMeal, type Meal } from '../meal/use-meal.ts';
+import { afterDeleting } from '../routes.ts';
 import { useServices } from '../services.ts';
 import { toDebriefView, type DebriefView } from './debrief-view.ts';
 
@@ -31,6 +33,11 @@ export interface DebriefPage {
   conversation: Conversation;
   handOff: HandOff;
   proposals: Proposals;
+  /** Takes the cook out of the app. Home then offers to put it back. */
+  remove: () => void;
+  removing: boolean;
+  /** Why it could not be removed. */
+  removeProblem: string | null;
 }
 
 function publishingOf({ finished, published }: Debrief['cook']): DebriefKnown['publishing'] {
@@ -46,7 +53,8 @@ const BY_VOICE =
   'Let’s talk over the meal we just cooked. Save what we thought, and propose any changes to the recipes.';
 
 export function useDebriefPage(cook: string): DebriefPage {
-  const { api, loadCatalogue } = useServices();
+  const { api, address, loadCatalogue } = useServices();
+  const removal = useSaving();
   const load = useCallback(async (): Promise<DebriefKnown> => {
     const [debrief, library, owner] = await Promise.all([
       getDebrief(api, cook),
@@ -87,5 +95,11 @@ export function useDebriefPage(cook: string): DebriefPage {
       refresh();
     }),
     proposals,
+    remove: () =>
+      void removal
+        .run(() => api.deleteCook(cook))
+        .then((gone) => gone && address.replace(afterDeleting(cook))),
+    removing: removal.saving,
+    removeProblem: removal.problem,
   };
 }
