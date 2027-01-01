@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import type { Draft, Recipe } from '@cooking-assistant/core';
 import { beforeEach, describe, expect, test } from 'vitest';
+import { leftOut } from '../assistant/made-to-be.ts';
 import { addDraft } from '../store/drafts.ts';
 import { change as changeIn } from '../test/changing.ts';
 import { cooking, type CookedClient } from '../test/cooked.ts';
@@ -148,6 +149,7 @@ describe('with people listed', () => {
       ...{ recipe: about, parts: [], isExample: false },
       flags: [
         { path: 'name', text: 'Is this for Kit?' },
+        ...leftOut({ mustAvoid: ['coeliac'], mustSuit: [] }),
         { path: 'ingredients/kit-has-no-sugar/quantity', text: MARK },
       ],
       source: { text: NEED, images: [] },

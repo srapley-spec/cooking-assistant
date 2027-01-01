@@ -10,6 +10,7 @@ import { text } from '../api/shapes.ts';
 import config from '../config/assistant.json';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
+import { saysWhatToAvoid } from '../assistant/made-to-be.ts';
 import { withNamesHidden, withPlainMarks } from '../assistant/names-in-draft.ts';
 import type { Pseudonyms } from '../assistant/pseudonyms.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
@@ -41,7 +42,7 @@ async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms
   const read = {
     ...{ id, revision },
     ...(example && { example }),
-    flags,
+    flags: flags.filter((flag) => !saysWhatToAvoid(flag)),
     ...(changed && { changed: withNamesHidden(changed.changes, hide) }),
     recipe: forReadingOut(recipe, all),
     parts: parts.map((part) => forReadingOut(part, all)),
