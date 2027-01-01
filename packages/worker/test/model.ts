@@ -27,4 +27,5 @@ export const toldTo = ({ asked }: ScriptedModel, request = 0) =>
     person: string;
     saidBefore?: { by: string; text: string }[];
     lastAnswerWasRefusedBecause?: { path: string; message: string }[];
+    lastAnswer?: unknown;
   };
