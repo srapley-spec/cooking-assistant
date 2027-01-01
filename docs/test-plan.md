@@ -18,6 +18,7 @@ Ground rules:
 | Contract | Each interface in `docs/interfaces.md`, against fixtures in `tests/contracts/`, on both sides of the boundary | Vitest with JSON Schema validation | Every pull request |
 | Integration | The Worker end to end in a local runtime with fake GitHub, fake model, fake push and a fake Home Assistant | Miniflare or `wrangler dev` under Vitest | Every pull request touching `packages/worker/` or `packages/core/` |
 | Browser | Screens drawn from contract fixtures at three sizes: phone 390 wide, iPad 1194 by 834, HomeView 1024 by 640 (assumed) | Playwright, WebKit and Chromium | Every pull request touching `packages/` |
+| Simulated cook | Each kind of meal the household cooks, from start to finish through the real Worker with a pretend cook, clock and house, against `tests/simulate/expectations.json` (`docs/stories/simulated-cooks.md`) | Vitest in the Worker's runtime | Every pull request touching `packages/worker/` or `packages/core/` |
 | Device | Things only real hardware can show | A person, from `docs/physical-tests.md` | When the change is live |
 
 ## 2. Functional tests, by feature

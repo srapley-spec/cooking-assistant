@@ -1,0 +1,89 @@
+{
+  "v": 1,
+  "id": "sim-carrot-puree",
+  "name": "Simulated carrot purée",
+  "summary": "Invented for simulated cooks. A smooth purée for a baby, with nothing added, cooled quickly and kept in portions.",
+  "source": {
+    "title": "Invented for tests",
+    "note": "Not a real recipe. Do not cook from this."
+  },
+  "serves": 6,
+  "typeOfMeal": [
+    "Baby meals"
+  ],
+  "equipment": [
+    "steamer"
+  ],
+  "ingredients": [
+    {
+      "id": "carrots",
+      "item": "Carrots",
+      "quantity": 400,
+      "unit": "g"
+    },
+    {
+      "id": "water",
+      "item": "Cooled boiled water",
+      "quantity": 60,
+      "unit": "ml"
+    }
+  ],
+  "steps": [
+    {
+      "id": "chop",
+      "text": "Peel the carrots and cut them into even pieces",
+      "kind": "action",
+      "activeMinutes": 5,
+      "uses": [
+        "carrots"
+      ],
+      "after": []
+    },
+    {
+      "id": "steam",
+      "text": "Steam the carrots",
+      "kind": "fixed",
+      "minutes": 15,
+      "endText": "The carrots are done when a knife goes through them easily. Take them out of the steamer.",
+      "uses": [],
+      "equipment": "steamer",
+      "detail": [
+        "They are done when a knife goes through a piece with no push."
+      ]
+    },
+    {
+      "id": "blend",
+      "text": "Blend the carrots with the water until smooth",
+      "kind": "action",
+      "activeMinutes": 4,
+      "uses": [
+        "water"
+      ],
+      "detail": [
+        "Add nothing else: no salt, sugar or stock."
+      ]
+    },
+    {
+      "id": "cool",
+      "text": "Cool the purée quickly",
+      "kind": "hold",
+      "minutes": 20,
+      "endText": "The purée has cooled. Check a spoonful is no more than lukewarm before serving.",
+      "uses": [],
+      "maxMinutes": 90,
+      "detail": [
+        "Stand the bowl in cold water and stir, so that it cools within 1 to 2 hours."
+      ]
+    },
+    {
+      "id": "portion",
+      "text": "Serve one portion and put the rest in the fridge or freezer",
+      "kind": "action",
+      "activeMinutes": 4,
+      "uses": [],
+      "detail": [
+        "In the fridge it keeps for 2 days. Throw away any of a portion that is left after a meal."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "v": 1,
+  "failures": [
+    {
+      "meal": "bake",
+      "expectation": "amounts-kept",
+      "waitsFor": "Amounts kept as written for a cake or a batch (pull request 160), which is not on main yet; then these recipes need fixedAmounts"
+    },
+    {
+      "meal": "bake",
+      "expectation": "written-order",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "bake",
+      "expectation": "no-kitchen-warning",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "bake",
+      "expectation": "alerts-for-timers-only",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "bake",
+      "expectation": "alert-said-once",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "bake",
+      "expectation": "timer-waits",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "curry",
+      "expectation": "no-kitchen-warning",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "curry",
+      "expectation": "alerts-for-timers-only",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "curry",
+      "expectation": "timer-waits",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "written-order",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "no-kitchen-warning",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "alerts-for-timers-only",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "alert-said-once",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "timer-waits",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "stir-fry",
+      "expectation": "hot-pan-never-waits",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "puree",
+      "expectation": "amounts-kept",
+      "waitsFor": "Amounts kept as written for a cake or a batch (pull request 160), which is not on main yet; then these recipes need fixedAmounts"
+    },
+    {
+      "meal": "puree",
+      "expectation": "no-kitchen-warning",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    },
+    {
+      "meal": "puree",
+      "expectation": "alerts-for-timers-only",
+      "waitsFor": "The cook at the cook's own pace for one dish (feature F65), which is not on main yet"
+    }
+  ]
+}

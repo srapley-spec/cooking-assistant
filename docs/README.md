@@ -41,6 +41,7 @@ Everything needed to build this app is in this repository. Start with `spec.md`.
 | Prep in every recipe, and getting it done early | `stories/prep.md` |
 | The live cook, on the screens | `stories/live-cook-screens.md` |
 | What a voice assistant can do | `stories/voice-tools.md` |
+| Every kind of meal cooked by a pretend cook, and the tests it is held against | `stories/simulated-cooks.md` and [`../tests/simulate/`](../tests/simulate/README.md) |
 | The first real content and the worked example for every feature | `christmas-dinner-2026.md` |
 | Invented examples of private data, for tests | `../tests/private-examples/README.md` |
 | Features Sam or Laura asked for and the tests that prove them | [`../tests/features/`](../tests/features/README.md), a file each. What must not be reversed: `features.md` |
