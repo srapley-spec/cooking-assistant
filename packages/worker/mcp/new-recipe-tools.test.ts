@@ -8,6 +8,8 @@ import { household, kitchen } from '../test/private.ts';
 import { assistantsPage, connect, use, wordsOf } from '../test/voice.ts';
 
 const ASKED = 'I have carrots and an hour. Something warm.';
+const FOR_TWO = { by: 'people', people: 2 };
+const BY_CARROTS = { by: 'ingredient', item: 'carrots', quantity: 500, unit: 'g' };
 const tray = {
   ...{ v: 1, id: 'carrot-tray', name: 'Carrot tray', serves: 2, fixedAmounts: false },
   ...{ contains: [], diet: ['vegetarian', 'vegan'] },
@@ -25,7 +27,7 @@ beforeEach(async () => {
 
 const tell = (name: string, args: object = {}) => use(token, name, args);
 const send = (recipe: object = tray, over: object = {}) =>
-  tell('create_recipe', { asked: ASKED, recipe, foodsUsed: [], ...over });
+  tell('create_recipe', { asked: ASKED, howMuch: FOR_TWO, recipe, foodsUsed: [], ...over });
 const drafts = async () => (await client.get<{ drafts: Draft[] }>('GET', '/drafts')).drafts;
 const draft = async () => client.get<Draft>('GET', `/drafts/${(await drafts())[0]?.id}`);
 const putPeople = (more: Partial<Household> = {}) =>
@@ -79,6 +81,30 @@ test.each<[string, object, object, string]>([
   expect(said.result.isError).toBe(true);
   expect(wordsOf(said)).toContain(why);
   expect(await drafts()).toEqual([]);
+});
+
+test.each<[string, object, object | undefined, string | null]>([
+  ['serves who it was asked for', tray, FOR_TWO, null],
+  ['serves too few', tray, { by: 'people', people: 6 }, 'it has to serve 6'],
+  [
+    'is sized by what there is',
+    { ...tray, keyIngredient: 'carrots', fixedAmounts: true },
+    BY_CARROTS,
+    null,
+  ],
+  ['leaves out which ingredient sets it', tray, BY_CARROTS, 'recipe/keyIngredient'],
+  [
+    'uses less than there is',
+    { ...tray, keyIngredient: 'carrots', fixedAmounts: true },
+    { ...BY_CARROTS, quantity: 800 },
+    'exactly 800 g',
+  ],
+  ['comes without anybody having been asked', tray, undefined, 'howMuch'],
+])('how much to make: one that %s', async (_, recipe, howMuch, why) => {
+  const said = await send(recipe, { howMuch });
+  expect(said.result.isError ?? false, wordsOf(said)).toBe(why !== null);
+  expect(wordsOf(said)).toContain(why ?? 'Not saved yet');
+  expect(await drafts()).toHaveLength(why === null ? 1 : 0);
 });
 
 test('a step that leaves out the oven to use is sent back to be put right', async () => {

@@ -3,8 +3,11 @@
  * that a person talks to somewhere else.
  */
 import {
+  howMuchProblems,
   MADE_UP,
+  under,
   type DraftContent,
+  type HowMuchWanted,
   type Problem,
   type Recipe,
   type RecipeMap,
@@ -59,6 +62,8 @@ interface Home {
   eating: Eating;
   tastes: Taste[];
   kitchen: Awaited<ReturnType<typeof equipmentAtHome>>;
+  /** How much they said it should make, if they were asked. */
+  howMuch?: HowMuchWanted | undefined;
   /** What else is wrong with it, for whoever wrote it to put right. */
   wrongIn?: (recipes: Recipe[]) => Problem[];
 }
@@ -66,7 +71,7 @@ interface Home {
 /** The draft with everything a person should check, or all that is wrong with it. */
 export function judgeMadeUp(
   { foodsUsed, ...answer }: z.infer<typeof madeUpRecipes>,
-  { books, eating, tastes, kitchen, wrongIn = () => [] }: Home,
+  { books, eating, tastes, kitchen, howMuch, wrongIn = () => [] }: Home,
 ): Judged<ReadRecipes> {
   const judged = judgeNewRecipes(answer, books, asMadeUp);
   if (!judged.ok) return judged;
@@ -76,6 +81,7 @@ export function judgeMadeUp(
     ...ownLimits(read),
     ...uncountedChoices(read, tastes),
     ...pseudonyms(eating.household ?? NOBODY).repeatedIn(read),
+    ...(howMuch ? under('recipe', howMuchProblems(read.recipe, howMuch)) : []),
     ...wrongIn(recipes),
   ];
   if (errors.length > 0) return { ok: false, errors };

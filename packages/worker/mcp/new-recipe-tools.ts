@@ -28,6 +28,10 @@ import { tellDraft } from './tell-draft.ts';
 const ASK_FIRST = [
   'Before you write it, ask whether anybody eating cannot have something, unless they have said. ' +
     'The app does not tell you. Keep to everything they say about it.',
+  'Always ask how much to make, unless they have said: enough for so many people, or as much as ' +
+    'what they have of one ingredient makes, such as 5 bananas. For people, set `serves` to that ' +
+    'many. For an ingredient, use exactly that much of it, name it with their word, set ' +
+    '`keyIngredient` to its id and `fixedAmounts` to true, and fit everything else to it.',
   'Use what they say they have first. Ask about fresh food, because nobody lists it.',
 ];
 
@@ -55,9 +59,22 @@ async function whatToKnow(env: Env) {
   };
 }
 
+const howMuchWanted = z.discriminatedUnion('by', [
+  z.object({ by: z.literal('people'), people: z.number().int().min(1).max(100) }),
+  z.object({
+    by: z.literal('ingredient'),
+    item: z.string().trim().min(1).max(200).describe('In their words, such as ripe bananas.'),
+    quantity: z.number().positive(),
+    unit: z.string().min(1).max(20).optional().describe('Such as g. Left out for a count.'),
+  }),
+]);
+
 const { shape } = madeUpRecipes;
 const written = z.object({
   asked: text.describe('What the person asked for, in their words.'),
+  howMuch: howMuchWanted.describe(
+    'What they said when you asked how much to make. Ask: never choose for them.',
+  ),
   recipe: shape.recipe.describe('Fits recipe.schema.json in `facts.recipeFormat`.'),
   parts: shape.parts.default([]).describe('New recipes that it uses as parts. Usually none.'),
   foodsUsed: shape.foodsUsed.describe('The id of every food in `facts.foods` that is in it.'),
@@ -66,9 +83,9 @@ const written = z.object({
     .describe('What you are least sure of: its path in the recipe, and what to check.'),
 });
 
-async function create(env: Env, { asked, ...answer }: z.infer<typeof written>) {
+async function create(env: Env, { asked, howMuch, ...answer }: z.infer<typeof written>) {
   const home = await homeOf(env);
-  const judged = judgeMadeUp(answer, home);
+  const judged = judgeMadeUp(answer, { ...home, howMuch });
   if (!judged.ok) {
     throw new ApiError(
       'invalid',

@@ -8,6 +8,7 @@ Status: built. Changing a recipe from a chat is in `talk-a-recipe-over.md`.
 
 - A chat can ask how a recipe is written for the app and what there is to cook with: equipment, cupboard, freezer, how things are liked, and the safe temperatures.
 - It sends a whole recipe. One that fails a check that would refuse the app's own assistant is not kept, and the chat is told what to put right.
+- The chat asks how much to make, for so many people or from one ingredient there is, and cannot send a recipe without the answer. The recipe has to fit it.
 - One that passes is a draft in the app, and the chat gives its link. Nothing is saved or public until a person saves it.
 - A step that leaves out the oven or its setting is sent back to the chat to put right, and marked on the draft until it is.
 - If it has something in it that somebody at home cannot have, the draft says so, and says who. The chat is told neither.
