@@ -11,3 +11,4 @@ Known limits:
 
 - A cook keeps its amounts from when it starts (D572), so one already running when this arrives still shows the old ones.
 - Whether an assistant really sets `fixedAmounts` when somebody names an amount has not been tried with the real model.
+- A dish with a small part baked in a tin is fixed as a whole. A main course for 4 with such a part stays at food for 4 when 12 are eating, with a notice, until the dish says `"fixedAmounts": false`.

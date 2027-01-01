@@ -14,6 +14,7 @@ import { certaintyFlag } from '../format/certainty.ts';
 import { formatMinutes, formatSetting, formatTemperature } from '../format/measures.ts';
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
+import { neededFor, type Needed } from './equipment-view.ts';
 import { toAllergenTags, type AllergenTag } from './allergen-view.ts';
 import { servesFacts } from './serves-facts.ts';
 import { recipePath } from '../routes.ts';
@@ -33,6 +34,8 @@ export interface RecipeViewModel extends RecipeSection {
   /** The assistant wrote it, rather than reading it somewhere. */
   madeUp: boolean;
   facts: string[];
+  /** What it is cooked with, its parts included. */
+  equipment: Needed[];
   /** Said of every recipe, checked or not. */
   allergens: AllergenTag[];
   contains: string | undefined;
@@ -173,11 +176,8 @@ export function toRecipeView(
     kind: parts.length === 0 ? 'Recipe' : `Recipe · ${count(parts.length, 'part')}`,
     summary: recipe.summary,
     madeUp: isMadeUp(recipe),
-    facts: [
-      ...servesFacts(recipe, inside),
-      ...otherDiets(recipe).map(readable),
-      ...(recipe.equipment ?? []).map(readable),
-    ],
+    facts: [...servesFacts(recipe, inside), ...otherDiets(recipe).map(readable)],
+    equipment: neededFor([...inside, recipe]),
     allergens: toAllergenTags(recipe, recipes),
     contains: contains.length > 0 ? `Contains ${inWords(contains)}.` : undefined,
     choices: [recipe, ...inside].flatMap((one) =>
