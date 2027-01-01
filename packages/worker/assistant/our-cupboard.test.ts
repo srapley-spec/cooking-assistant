@@ -145,7 +145,8 @@ test.each(every)('%s is told how much a meal is keeping, and not which meal', as
   const share = { plan: client.plan, line: 'peas', quantity: 200, unit: 'g' };
   const [stored] = await listFrozen(env);
   await keepFrozen(env, { id: peas.id, revision: stored?.revision ?? 0 }, [share]);
-  const keptFor = [{ date: expect.stringMatching(/^2031-01-0\d$/), quantity: 200, unit: 'g' }];
+  const date: unknown = expect.stringMatching(/^2031-01-0\d$/);
+  const keptFor = [{ date, quantity: 200, unit: 'g' }];
   expect((await told(name)).freezer).toEqual([expect.objectContaining({ keptFor })]);
 });
 
