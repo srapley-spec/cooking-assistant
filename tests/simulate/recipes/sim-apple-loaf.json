@@ -1,0 +1,113 @@
+{
+  "v": 1,
+  "id": "sim-apple-loaf",
+  "name": "Simulated apple loaf",
+  "summary": "Invented for simulated cooks. A cake: its amounts fit one tin, its tin is lined early, and one ingredient is split between the batter and the top.",
+  "source": { "title": "Invented for tests", "note": "Not a real recipe. Do not cook from this." },
+  "serves": 10,
+  "typeOfMeal": ["Puddings"],
+  "equipment": ["main-oven", "hob"],
+  "ingredients": [
+    { "id": "apples", "item": "Eating apples", "quantity": 3 },
+    { "id": "butter", "item": "Butter", "quantity": 125, "unit": "g" },
+    { "id": "butter-for-tin", "item": "Butter, for the tin", "quantity": 5, "unit": "g" },
+    { "id": "sugar", "item": "Light brown soft sugar", "quantity": 150, "unit": "g" },
+    { "id": "eggs", "item": "Eggs", "quantity": 3 },
+    { "id": "flour", "item": "Plain flour", "quantity": 300, "unit": "g" },
+    { "id": "baking-powder", "item": "Baking powder", "quantity": 3, "unit": "tsp" }
+  ],
+  "steps": [
+    {
+      "id": "heat-oven",
+      "text": "Heat the main oven to 160°C fan",
+      "kind": "fixed",
+      "minutes": 15,
+      "endText": "The main oven is hot. Leave it on for the loaf.",
+      "after": [],
+      "equipment": "main-oven",
+      "setting": { "mode": "fan", "temperature": 160 },
+      "uses": []
+    },
+    {
+      "id": "melt-butter",
+      "text": "Melt 125g butter on a low heat, then take it off",
+      "kind": "action",
+      "activeMinutes": 3,
+      "after": [],
+      "equipment": "hob",
+      "uses": ["butter"]
+    },
+    {
+      "id": "line-tin",
+      "text": "Grease the loaf tin with 5g butter and line it with baking paper",
+      "kind": "action",
+      "activeMinutes": 3,
+      "after": [],
+      "uses": ["butter-for-tin"]
+    },
+    {
+      "id": "mix-dry",
+      "text": "Whisk 300g flour and 3 tsp baking powder in a large bowl",
+      "kind": "action",
+      "activeMinutes": 2,
+      "after": [],
+      "uses": ["flour", "baking-powder"]
+    },
+    {
+      "id": "mix-wet",
+      "text": "Grate 3 apples into a second bowl and whisk in 120g of the sugar, the butter and 3 eggs",
+      "kind": "action",
+      "activeMinutes": 5,
+      "after": ["melt-butter"],
+      "uses": ["apples", "sugar", "butter", "eggs"]
+    },
+    {
+      "id": "fold",
+      "text": "Fold the apple mixture into the flour, and stop when no dry flour shows",
+      "kind": "action",
+      "activeMinutes": 2,
+      "after": ["mix-wet", "mix-dry"],
+      "uses": []
+    },
+    {
+      "id": "fill-tin",
+      "text": "Spoon the batter into the tin and scatter the last 30g sugar on top",
+      "kind": "action",
+      "activeMinutes": 2,
+      "after": ["fold", "line-tin"],
+      "uses": ["sugar"]
+    },
+    {
+      "id": "bake",
+      "text": "Bake the loaf on the middle shelf at 160°C fan",
+      "detail": [
+        "First check at 40 minutes. Keep the door shut until then.",
+        "It is done when a skewer in the middle comes out with no wet batter on it. If it is still wet, give it 5 more minutes at a time."
+      ],
+      "kind": "fixed",
+      "minutes": 50,
+      "endText": "Check the middle of the loaf with a skewer, then take it out of the main oven.",
+      "after": ["fill-tin", "heat-oven"],
+      "equipment": "main-oven",
+      "setting": { "mode": "fan", "temperature": 160 },
+      "uses": []
+    },
+    {
+      "id": "cool",
+      "text": "Cool the loaf in its tin on a wire rack",
+      "kind": "hold",
+      "minutes": 10,
+      "endText": "The loaf has cooled enough to lift out.",
+      "after": ["bake"],
+      "uses": []
+    },
+    {
+      "id": "slice",
+      "text": "Lift the loaf out, peel off the paper and slice it",
+      "kind": "action",
+      "activeMinutes": 2,
+      "after": ["cool"],
+      "uses": []
+    }
+  ]
+}
