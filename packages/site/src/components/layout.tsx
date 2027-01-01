@@ -49,6 +49,15 @@ export function SideBySide({ first, second, even }: SideBySideProps) {
   );
 }
 
+/** Part of a screen that cannot be used while it is about to be replaced. It can still be read. */
+export function Held({ held, children }: { held: boolean; children: ComponentChildren }) {
+  return (
+    <fieldset class="list-detail__detail" disabled={held}>
+      {children}
+    </fieldset>
+  );
+}
+
 /** A heading and what belongs under it. */
 export function Section({ children }: { children: ComponentChildren }) {
   return (
