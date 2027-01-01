@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { Card } from './card.tsx';
 import './oven-line.css';
 import { StatusFlag, type Flag } from './status-flag.tsx';
@@ -13,7 +14,9 @@ export interface OvenLineView {
   flag: Flag | null;
 }
 
-function OvenLine({ name, reported, wanted, flag }: OvenLineView) {
+type OvenLineProps = OvenLineView & { children?: ComponentChildren };
+
+function OvenLine({ name, reported, wanted, flag, children }: OvenLineProps) {
   return (
     <li class="row oven">
       <p class="oven__line">
@@ -22,19 +25,28 @@ function OvenLine({ name, reported, wanted, flag }: OvenLineView) {
       </p>
       {wanted && <p>{wanted}</p>}
       {flag && <StatusFlag {...flag} />}
+      {children}
     </li>
   );
 }
 
-/** What each oven reports, against what the step needs. The app never sets an oven. */
-export function OvenLines({ ovens }: { ovens: OvenLineView[] }) {
+interface OvenLinesProps {
+  ovens: OvenLineView[];
+  /** What goes under an oven, such as a way to set it. */
+  under?: (oven: string) => ComponentChildren;
+}
+
+/** What each oven reports, against what the step needs. */
+export function OvenLines({ ovens, under }: OvenLinesProps) {
   if (ovens.length === 0) return null;
   return (
     <Card>
       <Label>Ovens</Label>
       <ul>
         {ovens.map((oven) => (
-          <OvenLine key={oven.id} {...oven} />
+          <OvenLine key={oven.id} {...oven}>
+            {under?.(oven.id)}
+          </OvenLine>
         ))}
       </ul>
     </Card>

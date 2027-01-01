@@ -5,7 +5,7 @@ import type { Device } from '../store/devices.ts';
 /**
  * Who may call an endpoint. Every route has to name one, so none can be left open by accident.
  * - `device`: a signed-in phone, iPad or HomeView.
- * - `house`: Home Assistant, with its own secret, on its four endpoints only.
+ * - `house`: Home Assistant, with its own secret, on its six endpoints only.
  * - `code`: anyone, because the handler checks the household code itself.
  * - `passkey`: anyone, because the handler checks the passkey itself.
  * - `invite`: anyone, because the handler checks the invite itself.

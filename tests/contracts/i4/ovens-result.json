@@ -1,0 +1,38 @@
+{
+  "name": "ovens-result",
+  "request": {
+    "method": "POST",
+    "path": "/ovens/:orderId/result",
+    "access": "house",
+    "body": {
+      "v": 1,
+      "ok": false,
+      "why": "timeout"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "minutes: Invalid input"
+        }
+      }
+    }
+  }
+}

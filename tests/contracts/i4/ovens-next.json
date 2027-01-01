@@ -1,0 +1,59 @@
+{
+  "name": "ovens-next",
+  "request": {
+    "method": "POST",
+    "path": "/ovens/next",
+    "access": "house",
+    "body": {
+      "v": 1,
+      "ovens": [
+        {
+          "oven": "small-oven",
+          "can": true
+        },
+        {
+          "oven": "main-oven",
+          "can": false,
+          "why": "unreachable"
+        }
+      ]
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "do": "set",
+        "mode": "fan",
+        "temperature": 180,
+        "id": "o-1",
+        "oven": "small-oven",
+        "until": "2027-01-03T12:07:00.000Z"
+      }
+    },
+    "nothing": {
+      "status": 204
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "That secret is not right."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "No cook is active at home. Stop asking."
+        }
+      }
+    }
+  }
+}

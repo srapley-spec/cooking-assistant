@@ -148,7 +148,7 @@ The canonical rules also define a Programme role, a Product role, status issues,
 
 12.4 Stop for what only Sam can do: sign-ins, device trust, physical actions, genuine decisions. Do everything else yourself.
 
-12.5 **Household hard rules.** Home Assistant is read-only by default. No restarts, no configuration or network changes, and nothing that operates a device, without Sam's go-ahead. This app never controls an appliance. Automations in Home Assistant belong to the Home Assistant repositories and are changed there, under their rules, not from here.
+12.5 **Household hard rules.** Home Assistant is read-only by default. No restarts, no configuration or network changes, and nothing that operates a device, without Sam's go-ahead. This app controls no appliance but the two ovens, and those only when a person presses the button for it (Sam, 1 Jan 2027, D720). Automations in Home Assistant belong to the Home Assistant repositories and are changed there, under their rules, not from here.
 
 12.6 **Every secret and key is documented, and every change to one is recorded.** `docs/secrets-and-keys.md` lists each one: name, what it is, what uses it, when it last changed, when it expires, how to rotate it, and what fails when it is wrong. Names only, never values. Any pull request that adds, renames, stops using or changes how a secret is used updates the register in the same pull request.
 

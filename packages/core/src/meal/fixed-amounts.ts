@@ -18,7 +18,8 @@ const namesATin = ({ steps }: Recipe): boolean => {
  * said how much to use. What the recipe says wins. If it says nothing, a tin that shapes the food
  * is enough, because the tin and the time suit only the amounts as written.
  */
-export const hasFixedAmounts = (recipe: Recipe): boolean => recipe.fixedAmounts ?? namesATin(recipe);
+export const hasFixedAmounts = (recipe: Recipe): boolean =>
+  recipe.fixedAmounts ?? namesATin(recipe);
 
 /** Counted, and used whole: two halves of an egg cannot go to two people's shares. */
 export const isUncut = ({ item, unit }: Ingredient): boolean =>
