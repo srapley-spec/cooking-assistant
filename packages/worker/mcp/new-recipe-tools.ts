@@ -7,27 +7,30 @@ import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import { text } from '../api/shapes.ts';
 import { cupboardAtHome } from '../assistant/cupboard.ts';
-import { howMany, whoIsEating } from '../assistant/eating.ts';
-import { equipmentAtHome } from '../assistant/facts.ts';
-import { unsuited } from '../assistant/made-to-be.ts';
-import { everythingIn, judgeMadeUp, madeUpRecipes } from '../assistant/made-up.ts';
+import { brokenNeeds, howMany, whoIsEating } from '../assistant/eating.ts';
+import { equipmentAtHome, needsWithoutNames } from '../assistant/facts.ts';
+import { leftOut } from '../assistant/made-to-be.ts';
+import { judgeMadeUp, madeUpRecipes } from '../assistant/made-up.ts';
 import { formatFacts } from '../assistant/new-recipes.ts';
 import { rulesForNew } from '../assistant/prompts/index.ts';
-import { NOBODY, pseudonyms } from '../assistant/pseudonyms.ts';
+import { pastMeals } from '../assistant/past-meals.ts';
 import { tastesOf } from '../assistant/tastes.ts';
 import { keepCopyFresh } from '../data/copy.ts';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
 import { freezerContents } from '../meals/frozen.ts';
 import { addDraft, getDraft } from '../store/drafts.ts';
+import { getHousehold } from '../store/household.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
 import { describeNew } from './describe.ts';
+import { comingFrom, peopleAtHome } from './people.ts';
 import { tellDraft } from './tell-draft.ts';
 
-/** Nobody's needs are in it (D781), so the chat is told to ask. */
 const ASK_FIRST = [
-  'Before you write it, ask whether anybody eating cannot have something, unless they have said. ' +
-    'The app does not tell you. Keep to everything they say about it.',
+  '`facts.people` is who there is, and what each of them cannot have. Unless they say who is ' +
+    'eating, it is everybody with `usuallyEats`, and `facts.mustAvoid` and `facts.mustSuit` are ' +
+    'for them. If they say that somebody else is eating, or that one of them is not, go by ' +
+    '`facts.people` instead, and send everybody who is eating in `eating`.',
   'Always ask how much to make, unless they have said: enough for so many people, or as much as ' +
     'what they have of one ingredient makes, such as 5 bananas. For people, set `serves` to that ' +
     'many. For an ingredient, use exactly that much of it, name it with their word, set ' +
@@ -35,26 +38,31 @@ const ASK_FIRST = [
   'Use what they say they have first. Ask about fresh food, because nobody lists it.',
 ];
 
-async function homeOf(env: Env) {
+const asItIs = (words: string): string => words;
+
+async function homeOf(env: Env, names: string[] = []) {
   const books = await library(env);
-  const eating = await whoIsEating(env, undefined);
-  const names = pseudonyms(eating.household ?? NOBODY);
+  const { household } = await getHousehold(env);
+  const eating = await whoIsEating(env, comingFrom(household, names));
   const kitchen = await equipmentAtHome(env);
-  return { books, eating, names, kitchen, tastes: tastesOf(eating, books.recipes, names.hide) };
+  const needs = needsWithoutNames(eating.household, eating.coming);
+  return { books, eating, needs, kitchen, tastes: tastesOf(eating, books.recipes, asItIs) };
 }
 
 async function whatToKnow(env: Env) {
   await keepCopyFresh(env);
-  const { books, eating, kitchen, tastes } = await homeOf(env);
+  const { books, eating, needs, kitchen, tastes } = await homeOf(env);
   const { things: freezer } = await freezerContents(env);
-  const eaters = howMany(eating);
   return {
     ...formatFacts(books),
-    ...(eaters !== undefined && { eating: eaters }),
+    ...needs,
+    people: peopleAtHome(eating.household),
+    eating: howMany(eating) ?? null,
     tastes,
+    ...(await pastMeals(env, books, asItIs)),
     foods: books.foodSafety?.foods ?? {},
     ...kitchen,
-    ...(await cupboardAtHome(env)),
+    ...(await cupboardAtHome(env, eating)),
     freezer,
   };
 }
@@ -75,6 +83,13 @@ const written = z.object({
   howMuch: howMuchWanted.describe(
     'What they said when you asked how much to make. Ask: never choose for them.',
   ),
+  eating: z
+    .array(z.string().trim().min(1).max(200))
+    .max(30)
+    .default([])
+    .describe(
+      'Everybody who is eating it, by their names in `facts.people`. Only if they said who is.',
+    ),
   recipe: shape.recipe.describe('Fits recipe.schema.json in `facts.recipeFormat`.'),
   parts: shape.parts.default([]).describe('New recipes that it uses as parts. Usually none.'),
   foodsUsed: shape.foodsUsed.describe('The id of every food in `facts.foods` that is in it.'),
@@ -83,9 +98,12 @@ const written = z.object({
     .describe('What you are least sure of: its path in the recipe, and what to check.'),
 });
 
-async function create(env: Env, { asked, howMuch, ...answer }: z.infer<typeof written>) {
-  const home = await homeOf(env);
-  const judged = judgeMadeUp(answer, { ...home, howMuch });
+async function create(env: Env, { asked, howMuch, eating, ...answer }: z.infer<typeof written>) {
+  const home = await homeOf(env, eating);
+  const judged = judgeMadeUp(answer, {
+    ...{ ...home, howMuch },
+    wrongIn: (recipes) => brokenNeeds(recipes, home.eating),
+  });
   if (!judged.ok) {
     throw new ApiError(
       'invalid',
@@ -94,14 +112,14 @@ async function create(env: Env, { asked, howMuch, ...answer }: z.infer<typeof wr
     );
   }
   const { value, better = [] } = judged;
-  const flags = [...unsuited(everythingIn(value, home.books.recipes), home.eating), ...value.flags];
+  const flags = [...leftOut(home.needs), ...value.flags];
   const id = await addDraft(env, {
     ...{ ...value, flags, isExample: false },
     source: { text: asked, images: [] },
   });
   const draft = await getDraft(env, id);
   if (!draft) throw new ApiError('not-found', 'It has been thrown away already.');
-  const read = await tellDraft(env, draft, home.names);
+  const read = await tellDraft(env, draft);
   return say(describeNew(read, better), { ...read, ...(better.length > 0 && { better }) });
 }
 
@@ -110,8 +128,8 @@ export function offerNewRecipeTools(server: McpServer, { env }: Caller) {
     title: 'See how to write a recipe for the app',
     description:
       'Call this before create_recipe. `rules` is how a recipe is written, and `facts` what it is ' +
-      'written from: the format, the equipment, the cupboard and freezer, how they like things, ' +
-      'and the safe temperatures. It is private: use it, and do not repeat it elsewhere.',
+      'written from: the format, the equipment, the cupboard and freezer, who cannot have what, ' +
+      'how they like things, and the safe temperatures. It is private: use it, and do not repeat it elsewhere.',
     inputSchema: z.object({}),
     annotations: READS,
     async run() {

@@ -32,8 +32,6 @@ const drafts = async () => (await client.get<{ drafts: Draft[] }>('GET', '/draft
 const draft = async () => client.get<Draft>('GET', `/drafts/${(await drafts())[0]?.id}`);
 const putPeople = (more: Partial<Household> = {}) =>
   client.get('PUT', '/private/people', { revision: 0, household: { ...household, ...more } });
-const cannotHave = (avoid: string[]) =>
-  putPeople({ needs: [{ id: 'n', who: 'kit', label: 'Need', avoid }] });
 
 test('a recipe goes in the app as a draft, with the link, and nothing is saved', async () => {
   const { head } = client.github;
@@ -129,23 +127,45 @@ test('a step that leaves out the oven to use is sent back to be put right', asyn
   });
 });
 
-test('the app says who cannot have it, the chat is not told, and a swap takes it away', async () => {
-  await cannotHave(['celery']);
-  const celery = { id: 'celery', item: 'celery', quantity: 2 };
-  const said = await send({ ...tray, ingredients: [...tray.ingredients, celery] });
-  expect(said.result.isError, wordsOf(said)).toBeFalsy();
-  const { id, flags } = await draft();
-  expect(flags[0]?.text).toMatch(/^Not for everybody: .*celery.*Kit can’t have/);
-  for (const one of [said, await tell('get_draft', { id })]) {
-    expect(JSON.stringify(one)).not.toMatch(/kit\b|for everybody|can’t have/i);
-  }
-  const swap = [change('ingredients/celery/item', 'fennel', tray.id)];
-  const swapped = await tell('change_draft', { id, revision: 0, asked: 'No.', changes: swap });
-  expect(swapped.result.isError, wordsOf(swapped)).toBeFalsy();
-  expect((await draft()).flags.map(({ text }) => text).join()).not.toContain('Kit');
-  const back = [change('ingredients/celery/item', 'celery', tray.id)];
-  await tell('change_draft', { id, revision: 1, asked: 'Back.', changes: back });
-  expect((await draft()).flags[0]?.text).toContain('Kit can’t have');
+const celery = { id: 'celery', item: 'celery', quantity: 2 };
+const withCelery = { ...tray, ingredients: [...tray.ingredients, celery] };
+/** Robin lives elsewhere, so only counts once somebody says so. */
+const visiting = {
+  ...household,
+  people: household.people.map((one) => ({ ...one, eatsHere: one.id !== 'robin' })),
+  needs: [{ id: 'n', who: 'robin', label: 'Need', avoid: ['celery'] }],
+};
+
+test('one that somebody eating cannot have is sent back, and the draft says what it leaves out', async () => {
+  await putPeople({ needs: [{ id: 'n', who: 'robin', label: 'Need', avoid: ['celery'] }] });
+  const said = await send(withCelery);
+  expect(said.result.isError).toBe(true);
+  expect(wordsOf(said)).toContain('somebody eating cannot have: celery');
+  expect(await drafts()).toEqual([]);
+  expect((await send()).result.isError).toBeFalsy();
+  expect((await draft()).flags[0]?.text).toContain('Made to be: no celery');
+});
+
+test('only whoever is eating counts, by the names the chat was given', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household: visiting });
+  expect((await send(withCelery, { eating: ['robin '] })).result.isError).toBe(true);
+  const unknown = await send(withCelery, { eating: ['Nobody'] });
+  expect(wordsOf(unknown)).toContain('Nobody: not in People');
+  expect(await drafts()).toEqual([]);
+  expect((await send(withCelery)).result.isError).toBeFalsy();
+});
+
+test('a later change that brings in what somebody cannot have says who, until it is mended', async () => {
+  await putPeople({ needs: [{ id: 'n', who: 'robin', label: 'Need', avoid: ['celery'] }] });
+  await send();
+  const { id } = await draft();
+  const swap = (item: string, revision: number) =>
+    tell('change_draft', {
+      ...{ id, revision, asked: 'Swap it.' },
+      changes: [change('ingredients/carrots/item', item, tray.id)],
+    });
+  expect(wordsOf(await swap('celery', 0))).toMatch(/Not for everybody: .*Robin can’t have celery/);
+  expect(wordsOf(await swap('parsnips', 1))).not.toContain('Not for everybody');
 });
 
 interface Told {
@@ -153,31 +173,21 @@ interface Told {
   facts: Record<string, unknown>;
 }
 
-test('the rules come with what they are about, and with nobody’s name or needs', async () => {
-  await cannotHave(['celery']);
+test('the rules come with what they are about, and with who cannot have what', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household: visiting });
   const { rules, facts } = JSON.parse(wordsOf(await tell('get_recipe_rules'), 1)) as Told;
-  expect(Object.keys(facts)).toEqual(
-    expect.arrayContaining(['recipeFormat', 'equipment', 'cupboard', 'freezer', 'foods', 'eating']),
-  );
   const about = rules.flatMap((rule) =>
     [...rule.matchAll(/`facts\.(\w+)`/g)].map(([, one]) => one),
   );
-  expect(about).toContain('equipment');
   expect(Object.keys(facts)).toEqual(expect.arrayContaining([...new Set(about)]));
-  expect(facts).not.toHaveProperty('mustAvoid');
-  const all = JSON.stringify({ rules, facts });
-  expect(all).not.toMatch(/\bkit\b/i);
-  expect(all).not.toContain('"model"');
-  expect(rules.join()).toContain('ask whether anybody eating cannot have something');
+  expect(facts).toMatchObject({ mustAvoid: [] });
+  const robin = { name: 'Robin', usuallyEats: false, cannotHave: ['celery'], hasToBe: [] };
+  expect(facts['people']).toContainEqual(robin);
+  expect(JSON.stringify(facts)).not.toContain('"model"');
+  expect(wordsOf(await tell('get_food_at_home'))).toContain('Robin cannot have celery.');
 });
 
 test('a rule about something a chat is not given is left out', () => {
   expect(rulesForNew([]).join()).not.toContain('`facts.');
   expect(rulesForNew(['foods']).join()).toContain('`facts.foods` is the only source');
-});
-
-test('a made-up id in it is refused', async () => {
-  await putPeople();
-  const said = await send({ ...tray, name: 'Tray for person-1' });
-  expect(wordsOf(said)).toContain('says person-1');
 });

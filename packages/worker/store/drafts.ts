@@ -158,7 +158,7 @@ async function rewrite(
 export const changeDraft = (
   env: Env,
   id: string,
-  from: { revision: number; before: DraftContent; flags?: DraftFlag[] | undefined },
+  from: { revision: number; before: DraftContent },
   { said, ...after }: Written & { changed: DraftChanged; said: Said[] },
 ): Promise<boolean> =>
   rewrite(
@@ -169,7 +169,7 @@ export const changeDraft = (
       ...after,
       ...unchecked(after),
       said: withSaid(kept.said, said),
-      before: { ...unchecked(from.before), flags: from.flags ?? kept.flags },
+      before: { ...unchecked(from.before), flags: kept.flags },
     }),
     { revision: from.revision },
   );

@@ -14,10 +14,11 @@ import { freezerContents } from '../meals/frozen.ts';
 import { judgeTogether, suggestInstead } from '../proposals/recipe-changes.ts';
 import { showProposals } from '../proposals/show.ts';
 import { listDrafts } from '../store/drafts.ts';
+import { getHousehold } from '../store/household.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
 import { HOW_TO_CHANGE, pageAt, recipeChanges, recipeId } from './change-shape.ts';
 import { describeFood, describeFound, describeSet } from './describe.ts';
-import { namesToHide } from './hidden-names.ts';
+import { peopleAtHome } from './people.ts';
 
 function offerChanges(server: McpServer, { env }: Caller) {
   offer(server, 'change_recipe', {
@@ -67,30 +68,33 @@ export function offerRecipeTools(server: McpServer, caller: Caller) {
           ingredients: ingredients.map(({ item }) => item),
         }),
       );
-      const { hide } = await namesToHide(env);
       const drafts = (await listDrafts(env)).map(({ id, summary, example }) => ({
-        ...{ id, name: hide(summary) },
+        ...{ id, name: summary },
         ...(example && { example }),
       }));
       return say(describeFound(recipes, drafts), { recipes, drafts });
     },
   });
   offer(server, 'get_food_at_home', {
-    title: 'See what food there is',
+    title: 'See what food there is, and who cannot have what',
     description:
       'What was seen in the cupboard, and what is in the freezer. The cupboard is as it was on ' +
       '`checkedOn`, so ask whether something is still there before relying on it. Anything ' +
-      '`unconfirmed`, `unsure` or under `gaps` may not be what it says. Nothing here says who can ' +
-      'eat it: the packet does. Fresh food is not listed, so ask.',
+      '`unconfirmed`, `unsure` or under `gaps` may not be what it says. Fresh food is ' +
+      'not listed, so ask. `people` is who there is and what each cannot have. `usuallyEats` ' +
+      'are at every meal unless somebody says otherwise. Never say that food is safe for ' +
+      'somebody: the packet does. Keep who it is for out of a recipe, because recipes are public.',
     inputSchema: z.object({}),
     annotations: READS,
     async run() {
       await keepCopyFresh(env);
-      const [cupboard, { things: freezer }] = await Promise.all([
+      const [cupboard, { things: freezer }, { household }] = await Promise.all([
         copiedCupboard(env),
         freezerContents(env),
+        getHousehold(env),
       ]);
-      return say(describeFood(cupboard, freezer), { cupboard, freezer });
+      const people = peopleAtHome(household);
+      return say(describeFood(cupboard, freezer, people), { cupboard, freezer, people });
     },
   });
   offerChanges(server, caller);
