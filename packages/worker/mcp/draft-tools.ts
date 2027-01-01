@@ -10,24 +10,37 @@ import { text } from '../api/shapes.ts';
 import config from '../config/assistant.json';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
+import { withNamesHidden, withPlainIds } from '../assistant/names-in-draft.ts';
+import type { Pseudonyms } from '../assistant/pseudonyms.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
 import { getDraft } from '../store/drafts.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
 import { HOW_TO_CHANGE, pageAt, recipeChanges, recipeId } from './change-shape.ts';
 import { describeDraft } from './describe.ts';
+import { namesToHide } from './hidden-names.ts';
 
-/** The photos it was read from, and what was typed with them, stay in the app. */
-async function tellDraft(env: Env, draft: Omit<Draft, 'v'>) {
-  const { id, revision, flags, said, changed, recipe, parts } = draft;
+async function draftWith(env: Env, id: string) {
+  const draft = await getDraft(env, id);
+  if (!draft) throw new ApiError('not-found', 'There is no draft with that id.');
+  return draft;
+}
+
+/**
+ * The photos it was read from, what was typed with them and what was said about it stay in the
+ * app: people say there who a recipe is for and what they cannot eat.
+ */
+async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms) {
+  const { id, revision, example, flags, changed } = draft;
+  const { recipe, parts } = withNamesHidden(withPlainIds(draft, hide), hide);
   const { recipes: saved } = await library(env);
   const all = {
     ...saved,
     ...Object.fromEntries([recipe, ...parts].map((one) => [one.id, one])),
   };
   const read = {
-    ...{ id, revision, flags },
-    ...(said && { said }),
-    ...(changed && { changed }),
+    ...{ id, revision },
+    ...(example && { example }),
+    ...withNamesHidden({ flags, changed: changed?.changes }, hide),
     recipe: forReadingOut(recipe, all),
     parts: parts.map((part) => forReadingOut(part, all)),
     page: pageAt(env, '/drafts/', { id }),
@@ -35,20 +48,36 @@ async function tellDraft(env: Env, draft: Omit<Draft, 'v'>) {
   return say(describeDraft(read), read);
 }
 
+type Wanted = Omit<Parameters<typeof applyToDraft>[2], 'content'>;
+
+/** Changes it under the ids the chat was shown. A refusal names nobody either. */
+async function changeIt(env: Env, id: string, wanted: Wanted, { hide, repeatedIn }: Pseudonyms) {
+  const madeUp = repeatedIn(wanted);
+  if (madeUp.length > 0) {
+    throw new ApiError('invalid', 'This uses an id in place of a name.', madeUp);
+  }
+  const content = withPlainIds(await draftWith(env, id), hide);
+  try {
+    return await applyToDraft(env, id, { ...wanted, content });
+  } catch (thrown) {
+    if (!(thrown instanceof ApiError)) throw thrown;
+    throw new ApiError(thrown.code, thrown.message, withNamesHidden(thrown.details, hide));
+  }
+}
+
 export function offerDraftTools(server: McpServer, { env }: Caller) {
   offer(server, 'get_draft', {
     title: 'Read a recipe that is not saved yet',
     description:
       'One recipe waiting to be checked and saved, with its parts. Its id is under `drafts` in ' +
-      'find_recipes. `flags` is what a person still has to check. `changed` is the last change ' +
-      'somebody asked for, and `said` what was said of it before. `allergens` is all that is known, and nobody has checked a draft: ' +
-      'never call it free of anything.',
+      'find_recipes. `flags` is what a person still has to check. `changed` is the last set of ' +
+      'changes. `example` means it was made up as an example, so nobody should cook it. A name ' +
+      'is given as an id such as person-1: never send one back. `allergens` is all that is ' +
+      'known, and nobody has checked a draft: never call it free of anything.',
     inputSchema: z.object({ id: recipeId }),
     annotations: READS,
     async run({ id }) {
-      const draft = await getDraft(env, id);
-      if (!draft) throw new ApiError('not-found', 'There is no draft with that id.');
-      return tellDraft(env, draft);
+      return tellDraft(env, await draftWith(env, id), await namesToHide(env));
     },
   });
   offer(server, 'change_draft', {
@@ -69,6 +98,9 @@ export function offerDraftTools(server: McpServer, { env }: Caller) {
       changes: recipeChanges.max(config.maxProposals),
     }),
     annotations: CHANGES,
-    run: async ({ id, ...wanted }) => tellDraft(env, await applyToDraft(env, id, wanted)),
+    async run({ id, ...wanted }) {
+      const names = await namesToHide(env);
+      return tellDraft(env, await changeIt(env, id, wanted, names), names);
+    },
   });
 }

@@ -17,6 +17,7 @@ import { listDrafts } from '../store/drafts.ts';
 import { CHANGES, offer, READS, say, type Caller } from './answer.ts';
 import { HOW_TO_CHANGE, pageAt, recipeChanges, recipeId } from './change-shape.ts';
 import { describeFood, describeFound, describeSet } from './describe.ts';
+import { namesToHide } from './hidden-names.ts';
 
 function offerChanges(server: McpServer, { env }: Caller) {
   offer(server, 'change_recipe', {
@@ -66,7 +67,11 @@ export function offerRecipeTools(server: McpServer, caller: Caller) {
           ingredients: ingredients.map(({ item }) => item),
         }),
       );
-      const drafts = (await listDrafts(env)).map(({ id, summary }) => ({ id, name: summary }));
+      const { hide } = await namesToHide(env);
+      const drafts = (await listDrafts(env)).map(({ id, summary, example }) => ({
+        ...{ id, name: hide(summary) },
+        ...(example && { example }),
+      }));
       return say(describeFound(recipes, drafts), { recipes, drafts });
     },
   });

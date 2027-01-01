@@ -163,9 +163,9 @@ export async function openDraft(
 export async function applyToDraft(
   env: Env,
   id: string,
-  { changes, revision, ...talk }: Exchange & { changes: Changes } & Pick<Start, 'revision'>,
+  { changes, revision, content, ...talk }: Exchange & { changes: Changes } & Start,
 ): Promise<Omit<Draft, 'v'>> {
-  const opened = await openDraft(env, id, { revision });
+  const opened = await openDraft(env, id, { revision, content });
   const judged = opened.judge(changes);
   if (!judged.ok) {
     throw new ApiError('invalid', 'This change is not safe or does not fit.', judged.errors);
