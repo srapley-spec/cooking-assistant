@@ -3,13 +3,13 @@ import { Card } from '../../components/card.tsx';
 import { Choices } from '../../components/choices.tsx';
 import { FoodPhotos } from '../../components/food-photos.tsx';
 import { HeartsFor } from '../../components/hearts-for.tsx';
-import { Section } from '../../components/layout.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { PhotoPicker } from '../../components/photo-picker.tsx';
 import { Select } from '../../components/select.tsx';
-import { Caption, SectionTitle } from '../../components/text.tsx';
+import { Caption } from '../../components/text.tsx';
 import type { DebriefView } from '../../debrief/debrief-view.ts';
 import { VERDICT_OPTIONS, type QuickThings as Quick } from '../../debrief/use-quick-things.ts';
+import { Part, holding } from './part.tsx';
 
 function Line({ quick }: { quick: Quick }) {
   return (
@@ -40,8 +40,7 @@ function Line({ quick }: { quick: Quick }) {
 export function QuickThings({ quick, photos }: { quick: Quick; photos: DebriefView['photos'] }) {
   const { about } = quick;
   return (
-    <Section>
-      <SectionTitle>Quick things</SectionTitle>
+    <Part title="Quick things" holds={holding(photos.length, 'photo')}>
       {about && (
         <>
           <Select
@@ -66,6 +65,6 @@ export function QuickThings({ quick, photos }: { quick: Quick; photos: DebriefVi
       )}
       <Notice>{quick.problem}</Notice>
       <FoodPhotos photos={photos} remove={quick.removePhoto} disabled={quick.saving} />
-    </Section>
+    </Part>
   );
 }
