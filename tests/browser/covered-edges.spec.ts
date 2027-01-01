@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { inventCook, inventWorker, signIn } from './invented-cook.ts';
 import { inventHousehold } from './invented-home.ts';
 import { inventWeek, LUNCH } from './invented-week.ts';
+import { agreeHowMuch } from './screen.ts';
 
 const CLOCK = 59;
 const FOOT = 34;
@@ -142,6 +143,8 @@ test('the stages of a meal stay below the clock, and a message stays below them'
   const week = await inventWeek(page);
   await page.goto(`/shop/?id=${LUNCH}`);
   await signIn(page);
+  await agreeHowMuch(page);
+  await expect(page.getByText(/^Made for the/)).toBeVisible();
   await coverEdges(page);
   // Short enough that the list scrolls on an iPad too.
   await page.setViewportSize({ width: viewport?.width ?? 0, height: 500 });
