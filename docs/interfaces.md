@@ -295,7 +295,7 @@ Remote MCP server at `/mcp`, streamable HTTP. Claude and ChatGPT connect to a re
 | `get_kitchen` | none | the equipment list, and what it did at earlier meals |
 | `find_recipes` | `text?` | `{ recipes: [{ id, name, ingredients }] }`: the saved recipes, or those whose name, ingredients or source mention `text`, the last added first |
 | `get_food_at_home` | none | `{ cupboard, freezer }`: the cupboard list as it is stored, or null, and the things in the freezer, as `GET /private/freezer` gives them |
-| `change_recipe` | `recipe`, `changes: [{ recipe, path, value, reason }]` | `{ proposals, page }`: every change to one saved recipe and its parts as one set (D760), waiting for a person, and the address where they accept it. At most 20. All are refused if one is. It takes the place of the set that was waiting, from a chat or from the app |
+| `change_recipe` | `recipe`, `changes: [{ recipe, path, value, reason }]` | `{ proposals, page }`: every change to one saved recipe and its parts as one set (D780), waiting for a person, and the address where they accept it. At most 20. All are refused if one is. It takes the place of the set that was waiting, from a chat or from the app |
 | `start_timer` | `text`, `minutes` | the new timer |
 | `change_timer` | `id`, `minutes` | the timer |
 | `shift_schedule` | `minutes` | `{ steps, courses }`: the steps with new times, and when each course is now served |
