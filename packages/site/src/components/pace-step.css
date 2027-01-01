@@ -1,0 +1,115 @@
+.pace-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pace-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.pace-step__text {
+  font: var(--type-body-strong);
+}
+
+/* The step in hand is the one to read from across the kitchen. */
+.card--now .pace-step__text {
+  font: var(--type-step);
+}
+
+.pace-step__method {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  list-style: decimal;
+}
+
+.pace-step__time {
+  font: var(--type-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-step__time--waiting {
+  color: var(--color-ink-muted);
+  font: var(--type-body);
+}
+
+.pace-step__time--up {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-ember);
+  color: var(--color-on-ember);
+}
+
+.pace-step__then {
+  font: var(--type-body-strong);
+}
+
+.pace-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: var(--space-2);
+}
+
+.pace-step__actions > .button {
+  flex: 1 1 auto;
+}
+
+.pace-step__actions > .button--primary {
+  flex-basis: 60%;
+}
+
+/* Skipping is rare, so it takes only the room its word needs. */
+.pace-step__actions > .button--quiet {
+  flex: 0 0 auto;
+}
+
+.pace-step__how-to {
+  align-self: stretch;
+}
+
+.pace-step__how-to > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+/* What is finished sits close together, so that what is left is not pushed far down. */
+.pace-step--finished {
+  padding: 0 var(--space-3);
+  color: var(--color-ink-muted);
+}
+
+.pace-step--finished > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pace-step--finished > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pace-step--finished .pace-step__text {
+  flex: 1;
+  font: var(--type-body);
+}
+
+.pace-step__tick {
+  color: var(--color-herb);
+  font: var(--type-body-strong);
+}
+
+.pace-step__how {
+  font: var(--type-caption);
+}

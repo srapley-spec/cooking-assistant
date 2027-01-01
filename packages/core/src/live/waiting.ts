@@ -1,4 +1,5 @@
 /** What has to wait while a probe is short of its target. */
+import { awaitsStart } from './pace.ts';
 import { isWaitingForProbe, stepStatus } from './step-status.ts';
 import type { LiveStep, Marks, OverdueRule, StepStatus } from './types.ts';
 
@@ -29,5 +30,9 @@ export function statusAmong(
   rule: OverdueRule,
 ): StepStatus {
   const mark = marks[step.id];
-  return !mark && isHeldUp(step, steps, marks) ? 'not-started' : stepStatus(step, now, mark, rule);
+  if (mark) return mark.mark;
+  // Somebody who has started a roast knows what it waited for, so nothing holds it up after that.
+  if (awaitsStart(step, rule.pace)) return 'not-started';
+  const isHeld = rule.pace !== 'own' && isHeldUp(step, steps, marks);
+  return isHeld ? 'not-started' : stepStatus(step, now, mark, rule);
 }

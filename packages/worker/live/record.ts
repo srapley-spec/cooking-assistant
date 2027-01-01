@@ -1,5 +1,6 @@
 import type {
   CookMode,
+  CookPace,
   CookState,
   FoodKind,
   HoldRule,
@@ -66,6 +67,10 @@ export interface CookSeed {
   /** By recipe id: the commit of the recipe as it was cooked. */
   pins: Record<string, string>;
   mode: CookMode;
+  /** Who sets the pace. Left out, as in every cook stored before there was a choice: the clock. */
+  pace?: CookPace;
+  /** At its own pace: the steps in the order to list them, which is how their recipe is written. */
+  listed?: string[];
   /** It holds only what is done beforehand, and ends by itself when that is done. */
   prepOnly: boolean;
   /** Has no times, so nothing announces it. Kept for the record of the cook. */
@@ -124,9 +129,10 @@ export function lastingPart({ record, steps }: RunningCook) {
   // Prep that was started has times, so it is among the steps.
   const timed = new Set(steps.map(({ id }) => id));
   const prep = record.prep.filter(({ id }) => !timed.has(id));
-  const { courses, shiftMinutes, marks, planned } = record;
+  const { courses, shiftMinutes, marks, planned, pace } = record;
   return {
     ...{ id, plan, pins, mode, startedAt, finishedAt },
+    ...(pace !== undefined && { pace }),
     ...{ courses, prep, shiftMinutes, steps, marks, planned },
   };
 }
