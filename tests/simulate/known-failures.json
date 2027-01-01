@@ -65,24 +65,6 @@
       "until": "own-pace"
     },
     {
-      "meal": "stir-fry",
-      "expectation": "alert-said-once",
-      "waitsFor": "The cook at the cook's own pace for one dish (feature F65)",
-      "until": "own-pace"
-    },
-    {
-      "meal": "stir-fry",
-      "expectation": "timer-waits",
-      "waitsFor": "The cook at the cook's own pace for one dish (feature F65)",
-      "until": "own-pace"
-    },
-    {
-      "meal": "stir-fry",
-      "expectation": "hot-pan-never-waits",
-      "waitsFor": "The cook at the cook's own pace for one dish (feature F65)",
-      "until": "own-pace"
-    },
-    {
       "meal": "puree",
       "expectation": "no-kitchen-warning",
       "waitsFor": "The Worker still tells every screen that the kitchen has gone quiet. Whether a person is shown it is decided on the screen, which the replay in a browser will read"
@@ -91,18 +73,6 @@
       "meal": "puree",
       "expectation": "alerts-for-timers-only",
       "waitsFor": "The cook at the cook's own pace for one dish (feature F65)",
-      "until": "own-pace"
-    },
-    {
-      "meal": "bake",
-      "expectation": "hands-not-doubled",
-      "waitsFor": "Hand steps planned one after another, which nobody has built: the timeline only warns (too-many-hands). At the cook's own pace hand steps have no times, so one dish is mended by F65",
-      "until": "own-pace"
-    },
-    {
-      "meal": "stir-fry",
-      "expectation": "hands-not-doubled",
-      "waitsFor": "Hand steps planned one after another, which nobody has built: the timeline only warns (too-many-hands). At the cook's own pace hand steps have no times, so one dish is mended by F65",
       "until": "own-pace"
     }
   ]
