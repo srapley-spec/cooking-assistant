@@ -1,0 +1,8 @@
+{
+  "v": 1,
+  "comment": "Money the checks may spend asking the real assistant. Sam, 1 Jan 2027: no more than $5 a month in tests. A run never starts if the month's runs so far, with this run at its ceiling, would pass the cap. A run that left no record of its cost is counted at the ceiling.",
+  "monthlyCapUSD": 5,
+  "runCeilingUSD": 1.5,
+  "workflow": "real-assistant.yml",
+  "costArtifact": "real-assistant-cost-"
+}
