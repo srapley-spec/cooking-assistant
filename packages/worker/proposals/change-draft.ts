@@ -76,7 +76,7 @@ function judgeAll(before: DraftContent, books: Library, changes: Changes, isExam
     changes,
     judgeOne,
     (change) => ({ kind: 'recipe', ...change }),
-    isExample,
+    { from: 'app', isExample },
   );
   if (!judged.ok) return judged;
   return { ok: true as const, value: { changes: judged.value, after: contentIn(now, before) } };
