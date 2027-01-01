@@ -1,0 +1,5 @@
+{
+  "before": ["and", "then", "gently", "slowly", "leave to"],
+  "cooks": ["bake", "boil", "cook", "fry", "griddle", "grill", "roast", "sear", "simmer"],
+  "heatsTheOven": ["heat", "preheat", "pre-heat"]
+}

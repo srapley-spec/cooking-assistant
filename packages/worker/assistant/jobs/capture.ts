@@ -18,6 +18,7 @@ import { addDraft } from '../../store/drafts.ts';
 import { askModel, type Judged } from '../ask.ts';
 import { equipmentAtHome } from '../facts.ts';
 import type { Job } from '../job.ts';
+import { kitchenGaps } from '../kitchen-fit.ts';
 import { namesSomebody } from '../names-somebody.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
 import { uncheckedFoods } from '../temperatures.ts';
@@ -88,6 +89,7 @@ const readRecipe: Job<Context> = async (input) => {
   const foods = books.foodSafety?.foods ?? {};
   const page = link ? await readPage(link) : undefined;
   const names = await namesIn(env, notes);
+  const home = await equipmentAtHome(env);
   const read = await askModel(env, model, {
     job: 'capture',
     text,
@@ -96,7 +98,7 @@ const readRecipe: Job<Context> = async (input) => {
       page,
       notes: names.said,
       ...formatFacts(books),
-      ...(await equipmentAtHome(env)),
+      ...home,
       foods: Object.keys(foods),
       foodsToSear: Object.keys(foods).filter((id) => foods[id]?.sear),
     },
@@ -109,7 +111,12 @@ const readRecipe: Job<Context> = async (input) => {
       if (!checked.ok) return checked;
       const { recipe, parts, flags } = checked.value;
       const unchecked = uncheckedFoods(foodsUsed, [recipe, ...parts], books.foodSafety);
-      return { ok: true, value: { ...checked.value, flags: [...flags, ...unchecked] } };
+      const gaps = kitchenGaps(checked.value, home);
+      return {
+        ok: true,
+        value: { ...checked.value, flags: [...flags, ...unchecked, ...gaps.flags] },
+        better: gaps.better,
+      };
     },
   });
   const draft = { ...read, flags: [...read.flags, ...names.flagsOn(read)] };
