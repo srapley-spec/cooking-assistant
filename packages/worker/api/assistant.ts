@@ -9,7 +9,13 @@ import { save } from '../data/save.ts';
 import { asSaved } from '../data/untested.ts';
 import { acceptAsNew, acceptProposal, acceptTogether } from '../proposals/accept.ts';
 import { showProposals } from '../proposals/show.ts';
-import { getDraft, listDrafts, removeDraft } from '../store/drafts.ts';
+import {
+  getDraft,
+  listDrafts,
+  putDraftBack,
+  removeDraft,
+  requireRevision,
+} from '../store/drafts.ts';
 import { monthSoFar } from '../store/model-usage.ts';
 import { addWork, getWork, listUnfinished, removeWork } from '../store/work.ts';
 import {
@@ -60,11 +66,25 @@ const draftRoutes = [
       const draft = await getDraft(env, param('id'));
       if (!draft) throw noDraft();
       if (draft.example) throw onlyAnExample();
+      requireRevision(draft, body.revision);
       const commit = await save(env, (library) =>
         recipeChange(library, inDraft(asSaved(draft, body)), 'new'),
       );
       await removeDraft(env, param('id'));
       return json({ id: body.recipe.id, commit }, 201);
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/drafts/:id/put-back',
+    access: 'device',
+    async handle({ env, param }) {
+      const draft = await getDraft(env, param('id'));
+      if (!draft) throw noDraft();
+      if (!(await putDraftBack(env, param('id')))) {
+        throw new ApiError('conflict', 'There is no change to take back.');
+      }
+      return noContent();
     },
   }),
   route({
