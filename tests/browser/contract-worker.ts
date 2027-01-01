@@ -67,13 +67,17 @@ interface Asked {
   job?: string;
   images?: unknown[];
   cooked?: boolean;
+  context?: { howMuch?: unknown };
 }
 
-/** The same job is agreed with photos and without, and the same draft as cooked already and not. */
+const kindOf = (asked: Asked | null | undefined): string => {
+  const { job, images, cooked, context } = asked ?? {};
+  return JSON.stringify([job, ...[images, cooked, context?.howMuch].map(Boolean)]);
+};
+
+/** One job can be agreed twice: with photos or what was said about size, and without. */
 const isAlike = (agreedBody: Asked | null | undefined, body: Asked | null) =>
-  agreedBody?.job === body?.job &&
-  Boolean(agreedBody?.images) === Boolean(body?.images) &&
-  Boolean(agreedBody?.cooked) === Boolean(body?.cooked);
+  kindOf(agreedBody) === kindOf(body);
 
 const matches = (pattern: string, path: string) =>
   new RegExp(`^${pattern.replaceAll(/:\w+/g, '[^/]+')}$`).test(path);

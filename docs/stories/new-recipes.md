@@ -21,6 +21,7 @@ Status: the server side is built and tested against a scripted stand-in for the 
 11. When something fails the words are kept. A conversation stops at 10 messages, and its ideas can still be written.
 12. Ideas and new recipes take account of what was said about past meals, what has a heart, and how the people eating like their food (F45, D520, D521).
 13. Ideas and new recipes know what was seen in the cupboard, without being told. Asked what else a dish needs, the answer names what is on the list and what is not (F59, D760 to D763).
+14. Before a recipe is written, the person is asked how much it should make: for the people eating, or from what they have of one ingredient. It always asks, with the likely answer picked, and a recipe that does not fit the answer is refused (F72, D864, D865).
 
 ## Order of work
 

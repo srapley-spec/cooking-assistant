@@ -180,7 +180,9 @@ test.each([
   const wrong = wordsOf(await swapCarrots(id, 'celery', 0));
   expect(wrong).toMatch(/Not for everybody: .*Robin can’t have celery/);
   expect(wrong).not.toContain('Made to be');
+  expect(await draft()).toMatchObject({ howMuch: FOR_TWO });
   await client.ask('POST', `/drafts/${id}/put-back`);
+  expect(await draft()).toMatchObject({ howMuch: FOR_TWO });
   await swapCarrots(id, 'celery', 2);
   const mended = wordsOf(await swapCarrots(id, 'parsnips', 3));
   expect(mended).toContain('Made to be: no celery');

@@ -10,6 +10,7 @@ import {
   type RecipeMap,
   type Draft,
   type DraftContent,
+  type HowMuchWanted,
   type Said,
 } from '@cooking-assistant/core';
 import type * as z from 'zod';
@@ -48,6 +49,8 @@ export interface OpenedDraft {
   judge: (changes: Changes, isExample?: boolean) => Judged<GoodChanges>;
   /** Puts them in the draft, with what was said. */
   keep: (good: GoodChanges, talk: Exchange) => Promise<void>;
+  /** How much the person said it should make, when they asked for it. */
+  howMuch?: HowMuchWanted | undefined;
   /** What was said before, oldest first. */
   said: Said[];
   /** Keeps what was said when nothing was changed. */
@@ -140,6 +143,7 @@ export async function openDraft(
     isExample: stored.example ?? false,
     before,
     judge: (changes, isExample = false) => judgeAll(before, books, changes, isExample),
+    howMuch: stored.howMuch,
     said: stored.said ?? [],
     async keepSaid(talk) {
       // It changed at the same moment, so it is added to what is there now, unless nothing is.

@@ -11,10 +11,34 @@ import { Select } from './select.tsx';
 import { Stepper } from './stepper.tsx';
 import { Caption } from './text.tsx';
 
-const WAYS: Option<'people' | 'ingredient'>[] = [
+type Way = 'people' | 'ingredient';
+
+const WAYS: Option<Way>[] = [
   { id: 'people', label: 'For the people eating' },
   { id: 'ingredient', label: 'From what I have' },
 ];
+
+/** The question itself. What each answer needs to know comes under it. */
+export const WhichWay = ({ by, onPick }: { by: Way; onPick: (by: Way) => void }) => (
+  <Choices label="How much should it make?" options={WAYS} selected={by} onSelect={onPick} />
+);
+
+export const HowManyEating = ({
+  people,
+  onChange,
+}: {
+  people: number;
+  onChange: (people: number) => void;
+}) => (
+  <Stepper
+    label="How many are eating"
+    value={people}
+    min={1}
+    max={meal.mostPeople}
+    unit="person"
+    onChange={onChange}
+  />
+);
 
 function ForPeople({ page: { picked, pick, namedHref } }: { page: HowMuchPick }) {
   if (namedHref) {
@@ -25,14 +49,7 @@ function ForPeople({ page: { picked, pick, namedHref } }: { page: HowMuchPick })
     );
   }
   return (
-    <Stepper
-      label="How many are eating"
-      value={picked.people}
-      min={1}
-      max={meal.mostPeople}
-      unit="person"
-      onChange={(people) => pick({ ...picked, people })}
-    />
+    <HowManyEating people={picked.people} onChange={(people) => pick({ ...picked, people })} />
   );
 }
 
@@ -61,12 +78,7 @@ export function AskHowMuch({ page }: { page: HowMuchPick }) {
   const { picked, pick, result, isUnclear } = page;
   return (
     <>
-      <Choices
-        label="How much should it make?"
-        options={WAYS}
-        selected={picked.by}
-        onSelect={(by) => pick({ ...picked, by })}
-      />
+      <WhichWay by={picked.by} onPick={(by) => pick({ ...picked, by })} />
       {picked.by === 'people' ? <ForPeople page={page} /> : <FromIngredient page={page} />}
       <p aria-live="polite">
         {result

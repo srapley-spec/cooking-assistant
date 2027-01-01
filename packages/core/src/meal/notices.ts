@@ -97,7 +97,9 @@ const anotherSize: Finder = ({ recipe, uses }) => {
   if (!most || !isAnotherSize(most) || !isMadeToASize(recipe, inside(most))) return [];
   const isLess = most.makes < most.usual;
   const usual = roughly(most.usual);
-  const size = `${recipe.name} is ${isLess ? 'smaller' : 'bigger'} than it was written: for about ${roughly(most.makes)}, not ${usual}.`;
+  const makes = roughly(most.makes);
+  const portions = makes === usual ? '' : `: for about ${makes}, not ${usual}`;
+  const size = `${recipe.name} is ${isLess ? 'smaller' : 'bigger'} than usual${portions}.`;
   const batches = batchesIn(recipe);
   const what = batches
     ? `It still says ${batches} batches, and the times for those: make ${isLess ? 'fewer' : 'more'}, each the size it was.`

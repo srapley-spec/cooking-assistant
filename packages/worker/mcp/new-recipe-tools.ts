@@ -115,7 +115,7 @@ async function create(env: Env, { asked, howMuch, eating, ...answer }: z.infer<t
   const { value, better = [] } = judged;
   const flags = [...leftOut(home.needs), ...value.flags];
   const id = await addDraft(env, {
-    ...{ ...value, flags, isExample: false, eating: home.coming },
+    ...{ ...value, flags, isExample: false, eating: home.coming, howMuch },
     source: { text: asked, images: [] },
   });
   const draft = await getDraft(env, id);

@@ -17,7 +17,7 @@ export function Talk({ said, offers, box }: TalkProps) {
     <div class={classes('talk', Boolean(offers) && 'talk--with-ideas')}>
       <div class="talk__said">{said}</div>
       {offers && <div class="talk__ideas talk__ideas--newest">{offers}</div>}
-      <div class="talk__box">{box}</div>
+      {box && <div class="talk__box">{box}</div>}
     </div>
   );
 }
@@ -38,17 +38,29 @@ export const Ways = ({ children }: { children: ComponentChildren }) => (
   <div class="talk__ways">{children}</div>
 );
 
+/** Moves what it is on to the top of the screen, each time `shows` changes to something. */
+function useAtTop(shows: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (shows) ref.current?.scrollIntoView({ block: 'start' });
+  }, [shows]);
+  return ref;
+}
+
+/** A question too tall for the box, which stays at the foot of the screen and would be cut off. */
+export const AtTop = ({ children }: { children: ComponentChildren }) => (
+  <div ref={useAtTop(true)} class="talk__turn">
+    {children}
+  </div>
+);
+
 /**
  * Always present, so that a screen reader hears each reply arrive. `shows` is what it shows: when
  * that changes it moves to the top, because the ideas under it would otherwise hide it.
  */
 export function NewestTurn({ shows, children }: { shows: unknown; children: ComponentChildren }) {
-  const turn = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (shows) turn.current?.scrollIntoView({ block: 'start' });
-  }, [shows]);
   return (
-    <div ref={turn} class="talk__turn" role="status">
+    <div ref={useAtTop(shows)} class="talk__turn" role="status">
       {children}
     </div>
   );

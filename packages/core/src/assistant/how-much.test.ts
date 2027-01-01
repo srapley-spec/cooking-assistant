@@ -40,3 +40,12 @@ test('made for people, it serves exactly that many', () => {
   expect(paths(loaf, { by: 'people', people: 4 })).toEqual(['serves']);
   expect(paths(loaf, { by: 'people', people: 10 })).toEqual([]);
 });
+
+test('1.5 kg and 1500 g are the same amount, and 1.5 g is not', () => {
+  const beef = { id: 'beef', item: 'beef', quantity: 1500, unit: 'g' };
+  const stew = { ...loaf, keyIngredient: 'beef', ingredients: [beef] };
+  const have = { by: 'ingredient' as const, item: 'beef', quantity: 1.5 };
+  expect(paths(stew, { ...have, unit: 'kg' })).toEqual([]);
+  expect(paths(stew, { ...have, unit: 'g' })).toEqual(['ingredients/beef']);
+  expect(paths(stew, { ...have, unit: 'l' })).toEqual(['ingredients/beef']);
+});

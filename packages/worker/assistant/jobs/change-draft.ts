@@ -12,6 +12,7 @@ import { equipmentAtHome, feedbackAbout } from '../facts.ts';
 import type { Job } from '../job.ts';
 import { withNamesHidden, withPlainIds } from '../names-in-draft.ts';
 import { NOBODY, pseudonyms } from '../pseudonyms.ts';
+import { howMuchFacts, stillWanted } from '../wanted-size.ts';
 import { RECIPE_FORMAT } from '../recipe-format.ts';
 
 const answerShape = z.object({ changes: valueChanges, answer: z.string().trim().min(1) });
@@ -46,6 +47,7 @@ export const changeDraft: Job<Context> = async ({ env, model, text, context }) =
     facts: {
       recipes: withNamesHidden(recipes, hide),
       recipeFormat: RECIPE_FORMAT,
+      ...howMuchFacts(stillWanted(draft.howMuch, draft.before.recipe), hide),
       ...home,
       ...(await cupboardAtHome(env, eating)),
       feedback: await feedbackAbout(env, recipes, household),

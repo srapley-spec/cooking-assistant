@@ -36,6 +36,20 @@ const said = (room: number) =>
 /** `level` and `id`: the menu, course, recipe or planned step something is about. */
 export const target = z.object({ level: z.enum(['menu', 'course', 'recipe', 'step']), id });
 
+const ingredientWords = z.string().trim().min(1).max(120);
+/** Whether a new recipe is sized by the people eating or by what there is of one ingredient. */
+const howMuch = z
+  .discriminatedUnion('by', [
+    z.object({ by: z.literal('people'), people: z.int().positive().max(200) }),
+    z.object({
+      by: z.literal('ingredient'),
+      item: ingredientWords,
+      quantity: z.number().positive(),
+      unit: z.string().trim().min(1).max(20).optional(),
+    }),
+  ])
+  .optional();
+
 /** A draft as it stands on a screen. What is in it is checked as a recipe before it is used. */
 const recipeSent = document.transform((sent) => sent as unknown as Recipe);
 
@@ -82,7 +96,7 @@ export const assistant = z.discriminatedUnion('job', [
   z.object({
     job: z.literal('invent'),
     text: words.min(1),
-    context: z.object({ coming, said: said(0) }).default({}),
+    context: z.object({ coming, said: said(0), howMuch }).default({}),
   }),
   z.object({
     job: z.literal('ideas'),
