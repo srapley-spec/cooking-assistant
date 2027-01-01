@@ -1,24 +1,7 @@
 import type { Ingredient, Recipe } from '../types.ts';
 import { applies, chosenOptions, type ChosenOption, type Selection } from './choose.ts';
 import { countedIn } from './eaters.ts';
-import { inWholes, hasFixedAmounts, isUncut } from './fixed-amounts.ts';
-
-const batchesIn = (recipe: Recipe): number | undefined =>
-  recipe.steps.find(({ repeat }) => repeat)?.repeat?.times;
-
-/** How many batches are made, as a multiple of how many the recipe was written for. */
-const batchFactor = (written: Recipe, adapted: Recipe) =>
-  (batchesIn(adapted) ?? 1) / (batchesIn(written) ?? 1);
-
-/**
- * How many people the recipe feeds at this meal. The number having it, except that a recipe made in
- * batches feeds what its batches make, and one with fixed amounts feeds what it was written for: changing
- * that is a person's decision.
- */
-export function feeds(written: Recipe, adapted: Recipe, headCount: number): number {
-  if (batchesIn(written) === undefined && !hasFixedAmounts(adapted)) return headCount;
-  return adapted.serves * batchFactor(written, adapted);
-}
+import { inWholes, isUncut } from './fixed-amounts.ts';
 
 export interface ScaledIngredient extends Ingredient {
   recipeId: string;
@@ -45,10 +28,9 @@ function fractionWanting(recipe: Recipe, { when }: Ingredient, selection: Select
 }
 
 export interface Portions {
-  written: Recipe;
-  adapted: Recipe;
-  /** How many people are having it. */
-  headCount: number;
+  recipe: Recipe;
+  /** How many portions are made, which can be more than are eating. */
+  makes: number;
   selection: Selection;
 }
 
@@ -63,20 +45,20 @@ const atLeast = (quantity: number, shares: NonNullable<ScaledIngredient['shares'
 
 /** What a recipe needs at this meal: options nobody chose left out, quantities scaled. */
 export function scaleIngredients(portions: Portions): ScaledIngredient[] {
-  const { written, adapted, headCount, selection } = portions;
-  const factor = feeds(written, adapted, headCount) / adapted.serves;
-  const counted = countedIn(adapted, selection) ?? headCount;
-  return adapted.ingredients
+  const { recipe, makes, selection } = portions;
+  const factor = makes / recipe.serves;
+  const counted = countedIn(recipe, selection) ?? makes;
+  return recipe.ingredients
     .filter(({ when }) => applies(when, selection))
     .map((ingredient) => {
       const { quantity, scales = true, when } = ingredient;
-      const base = { ...ingredient, recipeId: adapted.id };
+      const base = { ...ingredient, recipeId: recipe.id };
       if (quantity === undefined || !scales) return base;
-      const wanted = fractionWanting(adapted, ingredient, selection, counted);
+      const wanted = fractionWanting(recipe, ingredient, selection, counted);
       const scaled = quantity * factor * wanted;
-      const whole = inWholes(ingredient, scaled);
+      const whole = scaled === quantity ? scaled : inWholes(ingredient, scaled);
       if (when) return { ...base, quantity: whole };
-      const shares = sharesOf(adapted, scaled, selection, counted).map((share) => ({
+      const shares = sharesOf(recipe, scaled, selection, counted).map((share) => ({
         ...share,
         quantity: inWholes(ingredient, share.quantity),
       }));

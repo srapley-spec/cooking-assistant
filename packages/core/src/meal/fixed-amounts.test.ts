@@ -56,11 +56,53 @@ test('what the recipe says about its amounts wins over the tin it names', () => 
 test.each([
   ['Line a 2lb loaf tin with paper.', true],
   ['Press the crumbs into a Springform tin.', true],
+  ['Grease a 20cm tray-bake tin.', true],
   ['Put the joint in the roasting tin.', false],
   ['Open the tin of tomatoes.', false],
 ])('"%s" means the amounts are fixed: %s', (text, whole) => {
   expect(hasFixedAmounts(recipe('r', [timer('one', 5, { text })]))).toBe(whole);
   expect(hasFixedAmounts(recipe('r', [timer('one', 5, { detail: [text] })]))).toBe(whole);
+});
+
+const butter = (quantity: number) => [{ id: 'butter', item: 'butter', quantity, unit: 'g' }];
+
+test('the icing of a whole cake is made for the whole cake, in the plan and in the shop', () => {
+  const iced = cake({ parts: [{ recipe: 'icing' }] });
+  const icing = recipe('icing', [timer('beat', 5)], { serves: 5, ingredients: butter(100) });
+  const all = { cake: iced, icing };
+  const needed = planIngredients(forTwo(iced), all);
+  expect(needed.ok && needed.ingredients.map(({ quantity }) => quantity)).toEqual([200, 3, 300]);
+  const shop = shoppingList(forTwo(iced), all);
+  expect(shop.ok && shop.lines.map(({ quantity }) => quantity)).toEqual([200, 3, 300]);
+});
+
+test('a part that cannot grow is said to be short of what the cake needs', () => {
+  const iced = cake({ parts: [{ recipe: 'icing' }] });
+  const icing = recipe('icing', [timer('beat', 5)], {
+    serves: 6,
+    fixedAmounts: true,
+    ingredients: butter(100),
+  });
+  const { notices } = served([iced], { headCount: 2 }, undefined, [icing]);
+  const aboutAmounts = notices.filter(({ kind }) => kind !== 'part-not-awaited');
+  expect(aboutAmounts.map(({ message }) => message)).toEqual([
+    'icing makes enough for 6, and 10 are needed.',
+    'cake keeps its amounts as written, for 10, and 2 are eating.',
+  ]);
+});
+
+test('the filling fits the pastry when only the pastry names the tin', () => {
+  const tart = recipe('tart', [timer('fill', 5)], {
+    ...{ serves: 8, ingredients: butter(400), parts: [{ recipe: 'pastry' }] },
+  });
+  const line = [timer('line', 5, { text: 'Line a flan tin' })];
+  const pastry = recipe('pastry', line, { serves: 8, ingredients: butter(200) });
+  const quantitiesOf = (dish: Recipe) => {
+    const result = planIngredients(forTwo(dish), { tart: dish, pastry });
+    return result.ok && result.ingredients.map(({ quantity }) => quantity);
+  };
+  expect(quantitiesOf(tart)).toEqual([200, 400]);
+  expect(quantitiesOf({ ...tart, fixedAmounts: false })).toEqual([200, 100]);
 });
 
 test('an egg is never cut, and never rounded away', () => {
@@ -69,6 +111,7 @@ test('an egg is never cut, and never rounded away', () => {
       serves: 4,
       ingredients: [{ id: 'e', item: 'eggs, beaten', quantity, ...more }],
     });
+  expect(quantities(mix(0.5), 4)).toEqual([0.5]);
   expect(quantities(mix(1), 1)).toEqual([1]);
   expect(quantities(mix(1), 5)).toEqual([1]);
   expect(quantities(mix(2), 3)).toEqual([2]);

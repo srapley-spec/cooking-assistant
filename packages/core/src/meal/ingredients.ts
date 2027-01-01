@@ -3,7 +3,6 @@ import type { Failed } from '../problem.ts';
 import type { Plan, RecipeMap } from '../types.ts';
 import type { ServedRecipe } from './eaters.ts';
 import { prepareMeal, type Meal, type MealOptions } from './meal.ts';
-import { asWritten } from './notices.ts';
 import { flatten } from './resolve.ts';
 import { scaleIngredients, type ScaledIngredient } from './scale.ts';
 
@@ -18,21 +17,18 @@ export type IngredientsResult = { ok: true; ingredients: PlannedIngredient[] } |
 
 /** What one recipe in a dish needs at this meal. */
 export const scaledFor = (
-  { recipe, headCount }: Pick<ServedRecipe, 'recipe' | 'headCount'>,
+  { recipe, makes }: Pick<ServedRecipe, 'recipe' | 'makes'>,
   { selections }: Pick<Meal, 'selections'>,
-  written: RecipeMap,
 ): ScaledIngredient[] =>
   scaleIngredients({
-    written: asWritten(recipe, written),
-    adapted: recipe,
-    headCount,
+    ...{ recipe, makes },
     selection: lookup(selections, recipe.id) ?? {},
   });
 
-const ingredientsOf = (meal: Meal, written: RecipeMap) =>
+const ingredientsOf = (meal: Meal) =>
   meal.dishes.flatMap(({ resolved }) =>
     flatten(resolved).flatMap((served) =>
-      scaledFor(served, meal, written).map((ingredient) => ({
+      scaledFor(served, meal).map((ingredient) => ({
         ...ingredient,
         dishId: resolved.recipe.id,
       })),
@@ -46,5 +42,5 @@ export function planIngredients(
   options: MealOptions = {},
 ): IngredientsResult {
   const prepared = prepareMeal(plan, recipes, options);
-  return prepared.ok ? { ok: true, ingredients: ingredientsOf(prepared.meal, recipes) } : prepared;
+  return prepared.ok ? { ok: true, ingredients: ingredientsOf(prepared.meal) } : prepared;
 }

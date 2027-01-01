@@ -174,7 +174,7 @@ export function toRecipeView(
     summary: recipe.summary,
     madeUp: isMadeUp(recipe),
     facts: [
-      ...servesFacts(recipe),
+      ...servesFacts(recipe, inside),
       ...otherDiets(recipe).map(readable),
       ...(recipe.equipment ?? []).map(readable),
     ],

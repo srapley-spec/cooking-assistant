@@ -16,10 +16,12 @@ const namesATin = ({ steps }: Recipe): boolean => {
 /**
  * Whether its amounts stay as written however many are eating: it is made in one piece, or somebody
  * said how much to use. What the recipe says wins. If it says nothing, a tin that shapes the food
- * is enough, because the tin and the time suit only the amounts as written.
+ * is enough, because the tin and the time suit only the amounts as written. `parts` is everything
+ * it is made of: the filling of a tart has to fit the pastry, even if only the pastry names the tin.
  */
-export const hasFixedAmounts = (recipe: Recipe): boolean =>
-  recipe.fixedAmounts ?? namesATin(recipe);
+export const hasFixedAmounts = (recipe: Recipe, parts: readonly Recipe[] = []): boolean =>
+  recipe.fixedAmounts ??
+  (namesATin(recipe) || parts.some((part) => part.fixedAmounts ?? namesATin(part)));
 
 /** Counted, and used whole: two halves of an egg cannot go to two people's shares. */
 export const isUncut = ({ item, unit }: Ingredient): boolean =>
