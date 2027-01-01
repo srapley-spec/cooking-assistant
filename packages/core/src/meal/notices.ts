@@ -5,11 +5,13 @@ import { applies, type Chosen } from './choose.ts';
 import type { ServedRecipe } from './eaters.ts';
 import { goAheadOfChecks } from './safety.ts';
 import { feeds } from './scale.ts';
+import { isMadeWhole } from './whole.ts';
 
 export interface Notice {
   kind:
     | 'choice-assumed'
     | 'too-few-portions'
+    | 'made-whole'
     | 'nobody-having'
     | 'part-not-awaited'
     | 'check-not-awaited';
@@ -52,6 +54,14 @@ const tooFew: Finder = ({ written, recipe, uses }) => {
   return [{ kind: 'too-few-portions', message }];
 };
 
+const madeWhole: Finder = ({ written, recipe, uses }) => {
+  const eating = Math.max(0, ...uses.map(({ headCount }) => headCount));
+  const fed = feeds(written, recipe, eating);
+  if (eating === 0 || fed <= eating || !isMadeWhole(recipe)) return [];
+  const message = `${recipe.name} is made whole, so its amounts are for ${fed}, and ${eating} are eating.`;
+  return [{ kind: 'made-whole', message }];
+};
+
 /** A part with no times of its own, that nothing waits for, ends at serving whatever it is for. */
 const partNotAwaited: Finder = ({ recipe, chosen, uses }) => {
   const steps = recipe.steps.filter(({ when }) => applies(when, chosen.selection));
@@ -73,7 +83,14 @@ const checkNotAwaited: Finder = ({ written, recipe }) =>
     message: `${recipe.name}: “${step.text}” no longer waits for the temperature check in “${check.text}”.`,
   }));
 
-const FINDERS: readonly Finder[] = [assumed, nobodyHaving, tooFew, partNotAwaited, checkNotAwaited];
+const FINDERS: readonly Finder[] = [
+  assumed,
+  nobodyHaving,
+  tooFew,
+  madeWhole,
+  partNotAwaited,
+  checkNotAwaited,
+];
 
 export const noticesFor = (used: readonly Used[]): Notice[] =>
   used.flatMap((one) =>

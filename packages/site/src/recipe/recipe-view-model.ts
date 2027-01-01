@@ -15,6 +15,7 @@ import { formatMinutes, formatSetting, formatTemperature } from '../format/measu
 import { formatIngredient, formatQuantity } from '../format/quantity.ts';
 import { count, inWords, readable } from '../format/words.ts';
 import { toAllergenTags, type AllergenTag } from './allergen-view.ts';
+import { servesFacts } from './serves-facts.ts';
 import { recipePath } from '../routes.ts';
 
 export interface RecipeSection {
@@ -173,7 +174,7 @@ export function toRecipeView(
     summary: recipe.summary,
     madeUp: isMadeUp(recipe),
     facts: [
-      `Serves ${recipe.serves}`,
+      ...servesFacts(recipe),
       ...otherDiets(recipe).map(readable),
       ...(recipe.equipment ?? []).map(readable),
     ],

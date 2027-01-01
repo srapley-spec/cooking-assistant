@@ -14,17 +14,25 @@ import madeFree from './made-free.json';
 import listFreezer from './list-freezer.json';
 import preference from './preference.json';
 import prep from './prep.json';
+import whole from './whole.json';
 
 const written = (own: string[]) => [...own, ...common].join('\n');
 
 export const PROMPTS: Readonly<Record<AssistantJob, string>> = {
   adjust: written(adjust),
   'ask-step': written(askStep),
-  'change-recipe': written([...changeRecipe, ...equipment, ...jobs, ...prep, ...madeFree]),
-  capture: written([...capture, ...equipment, ...jobs, ...prep, ...madeFree]),
+  'change-recipe': written([
+    ...changeRecipe,
+    ...equipment,
+    ...jobs,
+    ...prep,
+    ...whole,
+    ...madeFree,
+  ]),
+  capture: written([...capture, ...equipment, ...jobs, ...prep, ...whole, ...madeFree]),
   debrief: written(debrief),
   ideas: written(ideas),
-  invent: written([...invent, ...equipment, ...jobs, ...prep, ...madeFree]),
+  invent: written([...invent, ...equipment, ...jobs, ...prep, ...whole, ...madeFree]),
   'list-freezer': written(listFreezer),
   preference: written(preference),
 };
