@@ -10,7 +10,7 @@ import { text } from '../api/shapes.ts';
 import config from '../config/assistant.json';
 import { library } from '../data/library.ts';
 import type { Env } from '../env.ts';
-import { withNamesHidden, withPlainIds } from '../assistant/names-in-draft.ts';
+import { withNamesHidden, withPlainMarks } from '../assistant/names-in-draft.ts';
 import type { Pseudonyms } from '../assistant/pseudonyms.ts';
 import { applyToDraft } from '../proposals/change-draft.ts';
 import { getDraft } from '../store/drafts.ts';
@@ -30,8 +30,9 @@ async function draftWith(env: Env, id: string) {
  * app: people say there who a recipe is for and what they cannot eat.
  */
 async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms) {
-  const { id, revision, example, flags, changed } = draft;
-  const { recipe, parts } = withNamesHidden(withPlainIds(draft, hide), hide);
+  const { id, revision, example, changed, recipe: asKept, parts: partsKept, flags: marks } = draft;
+  const kept = withPlainMarks({ recipe: asKept, parts: partsKept, flags: marks }, hide);
+  const { recipe, parts, flags } = withNamesHidden(kept, hide);
   const { recipes: saved } = await library(env);
   const all = {
     ...saved,
@@ -40,7 +41,8 @@ async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms
   const read = {
     ...{ id, revision },
     ...(example && { example }),
-    ...withNamesHidden({ flags, changed: changed?.changes }, hide),
+    flags,
+    ...(changed && { changed: withNamesHidden(changed.changes, hide) }),
     recipe: forReadingOut(recipe, all),
     parts: parts.map((part) => forReadingOut(part, all)),
     page: pageAt(env, '/drafts/', { id }),
@@ -48,7 +50,7 @@ async function tellDraft(env: Env, draft: Omit<Draft, 'v'>, { hide }: Pseudonyms
   return say(describeDraft(read), read);
 }
 
-type Wanted = Omit<Parameters<typeof applyToDraft>[2], 'content'>;
+type Wanted = Omit<Parameters<typeof applyToDraft>[2], 'content' | 'flags'>;
 
 /** Changes it under the ids the chat was shown. A refusal names nobody either. */
 async function changeIt(env: Env, id: string, wanted: Wanted, { hide, repeatedIn }: Pseudonyms) {
@@ -56,9 +58,10 @@ async function changeIt(env: Env, id: string, wanted: Wanted, { hide, repeatedIn
   if (madeUp.length > 0) {
     throw new ApiError('invalid', 'This uses an id in place of a name.', madeUp);
   }
-  const content = withPlainIds(await draftWith(env, id), hide);
+  const { recipe, parts, flags } = await draftWith(env, id);
+  const { flags: marks, ...content } = withPlainMarks({ recipe, parts, flags }, hide);
   try {
-    return await applyToDraft(env, id, { ...wanted, content });
+    return await applyToDraft(env, id, { ...wanted, content, flags: marks });
   } catch (thrown) {
     if (!(thrown instanceof ApiError)) throw thrown;
     throw new ApiError(thrown.code, thrown.message, withNamesHidden(thrown.details, hide));

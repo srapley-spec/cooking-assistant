@@ -121,29 +121,35 @@ test('an example is said to be one', async () => {
   expect(JSON.parse(wordsOf(await tell('get_draft', { id }), 1))).not.toHaveProperty('example');
 });
 
+const NEED = 'Kit has coeliac disease, so make it without gluten.';
+const MARK = 'Check how much.';
+const about: Recipe = {
+  ...cookies,
+  name: 'Cookies for Kit',
+  ingredients: [
+    ...cookies.ingredients,
+    { id: 'kit-has-no-sugar', item: 'sugar, as Kit has none', quantity: 20, unit: 'g' },
+  ],
+};
+const kitless = (said: Awaited<ReturnType<typeof tell>>) => {
+  const all = JSON.stringify(said);
+  expect(all).not.toMatch(/\bkit\b/i);
+  expect(all).not.toContain('coeliac');
+  expect(all).not.toContain('kit-has');
+  return said;
+};
+
 describe('with people listed', () => {
-  const NEED = 'Kit has coeliac disease, so make it without gluten.';
-  const about: Recipe = {
-    ...cookies,
-    name: 'Cookies for Kit',
-    ingredients: [
-      ...cookies.ingredients,
-      { id: 'kit-has-no-sugar', item: 'sugar, as Kit has none', quantity: 20, unit: 'g' },
-    ],
-  };
-  const kitless = (said: Awaited<ReturnType<typeof tell>>) => {
-    const all = JSON.stringify(said);
-    expect(all).not.toMatch(/\bkit\b/i);
-    expect(all).not.toContain('coeliac');
-    return said;
-  };
   const named = () => stored().then(({ recipe }) => recipe);
 
   beforeEach(async () => {
     await client.ask('PUT', '/private/people', { revision: 0, household });
     id = await addDraft(env, {
       ...{ recipe: about, parts: [], isExample: false },
-      flags: [{ path: 'name', text: 'Is this for Kit?' }],
+      flags: [
+        { path: 'name', text: 'Is this for Kit?' },
+        { path: 'ingredients/kit-has-no-sugar/quantity', text: MARK },
+      ],
       source: { text: NEED, images: [] },
     });
   });
@@ -168,11 +174,19 @@ describe('with people listed', () => {
   });
 
   test('an ingredient is changed under the id the chat was shown', async () => {
-    const read = JSON.parse(wordsOf(await tell('get_draft', { id }), 1)) as { recipe: Recipe };
+    const ofDraft = (said: Awaited<ReturnType<typeof tell>>) =>
+      JSON.parse(wordsOf(kitless(said), 1)) as Draft;
+    const read = ofDraft(await tell('get_draft', { id }));
     const shown = read.recipe.ingredients[1]?.id ?? '';
+    const mark = { path: `ingredients/${shown}/quantity`, text: MARK };
+    expect(read.flags).toContainEqual(mark);
     const said = await send({ changes: [change(`ingredients/${shown}/item`, 'honey')] });
     expect(said.result.isError, wordsOf(said)).toBeFalsy();
     expect((await named()).ingredients[1]).toMatchObject({ item: 'honey' });
+    const { flags } = ofDraft(said);
+    expect(flags).toContainEqual({ ...mark, path: expect.stringContaining(mark.path) as string });
+    await client.ask('POST', `/drafts/${id}/put-back`);
+    expect(ofDraft(await tell('get_draft', { id })).flags).toContainEqual(mark);
   });
 
   test.each<[string, object]>([
