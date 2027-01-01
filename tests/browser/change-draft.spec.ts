@@ -9,7 +9,7 @@ const ASKED = 'I have onions but no leeks.';
 const SAVE = 'I’ve checked it: save the recipe';
 const PUT_BACK = '/drafts/draft-1/put-back';
 
-const before: Draft = { ...agreed<Draft>('drafts-read'), example: false };
+const before: Draft = { ...agreed<Draft>('drafts-read'), example: false, revision: 0 };
 const after: Draft = {
   ...before,
   recipe: {

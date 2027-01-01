@@ -76,8 +76,7 @@
         "source": {
           "link": "https://example.test/soup",
           "text": "A leek soup for four."
-        },
-        "revision": 0
+        }
       }
     },
     "not-found": {
