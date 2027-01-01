@@ -12,6 +12,11 @@ const SIMMER = encodeURIComponent('example-soup/simmer');
 const soupOnly = {
   ...{ courses: newPlan.courses.slice(0, 1), choices: {}, adaptations: [] },
 };
+/** A whole JPEG that is a little longer than this many letters of base64. */
+const pictureOf = (letters: number) =>
+  jpeg(
+    Array.from({ length: Math.ceil(letters / 80_000) }, () => segment(0xe0, 'x'.repeat(60_000))),
+  ).toBase64();
 const taken = jpeg([segment(0xe1, 'Exif: a place')]).toBase64();
 
 let client: CookedClient;
@@ -64,7 +69,7 @@ test('with several dishes, somebody has to say which one the photo is of', async
 
 test.each([
   ['not base64', { content: 'not a photo!', target: SOUP }],
-  ['too long', { content: 'A'.repeat(config.maxImageCharacters + 4), target: SOUP }],
+  ['too long', { content: pictureOf(config.maxImageCharacters), target: SOUP }],
   ['not a JPEG', { content: btoa('GIF89a'), target: SOUP }],
   ['of something else', { content: taken, target: { level: 'recipe', id: 'none' } }],
 ])('a photo that is %s is refused and not kept', async (_, args) => {

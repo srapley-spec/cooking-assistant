@@ -68,7 +68,7 @@ export const debrief: Job<{ cook: string }> = async ({ env, model, by, text, con
         changes,
         (change) => judgeRecipeChange(change, books),
         (change) => ({ kind: 'recipe', cook: context.cook, ...change }),
-        isExample,
+        { from: 'app', isExample },
       );
       if (understood.ok && judged.ok) {
         return { ok: true, value: [...understood.value, ...judged.value] };

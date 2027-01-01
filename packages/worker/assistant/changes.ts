@@ -4,7 +4,7 @@ import * as z from 'zod';
 import config from '../config/assistant.json';
 import limits from '../config/limits.json';
 import type { Judgement } from '../proposals/judge.ts';
-import type { Change, ValueChange } from '../proposals/types.ts';
+import type { Change, Origin, ValueChange } from '../proposals/types.ts';
 import type { NewProposal } from '../store/proposals.ts';
 import type { Judged } from './ask.ts';
 
@@ -23,7 +23,7 @@ export function judgeChanges(
   changes: z.infer<typeof valueChanges>,
   judge: (change: ValueChange) => Judgement,
   toChange: (change: ValueChange) => Change,
-  isExample: boolean,
+  origin: Omit<Origin, 'reason'>,
 ): Judged<NewProposal[]> {
   const judged = changes.map(({ reason, ...change }) => ({
     reason,
@@ -39,7 +39,7 @@ export function judgeChanges(
       ? [
           {
             ...{ change: toChange(change), was: result.was, shown: result.shown },
-            ...{ reason, from: 'app' as const, isExample },
+            ...{ ...origin, reason },
           },
         ]
       : [],

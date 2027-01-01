@@ -1,5 +1,7 @@
 # Story: the voice connector's full tool list
 
+Finding a recipe and sending back several changes are in `talk-a-recipe-over.md`.
+
 Build item 19 of `slice-1.md`. Status: built, reviewed and merged. Contract: `interfaces.md` section 3.
 
 ## Acceptance criteria
@@ -17,7 +19,6 @@ Build item 19 of `slice-1.md`. Status: built, reviewed and merged. Contract: `in
 ## Not in this story
 
 - Changing one meal's plan by voice (D151).
-- Finding a recipe by name. The assistant takes ids from the cook in progress.
 - Showing a schedule move on the screens, where a person confirms or undoes it.
 
 ## Known limits
