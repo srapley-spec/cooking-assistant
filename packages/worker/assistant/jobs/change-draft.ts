@@ -31,12 +31,13 @@ const noAssistant = () =>
  */
 export const changeDraft: Job<Context> = async ({ env, model, text, context }) => {
   const { draft: id, revision, ...content } = context;
-  const eating = await whoIsEating(env, undefined);
-  const { household } = eating;
+  const { household } = await whoIsEating(env, undefined);
   const { hide, repeatedIn } = pseudonyms(household ?? NOBODY);
   const draft = await openDraft(env, id, { revision, content: withPlainIds(content, hide) });
   if (model.isExample && !draft.isExample) throw noAssistant();
   const recipes = [draft.before.recipe, ...draft.before.parts];
+  // Whoever the draft was made for, not whoever usually eats here.
+  const { eating } = draft;
   const home = await equipmentAtHome(env);
 
   const { good, answer } = await askModel(env, model, {

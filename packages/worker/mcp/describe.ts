@@ -15,10 +15,12 @@ import {
   type OvenState,
   type ProbeCurve,
   type ProbeState,
+  type Problem,
   type Proposal,
   type Recipe,
 } from '@cooking-assistant/core';
 import { MINUTE, spell } from '../live/time.ts';
+import type { Eater } from './people.ts';
 
 /**
  * What comes next. At the cook's own pace that has no time: it is whenever the cook gets to it,
@@ -167,7 +169,7 @@ const describeDone = ({ title, before, after }: DraftChanged['changes'][number])
   `${title}: ${[before && `was ${before}`, after ? `is now ${after}` : 'has gone'].filter(Boolean).join(', ')}.`;
 
 interface ReadDraft extends Pick<Draft, 'flags'>, MaybeExample {
-  changed?: DraftChanged['changes'] | undefined;
+  changed?: DraftChanged | undefined;
   recipe: ReturnType<typeof forReadingOut>;
   page: string;
 }
@@ -178,18 +180,36 @@ export function describeDraft({ recipe, example, flags, changed, page }: ReadDra
     ...(example ? ['Made up as an example, so nobody should cook it.'] : []),
     describeRecipe(recipe),
     ...(changed ? ['Changed last, and can be put back in the app:'] : []),
-    ...(changed ?? []).map(describeDone),
+    ...(changed?.changes ?? []).map(describeDone),
     ...flags.map(({ text }) => `To check: ${text}`),
   ].join('\n');
 }
 
-export function describeFood(cupboard: Cupboard | null, frozen: readonly FrozenThing[]): string {
+/** `better` is what would improve it, for the chat to put right. */
+export const describeNew = (draft: ReadDraft, better: readonly Problem[]): string =>
+  [
+    describeDraft(draft),
+    ...(better.length > 0 ? ['Put these right now, in one set, with change_draft:'] : []),
+    ...better.map(({ path, message }) => `${path}: ${message}.`),
+  ].join('\n');
+
+const describeEater = ({ name, cannotHave, hasToBe }: Eater): string[] => [
+  ...(cannotHave.length > 0 ? [`${name} cannot have ${cannotHave.join(', ')}.`] : []),
+  ...(hasToBe.length > 0 ? [`For ${name} it has to be ${hasToBe.join(', ')}.`] : []),
+];
+
+export function describeFood(
+  cupboard: Cupboard | null,
+  frozen: readonly FrozenThing[],
+  people: readonly Eater[],
+): string {
   const names = (things: readonly { name: string }[]) => things.map(({ name }) => name).join(', ');
   return [
     cupboard
       ? `In the cupboard when somebody looked on ${cupboard.checkedOn}: ${names(cupboard.items)}.`
       : 'There is no list of what is in the cupboard.',
     frozen.length > 0 ? `In the freezer: ${names(frozen)}.` : 'Nothing is listed in the freezer.',
+    ...people.flatMap(describeEater),
   ].join('\n');
 }
 

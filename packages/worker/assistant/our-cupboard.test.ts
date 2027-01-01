@@ -178,6 +178,15 @@ test.each(every)('the words for %s say what the freezer list is', (name) => {
   expect(PROMPTS[job]).toContain('`facts.freezer`');
 });
 
+test('a change to a draft is told the needs of whoever it was made for', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  const source = { text: 'Soup.', images: [] };
+  const made = { recipe: soup, parts: [], flags: [], source, isExample: false };
+  draft = await addDraft(env, { ...made, eating: { ids: ['ash'], others: 0 } });
+  // Somebody else who usually eats here cannot have celery, and is not eating this.
+  expect(await told('change-draft')).toMatchObject({ mustAvoid: [], mustSuit: [] });
+});
+
 test('what is written from the cupboard never says so in a recipe, which is public', () => {
   for (const job of ['invent', 'change-recipe', 'change-draft', 'adjust'] as const) {
     expect(PROMPTS[job]).toContain('`facts.cupboard`');

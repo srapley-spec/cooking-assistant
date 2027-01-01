@@ -1,5 +1,6 @@
 import {
   withoutChecks,
+  type Coming,
   type DraftChanged,
   type DraftContent,
   type DraftFlag,
@@ -24,6 +25,8 @@ export interface NewDraft extends DraftContent {
   flags: DraftFlag[];
   source: DraftSource;
   isExample: boolean;
+  /** Who it was made for, when somebody said. */
+  eating?: Coming | undefined;
 }
 
 interface Row {
@@ -38,6 +41,7 @@ type Written = Pick<NewDraft, 'recipe' | 'parts' | 'flags'>;
 type Kept = Written & {
   revision?: number;
   notes?: string;
+  eating?: Coming | undefined;
   /** What was said about it, oldest first. It goes when the draft does. */
   said?: Said[];
   changed?: DraftChanged;
@@ -52,8 +56,8 @@ const unchecked = ({ recipe, parts }: DraftContent): DraftContent => ({
 /** Every draft is written by an assistant, so nothing in it has been checked by a person. */
 export async function addDraft(env: Env, draft: NewDraft): Promise<string> {
   const id = crypto.randomUUID();
-  const { flags, source, isExample } = draft;
-  const content = JSON.stringify({ ...unchecked(draft), flags, notes: source.notes });
+  const { flags, source, isExample, eating } = draft;
+  const content = JSON.stringify({ ...unchecked(draft), flags, notes: source.notes, eating });
   const addPhoto = env.DB.prepare(
     'INSERT INTO draft_photos (draft, position, type, image) VALUES (?, ?, ?, ?)',
   );
@@ -102,7 +106,15 @@ export async function getDraft(env: Env, id: string) {
     .bind(id)
     .first<Row & { link: string | null; text: string | null }>();
   if (!row) return null;
-  const { recipe, parts, revision = 0, notes, said, changed } = JSON.parse(row.content) as Kept;
+  const {
+    recipe,
+    parts,
+    revision = 0,
+    notes,
+    said,
+    changed,
+    eating,
+  } = JSON.parse(row.content) as Kept;
   const images = await photosOf(env, id);
   const source = {
     ...(row.link && { link: row.link }),
@@ -110,7 +122,7 @@ export async function getDraft(env: Env, id: string) {
     ...(notes && { notes }),
     ...(images.length > 0 && { image: images[0], images }),
   };
-  const talk = { ...(said && { said }), ...(changed && { changed }) };
+  const talk = { ...(said && { said }), ...(changed && { changed }), ...(eating && { eating }) };
   return { ...summaryOf(row), revision, recipe, parts, source, ...talk };
 }
 
@@ -158,7 +170,7 @@ async function rewrite(
 export const changeDraft = (
   env: Env,
   id: string,
-  from: { revision: number; before: DraftContent; flags?: DraftFlag[] | undefined },
+  from: { revision: number; before: DraftContent },
   { said, ...after }: Written & { changed: DraftChanged; said: Said[] },
 ): Promise<boolean> =>
   rewrite(
@@ -169,7 +181,7 @@ export const changeDraft = (
       ...after,
       ...unchecked(after),
       said: withSaid(kept.said, said),
-      before: { ...unchecked(from.before), flags: from.flags ?? kept.flags },
+      before: { ...unchecked(from.before), flags: kept.flags },
     }),
     { revision: from.revision },
   );
@@ -185,8 +197,10 @@ export const putDraftBack = (env: Env, id: string, revision: number): Promise<bo
   rewrite(
     env,
     id,
-    ({ before, notes, said }) =>
-      before ? { ...before, ...(notes && { notes }), said: withSaid(said, [TOOK_BACK]) } : null,
+    ({ before, notes, eating, said }) =>
+      before
+        ? { ...before, ...(notes && { notes }), eating, said: withSaid(said, [TOOK_BACK]) }
+        : null,
     { revision },
   );
 
