@@ -16,9 +16,9 @@ import type {
   PublishChoice,
   PublishRequest,
   RecordPreview,
+  SavedCook,
   Target,
   StoredPhoto,
-  UnpublishedCook,
   WorkStarted,
 } from '@cooking-assistant/core';
 import { BACKGROUND_JOBS } from '@cooking-assistant/core';
@@ -144,8 +144,9 @@ export async function acceptAsNew(api: Asker, ids: string[], wanted: NewRecipe):
 /** Every heart, and everyone who has one to give. */
 export const getHeartList = (api: Asker): Promise<HeartList> => api.ask('GET', '/hearts');
 
-export async function getUnpublishedCooks(api: Asker): Promise<UnpublishedCook[]> {
-  const { cooks } = await api.ask<{ cooks: UnpublishedCook[] }>('GET', '/cooks/unpublished');
+/** The meals this household has cooked and kept, newest first. */
+export async function getSavedCooks(api: Asker): Promise<SavedCook[]> {
+  const { cooks } = await api.ask<{ cooks: SavedCook[] }>('GET', '/cooks/saved');
   return cooks;
 }
 

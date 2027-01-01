@@ -164,6 +164,7 @@ test('photos, the debrief and the record answer as agreed', async () => {
   await expectKept(await send('cooks-publish'), 'cooks-publish', 'conflict');
   await client.ask('POST', `/cooks/${client.cook}/finish`);
   await expectKept(await send('cooks-unpublished'), 'cooks-unpublished', 'ok');
+  await expectKept(await send('cooks-saved'), 'cooks-saved', 'ok');
   await send('cooks-feedback');
   const everything = `/cooks/${client.cook}/record-preview?feedback=true&photos=${id}`;
   await expectKept(await client.ask('GET', everything), 'cooks-record-preview', 'ok');
@@ -262,4 +263,12 @@ test('saying a recipe was checked is answered as agreed', async () => {
 test('what a recipe contains and suits is changed as agreed', async () => {
   await expectKept(await send('recipes-declare', 'example-soup'), 'recipes-declare', 'ok');
   await expectKept(await send('recipes-declare', 'gone'), 'recipes-declare', 'not-found');
+});
+
+test('deleting a cook and putting it back answer as agreed', async () => {
+  await expectKept(await send('cooks-restore'), 'cooks-restore', 'conflict');
+  await expectKept(await send('cooks-delete'), 'cooks-delete', 'ok');
+  await expectKept(await send('cooks-restore'), 'cooks-restore', 'ok');
+  await expectKept(await send('cooks-delete', 'no-such-cook'), 'cooks-delete', 'not-found');
+  await expectKept(await send('cooks-restore', 'no-such-cook'), 'cooks-restore', 'not-found');
 });

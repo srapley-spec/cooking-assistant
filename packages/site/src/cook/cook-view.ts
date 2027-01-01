@@ -6,7 +6,7 @@ import { formatClock } from '../format/time.ts';
 import type { LiveCook } from '../live/cook-connection.ts';
 import { toPlotView, type PlotView } from '../plot/plot-view.ts';
 import { readByHand } from './by-hand.ts';
-import { noticeFor, servingText } from './cook-notice.ts';
+import { isMeal, noticeFor, servingText } from './cook-notice.ts';
 import { toMealView, type MealView, type MealWishes } from './meal-view.ts';
 import { toOvenControls, type OvenControlView } from './oven-control.ts';
 import { toOvenLine } from './oven-view.ts';
@@ -23,6 +23,8 @@ import { toWarnings, type WarningsView } from './warnings-view.ts';
 
 export interface CookView {
   serving: string;
+  /** False for prep alone, which is saved only as ticks on the plan. */
+  isMeal: boolean;
   clock: string;
   notice: string | null;
   warnings: WarningsView;
@@ -78,6 +80,7 @@ export function toCookView(live: LiveCook, { cook, waiting, curves, wishes }: Co
   const timers = toTimerViews(cook);
   return {
     serving: servingText(cook),
+    isMeal: isMeal(cook),
     clock: formatClock(cook.now),
     notice: noticeFor(live, cook, waiting),
     warnings: toWarnings(cook),

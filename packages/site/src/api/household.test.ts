@@ -10,7 +10,7 @@ const ANSWERS: Record<string, object> = {
     proposals: [{ status: 'waiting' }, { status: 'accepted' }, { status: 'rejected' }],
   },
   '/hearts': { hearts: [] },
-  '/cooks/unpublished': { cooks: [] },
+  '/cooks/saved': { cooks: [] },
   '/assistant/work': { work: [{ state: 'working' }, { state: 'failed' }] },
 };
 const api = {

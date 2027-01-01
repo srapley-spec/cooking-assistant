@@ -1,0 +1,8 @@
+.folded summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font: var(--type-body-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}

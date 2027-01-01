@@ -1,13 +1,4 @@
-.exact-record summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  font: var(--type-body-strong);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.exact-record pre {
+.exact-record {
   max-height: 50vh;
   margin: 0;
   padding: var(--space-3);

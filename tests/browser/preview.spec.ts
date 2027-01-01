@@ -43,22 +43,23 @@ test('a meal goes from the plan to the cook to saying how it went, with no netwo
   const asked = await openPreview(page);
   const finish = async () => {
     await page.getByRole('button', { name: 'Finish the cook' }).click();
-    await page.getByRole('button', { name: 'Finish now' }).click();
-    await expect(page.getByText('This cook has finished.')).toBeVisible();
+    await page.getByRole('button', { name: 'Save it' }).click();
+    await expect(page.getByText(/^Example lunch, /)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Done', exact: true })).toBeVisible();
   };
   await page.getByRole('link', { name: 'Open the cook' }).click();
   await expect(page.getByText('As the step needs').first()).toBeVisible();
   await finish();
 
-  await page.goBack();
+  await open(page, 'Home');
   await page.getByRole('link', { name: 'Open the plan' }).last().click();
   await page.getByRole('button', { name: /start the cook/ }).click();
   await finish();
-  await page.getByRole('link', { name: 'Say how it went' }).click();
-  await expect(page.getByText(/^Example lunch, /)).toBeVisible();
 
-  await open(page, 'Home');
-  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('2');
+  await page.getByRole('link', { name: 'Done', exact: true }).click();
+  // Both are kept, and nothing on Home asks for more about either.
+  await expect(page.getByRole('link', { name: /Saved/ })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toHaveCount(0);
   expect(asked).toEqual([]);
 });
 
@@ -138,14 +139,13 @@ test('the cook of a meal that is over says so, whether or not another is being c
   await openPreview(page);
   const openFinished = async () => {
     await open(page, 'Home');
-    await page.getByRole('link', { name: /Meals with no record yet/ }).click();
+    await page.getByRole('link', { name: /Saved/ }).first().click();
     await openStage(page, 'Cook');
   };
   await page.getByRole('link', { name: 'Open the cook' }).click();
   await page.getByRole('button', { name: 'Finish the cook' }).click();
-  await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText('This cook has finished.')).toBeVisible();
-  await page.goBack();
+  await page.getByRole('button', { name: 'Save it' }).click();
+  await expect(page.getByText(/^Example lunch, /)).toBeVisible();
   await openFinished();
   await expect(page.getByText('This cook has finished.')).toBeVisible();
   await expect(page.getByText(/^Not started yet/)).toHaveCount(0);

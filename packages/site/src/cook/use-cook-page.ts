@@ -9,6 +9,7 @@ import type { StepChoices } from './timer-view.ts';
 import { useAloud, type Aloud } from './use-aloud.ts';
 import { useCookMeal, type CookMeal } from './use-cook-meal.ts';
 import { useCurves } from './use-curves.ts';
+import { useEnding, type Ending } from './use-ending.ts';
 import { useLiveCook, type LiveCookControl } from './use-live-cook.ts';
 import { useNotifications, type Notifications } from './use-notifications.ts';
 
@@ -17,7 +18,7 @@ const keepsFinished = (kept: unknown): boolean => kept !== false;
 
 type Step = Pick<StepChoices, 'id' | 'text'>;
 
-export interface CookPage extends CookMeal {
+export interface CookPage extends CookMeal, Ending {
   /** Null when there is no cook to show; `message` then says why. */
   view: CookView | null;
   message: string;
@@ -47,7 +48,6 @@ export interface CookPage extends CookMeal {
   setSpeaker: (on: boolean) => void;
   settle: (change: string, as: 'confirm' | 'undo') => void;
   sayNext: () => void;
-  finish: () => void;
   startExample: (mode: CookMode) => void;
 }
 
@@ -68,7 +68,6 @@ function useChanges({ change }: LiveCookControl) {
     setSpeaker: (on: boolean) => change((cook) => api.setSpeaker(cook, on)),
     settle: (id: string, as: 'confirm' | 'undo') =>
       change((cook) => api.settleChange(cook, id, as)),
-    finish: () => change((cook) => api.finishCook(cook)),
   };
 }
 
@@ -120,6 +119,7 @@ export function useCookPage(asked?: string): CookPage {
       if (finishedInPlace) setOpenTimer(null);
     },
     ...useChanges(control),
+    ...useEnding(control),
     sayNext: () => {
       if (view?.nextAloud) void platform.speak('next', view.nextAloud);
     },

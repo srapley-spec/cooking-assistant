@@ -17,7 +17,9 @@ test('it shows the meal planned, what is waiting, favourites and ideas for now',
   await expect(planned.getByRole('link')).toHaveAttribute('href', `/plan/?id=${plan.id}`);
   await expect(page.getByRole('link', { name: /Drafts to check/ })).toContainText('1');
   await expect(page.getByRole('link', { name: new RegExp(soup) })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toContainText('1');
+  // A meal that was cooked and kept is among those cooked, and nothing asks for more about it.
+  await expect(page.getByRole('link', { name: /Meals with no record yet/ })).toHaveCount(0);
+  await expect(page.locator('a[href="/debrief/?id=example-1"]')).toContainText('Saved');
   await expect(page.getByRole('link', { name: /^Signed in/ })).toHaveAttribute('href', '/devices/');
   await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
   await expect(page.getByText('6 dishes')).toHaveCount(0);

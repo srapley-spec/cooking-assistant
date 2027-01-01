@@ -43,3 +43,9 @@ export function withQuery(path: string, query: Record<string, string | undefined
   const given = Object.entries(query).filter((entry): entry is [string, string] => !!entry[1]);
   return given.length === 0 ? path : `${path}?${new URLSearchParams(given).toString()}`;
 }
+
+/** The page of a meal that was cooked: what was saved about it, and where more is added. */
+export const cookedPath = (cook: string): string => withQuery(ROUTES.debrief, { id: cook });
+
+/** Home, just after a cook was deleted, so that it can offer to put it back. */
+export const afterDeleting = (cook: string): string => withQuery(ROUTES.home, { deleted: cook });

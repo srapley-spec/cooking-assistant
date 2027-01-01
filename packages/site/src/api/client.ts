@@ -128,6 +128,16 @@ export class ApiClient {
     return answer.cook;
   }
 
+  /** Takes a cook out of the app, ending it first if it is still going. */
+  deleteCook(cook: string): Promise<void> {
+    return this.ask('DELETE', cookPath(cook));
+  }
+
+  /** Puts back a cook that was deleted, as one that has ended. */
+  restoreCook(cook: string): Promise<void> {
+    return this.ask('POST', `${cookPath(cook)}/restore`);
+  }
+
   async curves(cook: string): Promise<ProbeCurve[]> {
     return (await this.ask<ProbeCurves>('GET', `${cookPath(cook)}/curves`)).curves;
   }

@@ -13,6 +13,9 @@ type Row = Omit<StoredFeedback, 'target' | 'at'> & {
 
 const COLUMNS = 'id, cook, person AS "by", level, target, text, verdict, created_at AS createdAt';
 
+/** What was said in a cook somebody deleted counts for nothing, unless the cook is put back. */
+const KEPT = 'cook NOT IN (SELECT id FROM cooks WHERE deleted_at IS NOT NULL)';
+
 const fromRow = ({ level, target, createdAt, ...row }: Row): StoredFeedback => ({
   ...row,
   target: level && target ? { level, id: target } : null,
@@ -54,8 +57,8 @@ export async function feedbackOnCook(env: Env, cook: string): Promise<StoredFeed
 export async function feedbackOn(env: Env, { level, id }: Target): Promise<StoredFeedback[]> {
   const { results } = await env.DB.prepare(
     `SELECT ${COLUMNS} FROM feedback
-     WHERE (level = ?1 AND target = ?2)
-        OR (?1 = 'recipe' AND level = 'step' AND '/' || target GLOB '*/' || ?2 || '/*')
+     WHERE ${KEPT} AND ((level = ?1 AND target = ?2)
+        OR (?1 = 'recipe' AND level = 'step' AND '/' || target GLOB '*/' || ?2 || '/*'))
      ORDER BY created_at DESC, rowid DESC`,
   )
     .bind(level, id)
@@ -65,7 +68,7 @@ export async function feedbackOn(env: Env, { level, id }: Target): Promise<Store
 
 export async function allFeedback(env: Env): Promise<StoredFeedback[]> {
   const { results } = await env.DB.prepare(
-    `SELECT ${COLUMNS} FROM feedback ORDER BY created_at DESC, rowid DESC`,
+    `SELECT ${COLUMNS} FROM feedback WHERE ${KEPT} ORDER BY created_at DESC, rowid DESC`,
   ).all<Row>();
   return results.map(fromRow);
 }

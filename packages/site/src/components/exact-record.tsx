@@ -1,4 +1,5 @@
 import './exact-record.css';
+import { Folded } from './folded.tsx';
 
 /** The very words of a file. It can be folded away. */
 export function ExactRecord({
@@ -11,10 +12,11 @@ export function ExactRecord({
   open: boolean;
 }) {
   return (
-    <details class="exact-record" open={open}>
-      <summary>{title}</summary>
+    <Folded title={title} open={open}>
       {/* Focusable, because it scrolls inside its box. */}
-      <pre tabIndex={0}>{JSON.stringify(record, null, 2)}</pre>
-    </details>
+      <pre class="exact-record" tabIndex={0}>
+        {JSON.stringify(record, null, 2)}
+      </pre>
+    </Folded>
   );
 }

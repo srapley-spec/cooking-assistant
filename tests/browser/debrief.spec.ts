@@ -1,5 +1,5 @@
 import type { Debrief, Proposal, RecordPreview } from '@cooking-assistant/core';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { agreed, isJpeg, PHOTO, signedInWith } from './contract-worker.ts';
 import { expectSoundScreen } from './screen.ts';
 
@@ -8,6 +8,9 @@ const DEBRIEF = `/debrief/?id=${COOK}`;
 const PREVIEW = `/cooks/${COOK}/record-preview`;
 const PUBLISH = `/cooks/${COOK}/publish`;
 const SOUP = { level: 'recipe', id: 'example-soup' };
+
+/** Publishing is folded away, because keeping a cook never needs it. */
+const openPublishing = (page: Page) => page.getByText('Make it public', { exact: true }).click();
 
 test('what was said, photographed and missed is all on one page', async ({ page }) => {
   await signedInWith(page);
@@ -154,6 +157,7 @@ test('publishing sends exactly what was shown, and nothing that was not switched
 }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   await expect(page.getByRole('button', { name: 'Publish this cook' })).toBeEnabled();
   expect(worker.queries(PREVIEW)).toEqual(['?notes=false&feedback=false']);
 
@@ -182,6 +186,7 @@ test('nothing can be published until the record for these choices is on the scre
 }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   const publish = page.getByRole('button', { name: 'Publish this cook' });
   await expect(publish).toBeEnabled();
   worker.answer('cooks-record-preview', {
@@ -210,6 +215,7 @@ test('a record that changed since it was looked at is shown again before anythin
     body: { v: 1, error: { code: 'conflict', message: changed } },
   });
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   await page.getByRole('button', { name: 'Publish this cook' }).click();
   const newer = { ...agreed<RecordPreview>('cooks-record-preview'), fingerprint: 'newer' };
   worker.answer('cooks-record-preview', { status: 200, body: newer });
@@ -230,6 +236,7 @@ test('what is saved while the page is open is in the record before it is publish
 }) => {
   const worker = await signedInWith(page);
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   const photo = page.getByRole('switch', { name: 'Photo: The soup' });
   await photo.click();
   await expect.poll(() => worker.queries(PREVIEW)).toHaveLength(2);
@@ -251,6 +258,7 @@ test('a cook that has not ended cannot be published', async ({ page }) => {
     body: { ...rest, cook: { ...cook, finished: false } },
   });
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   await expect(page.getByText('This cook has not ended yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish this cook' })).toHaveCount(0);
 });
@@ -271,6 +279,7 @@ test('a meal written up afterwards opens with what is missing, and is public alr
     body: { ...place, cook: { id: COOK, state: 'finished' } },
   });
   await page.goto(DEBRIEF);
+  await openPublishing(page);
   await expect(page.getByText(/You are on After, which is as far as this meal/)).toBeVisible();
   await expect(page.getByText('This cook has been published.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish this cook' })).toHaveCount(0);
