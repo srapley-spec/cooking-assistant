@@ -277,6 +277,10 @@ export interface CupboardItem {
    */
   dateOnLid?: string;
   /**
+   * The day somebody saw this one, when that is not `checkedOn`.
+   */
+  seenOn?: string;
+  /**
    * What still needs checking. Nothing is matched to it until this is gone.
    */
   unconfirmed?: string;

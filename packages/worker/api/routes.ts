@@ -2,6 +2,7 @@ import { connectorRoutes } from './connectors.ts';
 import { assistantRoutes } from './assistant.ts';
 import { cookChangeRoutes } from './cook-changes.ts';
 import { cookRoutes } from './cooks.ts';
+import { cupboardRoutes } from './cupboard.ts';
 import { dataRoutes } from './data.ts';
 import { deviceRoutes } from './devices.ts';
 import { houseRoutes } from './house.ts';
@@ -25,6 +26,7 @@ export const ROUTES: Route[] = [
   ...houseRoutes,
   ...householdRoutes,
   ...freezerRoutes,
+  ...cupboardRoutes,
   ...planRoutes,
   ...shoppingRoutes,
   ...dataRoutes,

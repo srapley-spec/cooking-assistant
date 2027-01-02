@@ -7,7 +7,7 @@ import {
   type ShoppingLine,
 } from '@cooking-assistant/core';
 import { ApiError } from '../api/api-error.ts';
-import { copiedCupboard } from '../data/cupboard.ts';
+import { currentCupboard } from '../data/cupboard.ts';
 import type { Env } from '../env.ts';
 import { listPlans } from '../store/plans.ts';
 import { setInHouse } from '../store/shopping.ts';
@@ -25,7 +25,7 @@ export async function findsInCupboard(
   env: Env,
   eating: (plans: readonly string[]) => readonly Eating[],
 ): Promise<Finds> {
-  const cupboard = await copiedCupboard(env);
+  const cupboard = await currentCupboard(env);
   if (!cupboard) return () => null;
   return (line, plans) => cupboardFor(line, cupboard, { today: today(), meals: eating(plans) });
 }

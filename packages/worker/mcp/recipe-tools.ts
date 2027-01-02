@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { ApiError } from '../api/api-error.ts';
 import config from '../config/assistant.json';
 import { keepCopyFresh } from '../data/copy.ts';
-import { copiedCupboard } from '../data/cupboard.ts';
+import { currentCupboard } from '../data/cupboard.ts';
 import { library } from '../data/library.ts';
 import { freezerContents } from '../meals/frozen.ts';
 import { judgeTogether, suggestInstead } from '../proposals/recipe-changes.ts';
@@ -80,17 +80,18 @@ export function offerRecipeTools(server: McpServer, caller: Caller) {
     title: 'See what food there is, and who cannot have what',
     description:
       'What was seen in the cupboard, and what is in the freezer. The cupboard is as it was on ' +
-      '`checkedOn`, so ask whether something is still there before relying on it. Anything ' +
-      '`unconfirmed`, `unsure` or under `gaps` may not be what it says. Fresh food is ' +
-      'not listed, so ask. `people` is who there is and what each cannot have. `usuallyEats` ' +
-      'are at every meal unless somebody says otherwise. Never say that food is safe for ' +
-      'somebody: the packet does. Keep who it is for out of a recipe, because recipes are public.',
+      '`checkedOn`, or on a thing’s own `seenOn`, so ask whether something is still there before ' +
+      'relying on it. Anything `unconfirmed`, `unsure` or under `gaps` may not be what it says. ' +
+      'Fresh food is not listed, so ask. `people` is who there is and what each cannot have. ' +
+      '`usuallyEats` are at every meal unless somebody says otherwise. Never say that food is ' +
+      'safe for somebody: the packet does. Keep who it is for out of a recipe, because recipes ' +
+      'are public.',
     inputSchema: z.object({}),
     annotations: READS,
     async run() {
       await keepCopyFresh(env);
       const [cupboard, { things: freezer }, { household }] = await Promise.all([
-        copiedCupboard(env),
+        currentCupboard(env),
         freezerContents(env),
         getHousehold(env),
       ]);

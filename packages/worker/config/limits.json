@@ -22,6 +22,11 @@
     "maxThings": 100,
     "maxNameLength": 80
   },
+  "cupboard": {
+    "maxNameLength": 80,
+    "maxOtherNames": 10,
+    "maxCount": 999
+  },
   "temperature": {
     "min": -50,
     "max": 600

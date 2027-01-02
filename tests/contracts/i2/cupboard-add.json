@@ -1,0 +1,91 @@
+{
+  "name": "cupboard-add",
+  "request": {
+    "method": "POST",
+    "path": "/private/cupboard",
+    "access": "device",
+    "body": {
+      "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1b01",
+      "thing": {
+        "name": "Mace",
+        "kind": "Spices",
+        "pack": "30g",
+        "count": 1,
+        "dateOnLid": "2032-08",
+        "seenOn": "2031-01-04"
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 201,
+      "body": {
+        "v": 1,
+        "checkedOn": "2031-01-02",
+        "things": [
+          {
+            "id": "listed-bouillon_example_500ml",
+            "revision": 0,
+            "name": "Bouillon",
+            "alsoCalled": ["Stock"],
+            "kind": "Tins, jars and stock",
+            "brand": "Example",
+            "pack": "500ml",
+            "count": 2,
+            "dateOnLid": "2030-11"
+          },
+          {
+            "id": "listed-honey",
+            "revision": 0,
+            "name": "Honey",
+            "kind": "Sauces and pastes"
+          },
+          {
+            "id": "listed-salt",
+            "revision": 0,
+            "name": "Salt",
+            "kind": "Spices",
+            "unconfirmed": "What it is. The label was hidden."
+          },
+          {
+            "id": "6f1b7c1e-52a4-4d0e-9a53-0c7d7d3b1b01",
+            "revision": 1,
+            "name": "Mace",
+            "kind": "Spices",
+            "pack": "30g",
+            "count": 1,
+            "dateOnLid": "2032-08",
+            "seenOn": "2031-01-04"
+          }
+        ],
+        "ranOut": [],
+        "gaps": [
+          {
+            "id": "gap-a-jar-with-no-label",
+            "text": "A jar with no label."
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "thing.name: Too small: expected string to have >=1 characters"
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}
