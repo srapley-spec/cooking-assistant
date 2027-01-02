@@ -64,10 +64,12 @@ What the Worker says is not yet what a person sees. So a few moments of each sim
 | Id | The screen has to show |
 |---|---|
 | `steps-in-written-order` | Every step with its instruction, in the order the recipe is written, whatever has been done |
-| `amounts-on-steps` | On each step still to do, the amount of everything it is the first to use |
+| `amounts-on-steps` | On each step still to do, the exact amount, with its unit, of everything it is the first to use |
+| `oven-setting-on-step` | The temperature and the mode on a step that uses an oven |
+| `method-on-step` | Its method on every step still to do, a tap away at most |
 | `done-on-every-step` | A Done button on every step still to do |
 | `timer-waits-for-start` | A Start button, and no countdown, on a timer nobody has started |
-| `running-timer-counts` | How long is left on a running timer, and what to do when the time is up |
+| `running-timer-counts` | The minutes left on a running timer and the time it ends, both right, and what to do when the time is up |
 | `no-kitchen-warning` | Nothing about readings from the kitchen, in a meal with no probe |
 | `never-late` | Nothing that says the cook is late or behind |
 | `problem-told` | A problem the app has found, in its own words |

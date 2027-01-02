@@ -8,7 +8,7 @@ import type { CookState } from '@cooking-assistant/core';
 import { expect, test } from '@playwright/test';
 import list from '../simulate/shown-expectations.json' with { type: 'json' };
 import { inventWorker, signIn } from './invented-cook.ts';
-import { shownChecks } from './simulated-cooks.ts';
+import { clock, shownChecks } from './simulated-cooks.ts';
 
 interface ShownCook {
   meal: { id: string; says: string };
@@ -21,14 +21,6 @@ const cooks = readdirSync(FOLDER)
   .map((file) => JSON.parse(readFileSync(new URL(file, FOLDER), 'utf8')) as ShownCook);
 
 test.use({ timezoneId: 'Europe/London' });
-
-/** The time of day as the screen writes it. */
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/London',
-  });
 
 test('every expectation of the screen has a check, and every check an expectation', () => {
   expect(Object.keys(shownChecks).sort()).toEqual(list.expectations.map(({ id }) => id).sort());
@@ -47,9 +39,9 @@ for (const { meal, moments } of cooks) {
     const rows = page.getByRole('list', { name: 'Steps' }).locator('> li');
     for (const { at, state } of moments) {
       worker.cook = state;
-      await page.clock.setFixedTime(new Date(state.now));
       worker.tell();
-      // The screen shows the time of what it was last told, so this waits for it to have caught up.
+      // The browser's clock is left alone, so the screen only shows this moment's time once it has
+      // been told this moment: it carries the time it was last told on by its own clock.
       await expect(page.getByText(clock(state.now), { exact: true }).first()).toBeVisible();
       for (const { id, says } of list.expectations) {
         await test.step(`${at}: ${says}`, async () => {

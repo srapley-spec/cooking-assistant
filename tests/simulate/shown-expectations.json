@@ -7,7 +7,15 @@
     },
     {
       "id": "amounts-on-steps",
-      "says": "Each step still to do shows the amount of everything it is the first to use."
+      "says": "Each step still to do shows the exact amount, with its unit, of everything it is the first to use."
+    },
+    {
+      "id": "oven-setting-on-step",
+      "says": "A step that uses an oven shows its temperature and its mode."
+    },
+    {
+      "id": "method-on-step",
+      "says": "Every step still to do carries its method, a tap away at most."
     },
     {
       "id": "done-on-every-step",
@@ -19,7 +27,7 @@
     },
     {
       "id": "running-timer-counts",
-      "says": "A running timer shows how long is left and what to do when the time is up."
+      "says": "A running timer shows the minutes left and the time it ends, both right, and what to do when the time is up."
     },
     {
       "id": "no-kitchen-warning",
