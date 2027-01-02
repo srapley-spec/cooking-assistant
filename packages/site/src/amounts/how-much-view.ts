@@ -61,22 +61,21 @@ export function answerOf(question: HowMuchQuestion, picked: Picked): HowMuch | n
   return key && amount !== null && amount > 0 ? fromKey({ ...key, quantity: amount }) : null;
 }
 
-/** What a person said about how much of one dish to make. */
+/** What a person said about how much to make of each dish. */
 export interface Size {
-  dish: string;
-  answer: HowMuch;
+  answers: Readonly<Record<string, HowMuch>>;
   /** How many are eating, if that was said here. */
   people?: number | undefined;
 }
 
 export function sizeOf(question: HowMuchQuestion, picked: Picked, people?: number): Size | null {
   const answer = answerOf(question, picked);
-  return answer && { dish: question.recipe.id, answer, people };
+  return answer && { answers: { [question.recipe.id]: answer }, people };
 }
 
-const withAnswer = <T extends Pick<Plan, 'amounts'>>(plan: T, { dish, answer }: Size): T => ({
+const withAnswers = <T extends Pick<Plan, 'amounts'>>(plan: T, { answers }: Size): T => ({
   ...plan,
-  amounts: { ...plan.amounts, [dish]: answer },
+  amounts: { ...plan.amounts, ...answers },
 });
 
 /** A meal as it is being chosen, with this much of its dish. Split choices are counted again. */
@@ -88,14 +87,14 @@ export function toSizedPlan(
 ): Omit<Plan, 'id'> {
   const headCount = size?.people ?? draft.headCount;
   const plan = toPlan(source, { ...draft, headCount }, recipes, saved);
-  return size ? withAnswer(plan, size) : plan;
+  return size ? withAnswers(plan, size) : plan;
 }
 
 /** The same for a meal that is saved. Where people were named, their number stays. */
 export function resized(saved: SavedPlan, library: Library, size: Size): Plan {
   const { plan, coming } = saved;
   const isNamed = (coming?.ids.length ?? 0) > 0;
-  if (isNamed || (size.people ?? plan.headCount) === plan.headCount) return withAnswer(plan, size);
+  if (isNamed || (size.people ?? plan.headCount) === plan.headCount) return withAnswers(plan, size);
   const source = sourceOf(plan, library);
   const draft = draftOf(saved, source, Date.now());
   return { ...toSizedPlan(source, draft, library.recipes, { size, saved: plan }), id: plan.id };

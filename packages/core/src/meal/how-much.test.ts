@@ -107,12 +107,16 @@ test('the key ingredient comes first, then whatever else can be measured', () =>
 
 test('the likely answer is the amounts as written for a loaf, and the people for a stew', () => {
   const all = { loaf: loaf(), stew };
-  expect(howMuchToAsk(planFor(['loaf']), all)).toMatchObject({ likely: bananas(5) });
-  expect(howMuchToAsk(planFor(['loaf']), all)?.answer).toBeUndefined();
-  expect(howMuchToAsk(planFor(['stew']), all)).toMatchObject({ likely: people });
-  expect(howMuchToAsk(planFor(['loaf', 'stew']), all)).toBeNull();
+  expect(howMuchToAsk(planFor(['loaf']), all)).toMatchObject([{ likely: bananas(5) }]);
+  expect(howMuchToAsk(planFor(['loaf']), all)[0]?.answer).toBeUndefined();
+  expect(howMuchToAsk(planFor(['stew']), all)).toMatchObject([{ likely: people }]);
+  // Each dish of a meal has its own, once, however many courses it is in.
+  expect(howMuchToAsk(planFor(['loaf', 'stew', 'loaf']), all)).toMatchObject([
+    { recipe: { id: 'loaf' }, likely: bananas(5) },
+    { recipe: { id: 'stew' }, likely: people },
+  ]);
   const plain = recipe('plain', [timer('stir', 5)]);
-  expect(howMuchToAsk(planFor(['plain']), { plain })).toBeNull();
+  expect(howMuchToAsk(planFor(['plain']), { plain })).toEqual([]);
 });
 
 test('if the ingredient has gone, it is asked again and the usual amounts are used', () => {
@@ -121,7 +125,7 @@ test('if the ingredient has gone, it is asked again and the usual amounts are us
   ];
   const all = { loaf: loaf({ steps: [timer('bake', 60, { equipment: 'loaf-tin' })] }) };
   const plan = planFor(['loaf'], { amounts: { loaf: bananas(3) }, adaptations });
-  expect(howMuchToAsk(plan, all)?.answer).toBeUndefined();
+  expect(howMuchToAsk(plan, all)[0]?.answer).toBeUndefined();
   const { amounts, notices } = made(all, bananas(3), { adaptations });
   expect(amounts).toEqual([1, 300, 3]);
   expect(notices.join()).toContain('Say again how much to make');
@@ -141,10 +145,9 @@ test('an answer in another unit than the recipe has now is not followed, and it 
   expect(amounts).toEqual([500]);
   expect(notices.join()).toContain('Say again how much to make');
   const plan = planFor(['loaf'], { amounts: { loaf: bananas(3) } });
-  expect(howMuchToAsk(plan, { loaf: grams })).toMatchObject({
-    answer: undefined,
-    likely: { quantity: 500, unit: 'g' },
-  });
+  expect(howMuchToAsk(plan, { loaf: grams })).toMatchObject([
+    { answer: undefined, likely: { quantity: 500, unit: 'g' } },
+  ]);
 });
 
 test('with half the batches, the likely answer is what they take, and agreeing warns of nothing', () => {
@@ -153,7 +156,7 @@ test('with half the batches, the likely answer is what they take, and agreeing w
     { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' },
   ];
   const usual = made(all, undefined, { adaptations });
-  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
+  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)[0]?.likely;
   expect(likely).toEqual(bananas(2.5));
   const agreed = made(all, likely, { adaptations });
   expect(agreed.amounts).toEqual(usual.amounts);
@@ -168,7 +171,7 @@ test('two of three batches offer an amount that can be weighed, and agreeing is 
   const adaptations = [
     { recipe: 'loaf', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' },
   ];
-  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)?.likely;
+  const likely = howMuchToAsk(planFor(['loaf'], { adaptations }), all)[0]?.likely;
   expect(likely).toMatchObject({ quantity: 133.3, unit: 'g' });
   expect(made(all, likely, { adaptations }).notices.join()).not.toContain('than usual');
 });

@@ -71,7 +71,7 @@ function toReady(
       leftOut: leftOutText(household, saved.coming),
       needLines: needsInWords(timeline.needs, household, catalogue.recipes),
       recipes: catalogue.recipes,
-      asksHowMuch: howMuchToAsk(plan, catalogue.recipes) !== null,
+      asksHowMuch: howMuchToAsk(plan, catalogue.recipes).length > 0,
       statuses,
       today: dateOf(Date.now()),
     }),

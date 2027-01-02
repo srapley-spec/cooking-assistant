@@ -1,3 +1,4 @@
+import './how-much.css';
 import type { HowMuchPage, HowMuchPick } from '../amounts/use-how-much.ts';
 import { withIngredient } from '../amounts/how-much-view.ts';
 import meal from '../config/meal.json';
@@ -9,7 +10,10 @@ import { Field } from './field.tsx';
 import { Messages } from './messages.tsx';
 import { Select } from './select.tsx';
 import { Stepper } from './stepper.tsx';
-import { Caption } from './text.tsx';
+import { Caption, CardTitle } from './text.tsx';
+
+const UNCLEAR = 'Type an amount to see what it makes.';
+const NO_DISH: Option = { id: '', label: 'None' };
 
 type Way = 'people' | 'ingredient';
 
@@ -81,26 +85,77 @@ export function AskHowMuch({ page }: { page: HowMuchPick }) {
       <WhichWay by={picked.by} onPick={(by) => pick({ ...picked, by })} />
       {picked.by === 'people' ? <ForPeople page={page} /> : <FromIngredient page={page} />}
       <p aria-live="polite">
-        {result
-          ? result.uses
-          : isUnclear
-            ? 'Type an amount to see what it makes.'
-            : 'The amounts will be on the next screen.'}
+        {result ? result.uses : isUnclear ? UNCLEAR : 'The amounts will be on the next screen.'}
       </p>
       <Messages title="Worth knowing" tone="planned" lines={result?.warnings ?? []} />
     </>
   );
 }
 
+/** A dish that goes by what there is of something, in a meal that goes by who is eating. */
+function DishFromIngredient({ page }: { page: HowMuchPick }) {
+  const { question, picked, pick, result } = page;
+  return (
+    <div class="how-much__dish" role="group" aria-label={question.recipe.name}>
+      <CardTitle>{question.recipe.name}</CardTitle>
+      <FromIngredient page={page} />
+      <p aria-live="polite">{result?.uses ?? UNCLEAR}</p>
+      <Button onPress={() => pick({ ...picked, by: 'people' })}>
+        For the people eating instead
+      </Button>
+    </div>
+  );
+}
+
+/** One question for the whole meal. Only a dish somebody picks, or a cake, has one of its own. */
+function AskForMeal({ page: { dishes, warnings } }: { page: HowMuchPage }) {
+  const [first] = dishes;
+  const forPeople = dishes.filter(({ picked }) => picked.by === 'people');
+  const choose = (id: string) => {
+    const dish = forPeople.find(({ question }) => question.recipe.id === id);
+    dish?.pick({ ...dish.picked, by: 'ingredient' });
+  };
+  return (
+    <>
+      {first && <ForPeople page={first} />}
+      {dishes
+        .filter(({ picked }) => picked.by === 'ingredient')
+        .map((dish) => (
+          <DishFromIngredient key={dish.question.recipe.id} page={dish} />
+        ))}
+      {forPeople.length > 0 && (
+        <Select
+          label="Make a dish from what I have instead"
+          options={[
+            NO_DISH,
+            ...forPeople.map(({ question: { recipe } }) => ({ id: recipe.id, label: recipe.name })),
+          ]}
+          selected=""
+          onSelect={choose}
+        />
+      )}
+      <Messages title="Worth knowing" tone="planned" lines={warnings} />
+    </>
+  );
+}
+
+const Question = ({ page }: { page: HowMuchPage }) => {
+  const [only] = page.dishes;
+  if (page.isOfSeveral) return <AskForMeal page={page} />;
+  return only ? <AskHowMuch page={only} /> : null;
+};
+
 /** Before a saved meal is cooked. Once somebody has answered, it is a line that can be changed. */
 export function HowMuch({ page, saving }: { page: HowMuchPage | null; saving: boolean }) {
   if (!page) return null;
-  const { said, result } = page;
+  const { said, warnings } = page;
   if (said) {
     return (
       <Card label="How much it makes">
-        <p>{said}</p>
-        <Messages title="Worth knowing" tone="planned" lines={result?.warnings ?? []} />
+        {said.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <Messages title="Worth knowing" tone="planned" lines={warnings} />
         <Button disabled={saving} onPress={page.askAgain}>
           Change how much
         </Button>
@@ -109,7 +164,7 @@ export function HowMuch({ page, saving }: { page: HowMuchPage | null; saving: bo
   }
   return (
     <Card label="How much to make">
-      <AskHowMuch page={page} />
+      <Question page={page} />
       <Button kind="primary" disabled={saving || page.isUnclear} onPress={page.confirm}>
         Make this much
       </Button>

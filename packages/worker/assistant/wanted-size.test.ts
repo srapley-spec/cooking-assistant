@@ -105,3 +105,14 @@ test('a new recipe keeps both how much it should make and who it is for', async 
   const { draft } = await runJob(env, model, asked, 'sam');
   expect(await read(draft?.id ?? '')).toMatchObject({ howMuch, eating: coming });
 });
+
+test('a name in what they have is hidden from the model', async () => {
+  await client.get('PUT', '/private/people', { revision: 0, household });
+  const [somebody] = household.people;
+  const name = somebody?.name ?? '';
+  const model = scriptedModel(answerWith(leekBake));
+  await written(model, { by: 'ingredient', item: `${name}’s leeks`, quantity: 5 });
+  const { howMuch } = toldTo(model, 0).facts as { howMuch: { item: string } };
+  expect(howMuch.item).toContain('leeks');
+  expect(howMuch.item).not.toContain(name);
+});

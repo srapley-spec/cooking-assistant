@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
+import { agreeHowMuch } from './screen.ts';
 
 const HERE = 'https://preview.invalid/';
 const PREVIEW = fileURLToPath(new URL('../../packages/preview/', import.meta.url));
@@ -53,6 +54,7 @@ test('a meal goes from the plan to the cook to saying how it went, with no netwo
 
   await open(page, 'Home');
   await page.getByRole('link', { name: 'Open the plan' }).last().click();
+  await agreeHowMuch(page);
   await page.getByRole('button', { name: /start the cook/ }).click();
   await finish();
 
@@ -152,6 +154,7 @@ test('the cook of a meal that is over says so, whether or not another is being c
 
   await open(page, 'Home');
   await page.getByRole('link', { name: 'Open the plan' }).last().click();
+  await agreeHowMuch(page);
   await page.getByRole('button', { name: /start the cook/ }).click();
   await expect(page.getByRole('button', { name: 'Finish the cook' })).toBeVisible();
   await page.goBack();

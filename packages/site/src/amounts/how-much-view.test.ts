@@ -45,7 +45,7 @@ const saved = (dish: string, more: Partial<Plan> = {}): SavedPlan => ({
   },
 });
 function ask(plan: Plan) {
-  const question = howMuchToAsk(plan, library.recipes);
+  const [question] = howMuchToAsk(plan, library.recipes);
   if (!question) throw new Error('there is something to ask');
   return question;
 }
@@ -87,7 +87,7 @@ test('with more people, a split choice is counted again, so the meal still adds 
 
 test('where people were named, a number does not replace them', () => {
   const meal = { ...saved('greens'), coming: { ids: ['one'], others: 3 } };
-  const size = { dish: 'greens', answer: { by: 'people' as const }, people: 9 };
+  const size = { answers: { greens: { by: 'people' as const } }, people: 9 };
   expect(resized(meal, library, size).headCount).toBe(4);
 });
 
@@ -103,7 +103,7 @@ test('half the batches start from half of any ingredient, and the answer says it
   const { plan } = saved('cakes', {
     adaptations: [{ recipe: 'cakes', path: 'steps/fry/repeat/times', value: 2, reason: 'Fewer.' }],
   });
-  const question = howMuchToAsk(plan, all);
+  const [question] = howMuchToAsk(plan, all);
   if (!question) throw new Error('there is something to ask');
   const flour = withIngredient(question, pickedFirst(question, 4), 'flour');
   expect(pickedFirst(question, 4).quantity).toBe('2.5');
