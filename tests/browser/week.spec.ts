@@ -271,6 +271,10 @@ test('the freezer opens from both views, and says when something in it wants usi
   await page.goto('/week/?view=shopping');
   await expect(link).toContainText('1 thing past its best, still safe');
   await expectSoundScreen(page);
+  await expect(page.getByRole('link', { name: /^In the cupboard/ })).toHaveAttribute(
+    'href',
+    '/cupboard/',
+  );
   await link.click();
   await expect(page).toHaveURL('/freezer/');
 });

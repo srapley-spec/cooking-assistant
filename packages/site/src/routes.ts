@@ -18,6 +18,7 @@ export const ROUTES = {
   devices: '/devices/',
   freezer: '/freezer/',
   addToFreezer: '/freezer/add/',
+  cupboard: '/cupboard/',
   add: '/add/',
   newRecipe: '/new-recipe/',
   drafts: '/drafts/',

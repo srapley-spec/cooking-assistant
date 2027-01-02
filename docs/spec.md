@@ -58,7 +58,7 @@ Checking the draft stays (rule 5), but it must be quick for a simple recipe. The
 
 There is no switch between a simple and a full app (Sam, 29 Dec 2026, choosing "One app, recipes first" over "Simple and full switch"). Sam and Laura see the same app. Planning a meal and cooking it live open from a recipe or a menu and from their own entries in the navigation, and nothing in the recipe box asks for them.
 
-Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Home, Recipes, Add and Ideas (Home stays, D203): looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping and the freezer reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. The app opens on Home, which leads with search and then the photo and link actions, and has Kitchen, People and devices as links at its foot. Proposed: every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away.
+Navigation (D202, Sam, 29 Dec 2026): the one app has two parts, and the phone's bar shows them as two groups with a line between. The first group is Home, Recipes, Add and Ideas (Home stays, D203): looking at recipes, adding them and getting ideas. The second is Week and Cook: buying the food and cooking it, with shopping, the freezer and the cupboard reached from Week. Add is marked as the main action. Everyone's app is the same. On an iPad the sidebar holds the same entries under the two names, Recipes and Cooking. The app opens on Home, which leads with search and then the photo and link actions, and has Kitchen, People and devices as links at its foot. Proposed: every recipe has one "Cook this" action that leads into the second group; a cook that is running shows on every screen, one tap away.
 
 What is built and what is missing against these four points: `docs/stories/recipe-box.md`.
 
@@ -110,6 +110,17 @@ Sam, 29 Dec 2026: "We also need a what's in the freezer section of the app, beca
 - **Private.** The list is in the private store and never in a public repository.
 
 What is built, and what is still to come, is in `docs/stories/freezer.md`.
+
+### 4.2c The cupboard (D900 to D905)
+
+What is dry, tinned or bottled, at `/cupboard/`, reached from Week and from "Check the cupboard".
+
+- **Where it comes from.** It starts as `config/cupboard.json` in the data repository, which is public. What is changed in the app is kept in the private store and put over it. The public list is never written to.
+- **Keeping it up to date.** A thing is added with only its name, runs out in one tap and waits under "Ran out" to be bought again. Each step can be undone.
+- **Sorting it out.** What nobody was sure of, and what has a date that is past, can each be shown by itself.
+- **Who uses it.** The shopping list, every assistant job that says what to cook with, and the connector for Claude and ChatGPT, all at once.
+
+What is built, and its limits, is in `docs/stories/cupboard.md`.
 
 ### 4.3 Home and Recipes (D38, D44)
 
@@ -228,7 +239,7 @@ The full design is in `docs/interfaces.md` section 2.
 | `cooks/<id>.json` | What happened: `menu`, `date`, `away`, `headCount`, `courses[]` with planned and real serve times, `choices`, `adaptations[]` without their reasons, `pins`, `steps[]` with planned and real times and status, `probes[]` with full curves, `gaps[]` (planned but never recorded), `photos[]`, `feedback[]` (each with `by`, `target` level and id, `text`), `hearts[]`. It does not name the private plan. |
 | `pictures/pictures.json` | Who took each picture that is not the household's own, one for a recipe at most: `recipe`, `title`, `author`, `licence`, `source`. The picture is `pictures/<recipe>.jpg`, 1080 by 720, with a small copy, 480 by 320, at `pictures/<recipe>-small.jpg`. The build refuses a picture with no credit, a credit with no picture, and a licence that forbids changes or commercial use (D445). |
 | `config/categories.json` | The two editable lists. Until it exists, they are the names the recipes and menus use. Filing something under a new name adds it (D321). |
-| `config/cupboard.json` | What was seen in the cupboard, and on which day. Schema: `schemas/cupboard.schema.json`. `alsoCalled` lists what recipes call the same thing. The shopping list says to look for it (D540). |
+| `config/cupboard.json` | What was seen in the cupboard, and on which day. Schema: `schemas/cupboard.schema.json`. `alsoCalled` lists what recipes call the same thing. The shopping list says to look for it (D540). What is changed in the app since is in the private store (D900). |
 | `config/alerts.json` | Every alert timing in section 4.7. |
 | `config/food-safety.json` | Lives in the data repository with the other `config/` files; a change to it is a person's own edit, shown with its before and after. The minimum safe core temperature for each kind of food, keyed by a short name (`poultry`, `pork`), with its source. A probe says which food it is in with `food`. A probe target below it is refused, and no AI proposal can lower it (rule 6). A minimum can have `holdMinutes`, how long the food has to stay there: the step is not finished until it has. A food can have `sear: true` in place of a minimum, for a whole cut that is safe once its outside is cooked. A probe in it can then have any target, but only after a step of the same recipe that lists the food in `sears`. No adaptation or proposal can remove that step, and a captured recipe that uses such a food is always flagged, because the app cannot tell a whole joint from a rolled one. It can also hold `hotHolding`, the lowest temperature for food kept hot. Sam confirms the values before first use; until then the file ships with none and every probe step must carry its own `safeMinimum`. |
 
@@ -253,6 +264,7 @@ Every shape has a schema in `schemas/`, and the shapes are Proposed. A plan and 
 - `plans`: every plan, before and after its meal (D47), with who is coming beside it (`schemas/coming.schema.json`), which shopping lines are already in the house, how much of each has been sent to the shopping list, what each took of spare food, what each is keeping in the freezer, and what somebody looked for in the cupboard and has to buy.
 - `spare_food`: food in the house that no meal needs, by item and amount.
 - `freezer_things`: what is in the freezer, one row for each thing (section 4.2b).
+- `cupboard_things`: what has changed in the cupboard since the public list was made, one row for each thing (section 4.2c).
 - Live cook state, and every cook that has ended and was kept (D731). A kept cook becomes a public cook record, with counts and no names, only if somebody publishes it. A deleted one is hidden (D734).
 - `devices`: signed-in devices, for revoking.
 

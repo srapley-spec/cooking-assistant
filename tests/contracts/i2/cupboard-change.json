@@ -1,0 +1,104 @@
+{
+  "name": "cupboard-change",
+  "request": {
+    "method": "PUT",
+    "path": "/private/cupboard/:id",
+    "access": "device",
+    "body": {
+      "revision": 0,
+      "thing": {
+        "name": "Bouillon",
+        "alsoCalled": ["Stock"],
+        "kind": "Tins, jars and stock",
+        "brand": "Example",
+        "pack": "500ml",
+        "count": 1,
+        "dateOnLid": "2030-11",
+        "seenOn": "2031-01-04"
+      }
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "checkedOn": "2031-01-02",
+        "things": [
+          {
+            "id": "listed-bouillon_example_500ml",
+            "revision": 1,
+            "name": "Bouillon",
+            "alsoCalled": ["Stock"],
+            "kind": "Tins, jars and stock",
+            "brand": "Example",
+            "pack": "500ml",
+            "count": 1,
+            "dateOnLid": "2030-11",
+            "seenOn": "2031-01-04"
+          },
+          {
+            "id": "listed-honey",
+            "revision": 0,
+            "name": "Honey",
+            "kind": "Sauces and pastes"
+          },
+          {
+            "id": "listed-salt",
+            "revision": 0,
+            "name": "Salt",
+            "kind": "Spices",
+            "unconfirmed": "What it is. The label was hidden."
+          }
+        ],
+        "ranOut": [],
+        "gaps": [
+          {
+            "id": "gap-a-jar-with-no-label",
+            "text": "A jar with no label."
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "thing.name: Too small: expected string to have >=1 characters"
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "That is not in the cupboard list."
+        }
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "conflict",
+          "message": "Someone else changed this first. Load it again."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

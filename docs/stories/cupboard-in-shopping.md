@@ -13,12 +13,12 @@ Status: built. Tested with invented data in Chromium at phone and iPad size. Not
 5. Where somebody eating cannot have something, it takes a second tap once the packet has been read. What its name says they cannot have stays in what to buy.
 6. With no cupboard list, or one with a mistake in it, everything is to buy, as before.
 
-The list is `config/cupboard.json` in the data repository (`schemas/cupboard.schema.json`).
+The list is `config/cupboard.json` in the data repository (`schemas/cupboard.schema.json`), with what has been changed in the app since (`cupboard.md`).
 
 ## Not in this story
 
-- A Cupboard section, where the list can be seen and changed in the app. That comes next.
-- Taking anything off the cupboard list when it is used up.
+- Seeing and changing the list in the app, which is `cupboard.md`.
+- Taking anything off the cupboard list by itself when it is used up. A person does that.
 
 ## Known limits
 

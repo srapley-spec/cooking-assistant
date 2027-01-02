@@ -1,5 +1,6 @@
 import type { CupboardFind, CupboardThing } from '@cooking-assistant/core';
-import { formatDayAndMonth, formatPartialDate } from '../format/time.ts';
+import { lidDateText, pastLidDateText } from '../cupboard/lid-date.ts';
+import { formatDayAndMonth } from '../format/time.ts';
 import { ButtonRow } from './button-row.tsx';
 import { Button } from './button.tsx';
 import './offer-row.css';
@@ -17,12 +18,13 @@ interface CupboardRowProps {
 }
 
 function Seen({ thing }: { thing: CupboardThing }) {
-  const { text, dateOnLid, isDatePast, note } = thing;
-  const date = dateOnLid && `Date on the lid: ${formatPartialDate(dateOnLid)}`;
+  const { text, dateOnLid, isDatePast, note, seenOn } = thing;
+  const date = dateOnLid && !isDatePast && lidDateText(dateOnLid);
+  const day = seenOn && `seen on ${formatDayAndMonth(seenOn)}`;
   return (
     <>
-      <Caption>{[text, !isDatePast && date, note].filter(Boolean).join(' · ')}</Caption>
-      {isDatePast && date && <StatusFlag tone="planned" text={`${date}, now past`} />}
+      <Caption>{[text, date, note, day].filter(Boolean).join(' · ')}</Caption>
+      {isDatePast && dateOnLid && <StatusFlag tone="planned" text={pastLidDateText(dateOnLid)} />}
     </>
   );
 }

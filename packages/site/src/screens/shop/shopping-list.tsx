@@ -1,5 +1,5 @@
 import type { SpareFood } from '@cooking-assistant/core';
-import { Button } from '../../components/button.tsx';
+import { Button, LinkButton } from '../../components/button.tsx';
 import { Card } from '../../components/card.tsx';
 import { CheckedOfferRow } from '../../components/checked-offer.tsx';
 import { CheckRow } from '../../components/check-row.tsx';
@@ -11,6 +11,7 @@ import { LinkRow, Rows } from '../../components/rows.tsx';
 import { StatusFlag } from '../../components/status-flag.tsx';
 import { TextArea } from '../../components/text-area.tsx';
 import { Caption, CardTitle, Label } from '../../components/text.tsx';
+import { ROUTES } from '../../routes.ts';
 import type { ShoppingGroup, ShoppingRow, ShoppingView } from '../../shop/shop-view.ts';
 import type { Buying } from '../../shop/use-buying.ts';
 
@@ -81,7 +82,7 @@ function Line({ row, buying }: LineProps) {
 }
 
 function Group({ group, buying }: { group: ShoppingGroup; buying: Buying }) {
-  const { title, hint, rows } = group;
+  const { id, title, hint, rows } = group;
   return (
     <Card label={title}>
       <CardTitle>{`${title} · ${rows.length}`}</CardTitle>
@@ -91,6 +92,9 @@ function Group({ group, buying }: { group: ShoppingGroup; buying: Buying }) {
           <Line key={row.id} row={row} buying={buying} />
         ))}
       </Rows>
+      {id === 'to-check' && (
+        <LinkButton href={ROUTES.cupboard}>Change what is in the cupboard</LinkButton>
+      )}
     </Card>
   );
 }

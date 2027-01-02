@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import type { Cupboard, Recipe, SavedPlan } from '@cooking-assistant/core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { recipeIds, recipes } from '../../../tests/fixtures/index.ts';
+import { addToCupboard } from '../store/cupboard.ts';
 import { addDraft } from '../store/drafts.ts';
 import { keepFrozen } from '../store/freezer-kept.ts';
 import { addFrozen, listFrozen } from '../store/freezer.ts';
@@ -156,6 +157,21 @@ test.each(['ideas', 'invent', 'change-draft'])(
     await client.get('PUT', '/private/people', { revision: 0, household });
     await addFrozen(env, [{ ...peas, name: 'Peas for Laura' }]);
     expect((await told(name)).freezer).toMatchObject([{ name: 'Peas for person-2' }]);
+  },
+);
+
+test.each(['ideas', 'invent', 'change-draft'])(
+  '%s is not told a name that somebody wrote on a thing in the cupboard',
+  async (name) => {
+    await client.get('PUT', '/private/people', { revision: 0, household });
+    await listOf();
+    await addToCupboard(env, 'rub', {
+      ...{ name: 'Rub for Laura', alsoCalled: ['Laura rub'], kind: 'Spices' },
+      ...{ brand: 'By Laura', pack: 'Jar from Laura', note: 'Laura made it.' },
+    });
+    const { cupboard } = (await told(name)) as { cupboard?: unknown };
+    expect(cupboard).toMatchObject({ things: [{ name: 'Rub for person-2' }] });
+    expect(JSON.stringify(cupboard)).not.toContain('Laura');
   },
 );
 

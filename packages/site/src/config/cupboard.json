@@ -1,0 +1,5 @@
+{
+  "kinds": ["Herbs", "Mixes and baking", "Sauces and pastes", "Spices", "Tins, jars and stock"],
+  "otherKind": "Other",
+  "foldAbove": 20
+}

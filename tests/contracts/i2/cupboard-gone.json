@@ -1,0 +1,84 @@
+{
+  "name": "cupboard-gone",
+  "request": {
+    "method": "PUT",
+    "path": "/private/cupboard/:id/gone",
+    "access": "device",
+    "body": {
+      "gone": "used-up"
+    }
+  },
+  "responses": {
+    "ok": {
+      "status": 200,
+      "body": {
+        "v": 1,
+        "checkedOn": "2031-01-02",
+        "things": [
+          {
+            "id": "listed-honey",
+            "revision": 0,
+            "name": "Honey",
+            "kind": "Sauces and pastes"
+          },
+          {
+            "id": "listed-salt",
+            "revision": 0,
+            "name": "Salt",
+            "kind": "Spices",
+            "unconfirmed": "What it is. The label was hidden."
+          }
+        ],
+        "ranOut": [
+          {
+            "id": "listed-bouillon_example_500ml",
+            "revision": 1,
+            "name": "Bouillon",
+            "alsoCalled": ["Stock"],
+            "kind": "Tins, jars and stock",
+            "brand": "Example",
+            "pack": "500ml",
+            "count": 2,
+            "dateOnLid": "2030-11"
+          }
+        ],
+        "gaps": [
+          {
+            "id": "gap-a-jar-with-no-label",
+            "text": "A jar with no label."
+          }
+        ]
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "invalid",
+          "message": "gone: Invalid option: expected one of \"used-up\"|\"removed\""
+        }
+      }
+    },
+    "not-found": {
+      "status": 404,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "not-found",
+          "message": "That is not in the cupboard list."
+        }
+      }
+    },
+    "unauthorised": {
+      "status": 401,
+      "body": {
+        "v": 1,
+        "error": {
+          "code": "unauthorised",
+          "message": "Sign in on this device first."
+        }
+      }
+    }
+  }
+}

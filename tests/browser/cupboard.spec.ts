@@ -31,6 +31,9 @@ test('what may be at home is apart from what to buy, and waits for somebody to l
   await expect(toCheck).toContainText('1200 ml stock');
   await expect(toCheck).toContainText('Bouillon, Example, 500ml, 2 of them');
   await expect(toCheck).toContainText('Date on the lid: Nov 2030, now past');
+  await expect(
+    toCheck.getByRole('link', { name: 'Change what is in the cupboard' }),
+  ).toHaveAttribute('href', '/cupboard/');
   await expect(group(page, 'To buy')).not.toContainText('stock');
   await expect(
     page.getByText('1 thing to look for in the cupboard first, not added yet.'),

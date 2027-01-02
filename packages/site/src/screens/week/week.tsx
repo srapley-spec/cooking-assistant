@@ -137,6 +137,12 @@ const viewsOf = ({ state }: WeekPage) => {
   ];
 };
 
+const CUPBOARD: LinkRowProps = {
+  href: ROUTES.cupboard,
+  title: 'In the cupboard',
+  detail: 'What is there, and what has run out',
+};
+
 /** What is cooked on which day, and one shopping list for all of it. */
 export function WeekScreen({ page, shows, narrow, freezer, shopping }: WeekScreenProps) {
   return (
@@ -145,6 +151,7 @@ export function WeekScreen({ page, shows, narrow, freezer, shopping }: WeekScree
       <Card rows>
         <Rows>
           <LinkRow {...freezer} />
+          <LinkRow {...CUPBOARD} />
         </Rows>
       </Card>
       <Notice>{page.problem}</Notice>
