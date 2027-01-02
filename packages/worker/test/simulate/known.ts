@@ -4,8 +4,11 @@ import { judge, type Result } from './checks.ts';
 import type { Transcript } from './transcript.ts';
 
 /** What a meal is known to fail. */
+/** Typed here, because the list can be empty. */
+const failures: { meal: string; expectation: string }[] = known.failures;
+
 export const knownFor = (meal: string): string[] =>
-  known.failures.filter((failure) => failure.meal === meal).map(({ expectation }) => expectation);
+  failures.filter((failure) => failure.meal === meal).map(({ expectation }) => expectation);
 
 export const inWords = ({ id, says, wrong }: Result): string =>
   `${id}: ${says}\n  ${wrong.join('\n  ')}`;

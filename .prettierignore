@@ -4,6 +4,8 @@ docs/
 recipes/
 schemas/
 tests/fixtures/recipes/
+# Written by a test, and compared with what it writes (packages/worker/test/simulate/shown.test.ts).
+tests/simulate/shown/
 package-lock.json
 dist/
 .cache/

@@ -1,0 +1,1066 @@
+{
+  "meal": {
+    "id": "joint-sear-skipped",
+    "kind": "roast",
+    "says": "A joint cooked to a low temperature, where the cook skips the sear, is told, and then sears it",
+    "dishes": [
+      "sim-roast-joint"
+    ],
+    "eating": 6,
+    "cooking": 1,
+    "eatAfterMinutes": 180,
+    "pace": 1,
+    "skips": [
+      "sim-roast-joint/sear"
+    ]
+  },
+  "moments": [
+    {
+      "at": "before anything is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:00:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T12:00:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-roast-joint/sear",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Sear the joint all over in the dripping",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T10:04:00.000Z",
+            "end": "2031-01-05T10:12:00.000Z",
+            "equipment": "hob",
+            "sears": [
+              "example-whole-joint"
+            ],
+            "ingredients": [
+              {
+                "id": "joint",
+                "item": "Whole joint",
+                "quantity": 1
+              },
+              {
+                "id": "fat",
+                "item": "Dripping",
+                "quantity": 20,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/heat",
+            "recipeId": "sim-roast-joint",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the small oven to 130°C fan",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T10:02:00.000Z",
+            "end": "2031-01-05T10:12:00.000Z",
+            "endText": "The small oven is hot. Put the joint in.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/roast",
+            "recipeId": "sim-roast-joint",
+            "kind": "probe",
+            "after": [
+              "sim-roast-joint/sear",
+              "sim-roast-joint/heat"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Roast the joint at 130°C fan until the middle reaches 52°C",
+            "minutes": {
+              "planned": 70,
+              "min": 60,
+              "max": 80
+            },
+            "start": "2031-01-05T10:12:00.000Z",
+            "end": "2031-01-05T11:22:00.000Z",
+            "endText": "The joint is at 52°C. Take it out of the small oven.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "probes": [
+              {
+                "number": 1,
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "places": [
+              {
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "foods": [
+              "example-whole-joint"
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/rest",
+            "recipeId": "sim-roast-joint",
+            "kind": "hold",
+            "after": [
+              "sim-roast-joint/roast"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Rest the joint under foil",
+            "minutes": {
+              "planned": 30,
+              "min": 30,
+              "max": 30
+            },
+            "maxMinutes": 60,
+            "start": "2031-01-05T11:22:00.000Z",
+            "end": "2031-01-05T11:52:00.000Z",
+            "endText": "The joint has rested. Carve it.",
+            "method": [
+              "It is ready to carve after 30 minutes and can wait for up to 60."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/carve",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [
+              "sim-roast-joint/rest"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Carve the joint",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "dueBy": "2031-01-05T12:00:00.000Z",
+            "start": "2031-01-05T11:52:00.000Z",
+            "end": "2031-01-05T12:00:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [
+          {
+            "number": 1,
+            "label": "middle of the joint",
+            "target": 52,
+            "stepId": "sim-roast-joint/roast",
+            "value": null,
+            "at": null,
+            "forecast": null,
+            "behindMinutes": null,
+            "holdSafety": null,
+            "stale": false
+          }
+        ],
+        "spareProbes": [
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "the app reports a problem",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:01:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T12:00:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [
+          {
+            "kind": "not-seared",
+            "severity": "clash",
+            "stepIds": [
+              "sim-roast-joint/sear",
+              "sim-roast-joint/roast"
+            ],
+            "message": "“Sear the joint all over in the dripping” was skipped, and the food in “Roast the joint at 130°C fan until the middle reaches 52°C” is only safe to eat if it was seared. Sear the food all over now, then mark that step done."
+          }
+        ],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-roast-joint/sear",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Sear the joint all over in the dripping",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T10:04:00.000Z",
+            "end": "2031-01-05T10:12:00.000Z",
+            "equipment": "hob",
+            "sears": [
+              "example-whole-joint"
+            ],
+            "ingredients": [
+              {
+                "id": "joint",
+                "item": "Whole joint",
+                "quantity": 1
+              },
+              {
+                "id": "fat",
+                "item": "Dripping",
+                "quantity": 20,
+                "unit": "g"
+              }
+            ],
+            "status": "skipped",
+            "estimated": false,
+            "marked": {
+              "mark": "skipped",
+              "at": "2031-01-05T09:01:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:04:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:04:00.000Z",
+                "until": "2031-01-05T10:12:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/heat",
+            "recipeId": "sim-roast-joint",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the small oven to 130°C fan",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T10:02:00.000Z",
+            "end": "2031-01-05T10:12:00.000Z",
+            "endText": "The small oven is hot. Put the joint in.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/roast",
+            "recipeId": "sim-roast-joint",
+            "kind": "probe",
+            "after": [
+              "sim-roast-joint/sear",
+              "sim-roast-joint/heat"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Roast the joint at 130°C fan until the middle reaches 52°C",
+            "minutes": {
+              "planned": 70,
+              "min": 60,
+              "max": 80
+            },
+            "start": "2031-01-05T10:12:00.000Z",
+            "end": "2031-01-05T11:22:00.000Z",
+            "endText": "The joint is at 52°C. Take it out of the small oven.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "probes": [
+              {
+                "number": 1,
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "places": [
+              {
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "foods": [
+              "example-whole-joint"
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/rest",
+            "recipeId": "sim-roast-joint",
+            "kind": "hold",
+            "after": [
+              "sim-roast-joint/roast"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Rest the joint under foil",
+            "minutes": {
+              "planned": 30,
+              "min": 30,
+              "max": 30
+            },
+            "maxMinutes": 60,
+            "start": "2031-01-05T11:22:00.000Z",
+            "end": "2031-01-05T11:52:00.000Z",
+            "endText": "The joint has rested. Carve it.",
+            "method": [
+              "It is ready to carve after 30 minutes and can wait for up to 60."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/carve",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [
+              "sim-roast-joint/rest"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Carve the joint",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "dueBy": "2031-01-05T12:00:00.000Z",
+            "start": "2031-01-05T11:52:00.000Z",
+            "end": "2031-01-05T12:00:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [
+          {
+            "number": 1,
+            "label": "middle of the joint",
+            "target": 52,
+            "stepId": "sim-roast-joint/roast",
+            "value": null,
+            "at": null,
+            "forecast": null,
+            "behindMinutes": null,
+            "holdSafety": null,
+            "stale": false
+          }
+        ],
+        "spareProbes": [
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "a timer is running",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:10:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T12:00:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-roast-joint/sear",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Sear the joint all over in the dripping",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:10:00.000Z",
+            "equipment": "hob",
+            "sears": [
+              "example-whole-joint"
+            ],
+            "ingredients": [
+              {
+                "id": "joint",
+                "item": "Whole joint",
+                "quantity": 1
+              },
+              {
+                "id": "fat",
+                "item": "Dripping",
+                "quantity": 20,
+                "unit": "g"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:10:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:04:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:04:00.000Z",
+                "until": "2031-01-05T10:12:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/heat",
+            "recipeId": "sim-roast-joint",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the small oven to 130°C fan",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:20:00.000Z",
+            "endText": "The small oven is hot. Put the joint in.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "startedAt": "2031-01-05T09:10:00.000Z",
+            "timeSet": true,
+            "status": "under-way",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/roast",
+            "recipeId": "sim-roast-joint",
+            "kind": "probe",
+            "after": [
+              "sim-roast-joint/sear",
+              "sim-roast-joint/heat"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Roast the joint at 130°C fan until the middle reaches 52°C",
+            "minutes": {
+              "planned": 70,
+              "min": 60,
+              "max": 80
+            },
+            "start": "2031-01-05T10:12:00.000Z",
+            "end": "2031-01-05T11:22:00.000Z",
+            "endText": "The joint is at 52°C. Take it out of the small oven.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "probes": [
+              {
+                "number": 1,
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "places": [
+              {
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "foods": [
+              "example-whole-joint"
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/rest",
+            "recipeId": "sim-roast-joint",
+            "kind": "hold",
+            "after": [
+              "sim-roast-joint/roast"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Rest the joint under foil",
+            "minutes": {
+              "planned": 30,
+              "min": 30,
+              "max": 30
+            },
+            "maxMinutes": 60,
+            "start": "2031-01-05T11:22:00.000Z",
+            "end": "2031-01-05T11:52:00.000Z",
+            "endText": "The joint has rested. Carve it.",
+            "method": [
+              "It is ready to carve after 30 minutes and can wait for up to 60."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-roast-joint/carve",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [
+              "sim-roast-joint/rest"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Carve the joint",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "dueBy": "2031-01-05T12:00:00.000Z",
+            "start": "2031-01-05T11:52:00.000Z",
+            "end": "2031-01-05T12:00:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [
+          {
+            "number": 1,
+            "label": "middle of the joint",
+            "target": 52,
+            "stepId": "sim-roast-joint/roast",
+            "value": null,
+            "at": null,
+            "forecast": null,
+            "behindMinutes": null,
+            "holdSafety": null,
+            "stale": false
+          }
+        ],
+        "spareProbes": [
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [
+          {
+            "id": "alert-1",
+            "text": "The small oven is hot. Put the joint in.",
+            "stepIds": [
+              "sim-roast-joint/heat"
+            ],
+            "due": "2031-01-05T09:20:00.000Z",
+            "spokenBy": null
+          }
+        ],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "every step is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T11:09:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T12:00:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-roast-joint/sear",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Sear the joint all over in the dripping",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:10:00.000Z",
+            "equipment": "hob",
+            "sears": [
+              "example-whole-joint"
+            ],
+            "ingredients": [
+              {
+                "id": "joint",
+                "item": "Whole joint",
+                "quantity": 1
+              },
+              {
+                "id": "fat",
+                "item": "Dripping",
+                "quantity": 20,
+                "unit": "g"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:10:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:04:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:04:00.000Z",
+                "until": "2031-01-05T10:12:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/heat",
+            "recipeId": "sim-roast-joint",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the small oven to 130°C fan",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:20:00.000Z",
+            "endText": "The small oven is hot. Put the joint in.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "startedAt": "2031-01-05T09:10:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:20:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:20:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:10:00.000Z",
+                "until": "2031-01-05T09:20:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/roast",
+            "recipeId": "sim-roast-joint",
+            "kind": "probe",
+            "after": [
+              "sim-roast-joint/sear",
+              "sim-roast-joint/heat"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Roast the joint at 130°C fan until the middle reaches 52°C",
+            "minutes": {
+              "planned": 70,
+              "min": 60,
+              "max": 80
+            },
+            "start": "2031-01-05T09:20:00.000Z",
+            "end": "2031-01-05T10:31:00.000Z",
+            "endText": "The joint is at 52°C. Take it out of the small oven.",
+            "equipment": "small-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 130
+            },
+            "probes": [
+              {
+                "number": 1,
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "places": [
+              {
+                "label": "middle of the joint",
+                "target": 52
+              }
+            ],
+            "foods": [
+              "example-whole-joint"
+            ],
+            "startedAt": "2031-01-05T09:20:00.000Z",
+            "reachedAt": "2031-01-05T10:30:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T10:31:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:30:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:20:00.000Z",
+                "until": "2031-01-05T10:30:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/rest",
+            "recipeId": "sim-roast-joint",
+            "kind": "hold",
+            "after": [
+              "sim-roast-joint/roast"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Rest the joint under foil",
+            "minutes": {
+              "planned": 30,
+              "min": 30,
+              "max": 30
+            },
+            "maxMinutes": 60,
+            "start": "2031-01-05T10:31:00.000Z",
+            "end": "2031-01-05T11:01:00.000Z",
+            "endText": "The joint has rested. Carve it.",
+            "method": [
+              "It is ready to carve after 30 minutes and can wait for up to 60."
+            ],
+            "startedAt": "2031-01-05T10:31:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T11:01:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T11:01:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T10:31:00.000Z",
+                "until": "2031-01-05T11:01:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-roast-joint/carve",
+            "recipeId": "sim-roast-joint",
+            "kind": "action",
+            "after": [
+              "sim-roast-joint/rest"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Carve the joint",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "dueBy": "2031-01-05T12:00:00.000Z",
+            "start": "2031-01-05T11:09:00.000Z",
+            "end": "2031-01-05T11:09:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T11:09:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T11:52:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T11:52:00.000Z",
+                "until": "2031-01-05T12:00:00.000Z"
+              }
+            }
+          }
+        ],
+        "probes": [
+          {
+            "number": 1,
+            "label": "middle of the joint",
+            "target": 52,
+            "stepId": "sim-roast-joint/roast",
+            "at": "2031-01-05T10:30:00.000Z",
+            "value": 52,
+            "forecast": null,
+            "behindMinutes": null,
+            "holdSafety": null,
+            "stale": true
+          }
+        ],
+        "spareProbes": [
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    }
+  ]
+}

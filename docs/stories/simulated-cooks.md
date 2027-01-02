@@ -45,7 +45,6 @@ Each is cooked through the real Worker (the real routes, the real cook object, t
 | `instructions-carried` | Every step carries its recipe's method lines and what its timer says at the end | All |
 | `hands-not-doubled` | No more steps done by hand are planned at once than there are people cooking | All |
 | `timer-end-told` | The cook is told when every timer ends, in the minute it ends | All |
-| `no-kitchen-warning` | A meal with no probe in it never says the kitchen has gone quiet | No probe |
 | `alerts-for-timers-only` | One dish alerts only when a timer ends, never for a step done by hand | One dish |
 | `alert-said-once` | No step is alerted more than twice, once as it starts and once as it ends | All |
 | `timer-waits` | A timer never runs while a step it needs is still to do | All |
@@ -57,6 +56,28 @@ Each is cooked through the real Worker (the real routes, the real cook object, t
 | `skipped-sear-warned` | When the cook skips searing food that is only safe seared, the app says so in that minute and until it is seared, and not after | The cook skips a step |
 | `on-time` | With a cook who keeps up, the last step is done within 10 minutes of the time to eat | Cook keeps up |
 | `finishes` | Every step can be done, nothing is left unconfirmed, and the cook ends | All |
+
+## The tests: what the screen has to show
+
+What the Worker says is not yet what a person sees. So a few moments of each simulated cook of one dish are shown to the real Cook screen in a browser: before anything is done, the first running timer, the first problem the app reports, and the end. `tests/simulate/shown-expectations.json` says what the screen has to show at each, and `tests/browser/simulated-cooks.ts` has one check for each line:
+
+| Id | The screen has to show |
+|---|---|
+| `steps-in-written-order` | Every step with its instruction, in the order the recipe is written, whatever has been done |
+| `amounts-on-steps` | On each step still to do, the exact amount, with its unit, of everything it is the first to use |
+| `oven-setting-on-step` | The temperature and the mode on a step that uses an oven |
+| `method-on-step` | Its method on every step still to do, a tap away at most |
+| `done-on-every-step` | A Done button on every step still to do |
+| `timer-waits-for-start` | A Start button, and no countdown, on a timer nobody has started |
+| `running-timer-counts` | The minutes left on a running timer and the time it ends, both right, and what to do when the time is up |
+| `no-kitchen-warning` | Nothing about readings from the kitchen, in a meal with no probe |
+| `never-late` | Nothing that says the cook is late or behind |
+| `problem-told` | A problem the app has found, in its own words |
+| `progress-counted` | How many steps are done, out of how many |
+
+The moments are files in `tests/simulate/shown/`, written by `packages/worker/test/simulate/shown.test.ts`. That test fails when a simulated cook no longer goes as the files say, and `npm run simulate:shown` writes them again; the change to the files is then in the pull request for a reviewer to read. The browser test runs at the phone's size only, one page for each cook, and takes a few seconds.
+
+What this does not do: press anything on the screen (the pretend cook still speaks to the Worker directly), show a meal of several dishes, or look at every minute.
 
 ## The tests: how a recipe has to be written
 
@@ -95,7 +116,7 @@ The rules read words, so they can be wrong both ways: "roughly a third of the cu
 
 The check fails on anything new, and on a mend that leaves its line in the list, so the list can only get shorter.
 
-The cook at its own pace (F65) is on `main` and mended every line that waited for it, so those lines are out of the list, and a one-dish cook that went back to the clock would fail here. The pretend cook cooks that way: it takes the steps in the order listed, presses Start on a timer when it comes to it, and says a timer is over only after it pressed Start. What is left is `no-kitchen-warning` for the four one-dish meals: the Cook screen stops showing the warning where nothing is cooked to a temperature, but the Worker still says it to every screen, and this simulation reads the Worker. It waits for the replay in a browser.
+The cook at its own pace (F65) is on `main` and mended every line that waited for it, so those lines are out of the list, and a one-dish cook that went back to the clock would fail here. The pretend cook cooks that way: it takes the steps in the order listed, presses Start on a timer when it comes to it, and says a timer is over only after it pressed Start. The list is now empty. `no-kitchen-warning` was the last kind of line in it: the Worker tells every screen that the kitchen has gone quiet, and it is the screen that decides whether a person is told. So that expectation is now asked of the screen (below), where it passes.
 
 `hands-not-doubled` is asked of nothing at the cook's own pace, where hand steps have no times. The roast is cooked twice, by two people and by one, so that several dishes with one cook are held to it too.
 
@@ -103,11 +124,11 @@ The cook at its own pace (F65) is on `main` and mended every line that waited fo
 
 - `packages/worker/test/simulate/simulate.test.ts` cooks every meal on every pull request that touches the Worker or core, and fails on any expectation that is not a known failure.
 - `packages/core/src/followable/followable.test.ts` proves each rule with a recipe that breaks it, and `packages/worker/test/simulate/written.test.ts` that every simulated recipe breaks none.
+- `packages/worker/test/simulate/shown.test.ts` keeps the moments shown to a screen, and `tests/browser/simulated-cooks.spec.ts` holds the real Cook screen to `shown-expectations.json` at each.
 - `node tools/simulate/written.ts <folder>` reports the rules over a folder of real recipes.
 
 ## Not built, and what it would take
 
-- **The real screen.** The simulation reads what every screen is told, not what a screen draws from it. A step whose instruction is on the server and never on the screen would pass. The next piece is to replay a simulated cook's states into the real Cook screen in a browser and read the page.
+- **The real screen, pressed.** The screen is now shown moments of each one-dish cook and read (above). Nothing presses its buttons: a Done button that did nothing would pass here, and is left to `tests/browser/cook-own-pace.spec.ts`. Meals of several dishes are not shown to a screen.
 - **The real assistant.** Built since, in `real-assistant-checks.md`: it waits for a key and a workflow merge, both Sam's.
-- **One dish at its own pace.** When F65 is on `main` the pretend cook has to press Start on a timer. Until then it only follows the timetable.
 - **Nothing here tastes anything.** A simulated cook says the app can be followed. It cannot say the cake is good.

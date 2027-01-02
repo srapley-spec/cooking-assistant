@@ -13,7 +13,6 @@ export const checks: Record<string, Check> = {
   'oven-setting': amounts.ovenSetting,
   'instructions-carried': amounts.instructionsCarried,
   'hands-not-doubled': amounts.handsNotDoubled,
-  'no-kitchen-warning': timing.noKitchenWarning,
   'alerts-for-timers-only': timing.alertsForTimersOnly,
   'alert-said-once': timing.alertSaidOnce,
   'timer-end-told': timing.timerEndTold,
