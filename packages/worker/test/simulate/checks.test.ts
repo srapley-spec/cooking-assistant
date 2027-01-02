@@ -143,9 +143,7 @@ test('an oven step that has lost its setting is caught', () => {
   expect(wrong('oven-setting', { first: state([kept]) })).toEqual([]);
 });
 
-test('a warning about the kitchen, and alerts that should not come, are caught', () => {
-  const quiet = moment(1, { state: state([], { degraded: true }) });
-  expect(wrong('no-kitchen-warning', { moments: [quiet] })).toHaveLength(1);
+test('alerts that should not come are caught', () => {
   const first = state([step('mix'), step('heat', { kind: 'fixed' })]);
   const sounds = (...stepIds: string[]) => moment(1, { sounded: [alert(...stepIds)] });
   expect(wrong('alerts-for-timers-only', { first, moments: [sounds('dish/mix')] })).toHaveLength(1);

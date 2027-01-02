@@ -1,0 +1,1235 @@
+{
+  "meal": {
+    "id": "bake",
+    "kind": "bake",
+    "says": "A cake that serves 10, with 2 people eating, and a cook half as fast again as the recipe allows",
+    "dishes": [
+      "sim-apple-loaf"
+    ],
+    "eating": 2,
+    "cooking": 1,
+    "eatAfterMinutes": 150,
+    "pace": 1.5
+  },
+  "moments": [
+    {
+      "at": "before anything is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:00:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T11:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-apple-loaf/heat-oven",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the main oven to 160°C fan",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T10:13:00.000Z",
+            "end": "2031-01-05T10:28:00.000Z",
+            "endText": "The main oven is hot. Leave it on for the loaf.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/melt-butter",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Melt 125g butter on a low heat, then take it off",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T10:11:00.000Z",
+            "end": "2031-01-05T10:14:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/line-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grease the loaf tin with 5g butter and line it with baking paper",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T10:21:00.000Z",
+            "end": "2031-01-05T10:24:00.000Z",
+            "ingredients": [
+              {
+                "id": "butter-for-tin",
+                "item": "Butter, for the tin",
+                "quantity": 5,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/mix-dry",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Whisk 300g flour and 3 tsp baking powder in a large bowl",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:19:00.000Z",
+            "end": "2031-01-05T10:21:00.000Z",
+            "ingredients": [
+              {
+                "id": "flour",
+                "item": "Plain flour",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "baking-powder",
+                "item": "Baking powder",
+                "quantity": 3,
+                "unit": "tsp"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/mix-wet",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/melt-butter"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grate 3 apples into a second bowl and whisk in 120g of the sugar, the butter and 3 eggs",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T10:14:00.000Z",
+            "end": "2031-01-05T10:19:00.000Z",
+            "ingredients": [
+              {
+                "id": "apples",
+                "item": "Eating apples",
+                "quantity": 3
+              },
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true
+              },
+              {
+                "id": "eggs",
+                "item": "Eggs",
+                "quantity": 3
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/fold",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/mix-wet",
+              "sim-apple-loaf/mix-dry"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Fold the apple mixture into the flour, and stop when no dry flour shows",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:24:00.000Z",
+            "end": "2031-01-05T10:26:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/fill-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/fold",
+              "sim-apple-loaf/line-tin"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the batter into the tin and scatter the last 30g sugar on top",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:26:00.000Z",
+            "end": "2031-01-05T10:28:00.000Z",
+            "ingredients": [
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/bake",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [
+              "sim-apple-loaf/fill-tin",
+              "sim-apple-loaf/heat-oven"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Bake the loaf on the middle shelf at 160°C fan",
+            "minutes": {
+              "planned": 50,
+              "min": 50,
+              "max": 50
+            },
+            "start": "2031-01-05T10:28:00.000Z",
+            "end": "2031-01-05T11:18:00.000Z",
+            "endText": "Check the middle of the loaf with a skewer, then take it out of the main oven.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "method": [
+              "First check at 40 minutes. Keep the door shut until then.",
+              "It is done when a skewer in the middle comes out with no wet batter on it. If it is still wet, give it 5 more minutes at a time."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/cool",
+            "recipeId": "sim-apple-loaf",
+            "kind": "hold",
+            "after": [
+              "sim-apple-loaf/bake"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the loaf in its tin on a wire rack",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T11:18:00.000Z",
+            "end": "2031-01-05T11:28:00.000Z",
+            "endText": "The loaf has cooled enough to lift out.",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/slice",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Lift the loaf out, peel off the paper and slice it",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "dueBy": "2031-01-05T11:30:00.000Z",
+            "start": "2031-01-05T11:28:00.000Z",
+            "end": "2031-01-05T11:30:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "a timer is running",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:01:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T11:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-apple-loaf/heat-oven",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the main oven to 160°C fan",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T09:01:00.000Z",
+            "end": "2031-01-05T09:16:00.000Z",
+            "endText": "The main oven is hot. Leave it on for the loaf.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "startedAt": "2031-01-05T09:01:00.000Z",
+            "timeSet": true,
+            "status": "under-way",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/melt-butter",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Melt 125g butter on a low heat, then take it off",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T10:11:00.000Z",
+            "end": "2031-01-05T10:14:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/line-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grease the loaf tin with 5g butter and line it with baking paper",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T10:21:00.000Z",
+            "end": "2031-01-05T10:24:00.000Z",
+            "ingredients": [
+              {
+                "id": "butter-for-tin",
+                "item": "Butter, for the tin",
+                "quantity": 5,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/mix-dry",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Whisk 300g flour and 3 tsp baking powder in a large bowl",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:19:00.000Z",
+            "end": "2031-01-05T10:21:00.000Z",
+            "ingredients": [
+              {
+                "id": "flour",
+                "item": "Plain flour",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "baking-powder",
+                "item": "Baking powder",
+                "quantity": 3,
+                "unit": "tsp"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/mix-wet",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/melt-butter"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grate 3 apples into a second bowl and whisk in 120g of the sugar, the butter and 3 eggs",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T10:14:00.000Z",
+            "end": "2031-01-05T10:19:00.000Z",
+            "ingredients": [
+              {
+                "id": "apples",
+                "item": "Eating apples",
+                "quantity": 3
+              },
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true
+              },
+              {
+                "id": "eggs",
+                "item": "Eggs",
+                "quantity": 3
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/fold",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/mix-wet",
+              "sim-apple-loaf/mix-dry"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Fold the apple mixture into the flour, and stop when no dry flour shows",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:24:00.000Z",
+            "end": "2031-01-05T10:26:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/fill-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/fold",
+              "sim-apple-loaf/line-tin"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the batter into the tin and scatter the last 30g sugar on top",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T10:26:00.000Z",
+            "end": "2031-01-05T10:28:00.000Z",
+            "ingredients": [
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/bake",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [
+              "sim-apple-loaf/fill-tin",
+              "sim-apple-loaf/heat-oven"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Bake the loaf on the middle shelf at 160°C fan",
+            "minutes": {
+              "planned": 50,
+              "min": 50,
+              "max": 50
+            },
+            "start": "2031-01-05T10:28:00.000Z",
+            "end": "2031-01-05T11:18:00.000Z",
+            "endText": "Check the middle of the loaf with a skewer, then take it out of the main oven.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "method": [
+              "First check at 40 minutes. Keep the door shut until then.",
+              "It is done when a skewer in the middle comes out with no wet batter on it. If it is still wet, give it 5 more minutes at a time."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/cool",
+            "recipeId": "sim-apple-loaf",
+            "kind": "hold",
+            "after": [
+              "sim-apple-loaf/bake"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the loaf in its tin on a wire rack",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T11:18:00.000Z",
+            "end": "2031-01-05T11:28:00.000Z",
+            "endText": "The loaf has cooled enough to lift out.",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-apple-loaf/slice",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Lift the loaf out, peel off the paper and slice it",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "dueBy": "2031-01-05T11:30:00.000Z",
+            "start": "2031-01-05T11:28:00.000Z",
+            "end": "2031-01-05T11:30:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [
+          {
+            "id": "alert-1",
+            "text": "The main oven is hot. Leave it on for the loaf.",
+            "stepIds": [
+              "sim-apple-loaf/heat-oven"
+            ],
+            "due": "2031-01-05T09:16:00.000Z",
+            "spokenBy": null
+          }
+        ],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "every step is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T10:31:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T11:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-apple-loaf/heat-oven",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Heat the main oven to 160°C fan",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T09:01:00.000Z",
+            "end": "2031-01-05T09:16:00.000Z",
+            "endText": "The main oven is hot. Leave it on for the loaf.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "startedAt": "2031-01-05T09:01:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:16:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:16:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:01:00.000Z",
+                "until": "2031-01-05T09:16:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/melt-butter",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Melt 125g butter on a low heat, then take it off",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T09:06:00.000Z",
+            "end": "2031-01-05T09:06:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:06:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:11:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:11:00.000Z",
+                "until": "2031-01-05T10:14:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/line-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grease the loaf tin with 5g butter and line it with baking paper",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "start": "2031-01-05T09:11:00.000Z",
+            "end": "2031-01-05T09:11:00.000Z",
+            "ingredients": [
+              {
+                "id": "butter-for-tin",
+                "item": "Butter, for the tin",
+                "quantity": 5,
+                "unit": "g"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:11:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:21:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:21:00.000Z",
+                "until": "2031-01-05T10:24:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/mix-dry",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Whisk 300g flour and 3 tsp baking powder in a large bowl",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T09:14:00.000Z",
+            "end": "2031-01-05T09:14:00.000Z",
+            "ingredients": [
+              {
+                "id": "flour",
+                "item": "Plain flour",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "baking-powder",
+                "item": "Baking powder",
+                "quantity": 3,
+                "unit": "tsp"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:14:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:19:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:19:00.000Z",
+                "until": "2031-01-05T10:21:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/mix-wet",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/melt-butter"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Grate 3 apples into a second bowl and whisk in 120g of the sugar, the butter and 3 eggs",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T09:22:00.000Z",
+            "end": "2031-01-05T09:22:00.000Z",
+            "ingredients": [
+              {
+                "id": "apples",
+                "item": "Eating apples",
+                "quantity": 3
+              },
+              {
+                "id": "butter",
+                "item": "Butter",
+                "quantity": 125,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true
+              },
+              {
+                "id": "eggs",
+                "item": "Eggs",
+                "quantity": 3
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:22:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:14:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:14:00.000Z",
+                "until": "2031-01-05T10:19:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/fold",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/mix-wet",
+              "sim-apple-loaf/mix-dry"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Fold the apple mixture into the flour, and stop when no dry flour shows",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T09:25:00.000Z",
+            "end": "2031-01-05T09:25:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:25:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:24:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:24:00.000Z",
+                "until": "2031-01-05T10:26:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/fill-tin",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/fold",
+              "sim-apple-loaf/line-tin"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the batter into the tin and scatter the last 30g sugar on top",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "start": "2031-01-05T09:28:00.000Z",
+            "end": "2031-01-05T09:28:00.000Z",
+            "ingredients": [
+              {
+                "id": "sugar",
+                "item": "Light brown soft sugar",
+                "quantity": 150,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:28:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:26:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:26:00.000Z",
+                "until": "2031-01-05T10:28:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/bake",
+            "recipeId": "sim-apple-loaf",
+            "kind": "fixed",
+            "after": [
+              "sim-apple-loaf/fill-tin",
+              "sim-apple-loaf/heat-oven"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Bake the loaf on the middle shelf at 160°C fan",
+            "minutes": {
+              "planned": 50,
+              "min": 50,
+              "max": 50
+            },
+            "start": "2031-01-05T09:28:00.000Z",
+            "end": "2031-01-05T10:18:00.000Z",
+            "endText": "Check the middle of the loaf with a skewer, then take it out of the main oven.",
+            "equipment": "main-oven",
+            "setting": {
+              "mode": "fan",
+              "temperature": 160
+            },
+            "method": [
+              "First check at 40 minutes. Keep the door shut until then.",
+              "It is done when a skewer in the middle comes out with no wet batter on it. If it is still wet, give it 5 more minutes at a time."
+            ],
+            "startedAt": "2031-01-05T09:28:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T10:18:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:18:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:28:00.000Z",
+                "until": "2031-01-05T10:18:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/cool",
+            "recipeId": "sim-apple-loaf",
+            "kind": "hold",
+            "after": [
+              "sim-apple-loaf/bake"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the loaf in its tin on a wire rack",
+            "minutes": {
+              "planned": 10,
+              "min": 10,
+              "max": 10
+            },
+            "start": "2031-01-05T10:18:00.000Z",
+            "end": "2031-01-05T10:28:00.000Z",
+            "endText": "The loaf has cooled enough to lift out.",
+            "startedAt": "2031-01-05T10:18:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T10:28:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:28:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T10:18:00.000Z",
+                "until": "2031-01-05T10:28:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-apple-loaf/slice",
+            "recipeId": "sim-apple-loaf",
+            "kind": "action",
+            "after": [
+              "sim-apple-loaf/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Lift the loaf out, peel off the paper and slice it",
+            "minutes": {
+              "planned": 2,
+              "min": 2,
+              "max": 2
+            },
+            "dueBy": "2031-01-05T11:30:00.000Z",
+            "start": "2031-01-05T10:31:00.000Z",
+            "end": "2031-01-05T10:31:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T10:31:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T11:28:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T11:28:00.000Z",
+                "until": "2031-01-05T11:30:00.000Z"
+              }
+            }
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    }
+  ]
+}

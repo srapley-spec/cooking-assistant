@@ -22,6 +22,7 @@
     "check:changed": "node tools/run-checks.ts --changed",
     "check:one": "node tools/run-checks.ts",
     "format": "prettier --write .",
+    "simulate:shown": "npm run build && vitest run --project worker packages/worker/test/simulate/shown.test.ts -u",
     "test:unit": "npm run build && vitest run",
     "test:browser": "npm run build && playwright test",
     "typecheck": "tsc -p packages/core && tsc -p packages/site && tsc -p packages/worker && tsc -p packages/preview && tsc -p packages/preview/server && tsc -p tools && tsc -p .",

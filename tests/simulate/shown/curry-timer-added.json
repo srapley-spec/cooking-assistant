@@ -1,0 +1,1048 @@
+{
+  "meal": {
+    "id": "curry-timer-added",
+    "kind": "curry",
+    "says": "A curry where the cook adds a timer of their own part way through",
+    "dishes": [
+      "sim-curry"
+    ],
+    "eating": 4,
+    "cooking": 1,
+    "eatAfterMinutes": 90,
+    "pace": 1,
+    "addsTimer": {
+      "atMinute": 10,
+      "text": "Look at the rice",
+      "minutes": 7
+    }
+  },
+  "moments": [
+    {
+      "at": "before anything is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:00:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-curry/chop",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Slice the onions and cut the chicken into pieces",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:40:00.000Z",
+            "end": "2031-01-05T09:48:00.000Z",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/soften",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Soften the onions in the oil on a medium heat",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:48:00.000Z",
+            "end": "2031-01-05T09:56:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "oil",
+                "item": "Oil",
+                "quantity": 30,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/brown",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/soften"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Stir in the curry paste, then the chicken, and brown it",
+            "minutes": {
+              "planned": 6,
+              "min": 6,
+              "max": 6
+            },
+            "start": "2031-01-05T09:56:00.000Z",
+            "end": "2031-01-05T10:02:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "paste",
+                "item": "Curry paste",
+                "quantity": 60,
+                "unit": "g"
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/simmer",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Add the tomatoes and simmer with the lid off",
+            "minutes": {
+              "planned": 25,
+              "min": 25,
+              "max": 25
+            },
+            "start": "2031-01-05T10:02:00.000Z",
+            "end": "2031-01-05T10:27:00.000Z",
+            "endText": "The curry has simmered. It is done when the chicken is cooked through and the sauce is thick.",
+            "equipment": "hob",
+            "method": [
+              "Stir it now and then.",
+              "It is done when the chicken has no pink in the middle and the sauce coats a spoon."
+            ],
+            "ingredients": [
+              {
+                "id": "tomatoes",
+                "item": "Chopped tomatoes",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/rice",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Boil the rice in the water with the lid on",
+            "minutes": {
+              "planned": 12,
+              "min": 12,
+              "max": 12
+            },
+            "start": "2031-01-05T10:10:00.000Z",
+            "end": "2031-01-05T10:22:00.000Z",
+            "endText": "Take the rice off the heat and leave the lid on.",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "rice",
+                "item": "Basmati rice",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "water",
+                "item": "Water",
+                "quantity": 600,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/stand",
+            "recipeId": "sim-curry",
+            "kind": "hold",
+            "after": [
+              "sim-curry/rice"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Leave the rice to stand, covered",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T10:22:00.000Z",
+            "end": "2031-01-05T10:27:00.000Z",
+            "endText": "The rice is ready. Fluff it with a fork.",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/serve",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/simmer",
+              "sim-curry/stand"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the rice and curry into bowls",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "dueBy": "2031-01-05T10:30:00.000Z",
+            "start": "2031-01-05T10:27:00.000Z",
+            "end": "2031-01-05T10:30:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "a timer is running",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:10:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "timer-added",
+            "recipeId": null,
+            "text": "Look at the rice",
+            "endText": "Look at the rice",
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:17:00.000Z",
+            "kind": "fixed",
+            "changed": false,
+            "startedAt": "2031-01-05T09:10:00.000Z",
+            "status": "under-way",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/chop",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Slice the onions and cut the chicken into pieces",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:09:00.000Z",
+            "end": "2031-01-05T09:09:00.000Z",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:09:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:40:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:40:00.000Z",
+                "until": "2031-01-05T09:48:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/soften",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Soften the onions in the oil on a medium heat",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:48:00.000Z",
+            "end": "2031-01-05T09:56:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "oil",
+                "item": "Oil",
+                "quantity": 30,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/brown",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/soften"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Stir in the curry paste, then the chicken, and brown it",
+            "minutes": {
+              "planned": 6,
+              "min": 6,
+              "max": 6
+            },
+            "start": "2031-01-05T09:56:00.000Z",
+            "end": "2031-01-05T10:02:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "paste",
+                "item": "Curry paste",
+                "quantity": 60,
+                "unit": "g"
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/simmer",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Add the tomatoes and simmer with the lid off",
+            "minutes": {
+              "planned": 25,
+              "min": 25,
+              "max": 25
+            },
+            "start": "2031-01-05T10:02:00.000Z",
+            "end": "2031-01-05T10:27:00.000Z",
+            "endText": "The curry has simmered. It is done when the chicken is cooked through and the sauce is thick.",
+            "equipment": "hob",
+            "method": [
+              "Stir it now and then.",
+              "It is done when the chicken has no pink in the middle and the sauce coats a spoon."
+            ],
+            "ingredients": [
+              {
+                "id": "tomatoes",
+                "item": "Chopped tomatoes",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/rice",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Boil the rice in the water with the lid on",
+            "minutes": {
+              "planned": 12,
+              "min": 12,
+              "max": 12
+            },
+            "start": "2031-01-05T10:10:00.000Z",
+            "end": "2031-01-05T10:22:00.000Z",
+            "endText": "Take the rice off the heat and leave the lid on.",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "rice",
+                "item": "Basmati rice",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "water",
+                "item": "Water",
+                "quantity": 600,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/stand",
+            "recipeId": "sim-curry",
+            "kind": "hold",
+            "after": [
+              "sim-curry/rice"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Leave the rice to stand, covered",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T10:22:00.000Z",
+            "end": "2031-01-05T10:27:00.000Z",
+            "endText": "The rice is ready. Fluff it with a fork.",
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-curry/serve",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/simmer",
+              "sim-curry/stand"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the rice and curry into bowls",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "dueBy": "2031-01-05T10:30:00.000Z",
+            "start": "2031-01-05T10:27:00.000Z",
+            "end": "2031-01-05T10:30:00.000Z",
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [
+          {
+            "id": "alert-1",
+            "text": "Look at the rice.",
+            "stepIds": [
+              "timer-added"
+            ],
+            "due": "2031-01-05T09:17:00.000Z",
+            "spokenBy": null
+          }
+        ],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "every step is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:51:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:30:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "timer-added",
+            "recipeId": null,
+            "text": "Look at the rice",
+            "endText": "Look at the rice",
+            "start": "2031-01-05T09:10:00.000Z",
+            "end": "2031-01-05T09:17:00.000Z",
+            "kind": "fixed",
+            "changed": false,
+            "startedAt": "2031-01-05T09:10:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:17:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:17:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:10:00.000Z",
+                "until": "2031-01-05T09:17:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/chop",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Slice the onions and cut the chicken into pieces",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:09:00.000Z",
+            "end": "2031-01-05T09:09:00.000Z",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:09:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:40:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:40:00.000Z",
+                "until": "2031-01-05T09:48:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/soften",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Soften the onions in the oil on a medium heat",
+            "minutes": {
+              "planned": 8,
+              "min": 8,
+              "max": 8
+            },
+            "start": "2031-01-05T09:17:00.000Z",
+            "end": "2031-01-05T09:17:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "onions",
+                "item": "Onions",
+                "quantity": 2,
+                "shared": true,
+                "again": true
+              },
+              {
+                "id": "oil",
+                "item": "Oil",
+                "quantity": 30,
+                "unit": "ml"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:17:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:48:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:48:00.000Z",
+                "until": "2031-01-05T09:56:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/brown",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/soften"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Stir in the curry paste, then the chicken, and brown it",
+            "minutes": {
+              "planned": 6,
+              "min": 6,
+              "max": 6
+            },
+            "start": "2031-01-05T09:23:00.000Z",
+            "end": "2031-01-05T09:23:00.000Z",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "paste",
+                "item": "Curry paste",
+                "quantity": 60,
+                "unit": "g"
+              },
+              {
+                "id": "chicken",
+                "item": "Chicken thigh, boned",
+                "quantity": 600,
+                "unit": "g",
+                "shared": true,
+                "again": true
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:23:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:56:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:56:00.000Z",
+                "until": "2031-01-05T10:02:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/simmer",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Add the tomatoes and simmer with the lid off",
+            "minutes": {
+              "planned": 25,
+              "min": 25,
+              "max": 25
+            },
+            "start": "2031-01-05T09:23:00.000Z",
+            "end": "2031-01-05T09:48:00.000Z",
+            "endText": "The curry has simmered. It is done when the chicken is cooked through and the sauce is thick.",
+            "equipment": "hob",
+            "method": [
+              "Stir it now and then.",
+              "It is done when the chicken has no pink in the middle and the sauce coats a spoon."
+            ],
+            "ingredients": [
+              {
+                "id": "tomatoes",
+                "item": "Chopped tomatoes",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "startedAt": "2031-01-05T09:23:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:48:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:48:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:23:00.000Z",
+                "until": "2031-01-05T09:48:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/rice",
+            "recipeId": "sim-curry",
+            "kind": "fixed",
+            "after": [
+              "sim-curry/brown"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Boil the rice in the water with the lid on",
+            "minutes": {
+              "planned": 12,
+              "min": 12,
+              "max": 12
+            },
+            "start": "2031-01-05T09:23:00.000Z",
+            "end": "2031-01-05T09:35:00.000Z",
+            "endText": "Take the rice off the heat and leave the lid on.",
+            "equipment": "hob",
+            "ingredients": [
+              {
+                "id": "rice",
+                "item": "Basmati rice",
+                "quantity": 300,
+                "unit": "g"
+              },
+              {
+                "id": "water",
+                "item": "Water",
+                "quantity": 600,
+                "unit": "ml"
+              }
+            ],
+            "startedAt": "2031-01-05T09:23:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:35:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:35:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:23:00.000Z",
+                "until": "2031-01-05T09:35:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/stand",
+            "recipeId": "sim-curry",
+            "kind": "hold",
+            "after": [
+              "sim-curry/rice"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Leave the rice to stand, covered",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T09:35:00.000Z",
+            "end": "2031-01-05T09:40:00.000Z",
+            "endText": "The rice is ready. Fluff it with a fork.",
+            "startedAt": "2031-01-05T09:35:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:40:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:40:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:35:00.000Z",
+                "until": "2031-01-05T09:40:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-curry/serve",
+            "recipeId": "sim-curry",
+            "kind": "action",
+            "after": [
+              "sim-curry/simmer",
+              "sim-curry/stand"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Spoon the rice and curry into bowls",
+            "minutes": {
+              "planned": 3,
+              "min": 3,
+              "max": 3
+            },
+            "dueBy": "2031-01-05T10:30:00.000Z",
+            "start": "2031-01-05T09:51:00.000Z",
+            "end": "2031-01-05T09:51:00.000Z",
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:51:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:27:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:27:00.000Z",
+                "until": "2031-01-05T10:30:00.000Z"
+              }
+            }
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    }
+  ]
+}

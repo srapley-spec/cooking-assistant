@@ -18,14 +18,6 @@ function markedAt({ moments }: Transcript): Map<string, number> {
 
 const stepsOf = ({ first }: Transcript) => new Map(first.steps.map((step) => [step.id, step]));
 
-export const noKitchenWarning: Check = ({ moments }) => {
-  const quiet = moments.filter(({ state }) => state.degraded);
-  const from = quiet[0]?.minute;
-  return from === undefined
-    ? []
-    : [`It said the kitchen had gone quiet for ${quiet.length} minutes, first in minute ${from}`];
-};
-
 export const alertsForTimersOnly: Check = (transcript) => {
   const steps = stepsOf(transcript);
   return transcript.moments.flatMap(({ minute, sounded }) =>

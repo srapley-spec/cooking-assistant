@@ -1,0 +1,720 @@
+{
+  "meal": {
+    "id": "puree",
+    "kind": "puree",
+    "says": "A purée for a baby, made in a batch of 6 portions whoever is eating",
+    "dishes": [
+      "sim-carrot-puree"
+    ],
+    "eating": 3,
+    "cooking": 1,
+    "eatAfterMinutes": 75,
+    "pace": 1
+  },
+  "moments": [
+    {
+      "at": "before anything is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": false,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:00:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:15:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-carrot-puree/chop",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Peel the carrots and cut them into even pieces",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T09:27:00.000Z",
+            "end": "2031-01-05T09:32:00.000Z",
+            "ingredients": [
+              {
+                "id": "carrots",
+                "item": "Carrots",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/steam",
+            "recipeId": "sim-carrot-puree",
+            "kind": "fixed",
+            "after": [
+              "sim-carrot-puree/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Steam the carrots",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T09:32:00.000Z",
+            "end": "2031-01-05T09:47:00.000Z",
+            "endText": "The carrots are done when a knife goes through them easily. Take them out of the steamer.",
+            "equipment": "steamer",
+            "method": [
+              "They are done when a knife goes through a piece with no push."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/blend",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/steam"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Blend the carrots with the water until smooth",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "start": "2031-01-05T09:47:00.000Z",
+            "end": "2031-01-05T09:51:00.000Z",
+            "method": [
+              "Add nothing else: no salt, sugar or stock."
+            ],
+            "ingredients": [
+              {
+                "id": "water",
+                "item": "Cooled boiled water",
+                "quantity": 60,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/cool",
+            "recipeId": "sim-carrot-puree",
+            "kind": "hold",
+            "after": [
+              "sim-carrot-puree/blend"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the purée quickly",
+            "minutes": {
+              "planned": 20,
+              "min": 20,
+              "max": 20
+            },
+            "maxMinutes": 90,
+            "start": "2031-01-05T09:51:00.000Z",
+            "end": "2031-01-05T10:11:00.000Z",
+            "endText": "The purée has cooled. Check a spoonful is no more than lukewarm before serving.",
+            "method": [
+              "Stand the bowl in cold water and stir, so that it cools within 1 to 2 hours."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/portion",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Serve one portion and put the rest in the fridge or freezer",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "dueBy": "2031-01-05T10:15:00.000Z",
+            "start": "2031-01-05T10:11:00.000Z",
+            "end": "2031-01-05T10:15:00.000Z",
+            "method": [
+              "In the fridge it keeps for 2 days. Throw away any of a portion that is left after a meal."
+            ],
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [
+          {
+            "id": "main-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          },
+          {
+            "id": "small-oven",
+            "reported": null,
+            "expected": null,
+            "matches": null
+          }
+        ],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "a timer is running",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:06:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:15:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-carrot-puree/chop",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Peel the carrots and cut them into even pieces",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T09:06:00.000Z",
+            "end": "2031-01-05T09:06:00.000Z",
+            "ingredients": [
+              {
+                "id": "carrots",
+                "item": "Carrots",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:06:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:27:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:27:00.000Z",
+                "until": "2031-01-05T09:32:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-carrot-puree/steam",
+            "recipeId": "sim-carrot-puree",
+            "kind": "fixed",
+            "after": [
+              "sim-carrot-puree/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Steam the carrots",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T09:06:00.000Z",
+            "end": "2031-01-05T09:21:00.000Z",
+            "endText": "The carrots are done when a knife goes through them easily. Take them out of the steamer.",
+            "equipment": "steamer",
+            "method": [
+              "They are done when a knife goes through a piece with no push."
+            ],
+            "startedAt": "2031-01-05T09:06:00.000Z",
+            "timeSet": true,
+            "status": "under-way",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/blend",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/steam"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Blend the carrots with the water until smooth",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "start": "2031-01-05T09:47:00.000Z",
+            "end": "2031-01-05T09:51:00.000Z",
+            "method": [
+              "Add nothing else: no salt, sugar or stock."
+            ],
+            "ingredients": [
+              {
+                "id": "water",
+                "item": "Cooled boiled water",
+                "quantity": 60,
+                "unit": "ml"
+              }
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/cool",
+            "recipeId": "sim-carrot-puree",
+            "kind": "hold",
+            "after": [
+              "sim-carrot-puree/blend"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the purée quickly",
+            "minutes": {
+              "planned": 20,
+              "min": 20,
+              "max": 20
+            },
+            "maxMinutes": 90,
+            "start": "2031-01-05T09:51:00.000Z",
+            "end": "2031-01-05T10:11:00.000Z",
+            "endText": "The purée has cooled. Check a spoonful is no more than lukewarm before serving.",
+            "method": [
+              "Stand the bowl in cold water and stir, so that it cools within 1 to 2 hours."
+            ],
+            "status": "not-started",
+            "estimated": false
+          },
+          {
+            "id": "sim-carrot-puree/portion",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Serve one portion and put the rest in the fridge or freezer",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "dueBy": "2031-01-05T10:15:00.000Z",
+            "start": "2031-01-05T10:11:00.000Z",
+            "end": "2031-01-05T10:15:00.000Z",
+            "method": [
+              "In the fridge it keeps for 2 days. Throw away any of a portion that is left after a meal."
+            ],
+            "status": "not-started",
+            "estimated": false
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [
+          {
+            "id": "alert-1",
+            "text": "The carrots are done when a knife goes through them easily. Take them out of the steamer.",
+            "stepIds": [
+              "sim-carrot-puree/steam"
+            ],
+            "due": "2031-01-05T09:21:00.000Z",
+            "spokenBy": null
+          }
+        ],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    },
+    {
+      "at": "every step is done",
+      "state": {
+        "v": 1,
+        "id": "example-cook",
+        "mode": "home",
+        "degraded": true,
+        "finished": false,
+        "prepOnly": false,
+        "now": "2031-01-05T09:49:00.000Z",
+        "courses": [
+          {
+            "name": "Main",
+            "serveAt": "2031-01-05T10:15:00.000Z"
+          }
+        ],
+        "shiftMinutes": 0,
+        "behindMinutes": 0,
+        "problems": [],
+        "unconfirmed": [],
+        "steps": [
+          {
+            "id": "sim-carrot-puree/chop",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [],
+            "allProbes": false,
+            "changed": false,
+            "text": "Peel the carrots and cut them into even pieces",
+            "minutes": {
+              "planned": 5,
+              "min": 5,
+              "max": 5
+            },
+            "start": "2031-01-05T09:06:00.000Z",
+            "end": "2031-01-05T09:06:00.000Z",
+            "ingredients": [
+              {
+                "id": "carrots",
+                "item": "Carrots",
+                "quantity": 400,
+                "unit": "g"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:06:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:27:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:27:00.000Z",
+                "until": "2031-01-05T09:32:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-carrot-puree/steam",
+            "recipeId": "sim-carrot-puree",
+            "kind": "fixed",
+            "after": [
+              "sim-carrot-puree/chop"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Steam the carrots",
+            "minutes": {
+              "planned": 15,
+              "min": 15,
+              "max": 15
+            },
+            "start": "2031-01-05T09:06:00.000Z",
+            "end": "2031-01-05T09:21:00.000Z",
+            "endText": "The carrots are done when a knife goes through them easily. Take them out of the steamer.",
+            "equipment": "steamer",
+            "method": [
+              "They are done when a knife goes through a piece with no push."
+            ],
+            "startedAt": "2031-01-05T09:06:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:21:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:21:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:06:00.000Z",
+                "until": "2031-01-05T09:21:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-carrot-puree/blend",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/steam"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Blend the carrots with the water until smooth",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "start": "2031-01-05T09:25:00.000Z",
+            "end": "2031-01-05T09:25:00.000Z",
+            "method": [
+              "Add nothing else: no salt, sugar or stock."
+            ],
+            "ingredients": [
+              {
+                "id": "water",
+                "item": "Cooled boiled water",
+                "quantity": 60,
+                "unit": "ml"
+              }
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:25:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:47:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T09:47:00.000Z",
+                "until": "2031-01-05T09:51:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-carrot-puree/cool",
+            "recipeId": "sim-carrot-puree",
+            "kind": "hold",
+            "after": [
+              "sim-carrot-puree/blend"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Cool the purée quickly",
+            "minutes": {
+              "planned": 20,
+              "min": 20,
+              "max": 20
+            },
+            "maxMinutes": 90,
+            "start": "2031-01-05T09:25:00.000Z",
+            "end": "2031-01-05T09:45:00.000Z",
+            "endText": "The purée has cooled. Check a spoonful is no more than lukewarm before serving.",
+            "method": [
+              "Stand the bowl in cold water and stir, so that it cools within 1 to 2 hours."
+            ],
+            "startedAt": "2031-01-05T09:25:00.000Z",
+            "timeSet": true,
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:45:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T09:45:00.000Z",
+                "begun": true,
+                "from": "2031-01-05T09:25:00.000Z",
+                "until": "2031-01-05T09:45:00.000Z"
+              }
+            }
+          },
+          {
+            "id": "sim-carrot-puree/portion",
+            "recipeId": "sim-carrot-puree",
+            "kind": "action",
+            "after": [
+              "sim-carrot-puree/cool"
+            ],
+            "allProbes": false,
+            "changed": false,
+            "text": "Serve one portion and put the rest in the fridge or freezer",
+            "minutes": {
+              "planned": 4,
+              "min": 4,
+              "max": 4
+            },
+            "dueBy": "2031-01-05T10:15:00.000Z",
+            "start": "2031-01-05T09:49:00.000Z",
+            "end": "2031-01-05T09:49:00.000Z",
+            "method": [
+              "In the fridge it keeps for 2 days. Throw away any of a portion that is left after a meal."
+            ],
+            "status": "done",
+            "estimated": false,
+            "marked": {
+              "mark": "done",
+              "at": "2031-01-05T09:49:00.000Z",
+              "by": "shared",
+              "was": {
+                "at": "2031-01-05T10:11:00.000Z",
+                "begun": false,
+                "from": "2031-01-05T10:11:00.000Z",
+                "until": "2031-01-05T10:15:00.000Z"
+              }
+            }
+          }
+        ],
+        "probes": [],
+        "spareProbes": [
+          {
+            "number": 1,
+            "value": null
+          },
+          {
+            "number": 2,
+            "value": null
+          },
+          {
+            "number": 3,
+            "value": null
+          },
+          {
+            "number": 4,
+            "value": null
+          }
+        ],
+        "foodKinds": [
+          {
+            "id": "example-bird",
+            "label": "Example bird",
+            "minimum": 70
+          },
+          {
+            "id": "example-whole-joint",
+            "label": "Example whole joint",
+            "sear": true
+          }
+        ],
+        "ovens": [],
+        "alerts": [],
+        "speaker": {
+          "on": true
+        },
+        "changes": [],
+        "rules": {
+          "overdueAfterMinutes": 2,
+          "pace": "own",
+          "hotHolding": {
+            "minimum": 60
+          },
+          "alerts": {
+            "title": "Time to act",
+            "mergeWindowSeconds": 30
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "expectations": [
+    {
+      "id": "steps-in-written-order",
+      "says": "Every step is on the screen with its instruction, in the order the recipe is written, whatever has been done."
+    },
+    {
+      "id": "amounts-on-steps",
+      "says": "Each step still to do shows the amount of everything it is the first to use."
+    },
+    {
+      "id": "done-on-every-step",
+      "says": "Every step still to do has its own Done button."
+    },
+    {
+      "id": "timer-waits-for-start",
+      "says": "A timer nobody has started shows a Start button and counts nothing down."
+    },
+    {
+      "id": "running-timer-counts",
+      "says": "A running timer shows how long is left and what to do when the time is up."
+    },
+    {
+      "id": "no-kitchen-warning",
+      "says": "A meal with no probe in it never says there are no readings from the kitchen."
+    },
+    {
+      "id": "never-late",
+      "says": "Nothing on the screen says the cook is late or behind."
+    },
+    {
+      "id": "problem-told",
+      "says": "A problem the app has found is on the screen, in its own words."
+    },
+    {
+      "id": "progress-counted",
+      "says": "The screen says how many steps are done, out of how many."
+    }
+  ]
+}

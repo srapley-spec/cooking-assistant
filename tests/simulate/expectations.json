@@ -33,11 +33,6 @@
       "says": "No more steps done by hand are planned at once than there are people cooking."
     },
     {
-      "id": "no-kitchen-warning",
-      "probes": false,
-      "says": "A meal with no probe in it never says the kitchen has gone quiet."
-    },
-    {
       "id": "alerts-for-timers-only",
       "dishes": "one",
       "says": "One dish alerts only when a timer ends, never for a step done by hand."

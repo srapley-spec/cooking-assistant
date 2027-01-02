@@ -19,6 +19,7 @@ Ground rules:
 | Integration | The Worker end to end in a local runtime with fake GitHub, fake model, fake push and a fake Home Assistant | Miniflare or `wrangler dev` under Vitest | Every pull request touching `packages/worker/` or `packages/core/` |
 | Browser | Screens drawn from contract fixtures at three sizes: phone 390 wide, iPad 1194 by 834, HomeView 1024 by 640 (assumed) | Playwright, WebKit and Chromium | Every pull request touching `packages/` |
 | Simulated cook | Five kinds of meal the app should handle, from start to finish through the real Worker with a pretend cook, clock and house, against `tests/simulate/expectations.json` (`docs/stories/simulated-cooks.md`) | Vitest in the Worker's runtime | Every pull request touching `packages/worker/` or `packages/core/` |
+| Simulated cook, shown | A few moments of each simulated cook of one dish, shown to the real Cook screen at the phone's size, against `tests/simulate/shown-expectations.json` | Playwright, with the moments kept by a Vitest snapshot | Every pull request that runs the browser tests |
 | Device | Things only real hardware can show | A person, from `docs/physical-tests.md` | When the change is live |
 
 ## 2. Functional tests, by feature
