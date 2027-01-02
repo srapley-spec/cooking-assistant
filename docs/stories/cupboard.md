@@ -24,6 +24,7 @@ Status: built, at `/cupboard/`. Tested with invented data in Chromium at phone a
 ## Known limits
 
 - The public list gives its things no id, so one is made from the name, make and size. If one of those is corrected in `config/cupboard.json` after it was changed or ran out in the app, both may be listed, or it may come back. Correct it in the app instead.
+- What was changed in the app wins over a newer public list. If that list is checked again and replaced, a thing changed in the app stays as the app has it. One marked "Ran out" before then stays under "Ran out", even if it was seen again.
 - A date past is shown and changes nothing else: the label does not say what kind of date it is (D543).
 - Nobody is told here what somebody eating cannot have. The shopping list and the assistant still check that (D542, D762).
 - "Bought again" keeps the make, size and note of the last one. Change it if the new one is different.

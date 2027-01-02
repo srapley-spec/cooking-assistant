@@ -19,6 +19,8 @@ export interface InventedCupboard {
   changes: Map<string, CupboardChange>;
   /** While set, every change is refused as being out of date. */
   conflict: boolean;
+  /** The next change is kept, but its answer never arrives. */
+  loseAnswer: boolean;
 }
 
 interface Sent {
@@ -34,6 +36,7 @@ function keep({ changes }: InventedCupboard, path: string, body: Sent): boolean 
   const was = changes.get(id) ?? { id, revision: 0, item: null, gone: null };
   const revision = was.revision + 1;
   if (isGone) changes.set(id, { ...was, revision, gone: body.gone });
+  else if (path.endsWith('/cupboard') && changes.has(id)) return true;
   else if (path.endsWith('/cupboard') || body.revision === was.revision)
     changes.set(id, { id, revision, item: body.thing, gone: null });
   else return false;
@@ -46,7 +49,12 @@ export async function inventCupboard(
 ): Promise<InventedCupboard> {
   await page.clock.setFixedTime(NOW);
   await signedInWith(page);
-  const invented: InventedCupboard = { list, changes: new Map(), conflict: false };
+  const invented: InventedCupboard = {
+    list,
+    changes: new Map(),
+    conflict: false,
+    loseAnswer: false,
+  };
   await page.route(/\/api\/v1\/private\/cupboard/, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
@@ -54,6 +62,10 @@ export async function inventCupboard(
       request.method() === 'GET' ||
       (!invented.conflict && keep(invented, pathname, request.postDataJSON() as Sent));
     if (!isKept) return route.fulfill(CONFLICT);
+    if (invented.loseAnswer && request.method() !== 'GET') {
+      invented.loseAnswer = false;
+      return route.abort();
+    }
     const json = { v: 1, ...keptCupboard(invented.list, [...invented.changes.values()]) };
     return route.fulfill({ status: request.method() === 'POST' ? 201 : 200, json });
   });

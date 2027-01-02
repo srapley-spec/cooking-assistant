@@ -47,6 +47,8 @@ test('it is searched by any of its names and by its make, and narrowed to what t
   expect(shown({ text: 'example' })).toEqual(['Bouillon']);
   expect(view({ text: 'example' }).ranOut).toHaveLength(1);
   expect(view({ text: 'zzz' }).noMatch).toBe('Nothing here matches “zzz”.');
+  expect(view({ text: 'thyme' })).toMatchObject({ noMatch: null, groups: [], ranOut: [{}] });
+  expect(view({ text: 'zzz' }, { things: [] }).noMatch).not.toBeNull();
   expect(shown({ show: 'unsure' })).toEqual(['Salt']);
   expect(shown({ show: 'past' })).toEqual(['Mace']);
   expect(view().shows.map(({ label }) => label)).toEqual([

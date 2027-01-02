@@ -61,3 +61,15 @@ test('a new one has no date yet, and keeps what was noted about what is in it', 
   expect(boughtItem(honey, TODAY)).toEqual({ ...honey, seenOn: TODAY });
   expect(withCount(FULL, 1, TODAY)).toEqual({ ...FULL, count: 1, seenOn: TODAY });
 });
+
+test('other names nobody touched stay as they were, even with a comma in one', () => {
+  const was = { ...FULL, alsoCalled: ['Tomatoes, chopped'] };
+  const noted = { ...wordsFor(was), note: 'Nearly empty.' };
+  expect(changedItem(was, noted, TODAY)).toMatchObject({
+    ...{ alsoCalled: ['Tomatoes, chopped'], note: 'Nearly empty.' },
+  });
+  expect(changedItem(was, { ...noted, alsoCalled: 'Passata' }, TODAY).alsoCalled).toEqual([
+    'Passata',
+  ]);
+  expect(changedItem(was, { ...noted, alsoCalled: '' }, TODAY)).not.toHaveProperty('alsoCalled');
+});

@@ -113,18 +113,20 @@ export function toCupboardView(
   const isFound = ({ name, alsoCalled = [], brand = '' }: StoredCupboardItem) =>
     text === '' || mentions([name, ...alsoCalled, brand], text);
   const shown = things.filter((thing) => isShown(thing) && isFound(thing)).sort(byName);
+  const gone = ranOut.filter(isFound);
+  const isNothing = shown.length + gone.length === 0 && things.length + ranOut.length > 0;
   const seen = checkedOn && `all of it looked through on ${formatDayAndMonth(checkedOn)}`;
   return {
     counts: [count(things.length, 'thing'), seen].filter(Boolean).join(' · '),
     isEmpty: things.length + ranOut.length + gaps.length === 0,
     ...{ shows, show },
-    noMatch: things.length > 0 && shown.length === 0 ? `Nothing here matches “${text}”.` : null,
+    noMatch: isNothing && text !== '' ? `Nothing here matches “${text}”.` : null,
     groups: kindsIn(shown).map((kind) => ({
       title: kind,
       rows: shown.filter((thing) => thing.kind === kind).map((thing) => toRow(thing, today)),
     })),
     isFolded: shown.length > foldAbove && show === 'all' && text === '',
-    ranOut: ranOut.filter(isFound).map(toRanOutRow),
+    ranOut: gone.map(toRanOutRow),
     gaps,
     kinds: [...new Set([...kinds, ...kindsIn([...things, ...ranOut]), otherKind])].map((kind) => ({
       ...{ id: kind, label: kind },

@@ -13,6 +13,7 @@ import { useServices } from '../services.ts';
 import {
   boughtItem,
   changedItem,
+  isSame,
   plainItem,
   settledItem,
   toItem,
@@ -30,8 +31,8 @@ export interface CupboardChanges {
   saving: boolean;
   problem: string | null;
   undo: Undo | null;
-  /** Answers whether it was saved. */
-  add: (typed: ItemWords) => Promise<boolean>;
+  /** Answers whether it was saved. The same id again is the same thing, as it is typed now. */
+  add: (id: string, typed: ItemWords) => Promise<boolean>;
   edit: (thing: StoredCupboardItem, typed: ItemWords) => Promise<boolean>;
   settle: (thing: StoredCupboardItem) => void;
   setCount: (thing: StoredCupboardItem, count: number) => void;
@@ -91,12 +92,16 @@ export function useCupboardChanges(list: Loading<KeptCupboard>, today: string): 
 
   return {
     ...state,
-    add(typed) {
-      const id = crypto.randomUUID();
+    add(id, typed) {
       const item = toItem(typed, today);
       return save(
         `${item.name} added.`,
-        () => addToCupboard(api, id, item),
+        async () => {
+          const now = await addToCupboard(api, id, item);
+          const there = now.things.find((one) => one.id === id);
+          // Saved before, by a press whose answer was lost, and typed differently since.
+          return there && !isSame(there, item) ? changeInCupboard(api, there, item) : now;
+        },
         () => setCupboardGone(api, id, 'removed'),
       );
     },

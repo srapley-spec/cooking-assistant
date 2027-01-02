@@ -32,6 +32,10 @@ export const wordsFor = (item: CupboardItem): ItemWords => ({
   alsoCalled: item.alsoCalled?.join(', ') ?? '',
 });
 
+/** Whether both say the same, whatever order it is written in. */
+export const isSame = (one: CupboardItem, other: CupboardItem): boolean =>
+  JSON.stringify(wordsFor(one)) === JSON.stringify(wordsFor(other));
+
 const isCount = (typed: string): boolean => /^[1-9]\d{0,2}$/.test(typed.trim());
 
 /** Why what is typed cannot be saved, or null when it can. */
@@ -71,9 +75,15 @@ export function toItem(typed: ItemWords, today: string): CupboardItem {
   };
 }
 
+const kept = ({ alsoCalled }: CupboardItem) => (alsoCalled ? { alsoCalled } : {});
+
 /** Saying what it is, or who makes it, settles what nobody was sure of. Nothing else does. */
 export function changedItem(was: CupboardItem, typed: ItemWords, today: string): CupboardItem {
-  const now = toItem(typed, today);
+  const isUntouched = typed.alsoCalled === wordsFor(was).alsoCalled;
+  // A name can have a comma of its own, so names nobody touched are not read back from the box.
+  const now = isUntouched
+    ? { ...toItem({ ...typed, alsoCalled: '' }, today), ...kept(was) }
+    : toItem(typed, today);
   const isSettled = now.name !== was.name || now.brand !== was.brand;
   const { unconfirmed } = was;
   return { ...now, ...(unconfirmed !== undefined && !isSettled && { unconfirmed }) };

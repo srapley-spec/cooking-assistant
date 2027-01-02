@@ -151,3 +151,21 @@ test('with nothing listed yet, the first thing can be added', async ({ page }) =
   await button(page, 'Add it').click();
   await expect(group(page, 'Other')).toContainText('Mace');
 });
+
+test('something sent again after its answer was lost is listed once, as it is typed now', async ({
+  page,
+}) => {
+  const invented = await open(page);
+  await button(page, 'Add something').click();
+  for (const typed of ['', '3']) {
+    invented.loseAnswer = true;
+    await page.getByLabel('What it is').fill('Mace');
+    await button(page, 'Add it').click();
+    await expect(page.getByText(/Can’t reach the app/)).toBeVisible();
+    await page.getByLabel(/^How many/).fill(typed);
+    await button(page, 'Add it').click();
+    await expect(page.getByLabel('What it is')).toHaveValue('');
+  }
+  const counts = [...invented.changes.values()].map(({ item }) => item?.count);
+  expect(counts).toEqual([undefined, 3]);
+});

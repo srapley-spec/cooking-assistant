@@ -13,6 +13,7 @@ import { Caption, SectionTitle } from '../../components/text.tsx';
 import { UndoStrip } from '../../components/undo-strip.tsx';
 import type { CupboardView } from '../../cupboard/cupboard-view.ts';
 import { NOTHING_TYPED } from '../../cupboard/edit-item.ts';
+import { useAdding } from '../../cupboard/use-adding.ts';
 import type { CupboardPage } from '../../cupboard/use-cupboard-page.ts';
 import { RanOutRow, ThingRow } from './cupboard-thing.tsx';
 import { ItemForm } from './item-form.tsx';
@@ -26,15 +27,12 @@ interface ReadyProps {
 }
 
 /** Stays open after each one, for putting the shopping away. */
-function Add({ view: { kinds }, page }: ReadyProps) {
-  const [adding, setAdding] = useState(false);
-  if (!adding) {
-    return (
-      <Button kind="primary" cook onPress={() => setAdding(true)}>
-        Add something
-      </Button>
-    );
-  }
+function AddForm({
+  view: { kinds },
+  page: { changes },
+  close,
+}: ReadyProps & { close: () => void }) {
+  const add = useAdding(changes.add);
   return (
     <Card label="Add something">
       <SectionTitle>Add something</SectionTitle>
@@ -42,12 +40,22 @@ function Add({ view: { kinds }, page }: ReadyProps) {
         action="Add it"
         start={NOTHING_TYPED}
         kinds={kinds}
-        disabled={page.changes.saving}
-        onSave={page.changes.add}
+        disabled={changes.saving}
+        onSave={add}
       >
-        <Button onPress={() => setAdding(false)}>Done</Button>
+        <Button onPress={close}>Done</Button>
       </ItemForm>
     </Card>
+  );
+}
+
+function Add(props: ReadyProps) {
+  const [adding, setAdding] = useState(false);
+  if (adding) return <AddForm {...props} close={() => setAdding(false)} />;
+  return (
+    <Button kind="primary" cook onPress={() => setAdding(true)}>
+      Add something
+    </Button>
   );
 }
 

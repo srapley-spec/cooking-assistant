@@ -58,6 +58,18 @@ test('the food at home is what was seen in the cupboard and what is in the freez
   });
 });
 
+test('the food at home goes by what was changed in the app', async () => {
+  const path = '/private/cupboard';
+  const thing = { name: 'Mace', kind: 'Spices', seenOn: '2031-01-04' };
+  await client.ask('POST', path, { id: crypto.randomUUID(), thing });
+  await client.ask('PUT', `${path}/listed-honey/gone`, { gone: 'used-up' });
+  const said = await tell('get_food_at_home');
+  expect(wordsOf(said)).toContain('Bouillon, Salt, Mace.');
+  expect(JSON.parse(wordsOf(said, 1))).toMatchObject({
+    cupboard: { items: [{ name: 'Bouillon' }, { name: 'Salt' }, thing] },
+  });
+});
+
 test('with no cupboard list it says so', async () => {
   await client.github.commitElsewhere({ 'config/cupboard.json': null });
   await env.DB.prepare('DELETE FROM data_head').run();
