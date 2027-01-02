@@ -6,7 +6,7 @@ import { pageAt } from './change-shape.ts';
 
 /** The photos it was read from, and what was typed with them, stay in the app. */
 export async function tellDraft(env: Env, draft: Omit<Draft, 'v'>) {
-  const { id, revision, example, flags, said, changed, recipe, parts } = draft;
+  const { id, revision, example, flags, howMuch, said, changed, recipe, parts } = draft;
   const { recipes: saved } = await library(env);
   const all = {
     ...saved,
@@ -16,6 +16,7 @@ export async function tellDraft(env: Env, draft: Omit<Draft, 'v'>) {
     ...{ id, revision },
     ...(example && { example }),
     flags,
+    ...(howMuch && { howMuch }),
     ...(said && { said }),
     ...(changed && { changed }),
     recipe: forReadingOut(recipe, all),
